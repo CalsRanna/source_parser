@@ -380,10 +380,12 @@ class Parser {
     for (var source in sources) {
       await semaphore.acquire();
       if (source.isLegado) {
-        // TODO(P4): 接入 Legado 引擎校验流程
-        semaphore.release();
-        closed++;
-        if (closed == sources.length) controller.close();
+        _validateLegado(source, credential).then((valid) {
+          if (valid) controller.add(source.id);
+          semaphore.release();
+          closed++;
+          if (closed == sources.length) controller.close();
+        });
         continue;
       }
       final sender = ReceivePort();
@@ -408,6 +410,30 @@ class Parser {
       });
     }
     return controller.stream;
+  }
+
+  static Future<bool> _validateLegado(Source source, String credential) async {
+    try {
+      final entity = SourceEntity.fromJson(source.toJson());
+      var valid = false;
+      await for (final result in LegadoSourceEngine.instance.debug(
+        entity,
+        credential: credential,
+      )) {
+        if (result.title != '正文') continue;
+        try {
+          final decoded = jsonDecode(result.json);
+          if (decoded is Map && decoded.containsKey('error')) continue;
+        } catch (_) {
+          // 非法 JSON 按失败处理。
+          continue;
+        }
+        valid = true;
+      }
+      return valid;
+    } catch (_) {
+      return false;
+    }
   }
 
   static void _debugInIsolate(SendPort message) {
@@ -740,7 +766,13 @@ class Parser {
       final sender = message[4] as SendPort;
       try {
         if (source.isLegado) {
-          await LegadoSourceEngine.instance.search(source, credential);
+          final books = await LegadoSourceEngine.instance.search(
+            source,
+            credential,
+          );
+          for (final book in books) {
+            sender.send(book);
+          }
           sender.send('completed');
           return;
         }

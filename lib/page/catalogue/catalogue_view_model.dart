@@ -8,6 +8,9 @@ import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
+import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/schema/source.dart' as schema;
+import 'package:source_parser/util/parser.dart' show Parser;
 import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 
@@ -72,6 +75,17 @@ class CatalogueViewModel {
     BookEntity book,
     SourceEntity source,
   ) async {
+    if (source.isLegado) {
+      final stream = await Parser.getChapters(
+        book.name,
+        book.catalogueUrl,
+        schema.Source.fromJson(source.toJson()),
+        Duration.zero,
+        Duration.zero,
+      );
+      final chapters = await stream.toList();
+      return LegadoEntityMapper.bindChapters(chapters, book.id);
+    }
     var network = CachedNetwork(prefix: book.name);
     var html = await network.request(book.catalogueUrl);
     final parser = HtmlParser();

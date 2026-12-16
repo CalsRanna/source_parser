@@ -357,6 +357,42 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   // getElements
   // ---------------------------------------------------------------------------
 
+  /// 获取单个元素/对象（对应 Legado `AnalyzeRule.getElement`）。
+  Object? getElement(String? ruleStr, {Object? content}) {
+    if (ruleStr == null || ruleStr.isEmpty) return null;
+    final ruleList = _splitSourceRule(ruleStr, allInOne: true);
+    Object? result = content ?? _content;
+    for (final sourceRule in ruleList) {
+      _putRule(sourceRule.putMap);
+      if (result == null) continue;
+      final rule = sourceRule.rule;
+      switch (sourceRule.mode) {
+        case AnalyzeMode.regex:
+          result = AnalyzeByRegex.getElement(
+            result.toString(),
+            _splitNotBlank(rule, '&&'),
+          );
+        case AnalyzeMode.webJs:
+          throw const LegadoJsUnsupportedException('当前阶段暂不支持 @webJs 规则');
+        case AnalyzeMode.js:
+          result = evalJS(rule, result);
+        case AnalyzeMode.json:
+          result = AnalyzeByJsonPath(result).getObject(rule);
+        case AnalyzeMode.xpath:
+          result = AnalyzeByXPath(result).getString(rule);
+        case AnalyzeMode.defaultMode:
+          result = AnalyzeByJsoup(result).getElements(rule);
+      }
+      if (result is List && result.isNotEmpty) {
+        result = result.first;
+      }
+      if (sourceRule.replaceRegex.isNotEmpty) {
+        result = _replaceRegex(result.toString(), sourceRule);
+      }
+    }
+    return result;
+  }
+
   /// 获取元素/对象列表。
   @override
   List<Object> getElements(String? ruleStr, {Object? content}) {
@@ -389,7 +425,8 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     if (result is List) {
       return result.where((item) => item != null).cast<Object>().toList();
     }
-    return [];
+    if (result == null) return [];
+    return [result];
   }
 
   // ---------------------------------------------------------------------------
@@ -583,6 +620,9 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       return value;
     }
   }
+
+  /// 将 HTML 实体转义还原为文本（对应 `StringEscapeUtils.unescapeHtml4`）。
+  static String unescapeHtml4(String input) => _unescapeHtml4(input);
 
   static String _unescapeHtml4(String input) {
     final buffer = StringBuffer();

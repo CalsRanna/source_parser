@@ -33,12 +33,11 @@ class ExploreViewModel {
     final source = Source.fromJson(sourceEntity.toJson());
 
     final exploreJsonString = source.exploreJson;
-    if (exploreJsonString.isEmpty) {
+    if (!source.isLegado && exploreJsonString.isEmpty) {
       exploreBooks.value = [];
       return;
     }
 
-    final exploreJson = jsonDecode(exploreJsonString);
     final setting = settingViewModel.setting.value;
     final duration = Duration(hours: setting?.cacheDuration.floor() ?? 4);
     final timeout = Duration(milliseconds: setting?.timeout ?? 30000);
@@ -51,17 +50,20 @@ class ExploreViewModel {
       maxConcurrent,
     );
 
-    results.sort((a, b) {
-      final aOrder = exploreJson
-          .indexWhere((config) => config['title'])
-          .toList()
-          .indexOf(a.title);
-      final bOrder = exploreJson
-          .indexWhere((config) => config['title'])
-          .toList()
-          .indexOf(b.title);
-      return aOrder.compareTo(bOrder);
-    });
+    if (!source.isLegado) {
+      final exploreJson = jsonDecode(exploreJsonString);
+      results.sort((a, b) {
+        final aOrder = exploreJson
+            .indexWhere((config) => config['title'])
+            .toList()
+            .indexOf(a.title);
+        final bOrder = exploreJson
+            .indexWhere((config) => config['title'])
+            .toList()
+            .indexOf(b.title);
+        return aOrder.compareTo(bOrder);
+      });
+    }
 
     exploreBooks.value = results;
   }

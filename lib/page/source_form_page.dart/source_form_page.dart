@@ -31,11 +31,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
   Widget build(BuildContext context) {
     var appBar = AppBar(
       actions: [
-        Watch(
-          (_) => viewModel.source.value.isLegado
-              ? const SizedBox.shrink()
-              : _buildDebugButton(),
-        ),
+        _buildDebugButton(),
         _buildStoreButton(),
       ],
       centerTitle: true,

@@ -27,6 +27,26 @@ class SourceFormDebugViewModel {
   final _debugCredential = '都市';
 
   Stream<DebugResultEntity> debug() async* {
+    if (source.value.isLegado) {
+      await for (final item in Parser.debug(source.value)) {
+        switch (item.title) {
+          case '搜索':
+            _searchResult.value = item;
+            break;
+          case '详情':
+            _informationResult.value = item;
+            break;
+          case '目录':
+            _catalogueResult.value = item;
+            break;
+          case '正文':
+            _contentResult.value = item;
+            break;
+        }
+        yield item;
+      }
+      return;
+    }
     var hours = await SharedPreferenceUtil.getCacheDuration();
     var duration = Duration(hours: hours);
     var seconds = await SharedPreferenceUtil.getTimeout();

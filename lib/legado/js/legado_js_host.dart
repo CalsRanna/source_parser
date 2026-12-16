@@ -57,6 +57,7 @@ class LegadoJsHost {
     'book': [],
     'chapter': [],
   };
+  final Map<String, Map<String, Object?>> _lastScopeData = {};
   final Map<String, String> _ruleLocal = {};
 
   // ---------------------------------------------------------------------------
@@ -79,6 +80,7 @@ class LegadoJsHost {
 
   void pushScope(String kind, Map<String, Object?> data) {
     _scopeStacks[kind]?.add(data);
+    _lastScopeData[kind] = data;
   }
 
   void popScope(String kind) {
@@ -89,7 +91,7 @@ class LegadoJsHost {
   Map<String, Object?> _dataOf(String kind) {
     final stack = _scopeStacks[kind];
     if (stack != null && stack.isNotEmpty) return stack.last;
-    return _emptyScope[kind] ?? const <String, Object?>{};
+    return _lastScopeData[kind] ?? _emptyScope[kind] ?? const <String, Object?>{};
   }
 
   Map<String, Object?> get sourceData => _dataOf('source');

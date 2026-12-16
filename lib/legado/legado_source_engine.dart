@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/js/legado_js_runner.dart';
@@ -11,6 +12,7 @@ import 'package:source_parser/legado/net/legado_http_client.dart';
 import 'package:source_parser/legado/rule/analyze_rule.dart';
 import 'package:source_parser/legado/rule/expression_js_runtime.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
+import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/debug.dart';
 import 'package:source_parser/model/explore.dart';
@@ -38,6 +40,25 @@ class LegadoSourceEngine {
 
   /// 全局 JS `cache` 对象存储。
   final LegadoJsCache jsCache = LegadoJsCache();
+
+  final Map<String, Map<String, Object?>> _sourceBindingCache = {};
+
+  /// 获取书源在 JS 中的 `source` 绑定对象（按书源 URL 复用，保留书源变量）。
+  Map<String, Object?> sourceBindingsFor(LegadoBookSource source) {
+    final key = source.bookSourceUrl;
+    final fresh = <String, Object?>{...source.toJson()};
+    final cached = _sourceBindingCache[key];
+    if (cached != null) {
+      final variable = cached['variable'];
+      cached.addAll(fresh);
+      if (variable != null) cached['variable'] = variable;
+      cached.putIfAbsent('variable', () => '');
+      return cached;
+    }
+    fresh.putIfAbsent('variable', () => '');
+    _sourceBindingCache[key] = fresh;
+    return fresh;
+  }
 
   /// 默认 JS 运行时（QuickJS；原生库不可用时回退到表达式求值器）。
   late final LegadoQuickJsRuntime defaultJsRuntime = LegadoQuickJsRuntime(
@@ -105,7 +126,7 @@ class LegadoSourceEngine {
       sourceKey: source.bookSourceUrl,
       jsRuntime: jsRuntime ?? defaultJsRuntime,
       jsBindings: {
-        'source': source.toJson(),
+        'source': sourceBindingsFor(source),
         ...jsBindings,
       },
       extraParams: extraParams,
@@ -193,7 +214,7 @@ class LegadoSourceEngine {
       variables: variables,
       jsRuntime: jsRuntime ?? defaultJsRuntime,
       jsBindings: {
-        if (source != null) 'source': source.toJson(),
+        if (source != null) 'source': sourceBindingsFor(source),
         ...jsBindings,
       },
       context: context,
@@ -211,20 +232,35 @@ class LegadoSourceEngine {
     return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
   }
 
-  Future<List<Book>> search(Source source, String credential, {int page = 1}) {
-    throw UnimplementedError('Legado 引擎搜索尚未实现：${source.name}');
+  LegadoFlowRunner _flowRunner(Source source) {
+    return LegadoFlowRunner(
+      engine: this,
+      source: parse(source),
+      sourceId: source.id,
+    );
+  }
+
+  Future<List<Book>> search(
+    Source source,
+    String credential, {
+    int page = 1,
+  }) {
+    return _flowRunner(source).search(credential, page: page);
   }
 
   Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
-    throw UnimplementedError('Legado 引擎发现尚未实现：${source.name}');
+    return _flowRunner(source).explore(page: page);
   }
 
   Future<Book> getInformation(Source source, String url) {
-    throw UnimplementedError('Legado 引擎详情尚未实现：${source.name}');
+    return _flowRunner(source).getBookInfo(url);
   }
 
-  Stream<ChapterEntity> getChapters(Source source, String url) {
-    throw UnimplementedError('Legado 引擎目录尚未实现：${source.name}');
+  Stream<ChapterEntity> getChapters(Source source, String url) async* {
+    final chapters = await _flowRunner(source).getChapters(url);
+    for (final chapter in chapters) {
+      yield chapter;
+    }
   }
 
   Future<String> getContent(
@@ -233,10 +269,142 @@ class LegadoSourceEngine {
     required String title,
     bool reacquire = false,
   }) {
-    throw UnimplementedError('Legado 引擎正文尚未实现：${source.name}');
+    return _flowRunner(source).getContent(url: url, title: title);
   }
 
-  Stream<DebugResultEntity> debug(SourceEntity source) {
-    throw UnimplementedError('Legado 引擎调试尚未实现：${source.name}');
+  /// 书源调试：依次执行搜索、详情、目录、正文并产出各阶段结果。
+  Stream<DebugResultEntity> debug(
+    SourceEntity sourceEntity, {
+    String credential = '都市',
+  }) async* {
+    final source = parseEntity(sourceEntity);
+    final runner = LegadoFlowRunner(
+      engine: this,
+      source: source,
+      sourceId: sourceEntity.id,
+    );
+    final trace = LegadoFlowTrace();
+
+    List<Book> books;
+    try {
+      books = await runner.search(credential, trace: trace);
+      yield DebugResultEntity(
+        title: '搜索',
+        html: trace.searchHtml,
+        json: jsonEncode(books.map(_debugBookJson).toList()),
+        length: trace.searchHtml.length,
+      );
+    } catch (error, stackTrace) {
+      final html = trace.searchHtml.isEmpty ? error.toString() : trace.searchHtml;
+      yield DebugResultEntity(
+        title: '搜索',
+        html: html,
+        json: jsonEncode([
+          {'error': error.toString(), 'stackTrace': stackTrace.toString()},
+        ]),
+        length: html.length,
+      );
+      return;
+    }
+    if (books.isEmpty) return;
+
+    Book book;
+    try {
+      book = await runner.getBookInfo(books.first.url, trace: trace);
+      yield DebugResultEntity(
+        title: '详情',
+        html: trace.informationHtml,
+        json: jsonEncode(_debugBookJson(book)),
+        length: trace.informationHtml.length,
+      );
+    } catch (error, stackTrace) {
+      final html =
+          trace.informationHtml.isEmpty ? error.toString() : trace.informationHtml;
+      yield DebugResultEntity(
+        title: '详情',
+        html: html,
+        json: jsonEncode({
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        }),
+        length: html.length,
+      );
+      return;
+    }
+    if (book.catalogueUrl.isEmpty) return;
+
+    List<ChapterEntity> chapters;
+    try {
+      chapters = await runner.getChapters(
+        book.catalogueUrl,
+        bookUrl: book.url,
+        trace: trace,
+      );
+      yield DebugResultEntity(
+        title: '目录',
+        html: trace.catalogueHtml,
+        json: jsonEncode(chapters.map((chapter) => chapter.toJson()).toList()),
+        length: trace.catalogueHtml.length,
+      );
+    } catch (error, stackTrace) {
+      final html =
+          trace.catalogueHtml.isEmpty ? error.toString() : trace.catalogueHtml;
+      yield DebugResultEntity(
+        title: '目录',
+        html: html,
+        json: jsonEncode([
+          {'error': error.toString(), 'stackTrace': stackTrace.toString()},
+        ]),
+        length: html.length,
+      );
+      return;
+    }
+    if (chapters.isEmpty) return;
+
+    try {
+      final content = await runner.getContent(
+        url: chapters.first.url,
+        title: chapters.first.name,
+        bookUrl: book.url,
+        trace: trace,
+      );
+      yield DebugResultEntity(
+        title: '正文',
+        html: trace.contentHtml,
+        json: jsonEncode({'content': content}),
+        length: trace.contentHtml.length,
+      );
+    } catch (error, stackTrace) {
+      final html =
+          trace.contentHtml.isEmpty ? error.toString() : trace.contentHtml;
+      yield DebugResultEntity(
+        title: '正文',
+        html: html,
+        json: jsonEncode({
+          'error': error.toString(),
+          'stackTrace': stackTrace.toString(),
+        }),
+        length: html.length,
+      );
+    }
+  }
+
+  static Map<String, dynamic> _debugBookJson(Book book) {
+    final entity = BookEntity()
+      ..id = book.id
+      ..author = book.author
+      ..archive = book.archive
+      ..catalogueUrl = book.catalogueUrl
+      ..category = book.category
+      ..cover = book.cover
+      ..introduction = book.introduction
+      ..latestChapter = book.latestChapter
+      ..name = book.name
+      ..status = book.status
+      ..updatedAt = book.updatedAt
+      ..url = book.url
+      ..words = book.words
+      ..sourceId = book.sourceId;
+    return entity.toJson();
   }
 }

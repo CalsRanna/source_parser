@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:signals/signals.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/information_entity.dart';
@@ -14,6 +16,7 @@ import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/model/cover_entity.dart';
 import 'package:source_parser/model/search_result_entity.dart';
 import 'package:source_parser/router/router.gr.dart';
+import 'package:source_parser/schema/source.dart' as schema;
 import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 import 'package:source_parser/util/logger.dart';
@@ -196,6 +199,27 @@ class SearchViewModel {
       var credential = message[3] as String;
       final sender = message[4] as SendPort;
       try {
+        if (source.isLegado) {
+          final books = await LegadoSourceEngine.instance.search(
+            schema.Source.fromJson(source.toJson()),
+            credential,
+          );
+          for (final book in books) {
+            final bookEntity = LegadoEntityMapper.toBookEntity(
+              book,
+              sourceId: source.id,
+            );
+            sender.send(SearchResultEntity(
+              book: bookEntity,
+              availableSources: [
+                LegadoEntityMapper.toAvailableSource(book, source),
+              ],
+              covers: [LegadoEntityMapper.toCover(book)],
+            ));
+          }
+          sender.send('completed');
+          return;
+        }
         try {
           final header = jsonDecode(source.header);
           if (header['Content-Type'] == 'application/x-www-form-urlencoded') {

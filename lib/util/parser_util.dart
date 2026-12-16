@@ -5,11 +5,14 @@ import 'dart:isolate';
 import 'package:charset/charset.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/model/cover_entity.dart';
 import 'package:source_parser/model/parser_search_result_entity.dart';
+import 'package:source_parser/schema/source.dart' as schema;
 import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 import 'package:source_parser/util/semaphore.dart';
@@ -93,6 +96,30 @@ class ParserUtil {
       var credential = message[3] as String;
       final sender = message[4] as SendPort;
       try {
+        if (bookSource.isLegado) {
+          final books = await LegadoSourceEngine.instance.search(
+            schema.Source.fromJson(bookSource.toJson()),
+            credential,
+          );
+          for (final book in books) {
+            final bookEntity = LegadoEntityMapper.toBookEntity(
+              book,
+              sourceId: bookSource.id,
+            );
+            final cover = LegadoEntityMapper.toCover(book);
+            sender.send(ParserSearchResultEntity(
+              availableSource: LegadoEntityMapper.toAvailableSource(
+                book,
+                bookSource,
+              ),
+              book: bookEntity,
+              chapters: const [],
+              cover: cover,
+            ));
+          }
+          sender.send('completed');
+          return;
+        }
         try {
           final header = jsonDecode(bookSource.header);
           if (header['Content-Type'] == 'application/x-www-form-urlencoded') {
