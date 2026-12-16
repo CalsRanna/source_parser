@@ -79,6 +79,37 @@ class LegadoJsNetworkResolver {
           );
         case 'webView':
           return await _webView(request, sourceData);
+        case 'downloadFile':
+          return await _downloadFile(
+            request,
+            host,
+            header: effectiveHeader,
+            enabledCookieJar: effectiveCookieJar,
+            sourceKey: effectiveSourceKey,
+            sourceData: sourceData,
+          );
+        case 'importScript':
+          return await _request(
+            request.params['url']?.toString() ?? '',
+            header: effectiveHeader,
+            enabledCookieJar: effectiveCookieJar,
+            sourceKey: effectiveSourceKey,
+            sourceData: sourceData,
+          );
+        case 'jsoupRequest':
+          final method = request.params['method']?.toString() ?? 'GET';
+          return await _request(
+            request.params['url']?.toString() ?? '',
+            header: '',
+            enabledCookieJar: effectiveCookieJar,
+            sourceKey: effectiveSourceKey,
+            extraHeaders: request.params['headers'],
+            timeout: _timeoutMs(request.params['timeout']),
+            method: method,
+            body: request.params['body']?.toString(),
+            customMethod: method,
+            sourceData: sourceData,
+          );
         default:
           return _errorData(
             request.params['url']?.toString() ?? '',
@@ -87,11 +118,66 @@ class LegadoJsNetworkResolver {
       }
     } catch (error) {
       if (request.kind == 'webView') rethrow;
-      return _errorData(
+      final errorData = _errorData(
         request.params['url']?.toString() ?? '',
         error.toString(),
       );
+      if (request.kind == 'downloadFile' || request.kind == 'importScript') {
+        errorData['error'] = error.toString();
+      }
+      return errorData;
     }
+  }
+
+  Future<Map<String, Object?>> _downloadFile(
+    LegadoJsPendingRequest request,
+    LegadoJsHost host, {
+    String header = '',
+    bool enabledCookieJar = true,
+    String sourceKey = '',
+    Map<String, Object?>? sourceData,
+  }) async {
+    final params = request.params;
+    final rawUrl = params['url']?.toString() ?? '';
+    final options = params['options']?.toString();
+    var effectiveUrl = rawUrl;
+    if (options != null &&
+        options.trim().isNotEmpty &&
+        !rawUrl.contains(',{')) {
+      effectiveUrl = '$rawUrl,${options.trim()}';
+    }
+    final analyzeUrl = AnalyzeUrl(
+      effectiveUrl,
+      baseUrl: LegadoUrlUtils.baseUrlOf(sourceKey) ?? '',
+      header: header,
+      enabledCookieJar: enabledCookieJar,
+      sourceKey: sourceKey,
+      jsRuntime: jsRuntime,
+      jsBindings: {
+        if (sourceData != null) 'source': sourceData,
+        ...jsBindings,
+      },
+      userAgent: userAgent ?? AnalyzeUrl.defaultUserAgent,
+    );
+    final timeout = _timeoutMs(params['timeout']);
+    if (timeout != null && timeout > 0) {
+      analyzeUrl.timeout = Duration(milliseconds: timeout);
+    }
+    final response = await httpClient.request(analyzeUrl);
+    if (!response.isSuccessful) {
+      return {
+        'url': response.url,
+        'statusCode': response.statusCode,
+        'error': '下载失败: HTTP ${response.statusCode}',
+      };
+    }
+    final bytes = response.bytes ?? utf8.encode(response.body);
+    final path = host.saveDownloadedBytes(rawUrl, bytes, options: options);
+    return {
+      'path': path,
+      'url': response.url,
+      'statusCode': response.statusCode,
+    };
   }
 
   Future<Map<String, Object?>> _webView(
@@ -196,6 +282,7 @@ class LegadoJsNetworkResolver {
     int? timeout,
     String method = 'ajax',
     String? body,
+    String? customMethod,
     Map<String, Object?>? sourceData,
   }) async {
     final analyzeUrl = AnalyzeUrl(
@@ -215,15 +302,21 @@ class LegadoJsNetworkResolver {
     if (timeout != null && timeout > 0) {
       analyzeUrl.timeout = Duration(milliseconds: timeout);
     }
-    if (method == 'head') {
+    final lowerMethod = method.toLowerCase();
+    if (lowerMethod == 'head') {
       analyzeUrl.method = LegadoRequestMethod.head;
-    } else if (method == 'post') {
+    } else if (lowerMethod == 'post') {
       analyzeUrl.method = LegadoRequestMethod.post;
       analyzeUrl.body = body ?? '';
       if (!_hasHeader(analyzeUrl.headerMap, 'content-type')) {
         analyzeUrl.headerMap['Content-Type'] =
             'application/x-www-form-urlencoded; charset=UTF-8';
       }
+    } else if (body != null && body.isNotEmpty) {
+      analyzeUrl.body = body;
+    }
+    if (customMethod != null && customMethod.trim().isNotEmpty) {
+      analyzeUrl.customMethod = customMethod.trim().toUpperCase();
     }
     final response = await httpClient.request(analyzeUrl);
     return _responseData(response);

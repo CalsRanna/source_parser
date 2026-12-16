@@ -86,6 +86,13 @@ void main() {
             response.headers.set('x-head', 'yes');
             response.write('get-body');
             break;
+          case '/bytes':
+            response.headers.contentType = ContentType.binary;
+            response.add([0, 1, 2, 255]);
+            break;
+          case '/static/import.txt':
+            response.write('导入脚本内容');
+            break;
           default:
             response.statusCode = 404;
             response.write('not-found');
@@ -106,10 +113,12 @@ void main() {
     LegadoCookieStore? cookieStore,
     LegadoHttpClient? httpClient,
     LegadoJsHost? host,
+    Directory? fileDirectory,
   }) {
     final store = cookieStore ?? LegadoCookieStore();
     final client = httpClient ?? LegadoHttpClient(cookieStore: store);
-    final jsHost = host ?? LegadoJsHost(cookieStore: store);
+    final jsHost = host ??
+        LegadoJsHost(cookieStore: store, fileDirectory: fileDirectory);
     return LegadoQuickJsRuntime(
       host: jsHost,
       resolver: LegadoJsNetworkResolver(httpClient: client).resolve,
@@ -119,8 +128,9 @@ void main() {
   Future<Object?> runJs(
     String script, {
     Map<String, Object?> bindings = const {},
+    Directory? fileDirectory,
   }) async {
-    final runtime = createRuntime();
+    final runtime = createRuntime(fileDirectory: fileDirectory);
     try {
       return await runtime.evaluateAsync(script, bindings);
     } finally {
@@ -326,6 +336,74 @@ void main() {
       );
       expect(response.statusCode, 200);
       expect(response.body, contains('元夕'));
+    });
+  });
+
+  group('文件 API 与 Jsoup.connect', () {
+    test('downloadFile / readFile / writeFile / deleteFile 与沙箱限制', () async {
+      final dir = Directory.systemTemp.createTempSync('legado_files_test_');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final result = await runJs(r'''
+(function () {
+  var p = String(java.downloadFile(base + '/bytes'));
+  var bytes = java.readFile(p);
+  var summary = bytes.length + ':' + bytes[0] + ':' + bytes[3];
+  var deleted = java.deleteFile(p);
+  var gone = false;
+  try { java.readFile(p); } catch (e) { gone = true; }
+  var blocked = false;
+  try { java.readFile('/etc/passwd'); } catch (e) { blocked = true; }
+  var written = java.writeFile('note.txt', 'hello');
+  var text = java.bytesToStr(java.readFile('note.txt'));
+  return summary + '|' + deleted + ':' + gone + ':' + blocked + ':' +
+    written + ':' + text;
+})()
+''', bindings: {'base': baseUrl}, fileDirectory: dir);
+      expect(result, '4:0:255|true:true:true:true:hello');
+    });
+
+    test('downloadFile 兼容十六进制内容与伪 URL 选项', () async {
+      final dir = Directory.systemTemp.createTempSync('legado_files_hex_');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final result = await runJs(r'''
+(function () {
+  var p = String(java.downloadFile(
+    '68656c6c6f',
+    base + '/fake/test.bin,{"type":"bin"}'
+  ));
+  var name = p.substring(p.lastIndexOf('/') + 1);
+  return name + ':' + java.bytesToStr(java.readFile(p));
+})()
+''', bindings: {'base': baseUrl}, fileDirectory: dir);
+      expect(result, 'test.bin:hello');
+    });
+
+    test('importScript 拉取远程脚本文本', () async {
+      final result = await runJs(
+        'String(java.importScript(base + "/static/import.txt"))',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '导入脚本内容');
+    });
+
+    test('Jsoup.connect 支持自定义 DELETE 方法与请求头', () async {
+      final result = await runJs(r'''
+(function () {
+  var conn = Packages.org.jsoup.Jsoup.connect(base + '/echo');
+  conn.method(Packages.org.jsoup.Connection.Method.DELETE);
+  conn.header('x-test', 'abc');
+  conn.ignoreContentType(true);
+  conn.ignoreHttpErrors(true);
+  var res = conn.execute();
+  var data = JSON.parse(String(res.body()));
+  return String(res.statusCode()) + ':' + data.method + ':' + data.xTest;
+})()
+''', bindings: {'base': baseUrl});
+      expect(result, '200:DELETE:abc');
     });
   });
 }

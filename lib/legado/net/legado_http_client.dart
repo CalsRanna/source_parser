@@ -200,8 +200,14 @@ class LegadoHttpClient {
     }
 
     final method = analyzeUrl.httpMethod;
+    final methodName = analyzeUrl.customMethod?.toUpperCase() ?? _methodName(method);
     final url = analyzeUrl.requestUrl;
-    final bodyBytes = _buildBodyBytes(analyzeUrl, method, headers);
+    final bodyBytes = _buildBodyBytes(
+      analyzeUrl,
+      method,
+      headers,
+      methodName: methodName,
+    );
 
     final cacheable = _isCacheable(analyzeUrl, method, headers);
     final cacheKey = cacheable
@@ -222,7 +228,7 @@ class LegadoHttpClient {
           url,
           data: bodyBytes == null ? null : Uint8List.fromList(bodyBytes),
           options: Options(
-            method: _methodName(method),
+            method: methodName,
             headers: headers,
             responseType: ResponseType.bytes,
             validateStatus: (_) => true,
@@ -284,11 +290,21 @@ class LegadoHttpClient {
   List<int>? _buildBodyBytes(
     AnalyzeUrl analyzeUrl,
     LegadoRequestMethod method,
-    Map<String, String> headers,
-  ) {
-    if (method != LegadoRequestMethod.post) return null;
+    Map<String, String> headers, {
+    String? methodName,
+  }) {
+    final effectiveMethod = methodName ?? _methodName(method);
+    final isPost = method == LegadoRequestMethod.post ||
+        effectiveMethod == 'POST' ||
+        effectiveMethod == 'PUT' ||
+        effectiveMethod == 'PATCH';
+    if (!isPost) return null;
     final encodedForm = analyzeUrl.encodedForm;
     final body = analyzeUrl.body;
+    if (effectiveMethod != 'POST' &&
+        (body == null || body.trim().isEmpty)) {
+      return null;
+    }
     final useForm = (encodedForm != null && encodedForm.isNotEmpty) ||
         body == null ||
         body.trim().isEmpty;
@@ -379,6 +395,7 @@ class LegadoHttpClient {
     LegadoRequestMethod method,
     Map<String, String> headers,
   ) {
+    if (analyzeUrl.customMethod != null) return false;
     if (method != LegadoRequestMethod.get) return false;
     if (_getHeader(headers, 'cookie') != null) return false;
     if (_getHeader(headers, 'authorization') != null) return false;

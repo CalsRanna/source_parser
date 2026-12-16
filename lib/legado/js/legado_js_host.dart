@@ -1,7 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_crypto.dart';
+import 'package:source_parser/legado/js/legado_jsoup.dart';
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/net/url_utils.dart';
@@ -41,11 +46,20 @@ class LegadoJsHost {
     this.logger,
     this.userAgent,
     this.onSourceChanged,
+    Directory? fileDirectory,
   })  : cookieStore = cookieStore ?? LegadoCookieStore(),
-        cache = cache ?? LegadoJsCache();
+        cache = cache ?? LegadoJsCache(),
+        fileDirectory = fileDirectory ??
+            Directory(p.join(Directory.systemTemp.path, 'legado_js_files'));
 
   final LegadoCookieStore cookieStore;
   final LegadoJsCache cache;
+
+  /// `java.downloadFile` 等文件 API 的沙箱目录。
+  final Directory fileDirectory;
+
+  /// Jsoup DOM 节点注册表与选择器引擎。
+  final LegadoJsoupEngine jsoup = LegadoJsoupEngine();
   final void Function(String message)? logger;
   final String? userAgent;
 
@@ -131,6 +145,12 @@ class LegadoJsHost {
   }
 
   Object? _dispatch(String name, List<Object?> args) {
+    if (name == 'jsoup.connect') {
+      return _jsoupConnect(args);
+    }
+    if (name.startsWith('jsoup.')) {
+      return jsoup.call(name.substring(6), args);
+    }
     if (name.startsWith('java.')) {
       return _java(name.substring(5), args);
     }
@@ -173,6 +193,16 @@ class LegadoJsHost {
         if (args.length >= 2) return _javaRequest('get', args);
         if (ruleBridge != null) return ruleBridge!.get(_str(args, 0));
         return _ruleLocal[_str(args, 0)] ?? '';
+      case 'downloadFile':
+        return _javaDownloadFile(args);
+      case 'readFile':
+        return _javaReadFile(args);
+      case 'writeFile':
+        return _javaWriteFile(args);
+      case 'deleteFile':
+        return _javaDeleteFile(args);
+      case 'importScript':
+        return _javaImportScript(args);
       case 'md5Encode':
         return LegadoJsCrypto.md5Encode(_str(args, 0));
       case 'md5Encode16':
@@ -366,6 +396,44 @@ class LegadoJsHost {
         return _javaWebViewGetSource(args);
       case 'webViewGetOverrideUrl':
         return _javaWebViewGetOverrideUrl(args);
+      case 't2s':
+      case 's2t':
+        return _str(args, 0);
+      case 'toURL':
+        return _toUrlInfo(_str(args, 0));
+      case 'sleep':
+      case 'refreshExplore':
+      case 'refreshContent':
+      case 'refreshTocUrl':
+      case 'refreshBookInfo':
+      case 'refreshBookToc':
+      case 'startBrowser':
+      case 'startBrowserAwait':
+      case 'startBrowserDp':
+      case 'showBrowser':
+      case 'showReadingBrowser':
+      case 'reLoginView':
+      case 'reUiView':
+      case 'upLoginData':
+      case 'copyText':
+        return null;
+      case 'getVerificationCode':
+        return '';
+      case 'open':
+      case 'openUrl':
+        return null;
+      case 'clearCookie':
+        final target = args.isEmpty
+            ? (sourceData['bookSourceUrl']?.toString() ?? '')
+            : _str(args, 0);
+        if (target.isNotEmpty) {
+          cookieStore.clear(LegadoUrlUtils.subDomain(target));
+        }
+        return null;
+      case 'androidId':
+      case 'deviceID':
+        final key = sourceData['bookSourceUrl']?.toString() ?? '';
+        return md5.convert(utf8.encode(key)).toString().substring(0, 16);
       case 'getSource':
         return sourceData;
       case 'getTag':
@@ -431,6 +499,260 @@ class LegadoJsHost {
       default:
         throw _UnsupportedError('java.$method 暂不支持');
     }
+  }
+
+  Object? _jsoupConnect(List<Object?> args) {
+    final url = _str(args, 0);
+    final rawMethod = _str(args, 1).trim();
+    final method = rawMethod.isEmpty ? 'GET' : rawMethod.toUpperCase();
+    final rawHeaders = _arg(args, 2);
+    Map<String, String>? headers;
+    if (rawHeaders is Map) {
+      final map = <String, String>{};
+      rawHeaders.forEach((key, value) {
+        if (value != null) map[key.toString()] = value.toString();
+      });
+      if (map.isNotEmpty) headers = map;
+    }
+    final body = _arg(args, 3)?.toString();
+    final timeout = _int(args, 4);
+    final params = <String, Object?>{
+      'url': url,
+      'method': method,
+      if (headers != null) 'headers': headers,
+      if (body != null && body.isNotEmpty) 'body': body,
+      if (timeout != null) 'timeout': timeout,
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('jsoupRequest', params),
+      kind: 'jsoupRequest',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    final error = data['error'];
+    if (error != null) throw StateError(error.toString());
+    return data;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 文件 API（限定在 fileDirectory 沙箱内）
+  // ---------------------------------------------------------------------------
+
+  Directory _filesDirectory() {
+    if (!fileDirectory.existsSync()) {
+      fileDirectory.createSync(recursive: true);
+    }
+    return fileDirectory;
+  }
+
+  String _sandboxPath(String rawPath) {
+    var path = rawPath.trim();
+    if (path.startsWith('file://')) {
+      try {
+        path = Uri.parse(path).toFilePath();
+      } catch (_) {
+        // 当作普通路径处理。
+      }
+    }
+    if (path.isEmpty) throw StateError('文件路径为空');
+    final root = p.normalize(_filesDirectory().absolute.path);
+    final candidate = p.isAbsolute(path)
+        ? p.normalize(path)
+        : p.normalize(p.join(root, path));
+    final prefix = root.endsWith(p.separator) ? root : '$root${p.separator}';
+    if (candidate != root && !candidate.startsWith(prefix)) {
+      throw StateError('不允许访问沙箱外文件: $rawPath');
+    }
+    return candidate;
+  }
+
+  Object? _javaDownloadFile(List<Object?> args) {
+    final first = _str(args, 0).trim();
+    final second = args.length > 1 ? _str(args, 1).trim() : '';
+    // 兼容「十六进制数据 + 伪 URL 选项」写法：保存已解密字节。
+    if (second.isNotEmpty && _looksLikeUrl(second) && _looksLikeHex(first)) {
+      final bytes = LegadoJsCrypto.hexDecodeToBytes(first);
+      return saveDownloadedBytes(second, bytes);
+    }
+    final url = first;
+    final options = second.isEmpty ? null : second;
+    final params = <String, Object?>{
+      'url': url,
+      if (options != null) 'options': options,
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('downloadFile', params),
+      kind: 'downloadFile',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    final error = data['error'];
+    if (error != null) throw StateError(error.toString());
+    return data['path'] ?? '';
+  }
+
+  Object? _javaReadFile(List<Object?> args) {
+    final file = File(_sandboxPath(_str(args, 0)));
+    if (!file.existsSync()) {
+      throw StateError('文件不存在: ${_str(args, 0)}');
+    }
+    return file.readAsBytesSync().toList();
+  }
+
+  Object? _javaWriteFile(List<Object?> args) {
+    final file = File(_sandboxPath(_str(args, 0)));
+    file.parent.createSync(recursive: true);
+    final data = _arg(args, 1);
+    if (data is List) {
+      final bytes = <int>[];
+      for (final item in data) {
+        if (item is num) {
+          bytes.add(item.toInt() & 0xff);
+        } else {
+          bytes.addAll(LegadoJsCrypto.strToBytes(item.toString()));
+        }
+      }
+      file.writeAsBytesSync(bytes, flush: true);
+    } else {
+      file.writeAsStringSync(data?.toString() ?? '', flush: true);
+    }
+    return true;
+  }
+
+  Object? _javaDeleteFile(List<Object?> args) {
+    final file = File(_sandboxPath(_str(args, 0)));
+    if (!file.existsSync()) return false;
+    file.deleteSync();
+    return true;
+  }
+
+  Object? _javaImportScript(List<Object?> args) {
+    final target = _str(args, 0).trim();
+    if (target.isEmpty) return '';
+    if (!_looksLikeUrl(target)) {
+      try {
+        final file = File(_sandboxPath(target));
+        if (file.existsSync()) return file.readAsStringSync();
+      } catch (_) {
+        // 本地不存在时继续按 URL 处理。
+      }
+    }
+    final params = <String, Object?>{'url': target};
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('importScript', params),
+      kind: 'importScript',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    final error = data['error'];
+    if (error != null) throw StateError(error.toString());
+    return data['body'] ?? '';
+  }
+
+  /// 供网络解析器把下载到的原始字节写入沙箱并返回文件路径。
+  String saveDownloadedBytes(
+    String rawUrl,
+    List<int> bytes, {
+    String? options,
+  }) {
+    final type = _downloadType(rawUrl, options);
+    final name = _downloadFileName(rawUrl, type);
+    final dir = _filesDirectory();
+    final file = File(p.join(dir.path, name));
+    file.writeAsBytesSync(bytes, flush: true);
+    return file.absolute.path;
+  }
+
+  static bool _looksLikeUrl(String value) {
+    final lower = value.toLowerCase();
+    return lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        lower.startsWith('//');
+  }
+
+  static bool _looksLikeHex(String value) {
+    if (value.isEmpty || value.length.isOdd) return false;
+    return RegExp(r'^[0-9a-fA-F]+$').hasMatch(value);
+  }
+
+  static String? _downloadType(String rawUrl, String? options) {
+    String? raw = options?.trim();
+    if (raw == null || raw.isEmpty) {
+      final index = rawUrl.indexOf(',{');
+      if (index >= 0) raw = rawUrl.substring(index + 1);
+    }
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final type = decoded['type']?.toString().trim() ?? '';
+        final clean = type.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+        return clean.isEmpty ? null : clean;
+      }
+    } catch (_) {
+      // 非 JSON 选项忽略。
+    }
+    return null;
+  }
+
+  static String _downloadFileName(String rawUrl, String? type) {
+    var clean = rawUrl.trim();
+    final optionIndex = clean.indexOf(',{');
+    if (optionIndex >= 0) clean = clean.substring(0, optionIndex);
+    var name = '';
+    try {
+      final uri = Uri.parse(clean);
+      if (uri.pathSegments.isNotEmpty) name = uri.pathSegments.last;
+    } catch (_) {
+      // 非法 URI 时使用字符串截取。
+    }
+    if (name.isEmpty) name = p.basename(clean.split('?').first);
+    try {
+      name = Uri.decodeComponent(name);
+    } catch (_) {
+      // 保留原始文件名。
+    }
+    name = name.replaceAll(RegExp(r'[\/:*?"<>| -]'), '_').trim();
+    if (name.isEmpty || name == '.' || name == '..') {
+      name = md5.convert(utf8.encode(clean)).toString();
+    }
+    if (type != null && type.isNotEmpty) {
+      final ext = '.$type';
+      if (!name.toLowerCase().endsWith(ext.toLowerCase())) {
+        name = '$name$ext';
+      }
+    }
+    if (name.length > 180) {
+      final ext = p.extension(name);
+      final stem = name.substring(0, name.length - ext.length);
+      name = '${stem.substring(0, 180 - ext.length)}$ext';
+    }
+    return name;
+  }
+
+  static Map<String, Object?> _toUrlInfo(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null) {
+      return {'href': raw, 'origin': ''};
+    }
+    final scheme = uri.scheme;
+    final hasAuthority = uri.hasAuthority;
+    final origin = hasAuthority ? '$scheme://${uri.authority}' : '';
+    return {
+      'href': uri.toString(),
+      'origin': origin,
+      'protocol': scheme.isEmpty ? '' : '$scheme:',
+      'host': hasAuthority ? uri.host : '',
+      'hostname': uri.host,
+      'port': uri.port == 0 ? '' : uri.port.toString(),
+      'pathname': uri.path,
+      'search': uri.hasQuery ? '?${uri.query}' : '',
+      'hash': uri.hasFragment ? '#${uri.fragment}' : '',
+      'username': uri.userInfo,
+    };
   }
 
   LegadoJsRuleBridge _requireBridge(String method) {
@@ -791,9 +1113,18 @@ class LegadoJsHost {
     final data = _dataOf(kind);
     switch (method) {
       case 'getKey':
+      case 'getBookSourceUrl':
         return data['bookSourceUrl']?.toString() ??
             data['url']?.toString() ??
             '';
+      case 'getLoginUiJs':
+        final loginUi = data['loginUi']?.toString() ?? '';
+        final match = RegExp(
+          r'^\s*@js:([\s\S]*)$|^\s*<js>([\s\S]*?)</js>\s*$',
+          caseSensitive: false,
+        ).firstMatch(loginUi);
+        if (match == null) return null;
+        return (match.group(1) ?? match.group(2) ?? '').trim();
       case 'getSource':
         return data;
       case 'getVariable':
@@ -884,6 +1215,19 @@ class LegadoJsHost {
         return _hasLoginForm(data['loginUi']);
       case 'isLoginUiV2':
         return _isLoginUiV2(data['loginUi']);
+      case 'putCustomVariable':
+        if (args.length >= 2) {
+          final variables = _variableMap(data);
+          variables[_str(args, 0)] = _str(args, 1);
+          data['variable'] = jsonEncode(variables);
+        } else {
+          data['customVariable'] = _str(args, 0);
+        }
+        return null;
+      case 'setUseReplaceRule':
+      case 'setReverseToc':
+      case 'setType':
+        return null;
       case 'putLyric':
         data['lyric'] = _str(args, 0);
         return null;

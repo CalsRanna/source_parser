@@ -106,6 +106,7 @@ class LegadoSourceEngine {
       cached.putIfAbsent('variable', () => '');
       return cached;
     }
+    fresh['key'] = key;
     final saved = sourceStateStore.get(key);
     fresh.putIfAbsent('variable', () => saved.variable);
     if (saved.loginHeader.isNotEmpty) {

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/legado/rule/analyze_rule.dart';
 import 'package:source_parser/legado/source_codec.dart';
 import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 import 'package:source_parser/schema/source.dart' as schema;
@@ -476,6 +477,19 @@ void main() {
   });
 
   group('补充兼容回归', () {
+    test('class 选择器支持多个类名（如 class.dir clear）', () {
+      const html = '<div class="dir clear"><ul><li><a href="/1">第一章</a></li>'
+          '<li><a href="/2">第二章</a></li></ul></div>';
+      final rule = AnalyzeRule(content: html);
+      final items = rule.getElements('class.dir clear@li');
+      expect(items, hasLength(2));
+      expect(rule.getString('a@text', content: items.first), '第一章');
+      expect(rule.getStringList('class.dir clear@tag.a@href'), [
+        '/1',
+        '/2',
+      ]);
+    });
+
     test('搜索地址 @js 调用 java.ajax 并重放', () async {
       final map = loadSourceMap('biquge_html.json');
       map['searchUrl'] =

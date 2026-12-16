@@ -179,6 +179,9 @@ class AnalyzeUrl {
   int webViewDelayTime = 0;
   int? serverID;
   LegadoRequestMethod method = LegadoRequestMethod.get;
+
+  /// 非 GET/POST/HEAD 的自定义 HTTP 方法（如 `DELETE`），为空时使用 [method]。
+  String? customMethod;
   LegadoUrlOption? option;
   final Map<String, String> headerMap = {};
   String domain = '';

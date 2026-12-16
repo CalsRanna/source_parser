@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:html/dom.dart' as dom;
 
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
@@ -461,6 +462,98 @@ void main() {
       expect(runtime.evaluate('chapter.index', bindings), 0);
     });
 
+    test('真实书源常用兼容 API 与 Packages 互操作', () {
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+      addTearDown(runtime.dispose);
+      final source = <String, Object?>{
+        'bookSourceUrl': 'https://example.com',
+        'key': 'https://example.com',
+        'bookSourceName': '测试源',
+        'loginUi': '@js: JSON.stringify([1, 2])',
+        'variable': '{}',
+      };
+      final book = <String, Object?>{
+        'name': '元夕测试书',
+        'variable': '',
+      };
+      final bindings = <String, Object?>{
+        'source': source,
+        'book': book,
+      };
+
+      expect(
+        runtime.evaluate('java.t2s("測試") + java.s2t("测试")', {}),
+        '測試测试',
+      );
+      expect(
+        runtime.evaluate(
+          'java.toURL("https://example.com:8080/a/b?x=1#h").origin',
+          {},
+        ),
+        'https://example.com:8080',
+      );
+      expect(runtime.evaluate('java.deviceID().length', {}), 16);
+      expect(runtime.evaluate('java.androidId().length', {}), 16);
+      expect(
+        runtime.evaluate(
+          'java.sleep(1); java.startBrowser("https://a", "t"); '
+          'java.refreshExplore(); "ok"',
+          {},
+        ),
+        'ok',
+      );
+      expect(
+        runtime.evaluate(
+          'source.getBookSourceUrl() + "|" + source.key',
+          bindings,
+        ),
+        'https://example.com|https://example.com',
+      );
+      expect(
+        runtime.evaluate('source.getLoginUiJs()', bindings),
+        'JSON.stringify([1, 2])',
+      );
+      expect(
+        runtime.evaluate(
+          'book.putCustomVariable("k", "v"); book.getVariable("k")',
+          bindings,
+        ),
+        'v',
+      );
+      expect(
+        runtime.evaluate(
+          'book.setUseReplaceRule(true); book.setReverseToc(true); '
+          'book.setType(0); "ok"',
+          bindings,
+        ),
+        'ok',
+      );
+      expect(
+        runtime.evaluate(
+          'var l = new Packages.java.util.ArrayList(); l.add("a"); '
+          'l.add("b"); l.size() + ":" + l.get(1)',
+          {},
+        ),
+        '2:b',
+      );
+      expect(
+        runtime.evaluate(
+          'var m = new Packages.java.util.HashMap(); m.put("a", 1); '
+          'm.get("a") + ":" + m.containsKey("a")',
+          {},
+        ),
+        '1:true',
+      );
+      expect(
+        runtime.evaluate(
+          'var s = new Packages.java.lang.String("你好"); '
+          'java.bytesToStr(s.getBytes("UTF-8"))',
+          {},
+        ),
+        '你好',
+      );
+    });
+
     test('java.get / java.put 通过规则桥访问 AnalyzeRule', () {
       final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
       addTearDown(runtime.dispose);
@@ -538,6 +631,152 @@ void main() {
         jsRuntime: runtime,
       );
       expect(optionUrl.url, 'https://example.com/api');
+    });
+  });
+
+  group('Packages.org.jsoup 兼容', () {
+    late LegadoQuickJsRuntime runtime;
+
+    setUp(() {
+      runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+    });
+
+    tearDown(() {
+      runtime.dispose();
+    });
+
+    test('解析、选择器、伪类与实体解码', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  var html = '<html><head><title>测试页</title></head><body>' +
+    '<div class="a" id="main"><p data-x="1">Hello <b>World</b></p>' +
+    '<p>第二段</p><a href="/next" class="link">下一页</a></div>' +
+    '<ul id="list"><li>A</li><li>B</li></ul>' +
+    '<div class="b"><span id="B_1">1,xx</span></div>' +
+    '<div class="b"><span id="B_2">0,xx</span></div></body></html>';
+  var d = Packages.org.jsoup.Jsoup.parse(html, 'https://example.com/dir/page.html');
+  var out = {};
+  out.title = d.title();
+  out.ps = d.select('div.a p').size();
+  out.firstText = d.select('div.a p').first().text();
+  out.attr = d.select('div.a p').get(0).attr('data-x');
+  out.abs = d.select('a').first().absUrl('href');
+  out.contains = d.select('p:contains(第二)').size();
+  out.matches = d.select('p:matches(^Hello)').size();
+  out.matchesOwn = d.select('a:matchesOwn(下一页)').size();
+  out.has = d.select('div:has(a.link)').size();
+  out.eq = d.select('li:eq(1)').text();
+  out.first = d.select('li:first').text();
+  out.last = d.select('li:last').text();
+  out.gt = d.select('li:gt(0)').size();
+  out.lt = d.select('li:lt(1)').text();
+  out.child = d.select('div.a > p').size();
+  out.adjacent = d.select('p + p').text();
+  out.sibling = d.select('p ~ a').size();
+  out.not = d.select('li:not(:first-child)').text();
+  out.attrRegex = d.select('a[href~=^/ne]').size();
+  out.attrPrefix = d.select('a[href^=/next]').size();
+  out.byClass = d.getElementsByClass('link').size();
+  out.byId = d.getElementById('list').select('li').size();
+  out.body = d.body().select('p').size();
+  out.global = typeof org.jsoup.Jsoup.parse === 'function' &&
+    typeof Jsoup.parse === 'function';
+  out.unescape = Packages.org.jsoup.parser.Parser.unescapeEntities(
+    '&amp;&lt;&#20013;&#x6587;');
+  out.toArray = d.select('li').toArray().map(function (e) {
+    return e.text();
+  }).join(',');
+  out.hasContains = d.select('div.b:has(span:contains(1,))').toArray()
+    .map(function (e) { return e.select('span').attr('id'); }).join(',');
+  out.notHas = d.select('div.b:not(:has(span#B_2))').size();
+  out.containsOwn = d.select('p:containsOwn(Hello)').size();
+  return JSON.stringify(out);
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(data['title'], '测试页');
+      expect(data['ps'], 2);
+      expect(data['firstText'], 'Hello World');
+      expect(data['attr'], '1');
+      expect(data['abs'], 'https://example.com/next');
+      expect(data['contains'], 1);
+      expect(data['matches'], 1);
+      expect(data['matchesOwn'], 1);
+      expect(data['has'], 1);
+      expect(data['eq'], 'B');
+      expect(data['first'], 'A');
+      expect(data['last'], 'B');
+      expect(data['gt'], 1);
+      expect(data['lt'], 'A');
+      expect(data['child'], 2);
+      expect(data['adjacent'], '第二段');
+      expect(data['sibling'], 1);
+      expect(data['not'], 'B');
+      expect(data['attrRegex'], 1);
+      expect(data['attrPrefix'], 1);
+      expect(data['byClass'], 1);
+      expect(data['byId'], 2);
+      expect(data['body'], 2);
+      expect(data['global'], true);
+      expect(data['unescape'], '&<中文');
+      expect(data['toArray'], 'A,B');
+      expect(data['hasContains'], 'B_1');
+      expect(data['notHas'], 1);
+      expect(data['containsOwn'], 1);
+    });
+
+    test('Jsoup 元素可传入 JS 并返回为 Dart DOM 元素', () {
+      final rule = AnalyzeRule(
+        content: '<div class="x"><p>内容</p></div>',
+        jsRuntime: runtime,
+      );
+      final evaluated = rule.evalJS(
+        "typeof result.select + ':' + result.select('p').first().text()",
+        rule.getElement('class.x'),
+      );
+      expect(evaluated, 'function:内容');
+
+      final result = rule.evalJS(r'''
+(function () {
+  var doc = Packages.org.jsoup.Jsoup.parse(
+    '<ul><li data-id="1">甲</li><li data-id="2">乙</li></ul>');
+  return doc.select('li');
+})()
+''', null);
+      expect(result, isA<List>());
+      final list = result as List;
+      expect(list.length, 2);
+      expect(list.first, isA<dom.Element>());
+      expect((list.first as dom.Element).localName, 'li');
+      rule.setContent(list.first);
+      expect(rule.getString('text'), '甲');
+      expect(rule.getString('@data-id'), '1');
+    });
+
+    test('Java ArrayList 返回 Jsoup 元素列表时还原为 Dart 列表', () {
+      final rule = AnalyzeRule(
+        content: '',
+        jsRuntime: runtime,
+      );
+      final result = rule.evalJS(r'''
+(function () {
+  var doc = Packages.org.jsoup.Jsoup.parse(
+    '<ul><li><a href="/a">甲</a></li><li><a href="/b">乙</a></li></ul>');
+  var out = new Packages.java.util.ArrayList();
+  var links = doc.select('li a');
+  for (var i = 0; i < links.size(); i++) {
+    out.add(links.get(i).parentNode());
+  }
+  return out;
+})()
+''', null);
+      expect(result, isA<List>());
+      final list = result as List;
+      expect(list.length, 2);
+      expect(list.every((item) => item is dom.Element), isTrue);
+      rule.setContent(list.first);
+      expect(rule.getString('a@text'), '甲');
+      expect(rule.getString('a@href'), '/a');
     });
   });
 }

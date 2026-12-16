@@ -507,10 +507,15 @@ class _ElementsSingle {
           return temp.children.toList();
         case 'class':
           if (rest.isEmpty) return temp.children.toList();
-          final matched = _inclusive(
-            temp,
-            (e) => (e.className).split(RegExp(r'\s+')).contains(rest),
-          );
+          final classes = rest
+              .split(RegExp(r'\s+'))
+              .where((item) => item.isNotEmpty)
+              .toList();
+          final matched = _inclusive(temp, (e) {
+            final ownClasses =
+                e.className.split(RegExp(r'\s+')).where((c) => c.isNotEmpty);
+            return classes.every(ownClasses.contains);
+          });
           return matched;
         case 'tag':
           if (rest.isEmpty) return temp.children.toList();

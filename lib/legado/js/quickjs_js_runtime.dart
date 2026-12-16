@@ -59,10 +59,10 @@ class LegadoQuickJsRuntime
     if (_engineFailed) return null;
     try {
       final runtime = getJavascriptRuntime(xhr: false);
-      final setGlobal = runtime
+      final rawSetGlobal = runtime
           .evaluate('(k, v) => { globalThis[k] = v; return true; }')
           .rawResult as JSInvokable;
-      setGlobal.invoke([
+      rawSetGlobal.invoke([
         '__legado_host_call__',
         (String name, dynamic args) {
           final list = args is List
@@ -74,6 +74,11 @@ class LegadoQuickJsRuntime
       final init = runtime.evaluate(_preamble);
       if (init.isError) {
         throw LegadoJsException('初始化 JS 运行环境失败: ${init.stringResult}');
+      }
+      final setGlobal =
+          runtime.evaluate('globalThis.__legado_set_global__').rawResult;
+      if (setGlobal is! JSInvokable) {
+        throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
       }
       final bindObject =
           runtime.evaluate('globalThis.__legado_bind_object__').rawResult;
@@ -119,14 +124,14 @@ class LegadoQuickJsRuntime
       for (final entry in bindings.entries) {
         final key = entry.key;
         if (key == 'source' || key == 'book' || key == 'chapter') continue;
-        _setGlobal!.invoke([key, _jsSafe(entry.value)]);
+        _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
         _boundKeys.add(key);
       }
       final result = runtime.evaluate(script);
       if (result.isError) {
         throw _convertError(result);
       }
-      return result.rawResult;
+      return host.jsoup.resolveValue(result.rawResult);
     } finally {
       for (final kind in pushedScopes) {
         host.popScope(kind);
@@ -273,6 +278,26 @@ class LegadoQuickJsRuntime
     return result;
   }
 
+  Object? _jsSafeBinding(Object? value) {
+    if (value == null || value is bool || value is num || value is String) {
+      return value;
+    }
+    final nodeId = host.jsoup.tryRegisterNode(value);
+    if (nodeId != null) {
+      return {
+        '__legado_jsoup_kind__': 'node',
+        '__legado_jsoup_id__': nodeId,
+      };
+    }
+    if (value is List) return value.map(_jsSafeBinding).toList();
+    if (value is Map) {
+      return value.map(
+        (key, item) => MapEntry(key.toString(), _jsSafeBinding(item)),
+      );
+    }
+    return value.toString();
+  }
+
   static Object? _jsSafe(Object? value) {
     if (value == null || value is bool || value is num || value is String) {
       return value;
@@ -397,12 +422,14 @@ class LegadoQuickJsRuntime
   globalThis.cookie = __methodProxy('cookie');
 
   const objectMethods = {
-    source: ['getKey', 'getSource', 'getVariable', 'putVariable', 'get', 'put',
-      'setVariable', 'getHeaderMap', 'getLoginHeader', 'getLoginHeaderMap',
-      'putLoginHeader', 'removeLoginHeader', 'getLoginInfo', 'getLoginInfoMap',
-      'putLoginInfo', 'removeLoginInfo', 'hasLogin', 'hasLoginForm',
-      'isLoginUiV2', 'refreshExplore', 'refreshJSLib'],
-    book: ['getVariable', 'putVariable', 'update'],
+    source: ['getKey', 'getBookSourceUrl', 'getLoginUiJs', 'getSource',
+      'getVariable', 'putVariable', 'get', 'put', 'setVariable',
+      'getHeaderMap', 'getLoginHeader', 'getLoginHeaderMap', 'putLoginHeader',
+      'removeLoginHeader', 'getLoginInfo', 'getLoginInfoMap', 'putLoginInfo',
+      'removeLoginInfo', 'hasLogin', 'hasLoginForm', 'isLoginUiV2',
+      'refreshExplore', 'refreshJSLib'],
+    book: ['getVariable', 'putVariable', 'update', 'putCustomVariable',
+      'setUseReplaceRule', 'setReverseToc', 'setType'],
     chapter: ['getVariable', 'putVariable', 'putLyric', 'putImgUrl', 'update']
   };
   function __makeObject(kind, data) {
@@ -428,6 +455,395 @@ class LegadoQuickJsRuntime
   }
   globalThis.__legado_bind_object__ = function (kind, data) {
     globalThis[kind] = __makeObject(kind, data || {});
+  };
+
+  // 最小 Java 互操作兼容层（Rhino Packages.*）。
+  if (typeof globalThis.Packages === 'undefined') {
+    function __JavaList(initial) {
+      this.__legado_javalist__ = true;
+      this._items = Array.isArray(initial) ? initial.slice() : [];
+    }
+    __JavaList.prototype.add = function (a, b) {
+      if (arguments.length >= 2) { this._items.splice(Number(a), 0, b); return; }
+      this._items.push(a);
+      return true;
+    };
+    __JavaList.prototype.get = function (i) { return this._items[Number(i)]; };
+    __JavaList.prototype.set = function (i, v) { this._items[Number(i)] = v; return v; };
+    __JavaList.prototype.remove = function (i) {
+      if (typeof i === 'number') return this._items.splice(i, 1)[0];
+      var idx = this._items.indexOf(i);
+      if (idx >= 0) { this._items.splice(idx, 1); return true; }
+      return false;
+    };
+    __JavaList.prototype.clear = function () { this._items.length = 0; };
+    __JavaList.prototype.size = function () { return this._items.length; };
+    __JavaList.prototype.isEmpty = function () { return this._items.length === 0; };
+    __JavaList.prototype.contains = function (v) { return this._items.indexOf(v) >= 0; };
+    __JavaList.prototype.toArray = function () { return this._items.slice(); };
+    function __JavaMap() {
+      this.__legado_javamap__ = true;
+      this._map = Object.create(null);
+      this._keys = [];
+    }
+    __JavaMap.prototype.put = function (k, v) {
+      if (!(k in this._map)) this._keys.push(k);
+      this._map[k] = v;
+      return this._map[k];
+    };
+    __JavaMap.prototype.get = function (k) { return this._map[k]; };
+    __JavaMap.prototype.containsKey = function (k) { return k in this._map; };
+    __JavaMap.prototype.remove = function (k) {
+      var old = this._map[k]; delete this._map[k];
+      var idx = this._keys.indexOf(k);
+      if (idx >= 0) this._keys.splice(idx, 1);
+      return old;
+    };
+    __JavaMap.prototype.size = function () { return this._keys.length; };
+    __JavaMap.prototype.isEmpty = function () { return this._keys.length === 0; };
+    __JavaMap.prototype.keySet = function () {
+      var list = new __JavaList(this._keys.slice());
+      return list;
+    };
+    __JavaMap.prototype.values = function () {
+      var self = this;
+      return new __JavaList(this._keys.map(function (k) { return self._map[k]; }));
+    };
+    if (typeof String.prototype.getBytes !== 'function') {
+      String.prototype.getBytes = function (charset) {
+        return __call('java.strToBytes', [String(this), charset || 'UTF-8']);
+      };
+    }
+    globalThis.Packages = {
+      java: {
+        util: {
+          ArrayList: __JavaList,
+          HashMap: __JavaMap,
+          Base64: {
+            getDecoder: function () {
+              return {
+                decode: function (s) {
+                  return __call('java.base64DecodeToByteArray', [String(s)]);
+                }
+              };
+            },
+            getEncoder: function () {
+              return {
+                encodeToString: function (v) {
+                  return __call('java.base64Encode', [typeof v === 'string' ? v : String(v), 2]);
+                }
+              };
+            }
+          }
+        },
+        lang: {
+          String: String,
+          Thread: { sleep: function () { return null; } },
+          System: { gc: function () { return null; } }
+        }
+      }
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Packages.org.jsoup 兼容层（DOM 节点存放在 Dart 宿主中，JS 侧按编号访问）
+  // -------------------------------------------------------------------------
+  function __jsoupIsMarker(value) {
+    return value && typeof value === 'object' &&
+      value.__legado_jsoup_kind__ !== undefined &&
+      value.__legado_jsoup_id__ !== undefined;
+  }
+  function __jsoupIdOf(value) {
+    if (value && typeof value === 'object') return value.__legado_jsoup_id__;
+    return value;
+  }
+  function __makeElements(ids) {
+    const list = (ids || []).map(function (id) { return __wrapJsoupNode(id); });
+    function define(name, fn) {
+      Object.defineProperty(list, name, { value: fn, enumerable: false });
+    }
+    define('size', function () { return this.length; });
+    define('isEmpty', function () { return this.length === 0; });
+    define('get', function (index) { return this[Number(index)]; });
+    define('first', function () { return this.length ? this[0] : null; });
+    define('last', function () { return this.length ? this[this.length - 1] : null; });
+    define('eq', function (index) {
+      let i = Number(index);
+      if (i < 0) i = this.length + i;
+      return (i >= 0 && i < this.length)
+        ? __makeElements([__jsoupIdOf(this[i])])
+        : __makeElements([]);
+    });
+    define('toArray', function () { return this.slice(); });
+    define('add', function (a, b) {
+      if (arguments.length >= 2) { this.splice(Number(a), 0, b); return true; }
+      this.push(a);
+      return true;
+    });
+    define('contains', function (item) { return this.indexOf(item) >= 0; });
+    define('text', function () {
+      return this.map(function (e) { return e.text(); })
+        .filter(function (s) { return s && s.length; }).join(' ');
+    });
+    define('html', function () {
+      return this.map(function (e) { return e.html(); }).join('\n');
+    });
+    define('outerHtml', function () {
+      return this.map(function (e) { return e.outerHtml(); }).join('\n');
+    });
+    define('attr', function (name) {
+      return this.length ? this[0].attr(name) : '';
+    });
+    define('hasAttr', function (name) {
+      return this.length ? this[0].hasAttr(name) : false;
+    });
+    define('hasClass', function (name) {
+      return this.length ? this[0].hasClass(name) : false;
+    });
+    define('eachText', function () {
+      return this.map(function (e) { return e.text(); })
+        .filter(function (s) { return s && s.length; });
+    });
+    define('eachAttr', function (name) {
+      return this.map(function (e) { return e.attr(name); })
+        .filter(function (s) { return s && s.length; });
+    });
+    define('select', function (selector) {
+      const ids = [];
+      const seen = {};
+      for (let i = 0; i < this.length; i++) {
+        const found = __call('jsoup.select', [__jsoupIdOf(this[i]), String(selector)]) || [];
+        for (let j = 0; j < found.length; j++) {
+          if (!seen[found[j]]) { seen[found[j]] = 1; ids.push(found[j]); }
+        }
+      }
+      return __makeElements(ids);
+    });
+    define('selectFirst', function (selector) {
+      const all = this.select(selector);
+      return all.length ? all[0] : null;
+    });
+    define('remove', function () {
+      for (let i = 0; i < this.length; i++) this[i].remove();
+    });
+    return list;
+  }
+  function __wrapJsoupNode(id) {
+    const target = {
+      __legado_jsoup_kind__: 'node',
+      __legado_jsoup_id__: id
+    };
+    function elementsFrom(ids) { return __makeElements(ids || []); }
+    function singleFrom(result) {
+      return result === null || result === undefined ? null : __wrapJsoupNode(result);
+    }
+    const methods = {
+      select: function (selector) {
+        return elementsFrom(__call('jsoup.select', [id, String(selector)]));
+      },
+      selectFirst: function (selector) {
+        return singleFrom(__call('jsoup.selectFirst', [id, String(selector)]));
+      },
+      text: function () { const v = __call('jsoup.text', [id]); return v == null ? '' : String(v); },
+      ownText: function () { const v = __call('jsoup.ownText', [id]); return v == null ? '' : String(v); },
+      wholeText: function () { const v = __call('jsoup.wholeText', [id]); return v == null ? '' : String(v); },
+      html: function () { const v = __call('jsoup.html', [id]); return v == null ? '' : String(v); },
+      outerHtml: function () { const v = __call('jsoup.outerHtml', [id]); return v == null ? '' : String(v); },
+      attr: function (name) { const v = __call('jsoup.attr', [id, String(name)]); return v == null ? '' : String(v); },
+      absUrl: function (name) { const v = __call('jsoup.attr', [id, 'abs:' + String(name)]); return v == null ? '' : String(v); },
+      hasAttr: function (name) { return !!__call('jsoup.hasAttr', [id, String(name)]); },
+      hasClass: function (name) { return !!__call('jsoup.hasClass', [id, String(name)]); },
+      id: function () { const v = __call('jsoup.id', [id]); return v == null ? '' : String(v); },
+      className: function () { const v = __call('jsoup.className', [id]); return v == null ? '' : String(v); },
+      classNames: function () { return __call('jsoup.classNames', [id]) || []; },
+      tagName: function () { const v = __call('jsoup.tagName', [id]); return v == null ? '' : String(v); },
+      nodeName: function () { return this.tagName(); },
+      val: function () { const v = __call('jsoup.val', [id]); return v == null ? '' : String(v); },
+      children: function () { return elementsFrom(__call('jsoup.children', [id])); },
+      child: function (index) { return singleFrom(__call('jsoup.child', [id, Number(index)])); },
+      parent: function () { return singleFrom(__call('jsoup.parent', [id])); },
+      parentNode: function () { return singleFrom(__call('jsoup.parent', [id])); },
+      parents: function () { return elementsFrom(__call('jsoup.parents', [id])); },
+      siblingElements: function () { return elementsFrom(__call('jsoup.siblingElements', [id])); },
+      nextElementSibling: function () { return singleFrom(__call('jsoup.nextElementSibling', [id])); },
+      previousElementSibling: function () { return singleFrom(__call('jsoup.previousElementSibling', [id])); },
+      nextSibling: function () { return singleFrom(__call('jsoup.nextSibling', [id])); },
+      previousSibling: function () { return singleFrom(__call('jsoup.previousSibling', [id])); },
+      getElementsByTag: function (tag) { return elementsFrom(__call('jsoup.getElementsByTag', [id, String(tag)])); },
+      getElementsByClass: function (cls) { return elementsFrom(__call('jsoup.getElementsByClass', [id, String(cls)])); },
+      getElementsByAttribute: function (name) { return elementsFrom(__call('jsoup.getElementsByAttribute', [id, String(name)])); },
+      getElementsByAttributeValue: function (name, value) {
+        return elementsFrom(__call('jsoup.getElementsByAttributeValue', [id, String(name), String(value)]));
+      },
+      getElementsContainingText: function (text) {
+        return elementsFrom(__call('jsoup.getElementsContainingText', [id, String(text)]));
+      },
+      getElementsContainingOwnText: function (text) {
+        return elementsFrom(__call('jsoup.getElementsContainingOwnText', [id, String(text)]));
+      },
+      getElementById: function (elementId) {
+        return singleFrom(__call('jsoup.getElementById', [id, String(elementId)]));
+      },
+      title: function () { const v = __call('jsoup.title', [id]); return v == null ? '' : String(v); },
+      baseUri: function () { const v = __call('jsoup.baseUri', [id]); return v == null ? '' : String(v); },
+      body: function () { return this.selectFirst('body'); },
+      head: function () { return this.selectFirst('head'); },
+      remove: function () { __call('jsoup.remove', [id]); },
+      empty: function () { __call('jsoup.empty', [id]); },
+      clone: function (deep) { return singleFrom(__call('jsoup.clone', [id, deep !== false])); },
+      append: function (html) { __call('jsoup.append', [id, String(html)]); return this; },
+      is: function (selector) {
+        const all = __call('jsoup.select', [id, String(selector)]) || [];
+        for (let i = 0; i < all.length; i++) {
+          if (Number(all[i]) === Number(id)) return true;
+        }
+        return false;
+      }
+    };
+    return new Proxy(target, {
+      get: function (obj, prop) {
+        if (typeof prop === 'symbol') return obj[prop];
+        if (prop in obj) return obj[prop];
+        if (prop === 'toString' || prop === 'valueOf') {
+          return function () {
+            const v = __call('jsoup.outerHtml', [id]);
+            return v == null ? '' : String(v);
+          };
+        }
+        if (Object.prototype.hasOwnProperty.call(methods, prop)) return methods[prop];
+        return undefined;
+      }
+    });
+  }
+  function __wrapJsoupDeep(value) {
+    if (value === null || value === undefined || typeof value !== 'object') return value;
+    if (__jsoupIsMarker(value)) return __wrapJsoupNode(value.__legado_jsoup_id__);
+    if (Array.isArray(value)) return value.map(__wrapJsoupDeep);
+    const out = {};
+    for (const key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) {
+        out[key] = __wrapJsoupDeep(value[key]);
+      }
+    }
+    return out;
+  }
+
+  function __JsoupConnection(url) {
+    this._url = String(url);
+    this._headers = {};
+    this._method = 'GET';
+    this._body = null;
+    this._timeout = null;
+  }
+  __JsoupConnection.prototype.header = function (name, value) {
+    this._headers[String(name)] = String(value);
+    return this;
+  };
+  __JsoupConnection.prototype.headers = function (values) {
+    if (values) {
+      for (const key in values) {
+        if (Object.prototype.hasOwnProperty.call(values, key) && values[key] != null) {
+          this._headers[key] = String(values[key]);
+        }
+      }
+    }
+    return this;
+  };
+  __JsoupConnection.prototype.userAgent = function (ua) {
+    return this.header('User-Agent', ua);
+  };
+  __JsoupConnection.prototype.cookie = function (cookie) {
+    return this.header('Cookie', cookie);
+  };
+  __JsoupConnection.prototype.method = function (value) {
+    let text = String(value || 'GET');
+    const dot = text.lastIndexOf('.');
+    if (dot >= 0) text = text.substring(dot + 1);
+    this._method = text.toUpperCase();
+    return this;
+  };
+  __JsoupConnection.prototype.timeout = function (ms) {
+    this._timeout = Number(ms);
+    return this;
+  };
+  __JsoupConnection.prototype.requestBody = function (body) {
+    this._body = String(body);
+    return this;
+  };
+  __JsoupConnection.prototype.data = function (a, b) {
+    if (arguments.length >= 2) {
+      this._body = (this._body ? this._body + '&' : '') +
+        encodeURIComponent(String(a)) + '=' + encodeURIComponent(String(b));
+    } else if (a && typeof a === 'object') {
+      for (const key in a) {
+        if (Object.prototype.hasOwnProperty.call(a, key)) {
+          this.data(key, a[key]);
+        }
+      }
+    }
+    return this;
+  };
+  __JsoupConnection.prototype.ignoreContentType = function () { return this; };
+  __JsoupConnection.prototype.ignoreHttpErrors = function () { return this; };
+  __JsoupConnection.prototype.execute = function () {
+    const result = __call('jsoup.connect', [
+      this._url, this._method, this._headers, this._body, this._timeout
+    ]);
+    return __wrapResponse(result);
+  };
+  __JsoupConnection.prototype.response = function () { return this.execute(); };
+  __JsoupConnection.prototype.get = function () {
+    this._method = 'GET';
+    return this.execute();
+  };
+  __JsoupConnection.prototype.post = function () {
+    this._method = 'POST';
+    return this.execute();
+  };
+  __JsoupConnection.prototype.delete = function () {
+    this._method = 'DELETE';
+    return this.execute();
+  };
+  __JsoupConnection.prototype.put = function () {
+    this._method = 'PUT';
+    return this.execute();
+  };
+
+  const __JsoupObject = {
+    parse: function (html, baseUrl) {
+      const text = html == null ? '' : String(html);
+      const base = baseUrl == null ? '' : String(baseUrl);
+      const id = __call('jsoup.parse', [text, base]);
+      return __wrapJsoupNode(id);
+    },
+    connect: function (url) {
+      return new __JsoupConnection(url);
+    }
+  };
+  const __JsoupConnectionClass = {
+    Method: {
+      GET: 'GET', POST: 'POST', HEAD: 'HEAD', PUT: 'PUT',
+      DELETE: 'DELETE', PATCH: 'PATCH', OPTIONS: 'OPTIONS', TRACE: 'TRACE'
+    }
+  };
+  const __JsoupParser = {
+    unescapeEntities: function (text, inAttribute) {
+      return __call('jsoup.unescapeEntities', [String(text), !!inAttribute]);
+    }
+  };
+  globalThis.Packages.org = globalThis.Packages.org || {};
+  globalThis.Packages.org.jsoup = {
+    Jsoup: __JsoupObject,
+    Connection: __JsoupConnectionClass,
+    parser: { Parser: __JsoupParser }
+  };
+  globalThis.Packages.org.jsoup.nodes = {};
+  if (typeof globalThis.org === 'undefined') globalThis.org = globalThis.Packages.org;
+  if (typeof globalThis.Jsoup === 'undefined') globalThis.Jsoup = __JsoupObject;
+
+  globalThis.__legado_set_global__ = function (key, value) {
+    globalThis[key] = __wrapJsoupDeep(value);
+    return true;
   };
 })();
 ''';
