@@ -8,14 +8,6 @@
     "io.legado.kazusa.utils.TimeoutCancellationException",
     "io.legato.kazusa.utils.TimeoutCancellationException"
   ],
-  "knownUnsupportedClasses": [
-    "android.graphics.Bitmap",
-    "android.graphics.Bitmap.CompressFormat",
-    "android.graphics.Bitmap.Config",
-    "android.graphics.BitmapFactory",
-    "android.graphics.Canvas",
-    "android.graphics.Paint",
-    "android.graphics.Rect"
-  ],
+  "knownUnsupportedClasses": [],
   "knownUnsupportedJavaMethods": []
 }

@@ -900,6 +900,309 @@ const String legadoJavaCompatPreamble = r'''
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // android.graphics 常用兼容子集
+  // ---------------------------------------------------------------------------
+
+  function __AndroidBitmap(id) {
+    if (!(this instanceof __AndroidBitmap)) return new __AndroidBitmap(id);
+    this.__android_bitmap_id__ = Number(id);
+  }
+  __AndroidBitmap.prototype.getWidth = function () {
+    return Number(__call('android.graphics.getWidth', [
+      this.__android_bitmap_id__
+    ]));
+  };
+  __AndroidBitmap.prototype.getHeight = function () {
+    return Number(__call('android.graphics.getHeight', [
+      this.__android_bitmap_id__
+    ]));
+  };
+  __AndroidBitmap.prototype.getPixel = function (x, y) {
+    return Number(__call('android.graphics.getPixel', [
+      this.__android_bitmap_id__, Number(x), Number(y)
+    ]));
+  };
+  __AndroidBitmap.prototype.setPixel = function (x, y, color) {
+    __call('android.graphics.setPixel', [
+      this.__android_bitmap_id__, Number(x), Number(y), Number(color)
+    ]);
+  };
+  __AndroidBitmap.prototype.eraseColor = function (color) {
+    __call('android.graphics.eraseColor', [
+      this.__android_bitmap_id__, Number(color)
+    ]);
+  };
+  __AndroidBitmap.prototype.isRecycled = function () {
+    return Boolean(__call('android.graphics.isRecycled', [
+      this.__android_bitmap_id__
+    ]));
+  };
+  __AndroidBitmap.prototype.isMutable = function () { return true; };
+  __AndroidBitmap.prototype.getConfig = function () {
+    return __AndroidBitmap.Config.ARGB_8888;
+  };
+  __AndroidBitmap.prototype.recycle = function () {
+    __call('android.graphics.recycle', [this.__android_bitmap_id__]);
+  };
+  __AndroidBitmap.prototype.copy = function (config, isMutable) {
+    const w = this.getWidth();
+    const h = this.getHeight();
+    const id = __call('android.graphics.createBitmapRegion', [
+      this.__android_bitmap_id__, 0, 0, w, h
+    ]);
+    if (id === null || id === undefined) return null;
+    return new __AndroidBitmap(id);
+  };
+  __AndroidBitmap.prototype.compress = function (format, quality, stream) {
+    if (!stream || typeof stream.write !== 'function') return false;
+    const bytes = __call('android.graphics.compress', [
+      this.__android_bitmap_id__,
+      String(format === undefined ? 'PNG' : format),
+      Number(quality === undefined ? 100 : quality)
+    ]);
+    if (!bytes) return false;
+    stream.write(bytes, 0, bytes.length);
+    return true;
+  };
+  __AndroidBitmap.prototype.toString = function () {
+    return 'Bitmap#' + this.__android_bitmap_id__;
+  };
+  __AndroidBitmap.Config = {
+    ARGB_8888: 'ARGB_8888',
+    RGB_565: 'RGB_565',
+    ARGB_4444: 'ARGB_4444',
+    ALPHA_8: 'ALPHA_8'
+  };
+  __AndroidBitmap.CompressFormat = {
+    PNG: 'PNG',
+    JPEG: 'JPEG',
+    WEBP: 'WEBP'
+  };
+  __AndroidBitmap.createBitmap = function (a, b, c, d, e) {
+    if (a instanceof __AndroidBitmap) {
+      const id = __call('android.graphics.createBitmapRegion', [
+        a.__android_bitmap_id__,
+        Number(b), Number(c), Number(d), Number(e)
+      ]);
+      if (id === null || id === undefined) return null;
+      return new __AndroidBitmap(id);
+    }
+    const id = __call('android.graphics.createBitmap', [
+      Number(a), Number(b)
+    ]);
+    if (id === null || id === undefined) return null;
+    return new __AndroidBitmap(id);
+  };
+  __AndroidBitmap.createScaledBitmap = function (src, width, height, filter) {
+    if (!(src instanceof __AndroidBitmap)) return null;
+    const id = __call('android.graphics.createScaledBitmap', [
+      src.__android_bitmap_id__, Number(width), Number(height)
+    ]);
+    if (id === null || id === undefined) return null;
+    return new __AndroidBitmap(id);
+  };
+
+  function __androidStreamBytes(stream) {
+    let bytes = __readStreamAll(stream);
+    if (bytes && bytes.length > 0) return bytes;
+    if (stream && typeof stream.read === 'function') {
+      const out = [];
+      try {
+        let value;
+        while ((value = stream.read()) !== -1) {
+          if (value === null || value === undefined) break;
+          out.push(Number(value) & 255);
+        }
+      } catch (_) {}
+      return out;
+    }
+    return bytes || [];
+  }
+
+  const __AndroidBitmapFactory = {
+    decodeByteArray: function (data, offset, length) {
+      const bytes = __javaBytes(data);
+      const off = offset === undefined ? 0 : Number(offset);
+      const len = length === undefined ? bytes.length - off : Number(length);
+      const id = __call('android.graphics.decodeByteArray', [bytes, off, len]);
+      if (id === null || id === undefined) return null;
+      return new __AndroidBitmap(id);
+    },
+    decodeStream: function (stream) {
+      if (!stream) return null;
+      const bytes = __androidStreamBytes(stream);
+      const id = __call('android.graphics.decodeByteArray', [
+        bytes, 0, bytes.length
+      ]);
+      if (id === null || id === undefined) return null;
+      return new __AndroidBitmap(id);
+    }
+  };
+  __AndroidBitmapFactory.Options = function Options() {
+    this.inJustDecodeBounds = false;
+    this.inSampleSize = 1;
+    this.outWidth = -1;
+    this.outHeight = -1;
+  };
+
+  function __AndroidRect(a, b, c, d) {
+    if (!(this instanceof __AndroidRect)) return new __AndroidRect(a, b, c, d);
+    if (a instanceof __AndroidRect) {
+      this.left = a.left; this.top = a.top;
+      this.right = a.right; this.bottom = a.bottom;
+    } else if (arguments.length >= 4) {
+      this.left = Number(a) || 0;
+      this.top = Number(b) || 0;
+      this.right = Number(c) || 0;
+      this.bottom = Number(d) || 0;
+    } else {
+      this.left = 0; this.top = 0; this.right = 0; this.bottom = 0;
+    }
+  }
+  __AndroidRect.prototype.getLeft = function () { return this.left; };
+  __AndroidRect.prototype.getTop = function () { return this.top; };
+  __AndroidRect.prototype.getRight = function () { return this.right; };
+  __AndroidRect.prototype.getBottom = function () { return this.bottom; };
+  __AndroidRect.prototype.width = function () { return this.right - this.left; };
+  __AndroidRect.prototype.height = function () { return this.bottom - this.top; };
+  __AndroidRect.prototype.set = function (l, t, r, b) {
+    this.left = Number(l) || 0;
+    this.top = Number(t) || 0;
+    this.right = Number(r) || 0;
+    this.bottom = Number(b) || 0;
+  };
+  __AndroidRect.prototype.setEmpty = function () {
+    this.left = 0; this.top = 0; this.right = 0; this.bottom = 0;
+  };
+  __AndroidRect.prototype.isEmpty = function () {
+    return this.left >= this.right || this.top >= this.bottom;
+  };
+  __AndroidRect.prototype.contains = function (x, y) {
+    return Number(x) >= this.left && Number(x) < this.right &&
+      Number(y) >= this.top && Number(y) < this.bottom;
+  };
+  __AndroidRect.prototype.toString = function () {
+    return 'Rect(' + this.left + ', ' + this.top + ', ' +
+      this.right + ', ' + this.bottom + ')';
+  };
+
+  function __AndroidPaint(color) {
+    if (!(this instanceof __AndroidPaint)) return new __AndroidPaint(color);
+    this._color = arguments.length > 0 ? Number(color) : 4278190080;
+    this._alpha = 255;
+    this._style = 'FILL';
+    this._strokeWidth = 0;
+    this._antiAlias = false;
+  }
+  __AndroidPaint.prototype.setColor = function (color) {
+    this._color = Number(color);
+  };
+  __AndroidPaint.prototype.getColor = function () { return this._color; };
+  __AndroidPaint.prototype.setAlpha = function (alpha) {
+    this._alpha = Number(alpha) & 255;
+  };
+  __AndroidPaint.prototype.getAlpha = function () { return this._alpha; };
+  __AndroidPaint.prototype.setAntiAlias = function (value) {
+    this._antiAlias = Boolean(value);
+  };
+  __AndroidPaint.prototype.isAntiAlias = function () { return this._antiAlias; };
+  __AndroidPaint.prototype.setDither = function (value) {};
+  __AndroidPaint.prototype.setFilterBitmap = function (value) {};
+  __AndroidPaint.prototype.setStyle = function (style) {
+    this._style = String(style);
+  };
+  __AndroidPaint.prototype.getStyle = function () { return this._style; };
+  __AndroidPaint.prototype.setStrokeWidth = function (width) {
+    this._strokeWidth = Number(width) || 0;
+  };
+  __AndroidPaint.prototype.getStrokeWidth = function () {
+    return this._strokeWidth;
+  };
+  __AndroidPaint.prototype.setStrokeCap = function (value) {};
+  __AndroidPaint.prototype.setStrokeJoin = function (value) {};
+  __AndroidPaint.prototype.setPathEffect = function (value) {};
+  __AndroidPaint.prototype.setShader = function (value) {};
+  __AndroidPaint.prototype.setXfermode = function (value) {};
+  __AndroidPaint.prototype.setColorFilter = function (value) {};
+  __AndroidPaint.prototype.clearShadowLayer = function () {};
+  __AndroidPaint.prototype.setShadowLayer = function () {};
+  __AndroidPaint.prototype.ascent = function () { return 0; };
+  __AndroidPaint.prototype.descent = function () { return 0; };
+
+  function __androidRectMap(rect) {
+    if (!rect) return null;
+    if (rect instanceof __AndroidRect) {
+      return {
+        left: Number(rect.left),
+        top: Number(rect.top),
+        right: Number(rect.right),
+        bottom: Number(rect.bottom)
+      };
+    }
+    return {
+      left: Number(rect.left) || 0,
+      top: Number(rect.top) || 0,
+      right: Number(rect.right) || 0,
+      bottom: Number(rect.bottom) || 0
+    };
+  }
+
+  function __AndroidCanvas(target) {
+    if (!(this instanceof __AndroidCanvas)) return new __AndroidCanvas(target);
+    this.__android_bitmap_id__ = target && typeof target === 'object'
+      ? target.__android_bitmap_id__ : Number(target);
+  }
+  __AndroidCanvas.prototype.drawBitmap = function (bitmap, a, b, c) {
+    if (!(bitmap instanceof __AndroidBitmap)) return;
+    const srcId = bitmap.__android_bitmap_id__;
+    if (typeof a === 'number') {
+      const left = Number(a) || 0;
+      const top = Number(b) || 0;
+      const right = left + bitmap.getWidth();
+      const bottom = top + bitmap.getHeight();
+      __call('android.graphics.drawBitmap', [
+        this.__android_bitmap_id__,
+        srcId,
+        null,
+        { left: left, top: top, right: right, bottom: bottom }
+      ]);
+      return;
+    }
+    const srcRect = __androidRectMap(a);
+    const dstRect = __androidRectMap(b);
+    if (!dstRect) return;
+    __call('android.graphics.drawBitmap', [
+      this.__android_bitmap_id__, srcId, srcRect, dstRect
+    ]);
+  };
+  __AndroidCanvas.prototype.drawColor = function (color) {
+    __call('android.graphics.drawColor', [
+      this.__android_bitmap_id__, Number(color)
+    ]);
+  };
+  __AndroidCanvas.prototype.drawARGB = function (a, r, g, b) {
+    const color = (Number(a) * 16777216) + (Number(r) * 65536) +
+      (Number(g) * 256) + Number(b);
+    this.drawColor(color);
+  };
+  __AndroidCanvas.prototype.drawRect = function (rect, paint) {
+    const map = __androidRectMap(rect);
+    if (!map) return;
+    const color = paint && typeof paint.getColor === 'function'
+      ? Number(paint.getColor()) : 4278190080;
+    __call('android.graphics.drawRect', [
+      this.__android_bitmap_id__, map, color
+    ]);
+  };
+  __AndroidCanvas.prototype.save = function () { return 1; };
+  __AndroidCanvas.prototype.restore = function () {};
+  __AndroidCanvas.prototype.restoreToCount = function (count) {};
+  __AndroidCanvas.prototype.translate = function (dx, dy) {};
+  __AndroidCanvas.prototype.scale = function (sx, sy) {};
+  __AndroidCanvas.prototype.rotate = function (degrees) {};
+  __AndroidCanvas.prototype.clipRect = function (rect) { return true; };
+
   function __biBytesToValue(bytes) {
     let value = 0n;
     for (let i = 0; i < bytes.length; i++) {
@@ -1470,6 +1773,9 @@ const String legadoJavaCompatPreamble = r'''
   __JavaURL.prototype.toExternalForm = function () { return this._url; };
   __JavaURL.prototype.openConnection = function () {
     return new __JavaURLConnection(this._url);
+  };
+  __JavaURL.prototype.openStream = function () {
+    return this.openConnection().getInputStream();
   };
 
   // ---------------------------------------------------------------------------
@@ -2286,6 +2592,10 @@ const String legadoJavaCompatPreamble = r'''
   }
 
   function __JavaInputStream() {}
+  Object.setPrototypeOf(
+    __JavaByteArrayInputStream.prototype,
+    __JavaInputStream.prototype
+  );
   function __JavaInetSocketAddress(host, port) {
     if (!(this instanceof __JavaInetSocketAddress)) {
       return new __JavaInetSocketAddress(host, port);
@@ -2402,12 +2712,12 @@ const String legadoJavaCompatPreamble = r'''
       method: this._method,
       headers: this._headers,
       body: body,
-      hex: false,
+      hex: true,
       timeout: timeout
     });
     this._data = data;
     this._responseHeaders = data.headers || {};
-    this._bytes = __responseTextBytes(data);
+    this._bytes = __responseBytes(data, true);
   };
   __JavaURLConnection.prototype.connect = function () {
     this._load();
@@ -2828,6 +3138,16 @@ const String legadoJavaCompatPreamble = r'''
   Packages.android.util = {
     Base64: __AndroidBase64
   };
+  Packages.android.graphics = {
+    Bitmap: __AndroidBitmap,
+    BitmapFactory: __AndroidBitmapFactory,
+    Canvas: __AndroidCanvas,
+    Paint: __AndroidPaint,
+    Rect: __AndroidRect
+  };
+  Packages.android.graphics.Bitmap.Config = __AndroidBitmap.Config;
+  Packages.android.graphics.Bitmap.CompressFormat =
+    __AndroidBitmap.CompressFormat;
   Packages.io = Packages.io || {};
   Packages.io.legado = Packages.io.legado || {};
   Packages.io.legado.app = Packages.io.legado.app || {};

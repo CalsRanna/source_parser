@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
@@ -50,6 +51,14 @@ class LegadoSourceEngine {
   final Map<String, String> _jsLibUrlCache = {};
 
   final Map<String, Map<String, Object?>> _sourceBindingCache = {};
+
+  final Map<String, LegadoBookSource> _coverDecoders = {};
+
+  final Map<String, Uint8List> _coverBytesCache = {};
+
+  static const int _maxCoverDecoders = 512;
+
+  static const int _maxCoverBytesCache = 64;
 
   LegadoQuickJsRuntime? _defaultJsRuntime;
 
@@ -166,6 +175,7 @@ class LegadoSourceEngine {
     _defaultJsRuntime?.dispose();
     _defaultJsRuntime = null;
     _jsHost = null;
+    resetCoverState();
   }
 
   /// 创建规则解析器，供后续阶段的流程编排（搜索/详情/目录/正文）使用。
@@ -528,6 +538,205 @@ class LegadoSourceEngine {
       header: headerFor(source),
       enabledCookieJar: source.enabledCookieJar,
     );
+  }
+
+  /// 登记封面 URL 与携带 `coverDecodeJs` 的书源，供 [loadCoverBytes] 解密封面。
+  void registerCoverSource(String coverUrl, LegadoBookSource source) {
+    final url = coverUrl.trim();
+    if (url.isEmpty || source.coverDecodeJs.trim().isEmpty) return;
+    _coverDecoders.remove(url);
+    _coverDecoders[url] = source;
+    while (_coverDecoders.length > _maxCoverDecoders) {
+      _coverDecoders.remove(_coverDecoders.keys.first);
+    }
+  }
+
+  /// 指定封面地址是否存在可用的解密脚本。
+  bool hasCoverDecoder(String coverUrl) =>
+      _coverDecoders.containsKey(coverUrl.trim());
+
+  /// 取得已登记的封面解密书源。
+  LegadoBookSource? coverSourceFor(String coverUrl) =>
+      _coverDecoders[coverUrl.trim()];
+
+  /// 清空已缓存的解密封面字节。
+  void clearCoverCache() => _coverBytesCache.clear();
+
+  /// 清空封面解密登记和字节缓存。
+  void resetCoverState() {
+    _coverDecoders.clear();
+    _coverBytesCache.clear();
+  }
+
+  /// 下载封面并在书源配置了 `coverDecodeJs` 时执行解密。
+  ///
+  /// 返回 `null` 表示该地址未登记解密书源或下载失败；解密结果为空时回退为原始
+  /// 下载字节。成功结果会按 URL 缓存，`reacquire: true` 可强制重新下载。
+  Future<Uint8List?> loadCoverBytes(
+    String coverUrl, {
+    bool reacquire = false,
+    LegadoJsRuntime? jsRuntime,
+    LegadoHttpClient? client,
+  }) async {
+    final url = coverUrl.trim();
+    if (url.isEmpty) return null;
+    if (!reacquire) {
+      final cached = _coverBytesCache[url];
+      if (cached != null) return cached;
+    }
+    final source = _coverDecoders[url];
+    if (source == null) return null;
+    try {
+      final bytes = await fetchCoverBytes(
+        source,
+        url,
+        jsRuntime: jsRuntime,
+        client: client,
+        reacquire: reacquire,
+      );
+      if (bytes == null || bytes.isEmpty) {
+        return reacquire ? _coverBytesCache[url] : null;
+      }
+      _coverBytesCache.remove(url);
+      _coverBytesCache[url] = bytes;
+      while (_coverBytesCache.length > _maxCoverBytesCache) {
+        _coverBytesCache.remove(_coverBytesCache.keys.first);
+      }
+      return bytes;
+    } catch (_) {
+      return _coverBytesCache[url];
+    }
+  }
+
+  /// 使用指定书源下载并执行 `coverDecodeJs`，不从全局登记表缓存读取。
+  Future<Uint8List?> fetchCoverBytes(
+    LegadoBookSource source,
+    String coverUrl, {
+    LegadoJsRuntime? jsRuntime,
+    LegadoHttpClient? client,
+    bool reacquire = false,
+  }) async {
+    final url = coverUrl.trim();
+    if (url.isEmpty) return null;
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    final analyzeUrl = buildRequest(
+      source,
+      url,
+      baseUrl: source.bookSourceUrl,
+      jsRuntime: runtime,
+    );
+    final response = await (client ?? httpClient).request(
+      analyzeUrl,
+      reacquire: reacquire,
+    );
+    final rawBytes = response.bytes != null
+        ? Uint8List.fromList(response.bytes!)
+        : Uint8List.fromList(utf8.encode(response.body));
+    if (!response.isSuccessful && rawBytes.isEmpty) return null;
+    final script = source.coverDecodeJs.trim();
+    if (script.isEmpty) return rawBytes;
+    if (rawBytes.isEmpty) return null;
+    final decoded = await evaluateJs(
+      script,
+      jsRuntime: runtime,
+      bindings: {
+        'source': sourceBindingsFor(source),
+        'baseUrl': url,
+        'src': url,
+        'result': <String, Object?>{
+          '__legado_input_stream__': true,
+          'bytes': rawBytes.toList(growable: false),
+        },
+      },
+    );
+    final bytes = _bytesFromCoverResult(decoded);
+    if (bytes != null && bytes.isNotEmpty) return bytes;
+    final encoded = _decodeCoverString(decoded);
+    if (encoded != null && encoded.isNotEmpty) return encoded;
+    return rawBytes;
+  }
+
+  /// 使用书源 `ruleContent.imageDecode` 解码漫画/图片正文的原始字节。
+  ///
+  /// 脚本绑定 `result`（原始图片字节数组）、`src`（图片地址）与 `source`。
+  /// 未配置脚本或脚本返回空值时保留原始字节。
+  Future<Uint8List> decodeContentImage(
+    LegadoBookSource source,
+    String src,
+    List<int> bytes, {
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final original = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+    final script = source.ruleContent.imageDecode.trim();
+    if (script.isEmpty || original.isEmpty) return original;
+    try {
+      final decoded = await evaluateJs(
+        script,
+        jsRuntime: jsRuntime,
+        bindings: {
+          'source': sourceBindingsFor(source),
+          'src': src,
+          'baseUrl': src,
+          'result': original.toList(growable: false),
+        },
+      );
+      final out = _bytesFromCoverResult(decoded);
+      if (out != null && out.isNotEmpty) return out;
+    } catch (_) {
+      // 脚本失败时退回原图，避免中断正文加载。
+    }
+    return original;
+  }
+
+  static Uint8List? _bytesFromCoverResult(Object? value) {
+    if (value is Uint8List) return value;
+    if (value is List<int>) return Uint8List.fromList(value);
+    if (value is List) {
+      if (value.isEmpty) return null;
+      final out = Uint8List(value.length);
+      for (var i = 0; i < value.length; i++) {
+        final item = value[i];
+        if (item is! num) return null;
+        out[i] = item.toInt() & 0xff;
+      }
+      return out;
+    }
+    return null;
+  }
+
+  static Uint8List? _decodeCoverString(Object? value) {
+    if (value is! String) return null;
+    var text = value.trim();
+    if (text.isEmpty) return null;
+    if (text.startsWith('data:')) {
+      final comma = text.indexOf(',');
+      if (comma < 0) return null;
+      text = text.substring(comma + 1);
+    }
+    final compact = text.replaceAll(RegExp(r'\s+'), '');
+    if (compact.isEmpty) return null;
+    try {
+      final normalized = base64.normalize(compact);
+      final bytes = base64Decode(normalized);
+      if (_looksLikeImage(bytes)) return bytes;
+    } catch (_) {
+      // 非 Base64 字符串交由调用方回退。
+    }
+    return null;
+  }
+
+  static bool _looksLikeImage(List<int> bytes) {
+    if (bytes.length < 4) return false;
+    final b0 = bytes[0] & 0xff;
+    final b1 = bytes[1] & 0xff;
+    final b2 = bytes[2] & 0xff;
+    final b3 = bytes[3] & 0xff;
+    if (b0 == 0xff && b1 == 0xd8) return true;
+    if (b0 == 0x89 && b1 == 0x50 && b2 == 0x4e && b3 == 0x47) return true;
+    if (b0 == 0x47 && b1 == 0x49 && b2 == 0x46) return true;
+    if (b0 == 0x52 && b1 == 0x49 && b2 == 0x46 && b3 == 0x46) return true;
+    if (b0 == 0x42 && b1 == 0x4d) return true;
+    return false;
   }
 
   /// 在 [action] 执行过程中遇到 [LegadoJsSuspendException] 时，解析缺失的

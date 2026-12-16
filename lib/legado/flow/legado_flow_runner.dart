@@ -560,6 +560,7 @@ class LegadoFlowRunner {
       if (rawCover.isNotEmpty) {
         book.cover = LegadoFlowFormat.absoluteUrl(baseUrl, rawCover);
         book.covers = [book.cover];
+        engine.registerCoverSource(book.cover, source);
       }
     } catch (_) {
       // 忽略封面解析错误。
@@ -932,6 +933,7 @@ class LegadoFlowRunner {
       final rawCover = rule.getString(rules.coverUrl).trim();
       if (rawCover.isNotEmpty) {
         cover = LegadoFlowFormat.absoluteUrl(baseUrl, rawCover);
+        engine.registerCoverSource(cover, source);
       }
     } catch (_) {
       cover = '';

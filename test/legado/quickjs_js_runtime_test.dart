@@ -1352,5 +1352,51 @@ void main() {
         'a,b|1|标题|另一个|元素',
       );
     });
+
+    test('脚本死循环触发原生超时中断并可恢复复用', () {
+      final runtime = LegadoQuickJsRuntime(
+        host: LegadoJsHost(),
+        evaluationTimeout: const Duration(milliseconds: 80),
+      );
+      addTearDown(runtime.dispose);
+
+      expect(
+        () => runtime.evaluate('while (true) {}', {}),
+        throwsA(isA<LegadoJsTimeoutException>()),
+      );
+      expect(runtime.evaluate('1 + 2', {}), 3);
+
+      expect(
+        () => runtime.evaluate('for (;;) {}', {}),
+        throwsA(isA<LegadoJsTimeoutException>()),
+      );
+      expect(
+        () => runtime.evaluate(r'''
+(function () {
+  var i = 0;
+  while (true) { i++; }
+  return i;
+})()
+''', {}),
+        throwsA(isA<LegadoJsTimeoutException>()),
+      );
+      expect(
+        () => runtime.evaluate(r'''
+try {
+  while (true) {}
+} catch (e) {
+  'caught';
+}
+''', {}),
+        throwsA(isA<LegadoJsTimeoutException>()),
+      );
+      expect(
+        runtime.evaluate(
+          'var s = 0; for (var i = 0; i < 1000; i++) s += i; s',
+          {},
+        ),
+        499500,
+      );
+    });
   });
 }

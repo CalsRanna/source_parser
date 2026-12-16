@@ -68,6 +68,7 @@ class LegadoBookSource {
     'loginUrl',
     'loginUi',
     'loginCheckJs',
+    'coverDecodeJs',
     'bookUrlPattern',
     'jsLib',
     'variableComment',
@@ -96,6 +97,7 @@ class LegadoBookSource {
   String loginUrl;
   String loginUi;
   String loginCheckJs;
+  String coverDecodeJs;
   String bookUrlPattern;
   String jsLib;
   String variableComment;
@@ -127,6 +129,7 @@ class LegadoBookSource {
     this.loginUrl = '',
     this.loginUi = '',
     this.loginCheckJs = '',
+    this.coverDecodeJs = '',
     this.bookUrlPattern = '',
     this.jsLib = '',
     this.variableComment = '',
@@ -170,6 +173,7 @@ class LegadoBookSource {
       loginUrl: _asString(json['loginUrl']),
       loginUi: _asString(json['loginUi']),
       loginCheckJs: _asString(json['loginCheckJs']),
+      coverDecodeJs: _asString(json['coverDecodeJs']),
       bookUrlPattern: _asString(json['bookUrlPattern']),
       jsLib: _asString(json['jsLib']),
       variableComment: _asString(json['variableComment']),
@@ -204,6 +208,7 @@ class LegadoBookSource {
       'loginUrl': loginUrl,
       'loginUi': loginUi,
       'loginCheckJs': loginCheckJs,
+      'coverDecodeJs': coverDecodeJs,
       'bookUrlPattern': bookUrlPattern,
       'jsLib': jsLib,
       'variableComment': variableComment,
@@ -225,6 +230,7 @@ class LegadoContentRule extends LegadoRule {
   }
 
   String get content => this['content'];
+  String get imageDecode => this['imageDecode'];
   String get imageStyle => this['imageStyle'];
   String get nextContentUrl => this['nextContentUrl'];
   String get payAction => this['payAction'];

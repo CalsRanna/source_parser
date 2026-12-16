@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+import 'package:source_parser/legado/js/legado_android_graphics.dart';
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_crypto.dart';
 import 'package:source_parser/legado/js/legado_jsoup.dart';
@@ -47,6 +48,9 @@ class LegadoJsHost {
 
   /// Jsoup DOM 节点注册表与选择器引擎。
   final LegadoJsoupEngine jsoup = LegadoJsoupEngine();
+
+  /// `android.graphics` 位图与绘制引擎。
+  final LegadoAndroidGraphics androidGraphics = LegadoAndroidGraphics();
   final void Function(String message)? logger;
   final String? userAgent;
 
@@ -311,6 +315,12 @@ class LegadoJsHost {
     }
     if (name.startsWith('java.')) {
       return _java(name.substring(5), args);
+    }
+    if (name.startsWith('android.graphics.')) {
+      return androidGraphics.call(
+        name.substring('android.graphics.'.length),
+        args,
+      );
     }
     if (name.startsWith('cache.')) {
       return _cacheCall(name.substring(6), args);

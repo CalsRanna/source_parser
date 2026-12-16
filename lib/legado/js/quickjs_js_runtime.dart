@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:ffi';
 
+import 'package:quickjs_engine/quickjs/ffi.dart' as quickjs_ffi;
 import 'package:quickjs_engine/quickjs_engine.dart';
 import 'package:source_parser/legado/js/legado_java_compat_preamble.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
+import 'package:source_parser/legado/js/quickjs_interrupt.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 
 /// 基于 QuickJS-NG（`quickjs_engine`）的 Legado JS 运行时。
@@ -584,6 +587,9 @@ class LegadoQuickJsRuntime
   function __wrapJsoupDeep(value) {
     if (value === null || value === undefined || typeof value !== 'object') return value;
     if (value.__legado_response__ === true) return __wrapResponse(value);
+    if (value.__legado_input_stream__ === true) {
+      return new Packages.java.io.ByteArrayInputStream(value.bytes || []);
+    }
     if (__jsoupIsMarker(value)) return __wrapJsoupNode(value.__legado_jsoup_id__);
     if (Array.isArray(value)) return value.map(__wrapJsoupDeep);
     const out = {};
@@ -720,7 +726,11 @@ class LegadoQuickJsRuntime
   final LegadoJsRuntime? fallback;
   final int maxReplay;
 
+  /// 单次脚本求值的最长执行时间；超时后由原生中断处理器终止脚本。
+  final Duration evaluationTimeout;
+
   JavascriptRuntime? _engine;
+  Pointer<Void>? _runtimePointer;
   JSInvokable? _setGlobal;
   JSInvokable? _bindObject;
   Object? _engineError;
@@ -735,6 +745,7 @@ class LegadoQuickJsRuntime
     this.resolver,
     this.fallback,
     this.maxReplay = 8,
+    this.evaluationTimeout = const Duration(seconds: 5),
   }) : host = host ?? LegadoJsHost();
 
   bool get isEngineAvailable => _engine != null && !_engineFailed;
@@ -742,6 +753,7 @@ class LegadoQuickJsRuntime
   void dispose() {
     final engine = _engine;
     _engine = null;
+    _runtimePointer = null;
     _setGlobal = null;
     _bindObject = null;
     _boundKeys.clear();
@@ -811,12 +823,36 @@ class LegadoQuickJsRuntime
       // 挂起重放时在同一 QuickJS 上下文中重复声明报错。jsLib 不隔离，
       // 以便其顶层函数/常量继续对后续规则可见。
       final source = isolateScope ? '{\n$script\n}' : script;
-      final result = runtime.evaluate(source);
-      final pending = runtime.evaluate(
-        'globalThis.__legado_take_pending_suspend__'
-        ' ? __legado_take_pending_suspend__() : null',
-      );
-      if (!pending.isError) {
+      final runtimePointer = _runtimePointer;
+      JsEvalResult? result;
+      JsEvalResult? pending;
+      var timedOut = false;
+      if (runtimePointer != null) {
+        QuickJsInterruptGuard.begin(runtimePointer, evaluationTimeout);
+      }
+      try {
+        result = runtime.evaluate(source);
+        if (runtimePointer != null) {
+          timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
+        }
+        if (!timedOut) {
+          pending = runtime.evaluate(
+            'globalThis.__legado_take_pending_suspend__'
+            ' ? __legado_take_pending_suspend__() : null',
+          );
+          if (runtimePointer != null) {
+            timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
+          }
+        }
+      } finally {
+        if (runtimePointer != null) {
+          QuickJsInterruptGuard.end(runtimePointer);
+        }
+      }
+      if (timedOut) {
+        throw LegadoJsTimeoutException(evaluationTimeout);
+      }
+      if (pending != null && !pending.isError) {
         final rawPending = pending.rawResult;
         if (rawPending is String && rawPending.isNotEmpty) {
           final suspended = _decodeSuspendPayload(rawPending);
@@ -933,6 +969,13 @@ class LegadoQuickJsRuntime
     if (_engine != null) return _engine;
     if (_engineFailed) return null;
     try {
+      // quickjs_engine 不会在释放运行时后移除 runtimeOpaques 条目，
+      // 新运行时可能复用旧地址；因此记录创建前的 opaque 值，通过地址新增或
+      // opaque 实例替换两种方式识别本次创建的运行时。
+      final runtimesBefore = <int, Object?>{
+        for (final entry in quickjs_ffi.runtimeOpaques.entries)
+          entry.key.address: entry.value,
+      };
       final runtime = getJavascriptRuntime(xhr: false);
       final rawSetGlobal = runtime
           .evaluate('(k, v) => { globalThis[k] = v; return true; }')
@@ -965,6 +1008,18 @@ class LegadoQuickJsRuntime
           runtime.evaluate('globalThis.__legado_bind_object__').rawResult;
       if (bindObject is! JSInvokable) {
         throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
+      }
+      int? createdRuntime;
+      for (final entry in quickjs_ffi.runtimeOpaques.entries) {
+        final address = entry.key.address;
+        if (!runtimesBefore.containsKey(address) ||
+            !identical(runtimesBefore[address], entry.value)) {
+          createdRuntime = address;
+        }
+      }
+      if (createdRuntime != null) {
+        _runtimePointer = Pointer<Void>.fromAddress(createdRuntime);
+        QuickJsInterruptGuard.install(_runtimePointer!);
       }
       _engine = runtime;
       _setGlobal = setGlobal;

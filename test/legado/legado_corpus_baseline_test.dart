@@ -22,6 +22,13 @@ void main() {
       : '未找到语料文件 $corpusPath（可通过 LEGADO_CORPUS_PATH 指定）';
 
   const supportedPackagesClasses = {
+    'android.graphics.Bitmap',
+    'android.graphics.Bitmap.CompressFormat',
+    'android.graphics.Bitmap.Config',
+    'android.graphics.BitmapFactory',
+    'android.graphics.Canvas',
+    'android.graphics.Paint',
+    'android.graphics.Rect',
     'android.util.Base64',
     'cn.hutool.core.util.HexUtil',
     'cn.hutool.crypto.digest.DigestUtil',

@@ -18,6 +18,17 @@ class LegadoJsException implements Exception {
   String toString() => 'LegadoJsException: $message';
 }
 
+/// JS 脚本执行超过时限被中断（如死循环或超长计算）。
+class LegadoJsTimeoutException extends LegadoJsException {
+  final Duration timeout;
+
+  LegadoJsTimeoutException(this.timeout)
+      : super('JS 脚本执行超时（${timeout.inMilliseconds}ms）');
+
+  @override
+  String toString() => 'LegadoJsTimeoutException: $message';
+}
+
 /// 支持加载并缓存书源 `jsLib` 公共脚本的 JS 运行时。
 abstract class LegadoJsLibraryBindable {
   /// 首次执行 [script] 并把其中定义的函数/变量保留在全局作用域。

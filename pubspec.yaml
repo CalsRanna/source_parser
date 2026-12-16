@@ -30,6 +30,7 @@ dependencies:
   html: ^0.15.0
   http: ^1.1.0
   hugeicons: ^0.0.7
+  image: ^4.5.4
   icloud_storage_sync: ^0.0.1
   json_path: ^0.7.4
   laconic: ^2.2.0
