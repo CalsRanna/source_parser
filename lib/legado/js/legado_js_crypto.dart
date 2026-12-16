@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -93,6 +94,95 @@ class LegadoJsCrypto {
   static String digestHex(String data, String algorithm) {
     final spec = _digestAlgorithm(algorithm);
     return spec.hash.convert(utf8.encode(data)).toString();
+  }
+
+  static List<int> cipherTransform({
+    required String transformation,
+    required bool encrypt,
+    required List<int> key,
+    List<int>? iv,
+    required List<int> input,
+    int? tagBits,
+    List<int>? aad,
+  }) {
+    final parts = transformation.split('/');
+    final algorithm = parts.first.trim().toUpperCase();
+    final mode = parts.length > 1 ? parts[1].trim().toUpperCase() : 'ECB';
+    final inputBytes = Uint8List.fromList(input);
+    final keyBytes = Uint8List.fromList(key);
+    if (mode == 'GCM') {
+      final cipher = GCMBlockCipher(_blockEngine(algorithm));
+      final parameters = AEADParameters(
+        KeyParameter(keyBytes),
+        tagBits ?? 128,
+        Uint8List.fromList(iv ?? const []),
+        Uint8List.fromList(aad ?? const []),
+      );
+      cipher.init(encrypt, parameters);
+      return cipher.process(inputBytes).toList();
+    }
+    if (mode == 'CTR') {
+      final cipher = CTRStreamCipher(_blockEngine(algorithm));
+      final ivBytes = Uint8List.fromList(iv ?? const []);
+      if (ivBytes.isEmpty) {
+        throw ArgumentError('CTR 模式缺少 IV');
+      }
+      cipher.init(
+        encrypt,
+        ParametersWithIV<KeyParameter>(KeyParameter(keyBytes), ivBytes),
+      );
+      final output = Uint8List(inputBytes.length);
+      if (inputBytes.isNotEmpty) {
+        cipher.processBytes(inputBytes, 0, inputBytes.length, output, 0);
+      }
+      return output.toList();
+    }
+    if (mode == 'CBC' || mode == 'ECB') {
+      return symmetricTransform(
+        encrypt: encrypt,
+        transformation: transformation,
+        key: key,
+        iv: iv,
+        input: input,
+      );
+    }
+    throw ArgumentError('暂不支持的加密模式: $mode');
+  }
+
+  static List<int> digestBytes(String algorithm, List<int> data) {
+    final spec = _digestAlgorithm(algorithm);
+    return spec.hash.convert(data).bytes;
+  }
+
+  static List<int> gzipCompress(List<int> data) => gzip.encode(data);
+
+  static List<int> gzipDecompress(List<int> data) => gzip.decode(data);
+
+  static List<int> hmacBytes(
+    String algorithm,
+    List<int> key,
+    List<int> data,
+  ) {
+    final spec = _digestAlgorithm(algorithm);
+    return crypto.Hmac(spec.hash, key).convert(data).bytes;
+  }
+
+  static List<int> inflateBytes(List<int> data) {
+    try {
+      return ZLibDecoder(raw: true).convert(data);
+    } catch (_) {
+      try {
+        return ZLibDecoder().convert(data);
+      } catch (_) {
+        return gzip.decode(data);
+      }
+    }
+  }
+
+  static List<int> randomBytes(int length) {
+    final count = length < 0 ? 0 : length;
+    final random = Random.secure();
+    return List<int>.generate(count, (_) => random.nextInt(256));
   }
 
   /// 等价于 Java `URLEncoder.encode(str, enc)`：空格编码为 `+`。

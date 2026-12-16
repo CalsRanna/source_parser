@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:quickjs_engine/quickjs_engine.dart';
+import 'package:source_parser/legado/js/legado_java_compat_preamble.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 
@@ -35,6 +36,7 @@ class LegadoQuickJsRuntime
     if (!env) return undefined;
     return env.value;
   }
+  globalThis.__legado_call__ = __call;
   function __wrapResponse(data) {
     if (!data) return null;
     const headers = data.headers || {};
@@ -102,6 +104,12 @@ class LegadoQuickJsRuntime
         if (prop === 'then') return undefined;
         if (special && Object.prototype.hasOwnProperty.call(special, prop)) {
           return special[prop];
+        }
+        if (prefix === 'java' && globalThis.Packages &&
+            globalThis.Packages.java &&
+            Object.prototype.hasOwnProperty.call(
+              globalThis.Packages.java, String(prop))) {
+          return globalThis.Packages.java[String(prop)];
         }
         return function (...args) {
           return __call(prefix + '.' + String(prop), args);
@@ -763,6 +771,12 @@ class LegadoQuickJsRuntime
       final init = runtime.evaluate(_preamble);
       if (init.isError) {
         throw LegadoJsException('初始化 JS 运行环境失败: ${init.stringResult}');
+      }
+      final compat = runtime.evaluate(legadoJavaCompatPreamble);
+      if (compat.isError) {
+        throw LegadoJsException(
+          '初始化 Java 兼容层失败: ${compat.stringResult}',
+        );
       }
       final setGlobal =
           runtime.evaluate('globalThis.__legado_set_global__').rawResult;

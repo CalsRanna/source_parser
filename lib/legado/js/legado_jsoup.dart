@@ -353,6 +353,18 @@ class LegadoJsoupEngine {
   /// 把 JS 返回的节点标记还原成真实 DOM 节点（支持列表与嵌套对象）。
   Object? resolveValue(Object? value) {
     if (value is Map) {
+      if (value['__legado_javastring__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
+      if (value['__legado_javacharset__'] == true) {
+        return value['_name']?.toString() ?? '';
+      }
+      if (value['__legado_javabiginteger__'] == true) {
+        return value['_decimal']?.toString() ?? '0';
+      }
+      if (value['__legado_javastringbuilder__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
       if (value['__legado_javalist__'] == true) {
         return resolveValue(value['_items']);
       }

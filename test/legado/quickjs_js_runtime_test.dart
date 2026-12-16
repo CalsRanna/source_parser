@@ -778,4 +778,382 @@ void main() {
       expect(rule.getString('a@href'), '/a');
     });
   });
+
+  group('Packages.java 加密与字节工具', () {
+    late LegadoQuickJsRuntime runtime;
+
+    setUp(() {
+      runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+    });
+
+    tearDown(() {
+      runtime.dispose();
+    });
+
+    test('Cipher 支持 AES CBC/ECB/CTR/GCM 与 DES/ECB', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  var Cipher = Packages.javax.crypto.Cipher;
+  var SecretKeySpec = Packages.javax.crypto.spec.SecretKeySpec;
+  var IvParameterSpec = Packages.javax.crypto.spec.IvParameterSpec;
+  var GCMParameterSpec = Packages.javax.crypto.spec.GCMParameterSpec;
+  function toHex(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) {
+      var h = (bytes[i] & 255).toString(16);
+      out += h.length < 2 ? '0' + h : h;
+    }
+    return out;
+  }
+  var zeros16 = new Array(16);
+  for (var i = 0; i < 16; i++) zeros16[i] = 0;
+  var aesEcb = Cipher.getInstance('AES/ECB/NoPadding');
+  aesEcb.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(zeros16, 'AES'));
+  var ecbEnc = aesEcb.doFinal(zeros16);
+  aesEcb.init(Cipher.DECRYPT_MODE, new SecretKeySpec(zeros16, 'AES'));
+  var ecbDec = aesEcb.doFinal(ecbEnc);
+
+  var key = new Packages.java.lang.String('0123456789abcdef').getBytes('UTF-8');
+  var iv = new Packages.java.lang.String('fedcba9876543210').getBytes('UTF-8');
+  var plain = new Packages.java.lang.String('legado-中文').getBytes('UTF-8');
+  var cbc = Cipher.getInstance('AES/CBC/PKCS5Padding');
+  cbc.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new IvParameterSpec(iv));
+  var cbcEnc = cbc.doFinal(plain);
+  cbc.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new IvParameterSpec(iv));
+  var cbcText = new Packages.java.lang.String(cbc.doFinal(cbcEnc), 'UTF-8');
+
+  var ctr = Cipher.getInstance('AES/CTR/NoPadding');
+  ctr.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new IvParameterSpec(iv));
+  var ctrEnc = ctr.doFinal(plain);
+  ctr.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new IvParameterSpec(iv));
+  var ctrText = new Packages.java.lang.String(ctr.doFinal(ctrEnc), 'UTF-8');
+
+  var gcmIv = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  var gcm = Cipher.getInstance('AES/GCM/NoPadding');
+  gcm.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new GCMParameterSpec(128, gcmIv));
+  var gcmEnc = gcm.doFinal(plain);
+  gcm.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, 'AES'),
+    new GCMParameterSpec(128, gcmIv));
+  var gcmText = new Packages.java.lang.String(gcm.doFinal(gcmEnc), 'UTF-8');
+
+  var desZeros = [0, 0, 0, 0, 0, 0, 0, 0];
+  var des = Cipher.getInstance('DES/ECB/NoPadding');
+  des.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(desZeros, 'DES'));
+  var desEnc = des.doFinal(desZeros);
+
+  return JSON.stringify({
+    ecbHex: toHex(ecbEnc),
+    ecbDecHex: toHex(ecbDec),
+    cbcText: cbcText.toString(),
+    cbcDiff: toHex(cbcEnc) !== toHex(plain),
+    ctrText: ctrText.toString(),
+    gcmLen: gcmEnc.length,
+    gcmText: gcmText.toString(),
+    desHex: toHex(desEnc)
+  });
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(data['ecbHex'], '66e94bd4ef8a2c3b884cfa59ca342b2e');
+      expect(data['ecbDecHex'], '00000000000000000000000000000000');
+      expect(data['cbcText'], 'legado-中文');
+      expect(data['cbcDiff'], isTrue);
+      expect(data['ctrText'], 'legado-中文');
+      expect(data['gcmLen'], greaterThan(10));
+      expect(data['gcmText'], 'legado-中文');
+      expect((data['desHex'] as String).toUpperCase(), '8CA64DE9C1B123A7');
+    });
+
+    test('MessageDigest、Mac、SecureRandom 与 BigInteger', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  function toHex(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) {
+      var h = (bytes[i] & 255).toString(16);
+      out += h.length < 2 ? '0' + h : h;
+    }
+    return out;
+  }
+  var MD = Packages.java.security.MessageDigest;
+  var sha = MD.getInstance('SHA-256');
+  var shaHex = toHex(sha.digest(
+    new Packages.java.lang.String('abc').getBytes('UTF-8')));
+  var md5 = MD.getInstance('MD5');
+  md5.update(new Packages.java.lang.String('a'));
+  md5.update(new Packages.java.lang.String('bc'));
+  var md5Hex = toHex(md5.digest());
+
+  var Mac = Packages.javax.crypto.Mac;
+  var mac = Mac.getInstance('HmacSHA256');
+  mac.init(new Packages.javax.crypto.spec.SecretKeySpec(
+    new Packages.java.lang.String('key').getBytes('UTF-8'), 'HmacSHA256'));
+  var macHex = toHex(mac.doFinal(new Packages.java.lang.String(
+    'The quick brown fox jumps over the lazy dog').getBytes('UTF-8')));
+
+  var random = new Packages.java.security.SecureRandom();
+  var buffer = new Array(16);
+  random.nextBytes(buffer);
+  var nonzero = 0;
+  for (var i = 0; i < buffer.length; i++) {
+    if (buffer[i] !== 0) nonzero++;
+  }
+  var seedLen = random.generateSeed(8).length;
+  var bounded = random.nextInt(10);
+
+  var BI = Packages.java.math.BigInteger;
+  var p = new BI('61');
+  var q = new BI('53');
+  var n = p.multiply(q);
+  var e = BI.valueOf(17);
+  var m = new BI('65');
+  var c = m.modPow(e, n);
+  var d = new BI('2753');
+  var back = c.modPow(d, n);
+  var negative = new BI('-ff', 16);
+  var roundTrip = new BI(negative.toByteArray());
+  return JSON.stringify({
+    sha: shaHex,
+    md5: md5Hex,
+    mac: macHex,
+    nonzero: nonzero,
+    seedLen: seedLen,
+    boundedOk: bounded >= 0 && bounded < 10,
+    modPow: c.toString(),
+    back: back.toString(),
+    n: n.toString(),
+    neg: negative.toString(),
+    negBack: roundTrip.toString(),
+    hex: new BI('2790').toString(16),
+    bits: new BI('255').bitLength(),
+    and: new BI('12').and(new BI('10')).toString()
+  });
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(
+        data['sha'],
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+      expect(data['md5'], '900150983cd24fb0d6963f7d28e17f72');
+      expect(
+        data['mac'],
+        'f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8',
+      );
+      expect(data['nonzero'], greaterThan(0));
+      expect(data['seedLen'], 8);
+      expect(data['boundedOk'], isTrue);
+      expect(data['modPow'], '2790');
+      expect(data['back'], '65');
+      expect(data['n'], '3233');
+      expect(data['neg'], '-255');
+      expect(data['negBack'], '-255');
+      expect(data['hex'], 'ae6');
+      expect(data['bits'], 8);
+      expect(data['and'], '8');
+    });
+
+    test('字节流、GZIP 与 Inflater 解压', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  var IO = Packages.java.io;
+  var Z = Packages.java.util.zip;
+  var text = '第一行\n第二行\n第三行';
+  var bytes = new Packages.java.lang.String(text).getBytes('UTF-8');
+
+  var bos = new IO.ByteArrayOutputStream();
+  bos.write(bytes, 0, bytes.length);
+  var copiedText = bos.toString('UTF-8');
+  var roundTrip = new IO.ByteArrayInputStream(bos.toByteArray());
+  var buffer = new Array(bos.size());
+  var readCount = roundTrip.read(buffer, 0, buffer.length);
+  var bsText = new Packages.java.lang.String(buffer, 'UTF-8').toString();
+
+  var gzipBuffer = new IO.ByteArrayOutputStream();
+  var gzipOut = new Z.GZIPOutputStream(gzipBuffer);
+  gzipOut.write(bytes);
+  gzipOut.close();
+  var gzipBytes = gzipBuffer.toByteArray();
+
+  var reader = new IO.BufferedReader(new IO.InputStreamReader(
+    new Z.GZIPInputStream(new IO.ByteArrayInputStream(gzipBytes)), 'UTF-8'));
+  var lines = [];
+  var line;
+  while ((line = reader.readLine()) !== null) lines.push(line);
+  reader.close();
+
+  var inflater = new Z.Inflater();
+  inflater.setInput(gzipBytes);
+  var out = new IO.ByteArrayOutputStream();
+  var chunk = new Array(4);
+  while (!inflater.finished()) {
+    var n = inflater.inflate(chunk, 0, chunk.length);
+    if (n <= 0) break;
+    out.write(chunk, 0, n);
+  }
+  inflater.end();
+  var inflatedText = out.toString('UTF-8');
+
+  var inflaterStream = new Z.InflaterInputStream(
+    new IO.ByteArrayInputStream(gzipBytes));
+  var streamBytes = [];
+  var b;
+  while ((b = inflaterStream.read()) !== -1) streamBytes.push(b);
+  var streamText = new Packages.java.lang.String(streamBytes, 'UTF-8').toString();
+
+  return JSON.stringify({
+    copiedText: copiedText,
+    readCount: readCount,
+    bsText: bsText,
+    gzipLen: gzipBytes.length,
+    lines: lines,
+    inflatedText: inflatedText,
+    streamText: streamText
+  });
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(data['copiedText'], '第一行\n第二行\n第三行');
+      expect(data['readCount'], greaterThan(0));
+      expect(data['bsText'], '第一行\n第二行\n第三行');
+      expect(data['gzipLen'], greaterThan(10));
+      expect(data['lines'], ['第一行', '第二行', '第三行']);
+      expect(data['inflatedText'], '第一行\n第二行\n第三行');
+      expect(data['streamText'], '第一行\n第二行\n第三行');
+    });
+
+    test('String、StringBuilder、Arrays、Base64、URLEncoder 与 System', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  var bytes = new Packages.java.lang.String('中文abc').getBytes('UTF-8');
+  var decoded = new Packages.java.lang.String(bytes, 'UTF-8');
+  var viaGlobal = new java.lang.String('global-ok');
+  var sb = new Packages.java.lang.StringBuilder();
+  sb.append('a').append(1).append(null).append(decoded.substring(0, 2));
+  var arr = [1, 2, 3, 4];
+  var copied = Packages.java.util.Arrays.copyOfRange(arr, 1, 4);
+  var extended = Packages.java.util.Arrays.copyOf(arr, 6);
+  var dest = [0, 0, 0, 0];
+  Packages.java.lang.System.arraycopy(arr, 0, dest, 1, 2);
+  var reflected = Packages.java.lang.reflect.Array.newInstance(
+    Packages.java.lang.Byte.TYPE, 3);
+  reflected[0] = 9;
+
+  var java64 = Packages.java.util.Base64.getEncoder()
+    .encodeToString(bytes);
+  var javaDecoded = new Packages.java.lang.String(
+    Packages.java.util.Base64.getDecoder().decode(java64), 'UTF-8').toString();
+  var android64 = Packages.android.util.Base64.encodeToString(
+    bytes, Packages.android.util.Base64.NO_WRAP);
+  var androidDecoded = new Packages.java.lang.String(
+    Packages.android.util.Base64.decode(android64, 0), 'UTF-8').toString();
+
+  var charsetName = Packages.java.nio.charset.Charset.forName('GBK').name();
+  var encodedUrl = Packages.java.net.URLEncoder.encode('a b中文', 'UTF-8');
+  var decodedUrl = Packages.java.net.URLDecoder.decode(encodedUrl, 'UTF-8');
+  var tempProp = Packages.java.lang.System.setProperty('demo.key', 'demo');
+  var tempVal = Packages.java.lang.System.getProperty('demo.key');
+  var sep = Packages.java.lang.System.getProperty('line.separator');
+  return JSON.stringify({
+    decoded: decoded.toString(),
+    viaGlobal: viaGlobal.toString(),
+    sb: sb.toString(),
+    copied: copied,
+    extended: extended,
+    dest: dest,
+    reflected: reflected,
+    java64: java64,
+    javaDecoded: javaDecoded,
+    androidDecoded: androidDecoded,
+    charsetName: charsetName,
+    encodedUrl: encodedUrl,
+    decodedUrl: decodedUrl,
+    tempProp: tempProp,
+    tempVal: tempVal,
+    sepCode: sep.charCodeAt(0)
+  });
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(data['decoded'], '中文abc');
+      expect(data['viaGlobal'], 'global-ok');
+      expect(data['sb'], 'a1null中文');
+      expect(data['copied'], [2, 3, 4]);
+      expect(data['extended'], [1, 2, 3, 4, 0, 0]);
+      expect(data['dest'], [0, 1, 2, 0]);
+      expect(data['reflected'], [9, 0, 0]);
+      expect(data['java64'], base64.encode(utf8.encode('中文abc')));
+      expect(data['javaDecoded'], '中文abc');
+      expect(data['androidDecoded'], '中文abc');
+      expect(data['charsetName'], 'GBK');
+      expect(data['encodedUrl'], 'a+b%E4%B8%AD%E6%96%87');
+      expect(data['decodedUrl'], 'a b中文');
+      expect(data['tempProp'], isNull);
+      expect(data['tempVal'], 'demo');
+      expect(data['sepCode'], 10);
+    });
+
+    test('Inflater 支持纯 deflate 与 zlib，JavaString 可直接作为规则返回值', () {
+      final result = runtime.evaluate(r'''
+(function () {
+  var rawHex = '011e00e1ffe69cace69687e794b1e58583e5a495e58e8be7bca9e6b58be8af95e38082';
+  var zlibHex = '789c011e00e1ffe69cace69687e794b1e58583e5a495e58e8be7bca9e6b58be8af95e38082484d14ea';
+  var IO = Packages.java.io;
+  var Z = Packages.java.util.zip;
+  var raw = java.hexDecodeToByteArray(rawHex);
+  var inf = new Z.Inflater(true);
+  inf.setInput(raw);
+  var out = new IO.ByteArrayOutputStream();
+  var buf = Packages.java.lang.reflect.Array.newInstance(
+    Packages.java.lang.Byte.TYPE, 8);
+  while (!inf.finished()) {
+    var n = inf.inflate(buf, 0, buf.length);
+    if (n <= 0) break;
+    out.write(buf, 0, n);
+  }
+  inf.end();
+  var rawText = out.toString('UTF-8');
+
+  var zlibBytes = java.hexDecodeToByteArray(zlibHex);
+  var inf2 = new Z.Inflater();
+  inf2.setInput(zlibBytes, 0, zlibBytes.length);
+  var target = Packages.java.util.Arrays.copyOf(zlibBytes, 30);
+  inf2.inflate(target);
+  inf2.end();
+  var zlibText = new Packages.java.lang.String(target, 'UTF-8').toString();
+
+  var lat1Bytes = new Packages.java.lang.String('café').getBytes(
+    Packages.java.nio.charset.Charset.forName('ISO-8859-1'));
+  var lat1Text = new Packages.java.lang.String(lat1Bytes, 'ISO-8859-1').toString();
+  var sliceText = new Packages.java.lang.String(
+    new Packages.java.lang.String('中文abc').getBytes('UTF-8'), 0, 6, 'UTF-8').toString();
+  return JSON.stringify({
+    rawText: rawText,
+    zlibText: zlibText,
+    lat1Text: lat1Text,
+    sliceText: sliceText
+  });
+})()
+''', {});
+      final data = jsonDecode(result as String) as Map;
+      expect(data['rawText'], '本文由元夕压缩测试。');
+      expect(data['zlibText'], '本文由元夕压缩测试。');
+      expect(data['lat1Text'], 'café');
+      expect(data['sliceText'], '中文');
+
+      final rule = AnalyzeRule(content: '', jsRuntime: runtime);
+      final direct = rule.evalJS(r'''
+(function () {
+  var bytes = new Packages.java.lang.String('直接返回').getBytes('UTF-8');
+  return new java.lang.String(bytes, 0, bytes.length, 'UTF-8');
+})()
+''', null);
+      expect(direct, '直接返回');
+    });
+  });
 }

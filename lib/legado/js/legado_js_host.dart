@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -78,8 +79,11 @@ class LegadoJsHost {
   /// 处理 JS 最后一次宿主调用，返回值会被 quickjs 转换为 JS 对象。
   Map<String, Object?> call(String name, List<Object?> args) {
     try {
-      final result = _dispatch(name, args);
-      return {'value': result};
+      final result = _dispatch(
+        name,
+        args.map(_normalizeJavaArg).toList(),
+      );
+      return {'value': _normalizeHostResult(result)};
     } on _SuspendResult catch (e) {
       return {
         'suspend': e.requests.map((item) => item.toJson()).toList(),
@@ -236,6 +240,47 @@ class LegadoJsHost {
         const <String, Object?>{};
   }
 
+  static Object? _normalizeHostResult(Object? value) {
+    if (value is Uint8List) return value.toList(growable: false);
+    return value;
+  }
+
+  static Object? _normalizeJavaArg(Object? value) {
+    if (value is Map) {
+      if (value['__legado_javastring__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
+      if (value['__legado_javacharset__'] == true) {
+        return value['_name']?.toString() ?? '';
+      }
+      if (value['__legado_javabiginteger__'] == true) {
+        return value['_decimal']?.toString() ?? '0';
+      }
+      if (value['__legado_javastringbuilder__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
+      if (value['__legado_javalist__'] == true) {
+        return _normalizeJavaArg(value['_items']);
+      }
+      if (value['__legado_javamap__'] == true) {
+        final raw = value['_map'];
+        if (raw is Map) {
+          return raw.map(
+            (key, item) => MapEntry(key.toString(), _normalizeJavaArg(item)),
+          );
+        }
+        return const <String, Object?>{};
+      }
+      final result = <String, Object?>{};
+      value.forEach((key, item) {
+        result[key.toString()] = _normalizeJavaArg(item);
+      });
+      return result;
+    }
+    if (value is List) return value.map(_normalizeJavaArg).toList();
+    return value;
+  }
+
   Object? _dispatch(String name, List<Object?> args) {
     if (name == 'jsoup.connect') {
       return _jsoupConnect(args);
@@ -306,6 +351,56 @@ class LegadoJsHost {
         return _javaDeleteFile(args);
       case 'importScript':
         return _javaImportScript(args);
+      case 'base64EncodeBytes':
+      case 'base64EncodeToByteArray':
+        final rawFlags = _int(args, 1) ?? 2;
+        final data = LegadoJsCrypto.toBytes(_arg(args, 0));
+        var encoded =
+            (rawFlags & 8) != 0 ? base64Url.encode(data) : base64.encode(data);
+        if ((rawFlags & 1) != 0) {
+          encoded = encoded.replaceAll('=', '');
+        }
+        return encoded;
+      case 'cipherTransform':
+      case 'cipher':
+        return LegadoJsCrypto.cipherTransform(
+          transformation: _str(args, 0),
+          encrypt: _asBool(_arg(args, 1)),
+          key: LegadoJsCrypto.toBytes(_arg(args, 2)),
+          iv: _arg(args, 3) == null
+              ? null
+              : LegadoJsCrypto.toBytes(_arg(args, 3)),
+          input: LegadoJsCrypto.toBytes(_arg(args, 4)),
+          tagBits: _int(args, 5),
+          aad: _arg(args, 6) == null
+              ? null
+              : LegadoJsCrypto.toBytes(_arg(args, 6)),
+        );
+      case 'digestBytes':
+        return LegadoJsCrypto.digestBytes(
+          _str(args, 0),
+          LegadoJsCrypto.toBytes(_arg(args, 1)),
+        );
+      case 'gzipCompress':
+        return LegadoJsCrypto.gzipCompress(
+          LegadoJsCrypto.toBytes(_arg(args, 0)),
+        );
+      case 'gzipDecompress':
+        return LegadoJsCrypto.gzipDecompress(
+          LegadoJsCrypto.toBytes(_arg(args, 0)),
+        );
+      case 'hmacBytes':
+        return LegadoJsCrypto.hmacBytes(
+          _str(args, 0),
+          LegadoJsCrypto.toBytes(_arg(args, 1)),
+          LegadoJsCrypto.toBytes(_arg(args, 2)),
+        );
+      case 'inflateBytes':
+        return LegadoJsCrypto.inflateBytes(
+          LegadoJsCrypto.toBytes(_arg(args, 0)),
+        );
+      case 'randomBytes':
+        return LegadoJsCrypto.randomBytes(_int(args, 0) ?? 0);
       case 'md5Encode':
         return LegadoJsCrypto.md5Encode(_str(args, 0));
       case 'md5Encode16':

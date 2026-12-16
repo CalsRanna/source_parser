@@ -1,0 +1,1546 @@
+/// 在 QuickJS 主预置脚本之后注入的 `Packages.java.*` 兼容实现。
+///
+/// 覆盖真实书源常用的 Java 加密、摘要、字节流、压缩、Base64、BigInteger、
+/// StringBuilder 与字符集工具；这些类的实际运算通过宿主 `java.*` 调用完成。
+const String legadoJavaCompatPreamble = r'''
+(function () {
+  const hostCall = globalThis.__legado_call__;
+  const Packages = globalThis.Packages;
+  const JString = String;
+
+  function __call(name, args) {
+    return hostCall(name, args || []);
+  }
+
+  function __isByteBuffer(value) {
+    if (value === null || value === undefined) return false;
+    if (typeof ArrayBuffer !== 'undefined' && value instanceof ArrayBuffer) {
+      return true;
+    }
+    if (typeof Uint8Array !== 'undefined' && value instanceof Uint8Array) {
+      return true;
+    }
+    return false;
+  }
+
+  function __copyBytes(value) {
+    const out = new Array(value.length);
+    for (let i = 0; i < value.length; i++) {
+      out[i] = Number(value[i]) & 255;
+    }
+    return out;
+  }
+
+  function __bufferBytes(value) {
+    let view = value;
+    if (!(typeof Uint8Array !== 'undefined' && value instanceof Uint8Array)) {
+      view = new Uint8Array(value);
+    }
+    const out = new Array(view.length);
+    for (let i = 0; i < view.length; i++) {
+      out[i] = view[i] & 255;
+    }
+    return out;
+  }
+
+  function __rawStrToBytes(text, charset) {
+    const result = __call('java.strToBytes', [
+      JString(text),
+      __charsetName(charset)
+    ]);
+    if (result === null || result === undefined) return [];
+    if (__isByteBuffer(result)) return __bufferBytes(result);
+    if (Array.isArray(result)) return __copyBytes(result);
+    if (result && result.__legado_javalist__) {
+      return __javaBytes(result._items);
+    }
+    return [];
+  }
+
+  function __callBytes(name, args) {
+    const result = __call(name, args);
+    if (result === null || result === undefined) return [];
+    if (__isByteBuffer(result)) return __bufferBytes(result);
+    if (Array.isArray(result)) return __copyBytes(result);
+    if (result && result.__legado_javalist__) {
+      return __javaBytes(result._items);
+    }
+    return __javaBytes(result);
+  }
+
+  function __javaBytes(value) {
+    if (value === null || value === undefined) return [];
+    if (typeof value === 'string') return __rawStrToBytes(value, 'UTF-8');
+    if (value && value.__legado_javastring__) {
+      return __rawStrToBytes(value._value, 'UTF-8');
+    }
+    if (value && value.__legado_javalist__) {
+      return __javaBytes(value._items);
+    }
+    if (__isByteBuffer(value)) return __bufferBytes(value);
+    if (Array.isArray(value)) return __copyBytes(value);
+    if (value && value.__legado_javabytearray__) {
+      return __copyBytes(value._bytes);
+    }
+    if (value && value._key) return __javaBytes(value._key);
+    if (value && value._iv && !value.__legado_javaspec__) {
+      return __javaBytes(value._iv);
+    }
+    return __rawStrToBytes(JString(value), 'UTF-8');
+  }
+
+  function __charsetName(value) {
+    if (value === null || value === undefined) return 'UTF-8';
+    if (typeof value === 'string') return value;
+    if (value.__legado_javacharset__) return value._name;
+    if (typeof value.name === 'function') return JString(value.name());
+    return JString(value);
+  }
+
+  // ---------------------------------------------------------------------------
+  // java.lang.String / StringBuilder / System / Byte / reflect.Array
+  // ---------------------------------------------------------------------------
+
+  function __JavaString(value, a, b, c) {
+    if (!(this instanceof __JavaString)) {
+      return new __JavaString(value, a, b, c);
+    }
+    this.__legado_javastring__ = true;
+    this._value = __resolveJavaStringValue(value, a, b, c);
+  }
+
+  function __resolveJavaStringValue(value, a, b, c) {
+    if (value === null || value === undefined) return '';
+    if (value && value.__legado_javastring__) return value._value;
+    if (Array.isArray(value) || __isByteBuffer(value) ||
+        (value && value.__legado_javalist__) ||
+        (value && value.__legado_javabytearray__)) {
+      let bytes = __javaBytes(value);
+      let charset = 'UTF-8';
+      if (typeof a === 'number') {
+        const offset = a;
+        const length = typeof b === 'number' ? b : (bytes.length - offset);
+        bytes = bytes.slice(offset, offset + length);
+        if (typeof c === 'string' || (c && c.__legado_javacharset__)) {
+          charset = __charsetName(c);
+        }
+      } else if (a !== undefined && a !== null) {
+        charset = __charsetName(a);
+      }
+      return __call('java.bytesToStr', [bytes, charset]) || '';
+    }
+    return JString(value);
+  }
+
+  __JavaString.prototype.toString = function () { return this._value; };
+  __JavaString.prototype.valueOf = function () { return this._value; };
+  __JavaString.prototype.toJSON = function () { return this._value; };
+  __JavaString.prototype.length = function () { return this._value.length; };
+  __JavaString.prototype.isEmpty = function () { return this._value.length === 0; };
+  __JavaString.prototype.charAt = function (index) {
+    return this._value.charAt(Number(index));
+  };
+  __JavaString.prototype.charCodeAt = function (index) {
+    return this._value.charCodeAt(Number(index));
+  };
+  __JavaString.prototype.codePointAt = function (index) {
+    return this._value.codePointAt(Number(index));
+  };
+  __JavaString.prototype.substring = function (start, end) {
+    return end === undefined
+      ? this._value.substring(Number(start))
+      : this._value.substring(Number(start), Number(end));
+  };
+  __JavaString.prototype.subSequence = function (start, end) {
+    return this.substring(start, end);
+  };
+  __JavaString.prototype.indexOf = function (search, from) {
+    const needle = search && search.__legado_javastring__
+      ? search._value : JString(search);
+    return from === undefined
+      ? this._value.indexOf(needle)
+      : this._value.indexOf(needle, Number(from));
+  };
+  __JavaString.prototype.lastIndexOf = function (search, from) {
+    const needle = search && search.__legado_javastring__
+      ? search._value : JString(search);
+    return from === undefined
+      ? this._value.lastIndexOf(needle)
+      : this._value.lastIndexOf(needle, Number(from));
+  };
+  __JavaString.prototype.contains = function (search) {
+    return this.indexOf(search) >= 0;
+  };
+  __JavaString.prototype.startsWith = function (prefix, offset) {
+    const start = offset === undefined ? 0 : Number(offset);
+    return this._value.slice(start, start + JString(prefix).length) === JString(prefix);
+  };
+  __JavaString.prototype.endsWith = function (suffix) {
+    const text = JString(suffix);
+    return text.length <= this._value.length &&
+      this._value.slice(this._value.length - text.length) === text;
+  };
+  __JavaString.prototype.equals = function (other) {
+    if (other && other.__legado_javastring__) return this._value === other._value;
+    return typeof other === 'string' && this._value === other;
+  };
+  __JavaString.prototype.equalsIgnoreCase = function (other) {
+    const text = other && other.__legado_javastring__ ? other._value : JString(other);
+    return this._value.toLowerCase() === text.toLowerCase();
+  };
+  __JavaString.prototype.compareTo = function (other) {
+    const text = other && other.__legado_javastring__ ? other._value : JString(other);
+    if (this._value === text) return 0;
+    return this._value < text ? -1 : 1;
+  };
+  __JavaString.prototype.compareToIgnoreCase = function (other) {
+    const text = other && other.__legado_javastring__ ? other._value : JString(other);
+    const left = this._value.toLowerCase();
+    const right = text.toLowerCase();
+    if (left === right) return 0;
+    return left < right ? -1 : 1;
+  };
+  __JavaString.prototype.toLowerCase = function () { return this._value.toLowerCase(); };
+  __JavaString.prototype.toUpperCase = function () { return this._value.toUpperCase(); };
+  __JavaString.prototype.trim = function () { return this._value.trim(); };
+  __JavaString.prototype.concat = function (other) {
+    return this._value + JString(other);
+  };
+  __JavaString.prototype.replace = function (search, replacement) {
+    const needle = search && search.__legado_javastring__ ? search._value : JString(search);
+    const repl = replacement && replacement.__legado_javastring__
+      ? replacement._value : JString(replacement);
+    return this._value.split(needle).join(repl);
+  };
+  __JavaString.prototype.replaceAll = function (pattern, replacement) {
+    const source = pattern && pattern.__legado_javastring__ ? pattern._value : JString(pattern);
+    const repl = replacement && replacement.__legado_javastring__
+      ? replacement._value : JString(replacement);
+    return this._value.replace(new RegExp(source, 'g'), repl);
+  };
+  __JavaString.prototype.replaceFirst = function (pattern, replacement) {
+    const source = pattern && pattern.__legado_javastring__ ? pattern._value : JString(pattern);
+    const repl = replacement && replacement.__legado_javastring__
+      ? replacement._value : JString(replacement);
+    return this._value.replace(new RegExp(source), repl);
+  };
+  __JavaString.prototype.matches = function (pattern) {
+    const source = pattern && pattern.__legado_javastring__ ? pattern._value : JString(pattern);
+    return new RegExp('^(?:' + source + ')$').test(this._value);
+  };
+  __JavaString.prototype.split = function (pattern) {
+    let source = pattern && pattern.__legado_javastring__ ? pattern._value : JString(pattern);
+    let parts;
+    try {
+      parts = this._value.split(new RegExp(source));
+    } catch (e) {
+      parts = this._value.split(source);
+    }
+    while (parts.length && parts[parts.length - 1] === '') parts.pop();
+    return parts;
+  };
+  __JavaString.prototype.toCharArray = function () {
+    return this._value.split('');
+  };
+  __JavaString.prototype.getBytes = function (charset) {
+    return __callBytes('java.strToBytes', [
+      this._value,
+      __charsetName(charset)
+    ]);
+  };
+  __JavaString.prototype.intern = function () { return this; };
+  __JavaString.prototype.repeat = function (count) {
+    return this._value.repeat(Number(count));
+  };
+  __JavaString.valueOf = function (value) {
+    if (value === null || value === undefined) return 'null';
+    if (value && value.__legado_javastring__) return value._value;
+    return JString(value);
+  };
+  __JavaString.fromCharCode = function () {
+    return JString.fromCharCode.apply(null, arguments);
+  };
+
+  JString.prototype.getBytes = function (charset) {
+    return __rawStrToBytes(JString(this), __charsetName(charset));
+  };
+
+  function __JavaStringBuilder(initial) {
+    if (!(this instanceof __JavaStringBuilder)) {
+      return new __JavaStringBuilder(initial);
+    }
+    this.__legado_javastringbuilder__ = true;
+    this._value = initial === null || initial === undefined
+      ? '' : JString(initial);
+  }
+  __JavaStringBuilder.prototype.append = function (value) {
+    if (value === null || value === undefined) {
+      this._value += 'null';
+    } else if (value && value.__legado_javastring__) {
+      this._value += value._value;
+    } else if (value && value.__legado_javastringbuilder__) {
+      this._value += value._value;
+    } else {
+      this._value += JString(value);
+    }
+    return this;
+  };
+  __JavaStringBuilder.prototype.appendCodePoint = function (value) {
+    this._value += JString.fromCodePoint(Number(value));
+    return this;
+  };
+  __JavaStringBuilder.prototype.toString = function () { return this._value; };
+  __JavaStringBuilder.prototype.valueOf = function () { return this._value; };
+  __JavaStringBuilder.prototype.toJSON = function () { return this._value; };
+  __JavaStringBuilder.prototype.length = function () { return this._value.length; };
+  __JavaStringBuilder.prototype.charAt = function (index) {
+    return this._value.charAt(Number(index));
+  };
+  __JavaStringBuilder.prototype.setCharAt = function (index, ch) {
+    const i = Number(index);
+    this._value = this._value.slice(0, i) + JString(ch) + this._value.slice(i + 1);
+  };
+  __JavaStringBuilder.prototype.insert = function (index, value) {
+    const i = Number(index);
+    const text = value && value.__legado_javastring__ ? value._value : JString(value);
+    this._value = this._value.slice(0, i) + text + this._value.slice(i);
+    return this;
+  };
+  __JavaStringBuilder.prototype.delete = function (start, end) {
+    this._value = this._value.slice(0, Number(start)) + this._value.slice(Number(end));
+    return this;
+  };
+  __JavaStringBuilder.prototype.deleteCharAt = function (index) {
+    const i = Number(index);
+    this._value = this._value.slice(0, i) + this._value.slice(i + 1);
+    return this;
+  };
+  __JavaStringBuilder.prototype.replace = function (start, end, value) {
+    const s = Number(start);
+    const e = Number(end);
+    const text = value && value.__legado_javastring__ ? value._value : JString(value);
+    this._value = this._value.slice(0, s) + text + this._value.slice(e);
+    return this;
+  };
+  __JavaStringBuilder.prototype.reverse = function () {
+    this._value = this._value.split('').reverse().join('');
+    return this;
+  };
+  __JavaStringBuilder.prototype.substring = function (start, end) {
+    return end === undefined
+      ? this._value.substring(Number(start))
+      : this._value.substring(Number(start), Number(end));
+  };
+  __JavaStringBuilder.prototype.indexOf = function (search, from) {
+    const text = JString(search);
+    return from === undefined
+      ? this._value.indexOf(text)
+      : this._value.indexOf(text, Number(from));
+  };
+  __JavaStringBuilder.prototype.lastIndexOf = function (search, from) {
+    const text = JString(search);
+    return from === undefined
+      ? this._value.lastIndexOf(text)
+      : this._value.lastIndexOf(text, Number(from));
+  };
+  __JavaStringBuilder.prototype.setLength = function (length) {
+    const n = Number(length);
+    if (n <= 0) {
+      this._value = '';
+    } else if (n < this._value.length) {
+      this._value = this._value.slice(0, n);
+    } else {
+      this._value += '\u0000'.repeat(n - this._value.length);
+    }
+  };
+  __JavaStringBuilder.prototype.capacity = function () { return this._value.length; };
+  __JavaStringBuilder.prototype.trimToSize = function () { return undefined; };
+  __JavaStringBuilder.prototype.ensureCapacity = function () { return undefined; };
+
+  const __sysProps = {};
+  function __JavaByteType() {}
+  __JavaByteType.TYPE = { name: 'byte', __legado_javaprimitive__: true };
+
+  const __JavaSystem = {
+    arraycopy: function (src, srcPos, dest, destPos, length) {
+      const source = src && (Array.isArray(src) ? src : src._bytes);
+      if (!source) return;
+      const from = Number(srcPos) || 0;
+      const to = Number(destPos) || 0;
+      const count = Number(length) || 0;
+      for (let i = 0; i < count; i++) {
+        dest[to + i] = source[from + i];
+      }
+    },
+    currentTimeMillis: function () { return Date.now(); },
+    nanoTime: function () { return Date.now() * 1000000; },
+    gc: function () { return undefined; },
+    getProperty: function (key, defaultValue) {
+      const name = JString(key);
+      if (name === 'line.separator') return '\n';
+      if (name === 'file.separator') return '/';
+      if (name === 'path.separator') return ':';
+      if (name === 'java.io.tmpdir') return '/tmp';
+      if (Object.prototype.hasOwnProperty.call(__sysProps, name)) return __sysProps[name];
+      return defaultValue === undefined ? null : defaultValue;
+    },
+    setProperty: function (key, value) {
+      const name = JString(key);
+      const old = Object.prototype.hasOwnProperty.call(__sysProps, name)
+        ? __sysProps[name] : null;
+      __sysProps[name] = JString(value);
+      return old;
+    },
+    getenv: function () { return null; },
+    exit: function () { return undefined; }
+  };
+
+  const __JavaArray = {
+    newInstance: function (componentType, length) {
+      const count = typeof length === 'number' ? length : Number(length) || 0;
+      const fillValue = componentType && componentType.name === 'byte' ? 0 : 0;
+      const result = new Array(count);
+      for (let i = 0; i < count; i++) result[i] = fillValue;
+      return result;
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // java.nio.charset
+  // ---------------------------------------------------------------------------
+
+  function __JavaCharset(name) {
+    if (!(this instanceof __JavaCharset)) return new __JavaCharset(name);
+    this.__legado_javacharset__ = true;
+    this._name = JString(name || 'UTF-8');
+  }
+  __JavaCharset.prototype.name = function () { return this._name; };
+  __JavaCharset.prototype.displayName = function () { return this._name; };
+  __JavaCharset.prototype.toString = function () { return this._name; };
+  __JavaCharset.prototype.valueOf = function () { return this._name; };
+  __JavaCharset.prototype.equals = function (other) {
+    return __charsetName(other).toLowerCase() === this._name.toLowerCase();
+  };
+  const __charsetCache = {};
+  __JavaCharset.forName = function (name) {
+    const key = JString(name).toUpperCase();
+    if (!__charsetCache[key]) __charsetCache[key] = new __JavaCharset(key);
+    return __charsetCache[key];
+  };
+  const __StandardCharsets = {
+    UTF_8: __JavaCharset.forName('UTF-8'),
+    ISO_8859_1: __JavaCharset.forName('ISO-8859-1'),
+    US_ASCII: __JavaCharset.forName('US-ASCII'),
+    UTF_16: __JavaCharset.forName('UTF-16'),
+    UTF_16BE: __JavaCharset.forName('UTF-16BE'),
+    UTF_16LE: __JavaCharset.forName('UTF-16LE'),
+    GB18030: __JavaCharset.forName('GB18030')
+  };
+
+  // ---------------------------------------------------------------------------
+  // 字节流 / 压缩
+  // ---------------------------------------------------------------------------
+
+  function __readStreamAll(stream) {
+    if (stream === null || stream === undefined) return [];
+    if (stream && typeof stream._readAllBytes === 'function') {
+      return stream._readAllBytes();
+    }
+    if (stream && typeof stream.toByteArray === 'function') {
+      return stream.toByteArray();
+    }
+    if (Array.isArray(stream)) return __javaBytes(stream);
+    if (stream && stream.__legado_javalist__) return __javaBytes(stream._items);
+    return [];
+  }
+
+  function __streamRead(state, target, off, len) {
+    if (!state || state._closed) return -1;
+    const bytes = state._bytes || [];
+    if (target === undefined) {
+      if (state._pos >= bytes.length) return -1;
+      return bytes[state._pos++] & 255;
+    }
+    const offset = off === undefined ? 0 : Number(off);
+    const count = len === undefined ? target.length - offset : Number(len);
+    const remain = bytes.length - state._pos;
+    const n = Math.min(count, remain);
+    if (n <= 0) return -1;
+    for (let i = 0; i < n; i++) {
+      target[offset + i] = bytes[state._pos + i] & 255;
+    }
+    state._pos += n;
+    return n;
+  }
+
+  function __streamReadAllBytes(state) {
+    if (!state) return [];
+    const bytes = state._bytes || [];
+    const result = bytes.slice(state._pos);
+    state._pos = bytes.length;
+    return result;
+  }
+
+  function __JavaByteArrayInputStream(data) {
+    if (!(this instanceof __JavaByteArrayInputStream)) {
+      return new __JavaByteArrayInputStream(data);
+    }
+    this._state = {
+      _bytes: __javaBytes(data),
+      _pos: 0,
+      _closed: false
+    };
+  }
+  __JavaByteArrayInputStream.prototype.read = function (a, b, c) {
+    return __streamRead(this._state, a, b, c);
+  };
+  __JavaByteArrayInputStream.prototype.available = function () {
+    return Math.max(0, this._state._bytes.length - this._state._pos);
+  };
+  __JavaByteArrayInputStream.prototype.skip = function (n) {
+    const count = Number(n) || 0;
+    const next = Math.min(this._state._bytes.length, this._state._pos + count);
+    const skipped = next - this._state._pos;
+    this._state._pos = next;
+    return skipped;
+  };
+  __JavaByteArrayInputStream.prototype.close = function () {
+    this._state._closed = true;
+  };
+  __JavaByteArrayInputStream.prototype.reset = function () {
+    this._state._pos = 0;
+  };
+  __JavaByteArrayInputStream.prototype.markSupported = function () { return true; };
+  __JavaByteArrayInputStream.prototype.mark = function () { return undefined; };
+  __JavaByteArrayInputStream.prototype._readAllBytes = function () {
+    return __streamReadAllBytes(this._state);
+  };
+
+  function __JavaByteArrayOutputStream() {
+    if (!(this instanceof __JavaByteArrayOutputStream)) {
+      return new __JavaByteArrayOutputStream();
+    }
+    this._data = [];
+    this._closed = false;
+  }
+  __JavaByteArrayOutputStream.prototype.write = function (a, b, c) {
+    if (typeof a === 'number') {
+      this._data.push(Number(a) & 255);
+      return;
+    }
+    const bytes = __javaBytes(a);
+    const offset = b === undefined ? 0 : Number(b);
+    const count = c === undefined ? bytes.length - offset : Number(c);
+    for (let i = 0; i < count; i++) {
+      this._data.push(bytes[offset + i] & 255);
+    }
+  };
+  __JavaByteArrayOutputStream.prototype.toByteArray = function () {
+    return this._data.slice();
+  };
+  __JavaByteArrayOutputStream.prototype.toString = function (charset) {
+    return __call('java.bytesToStr', [
+      this._data,
+      charset === undefined ? 'UTF-8' : __charsetName(charset)
+    ]) || '';
+  };
+  __JavaByteArrayOutputStream.prototype.size = function () { return this._data.length; };
+  __JavaByteArrayOutputStream.prototype.reset = function () { this._data = []; };
+  __JavaByteArrayOutputStream.prototype.flush = function () { return undefined; };
+  __JavaByteArrayOutputStream.prototype.close = function () { this._closed = true; };
+
+  function __JavaGZIPInputStream(input) {
+    if (!(this instanceof __JavaGZIPInputStream)) {
+      return new __JavaGZIPInputStream(input);
+    }
+    this._input = input;
+    this._state = null;
+  }
+  __JavaGZIPInputStream.prototype._ensure = function () {
+    if (this._state) return;
+    const raw = __readStreamAll(this._input);
+    const bytes = __callBytes('java.gzipDecompress', [raw]) || [];
+    this._state = { _bytes: bytes, _pos: 0, _closed: false };
+  };
+  __JavaGZIPInputStream.prototype.read = function (a, b, c) {
+    this._ensure();
+    return __streamRead(this._state, a, b, c);
+  };
+  __JavaGZIPInputStream.prototype.available = function () {
+    this._ensure();
+    return Math.max(0, this._state._bytes.length - this._state._pos);
+  };
+  __JavaGZIPInputStream.prototype.skip = function (n) {
+    this._ensure();
+    const count = Number(n) || 0;
+    const next = Math.min(this._state._bytes.length, this._state._pos + count);
+    const skipped = next - this._state._pos;
+    this._state._pos = next;
+    return skipped;
+  };
+  __JavaGZIPInputStream.prototype.close = function () {
+    if (this._state) this._state._closed = true;
+  };
+  __JavaGZIPInputStream.prototype._readAllBytes = function () {
+    this._ensure();
+    return __streamReadAllBytes(this._state);
+  };
+
+  function __JavaInflaterInputStream(input) {
+    if (!(this instanceof __JavaInflaterInputStream)) {
+      return new __JavaInflaterInputStream(input);
+    }
+    this._input = input;
+    this._state = null;
+  }
+  __JavaInflaterInputStream.prototype._ensure = function () {
+    if (this._state) return;
+    const raw = __readStreamAll(this._input);
+    const bytes = __callBytes('java.inflateBytes', [raw]) || [];
+    this._state = { _bytes: bytes, _pos: 0, _closed: false };
+  };
+  __JavaInflaterInputStream.prototype.read = function (a, b, c) {
+    this._ensure();
+    return __streamRead(this._state, a, b, c);
+  };
+  __JavaInflaterInputStream.prototype.available = function () {
+    this._ensure();
+    return Math.max(0, this._state._bytes.length - this._state._pos);
+  };
+  __JavaInflaterInputStream.prototype.skip = function (n) {
+    this._ensure();
+    const count = Number(n) || 0;
+    const next = Math.min(this._state._bytes.length, this._state._pos + count);
+    const skipped = next - this._state._pos;
+    this._state._pos = next;
+    return skipped;
+  };
+  __JavaInflaterInputStream.prototype.close = function () {
+    if (this._state) this._state._closed = true;
+  };
+  __JavaInflaterInputStream.prototype._readAllBytes = function () {
+    this._ensure();
+    return __streamReadAllBytes(this._state);
+  };
+
+  function __JavaGZIPOutputStream(output) {
+    if (!(this instanceof __JavaGZIPOutputStream)) {
+      return new __JavaGZIPOutputStream(output);
+    }
+    this._output = output;
+    this._data = [];
+    this._closed = false;
+  }
+  __JavaGZIPOutputStream.prototype.write = function (a, b, c) {
+    if (typeof a === 'number') {
+      this._data.push(Number(a) & 255);
+      return;
+    }
+    const bytes = __javaBytes(a);
+    const offset = b === undefined ? 0 : Number(b);
+    const count = c === undefined ? bytes.length - offset : Number(c);
+    for (let i = 0; i < count; i++) {
+      this._data.push(bytes[offset + i] & 255);
+    }
+  };
+  __JavaGZIPOutputStream.prototype.finish = function () {
+    if (this._closed) return;
+    const compressed = __callBytes('java.gzipCompress', [this._data]) || [];
+    if (this._output && typeof this._output.write === 'function') {
+      this._output.write(compressed);
+    }
+    this._closed = true;
+  };
+  __JavaGZIPOutputStream.prototype.close = function () {
+    this.finish();
+    if (this._output && typeof this._output.close === 'function') {
+      this._output.close();
+    }
+  };
+  __JavaGZIPOutputStream.prototype.flush = function () { return undefined; };
+
+  function __JavaInflater(nowrap) {
+    if (!(this instanceof __JavaInflater)) return new __JavaInflater(nowrap);
+    this._nowrap = nowrap === undefined ? false : !!nowrap;
+    this._input = null;
+    this._output = null;
+    this._pos = 0;
+    this._finished = false;
+    this._ended = false;
+  }
+  __JavaInflater.prototype.setInput = function (data, offset, length) {
+    const bytes = __javaBytes(data);
+    const start = offset === undefined ? 0 : Number(offset);
+    const count = length === undefined ? bytes.length - start : Number(length);
+    this._input = bytes.slice(start, start + count);
+    this._output = null;
+    this._pos = 0;
+    this._finished = false;
+    this._ended = false;
+  };
+  __JavaInflater.prototype._ensure = function () {
+    if (this._output !== null) return;
+    if (this._input === null) {
+      this._output = [];
+      this._finished = true;
+      return;
+    }
+    this._output = __callBytes('java.inflateBytes', [this._input]) || [];
+  };
+  __JavaInflater.prototype.inflate = function (target, offset, length) {
+    this._ensure();
+    const o = offset === undefined ? 0 : Number(offset);
+    const count = length === undefined ? target.length - o : Number(length);
+    const remain = this._output.length - this._pos;
+    const n = Math.min(count, remain);
+    if (n > 0) {
+      for (let i = 0; i < n; i++) {
+        target[o + i] = this._output[this._pos + i] & 255;
+      }
+      this._pos += n;
+    }
+    if (this._pos >= this._output.length) this._finished = true;
+    return n > 0 ? n : 0;
+  };
+  __JavaInflater.prototype.finished = function () {
+    if (this._ended) return true;
+    if (this._output === null) return this._input !== null && this._input.length === 0;
+    return this._finished || this._pos >= this._output.length;
+  };
+  __JavaInflater.prototype.end = function () {
+    this._ended = true;
+    this._input = null;
+    this._finished = true;
+  };
+  __JavaInflater.prototype.needsInput = function () {
+    return this._input === null || this._input.length === 0;
+  };
+  __JavaInflater.prototype.needsDictionary = function () { return false; };
+  __JavaInflater.prototype.getRemaining = function () { return 0; };
+  __JavaInflater.prototype.reset = function () {
+    this._input = null;
+    this._output = null;
+    this._pos = 0;
+    this._finished = false;
+    this._ended = false;
+  };
+
+  function __JavaInputStreamReader(stream, charset) {
+    if (!(this instanceof __JavaInputStreamReader)) {
+      return new __JavaInputStreamReader(stream, charset);
+    }
+    this._stream = stream;
+    this._charset = __charsetName(charset);
+    this._text = null;
+    this._pos = 0;
+    this._closed = false;
+  }
+  __JavaInputStreamReader.prototype._ensureText = function () {
+    if (this._text !== null) return;
+    const bytes = __readStreamAll(this._stream);
+    this._text = __call('java.bytesToStr', [bytes, this._charset]) || '';
+    this._pos = 0;
+  };
+  __JavaInputStreamReader.prototype.readLine = function () {
+    this._ensureText();
+    if (this._closed || this._pos >= this._text.length) return null;
+    const start = this._pos;
+    let i = start;
+    while (i < this._text.length && this._text[i] !== '\n' && this._text[i] !== '\r') {
+      i++;
+    }
+    const line = this._text.substring(start, i);
+    if (i < this._text.length) {
+      if (this._text[i] === '\r' && this._text[i + 1] === '\n') i += 2;
+      else i += 1;
+    }
+    this._pos = i;
+    return line;
+  };
+  __JavaInputStreamReader.prototype.read = function () {
+    this._ensureText();
+    if (this._closed || this._pos >= this._text.length) return -1;
+    return this._text.charCodeAt(this._pos++);
+  };
+  __JavaInputStreamReader.prototype.close = function () {
+    this._closed = true;
+  };
+
+  function __JavaBufferedReader(reader) {
+    if (!(this instanceof __JavaBufferedReader)) {
+      return new __JavaBufferedReader(reader);
+    }
+    this._reader = reader;
+  }
+  __JavaBufferedReader.prototype.readLine = function () {
+    if (this._reader && typeof this._reader.readLine === 'function') {
+      return this._reader.readLine();
+    }
+    return null;
+  };
+  __JavaBufferedReader.prototype.read = function () {
+    if (this._reader && typeof this._reader.read === 'function') {
+      return this._reader.read();
+    }
+    return -1;
+  };
+  __JavaBufferedReader.prototype.close = function () {
+    if (this._reader && typeof this._reader.close === 'function') {
+      this._reader.close();
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // java.util.Arrays / Base64 / BigInteger
+  // ---------------------------------------------------------------------------
+
+  const __JavaArrays = {
+    copyOf: function (original, newLength) {
+      const source = __javaBytes(original);
+      const length = Number(newLength);
+      const result = new Array(Math.max(0, length));
+      for (let i = 0; i < result.length; i++) {
+        result[i] = i < source.length ? source[i] : 0;
+      }
+      return result;
+    },
+    copyOfRange: function (original, from, to) {
+      const source = __javaBytes(original);
+      const start = Number(from);
+      const end = Number(to);
+      const result = [];
+      for (let i = start; i < end; i++) {
+        result.push(i >= 0 && i < source.length ? source[i] : 0);
+      }
+      return result;
+    },
+    fill: function (array, value, from, to) {
+      const start = from === undefined ? 0 : Number(from);
+      const end = to === undefined ? array.length : Number(to);
+      for (let i = start; i < end; i++) array[i] = value;
+    },
+    equals: function (a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if ((a[i] & 255) !== (b[i] & 255)) return false;
+      }
+      return true;
+    },
+    toString: function (array) {
+      return '[' + (array || []).join(', ') + ']';
+    }
+  };
+
+  const __JavaBase64 = {
+    getDecoder: function () {
+      return {
+        decode: function (input) {
+          const value = __callBytes('java.base64DecodeToByteArray', [JString(input)]);
+          return value || [];
+        }
+      };
+    },
+    getUrlDecoder: function () {
+      return __JavaBase64.getDecoder();
+    },
+    getEncoder: function () {
+      return {
+        encodeToString: function (bytes) {
+          return JString(__call('java.base64EncodeBytes', [
+            __javaBytes(bytes), 2
+          ]) || '');
+        },
+        encode: function (bytes) {
+          const text = __JavaBase64.getEncoder().encodeToString(bytes);
+          return __callBytes('java.strToBytes', [text, 'US-ASCII']) || [];
+        }
+      };
+    },
+    getUrlEncoder: function () {
+      return {
+        encodeToString: function (bytes) {
+          return JString(__call('java.base64EncodeBytes', [
+            __javaBytes(bytes), 10
+          ]) || '');
+        },
+        encode: function (bytes) {
+          const text = __JavaBase64.getUrlEncoder().encodeToString(bytes);
+          return __callBytes('java.strToBytes', [text, 'US-ASCII']) || [];
+        }
+      };
+    }
+  };
+
+  const __AndroidBase64 = {
+    DEFAULT: 0,
+    NO_PADDING: 1,
+    NO_WRAP: 2,
+    CRLF: 4,
+    URL_SAFE: 8,
+    NO_CLOSE: 16,
+    decode: function (input, flags) {
+      const value = JString(input).replace(/\s+/g, '');
+      if (!value) return [];
+      const decoded = __callBytes('java.base64DecodeToByteArray', [value]);
+      return decoded || [];
+    },
+    encodeToString: function (bytes, flags) {
+      const flagValue = Number(flags || 0);
+      const flagsForHost =
+        ((flagValue & 8) !== 0 ? 8 : 0) |
+        ((flagValue & 1) !== 0 ? 1 : 0) |
+        2;
+      return JString(__call('java.base64EncodeBytes', [
+        __javaBytes(bytes), flagsForHost
+      ]) || '');
+    },
+    encode: function (bytes, flags) {
+      const text = __AndroidBase64.encodeToString(bytes, flags);
+      return __callBytes('java.strToBytes', [text, 'US-ASCII']) || [];
+    }
+  };
+
+  function __biBytesToValue(bytes) {
+    let value = 0n;
+    for (let i = 0; i < bytes.length; i++) {
+      value = (value << 8n) | BigInt(bytes[i] & 255);
+    }
+    return value;
+  }
+
+  function __biParse(text, radix) {
+    let source = JString(text).trim();
+    let negative = false;
+    if (source.charAt(0) === '-') {
+      negative = true;
+      source = source.substring(1);
+    } else if (source.charAt(0) === '+') {
+      source = source.substring(1);
+    }
+    const base = BigInt(radix || 10);
+    let value = 0n;
+    const digits = '0123456789abcdefghijklmnopqrstuvwxyz';
+    for (let i = 0; i < source.length; i++) {
+      const digit = digits.indexOf(source.charAt(i).toLowerCase());
+      if (digit < 0 || BigInt(digit) >= base) {
+        throw new Error('NumberFormatException: ' + source);
+      }
+      value = value * base + BigInt(digit);
+    }
+    return negative ? -value : value;
+  }
+
+  function __biValueToSignedBytes(value) {
+    if (value === 0n) return [0];
+    if (value > 0n) {
+      let hex = value.toString(16);
+      if (hex.length % 2) hex = '0' + hex;
+      const result = [];
+      for (let i = 0; i < hex.length; i += 2) {
+        result.push(parseInt(hex.substring(i, i + 2), 16));
+      }
+      if (result[0] & 128) result.unshift(0);
+      return result;
+    }
+    let hex = (-value).toString(16);
+    if (hex.length % 2) hex = '0' + hex;
+    const result = [];
+    for (let i = 0; i < hex.length; i += 2) {
+      result.push(parseInt(hex.substring(i, i + 2), 16));
+    }
+    for (let i = 0; i < result.length; i++) {
+      result[i] = (~result[i]) & 255;
+    }
+    let carry = 1;
+    for (let i = result.length - 1; i >= 0 && carry; i--) {
+      const sum = result[i] + carry;
+      result[i] = sum & 255;
+      carry = sum >> 8;
+    }
+    if ((result[0] & 128) === 0) result.unshift(255);
+    return result;
+  }
+
+  function __JavaBigInteger(value, b, c) {
+    if (!(this instanceof __JavaBigInteger)) {
+      return new __JavaBigInteger(value, b, c);
+    }
+    this.__legado_javabiginteger__ = true;
+    let inner;
+    if (typeof value === 'number') {
+      if (typeof b === 'number' && c !== undefined) {
+        // new BigInteger(bitLength, certainty, random)
+        const random = c;
+        const length = Math.max(1, Math.ceil(Number(value) / 8));
+        const bytes = random && typeof random.generateSeed === 'function'
+          ? random.generateSeed(length)
+          : (__callBytes('java.randomBytes', [length]) || []);
+        let v = __biBytesToValue(bytes);
+        const excess = length * 8 - Number(value);
+        if (excess > 0) v >>= BigInt(excess);
+        if ((v & 1n) === 0n) v |= 1n;
+        inner = v;
+      } else if (b && typeof b.generateSeed === 'function') {
+        const length = Math.max(1, Math.ceil(Number(value) / 8));
+        const bytes = b.generateSeed(length);
+        let v = __biBytesToValue(bytes);
+        const excess = length * 8 - Number(value);
+        if (excess > 0) v >>= BigInt(excess);
+        inner = v;
+      } else if (typeof b === 'number' || (b && b.__legado_javabiginteger__)) {
+        inner = BigInt(value);
+      } else {
+        inner = BigInt(value);
+      }
+    } else if (Array.isArray(value) ||
+        (value && value.__legado_javalist__)) {
+      // BigInteger(byte[]) two's complement
+      const bytes = __javaBytes(value);
+      let v = __biBytesToValue(bytes);
+      if (bytes.length > 0 && (bytes[0] & 128)) {
+        const totalBits = BigInt(bytes.length * 8);
+        v -= (1n << totalBits);
+      }
+      inner = v;
+    } else if (typeof value === 'number' && typeof b !== 'string') {
+      inner = BigInt(value);
+    } else if (typeof value === 'number' && Array.isArray(b)) {
+      const magnitude = __biBytesToValue(__javaBytes(b));
+      inner = value < 0 ? -magnitude : magnitude;
+    } else if (typeof value === 'string') {
+      inner = __biParse(value, b);
+    } else if (typeof value === 'number' && typeof b === 'number' &&
+        b >= 2 && b <= 36 && c === undefined) {
+      inner = __biParse(String(value), b);
+    } else {
+      inner = BigInt(value || 0);
+    }
+    this._v = inner;
+    this._decimal = inner.toString(10);
+  }
+
+  __JavaBigInteger._from = function (value) {
+    const result = Object.create(__JavaBigInteger.prototype);
+    result.__legado_javabiginteger__ = true;
+    result._v = value;
+    result._decimal = value.toString(10);
+    return result;
+  };
+
+  function __asBigInteger(value) {
+    if (value && value.__legado_javabiginteger__) return value;
+    if (typeof value === 'bigint') return __JavaBigInteger._from(value);
+    return new __JavaBigInteger(value);
+  }
+
+  // 修正 BigInteger(int signum, byte[] magnitude) 与单字节数组构造。
+  const __BaseBigInteger = __JavaBigInteger;
+  // 使用工厂包装以正确处理所有重载。
+  function __JavaBigIntegerFactory(value, b, c) {
+    if (!(this instanceof __JavaBigIntegerFactory)) {
+      return new __JavaBigIntegerFactory(value, b, c);
+    }
+    let inner;
+    if (typeof value === 'number' && Array.isArray(b)) {
+      const magnitude = __biBytesToValue(__javaBytes(b));
+      inner = value < 0 ? -magnitude : magnitude;
+    } else {
+      const created = new __BaseBigInteger(value, b, c);
+      inner = created._v;
+    }
+    this.__legado_javabiginteger__ = true;
+    this._v = inner;
+    this._decimal = inner.toString(10);
+  }
+  __JavaBigIntegerFactory.prototype = __JavaBigInteger.prototype;
+  __JavaBigIntegerFactory._from = __JavaBigInteger._from;
+  __JavaBigIntegerFactory.valueOf = function (value) {
+    return __JavaBigInteger._from(BigInt(value));
+  };
+  __JavaBigIntegerFactory.ZERO = __JavaBigInteger._from(0n);
+  __JavaBigIntegerFactory.ONE = __JavaBigInteger._from(1n);
+  __JavaBigIntegerFactory.TWO = __JavaBigInteger._from(2n);
+  __JavaBigIntegerFactory.TEN = __JavaBigInteger._from(10n);
+
+  __JavaBigInteger.prototype.add = function (other) {
+    return __JavaBigInteger._from(this._v + __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.subtract = function (other) {
+    return __JavaBigInteger._from(this._v - __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.multiply = function (other) {
+    return __JavaBigInteger._from(this._v * __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.divide = function (other) {
+    return __JavaBigInteger._from(this._v / __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.remainder = function (other) {
+    return __JavaBigInteger._from(this._v % __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.mod = function (other) {
+    const modulus = __asBigInteger(other)._v;
+    if (modulus <= 0n) throw new Error('ArithmeticException: BigInteger: modulus not positive');
+    let result = this._v % modulus;
+    if (result < 0n) result += modulus;
+    return __JavaBigInteger._from(result);
+  };
+  __JavaBigInteger.prototype.modPow = function (exponent, modulus) {
+    const mod = __asBigInteger(modulus)._v;
+    if (mod <= 0n) throw new Error('ArithmeticException: BigInteger: modulus not positive');
+    let base = this._v % mod;
+    if (base < 0n) base += mod;
+    let exp = __asBigInteger(exponent)._v;
+    let result = 1n % mod;
+    while (exp > 0n) {
+      if ((exp & 1n) === 1n) result = (result * base) % mod;
+      base = (base * base) % mod;
+      exp >>= 1n;
+    }
+    return __JavaBigInteger._from(result);
+  };
+  __JavaBigInteger.prototype.pow = function (exponent) {
+    return __JavaBigInteger._from(this._v ** BigInt(Number(exponent)));
+  };
+  __JavaBigInteger.prototype.negate = function () {
+    return __JavaBigInteger._from(-this._v);
+  };
+  __JavaBigInteger.prototype.abs = function () {
+    return __JavaBigInteger._from(this._v < 0n ? -this._v : this._v);
+  };
+  __JavaBigInteger.prototype.signum = function () {
+    return this._v === 0n ? 0 : (this._v > 0n ? 1 : -1);
+  };
+  __JavaBigInteger.prototype.bitLength = function () {
+    if (this._v === 0n) return 0;
+    if (this._v > 0n) return this._v.toString(2).length;
+    return (-this._v - 1n).toString(2).length;
+  };
+  __JavaBigInteger.prototype.bitCount = function () {
+    let value = this._v < 0n ? -this._v : this._v;
+    let count = 0;
+    while (value > 0n) {
+      if ((value & 1n) === 1n) count++;
+      value >>= 1n;
+    }
+    return count;
+  };
+  __JavaBigInteger.prototype.testBit = function (n) {
+    const index = BigInt(Number(n));
+    if (index < 0n) throw new Error('ArithmeticException: negative bit index');
+    if (this._v >= 0n) return ((this._v >> index) & 1n) === 1n;
+    const shifted = ~(((-this._v) - 1n) >> index);
+    return (shifted & 1n) === 1n;
+  };
+  __JavaBigInteger.prototype.setBit = function (n) {
+    return __JavaBigInteger._from(this._v | (1n << BigInt(Number(n))));
+  };
+  __JavaBigInteger.prototype.clearBit = function (n) {
+    return __JavaBigInteger._from(this._v & ~(1n << BigInt(Number(n))));
+  };
+  __JavaBigInteger.prototype.flipBit = function (n) {
+    return __JavaBigInteger._from(this._v ^ (1n << BigInt(Number(n))));
+  };
+  __JavaBigInteger.prototype.shiftLeft = function (n) {
+    return __JavaBigInteger._from(this._v << BigInt(Number(n)));
+  };
+  __JavaBigInteger.prototype.shiftRight = function (n) {
+    return __JavaBigInteger._from(this._v >> BigInt(Number(n)));
+  };
+  __JavaBigInteger.prototype.and = function (other) {
+    return __JavaBigInteger._from(this._v & __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.or = function (other) {
+    return __JavaBigInteger._from(this._v | __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.xor = function (other) {
+    return __JavaBigInteger._from(this._v ^ __asBigInteger(other)._v);
+  };
+  __JavaBigInteger.prototype.not = function () {
+    return __JavaBigInteger._from(~this._v);
+  };
+  __JavaBigInteger.prototype.min = function (other) {
+    const value = __asBigInteger(other)._v;
+    return __JavaBigInteger._from(this._v < value ? this._v : value);
+  };
+  __JavaBigInteger.prototype.max = function (other) {
+    const value = __asBigInteger(other)._v;
+    return __JavaBigInteger._from(this._v > value ? this._v : value);
+  };
+  __JavaBigInteger.prototype.compareTo = function (other) {
+    const value = __asBigInteger(other)._v;
+    return this._v < value ? -1 : (this._v > value ? 1 : 0);
+  };
+  __JavaBigInteger.prototype.equals = function (other) {
+    return !!(other && other.__legado_javabiginteger__ && other._v === this._v);
+  };
+  __JavaBigInteger.prototype.toString = function (radix) {
+    return this._v.toString(radix === undefined ? 10 : Number(radix));
+  };
+  __JavaBigInteger.prototype.valueOf = function () { return this._decimal; };
+  __JavaBigInteger.prototype.toByteArray = function () {
+    return __biValueToSignedBytes(this._v);
+  };
+  __JavaBigInteger.prototype.intValue = function () {
+    return Number(BigInt.asIntN(32, this._v));
+  };
+  __JavaBigInteger.prototype.longValue = function () {
+    return Number(BigInt.asIntN(64, this._v));
+  };
+  __JavaBigInteger.prototype.byteValue = function () {
+    return Number(BigInt.asIntN(8, this._v));
+  };
+  __JavaBigInteger.prototype.doubleValue = function () { return Number(this._v); };
+  __JavaBigInteger.prototype.floatValue = function () { return Number(this._v); };
+  __JavaBigInteger.prototype.toJSON = function () { return this._decimal; };
+
+  // ---------------------------------------------------------------------------
+  // java.security / javax.crypto
+  // ---------------------------------------------------------------------------
+
+  function __JavaMessageDigest(algorithm) {
+    if (!(this instanceof __JavaMessageDigest)) {
+      return new __JavaMessageDigest(algorithm);
+    }
+    this._algorithm = JString(algorithm);
+    this._data = [];
+  }
+  __JavaMessageDigest.getInstance = function (algorithm) {
+    return new __JavaMessageDigest(algorithm);
+  };
+  __JavaMessageDigest.prototype.update = function (data) {
+    const bytes = __javaBytes(data);
+    for (let i = 0; i < bytes.length; i++) this._data.push(bytes[i]);
+  };
+  __JavaMessageDigest.prototype.digest = function (data) {
+    let bytes = this._data;
+    if (data !== undefined) {
+      bytes = bytes.concat(__javaBytes(data));
+    }
+    const result = __callBytes('java.digestBytes', [this._algorithm, bytes]);
+    this._data = [];
+    return result;
+  };
+  __JavaMessageDigest.prototype.reset = function () { this._data = []; };
+  __JavaMessageDigest.prototype.getAlgorithm = function () { return this._algorithm; };
+
+  function __JavaSecureRandom() {
+    if (!(this instanceof __JavaSecureRandom)) return new __JavaSecureRandom();
+  }
+  __JavaSecureRandom.prototype.nextBytes = function (target) {
+    if (!target) return;
+    const bytes = __callBytes('java.randomBytes', [target.length]);
+    for (let i = 0; i < target.length; i++) {
+      target[i] = bytes[i] & 255;
+    }
+  };
+  __JavaSecureRandom.prototype.generateSeed = function (count) {
+    return __callBytes('java.randomBytes', [Number(count) || 0]) || [];
+  };
+  __JavaSecureRandom.prototype.nextInt = function (bound) {
+    const bytes = __callBytes('java.randomBytes', [4]) || [0, 0, 0, 0];
+    let value = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+    if (bound === undefined) return value | 0;
+    return value % Math.max(1, Number(bound));
+  };
+  __JavaSecureRandom.prototype.nextLong = function () {
+    const bytes = __callBytes('java.randomBytes', [8]) || [];
+    let value = 0;
+    for (let i = 0; i < 8; i++) value = value * 256 + (bytes[i] & 255);
+    return value;
+  };
+
+  function __JavaSecretKeySpec(key, algorithm) {
+    if (!(this instanceof __JavaSecretKeySpec)) {
+      return new __JavaSecretKeySpec(key, algorithm);
+    }
+    this.__legado_javaspec__ = true;
+    this._key = __javaBytes(key);
+    this._algorithm = JString(algorithm || '');
+  }
+  __JavaSecretKeySpec.prototype.getEncoded = function () { return this._key.slice(); };
+  __JavaSecretKeySpec.prototype.getAlgorithm = function () { return this._algorithm; };
+  __JavaSecretKeySpec.prototype.getFormat = function () { return 'RAW'; };
+
+  function __JavaIvParameterSpec(iv, offset, length) {
+    if (!(this instanceof __JavaIvParameterSpec)) {
+      return new __JavaIvParameterSpec(iv, offset, length);
+    }
+    this.__legado_javaspec__ = true;
+    let bytes = __javaBytes(iv);
+    if (offset !== undefined) {
+      const start = Number(offset);
+      const count = length === undefined ? bytes.length - start : Number(length);
+      bytes = bytes.slice(start, start + count);
+    }
+    this._iv = bytes;
+  }
+  __JavaIvParameterSpec.prototype.getIV = function () { return this._iv.slice(); };
+
+  function __JavaGCMParameterSpec(tagLength, iv) {
+    if (!(this instanceof __JavaGCMParameterSpec)) {
+      return new __JavaGCMParameterSpec(tagLength, iv);
+    }
+    this.__legado_javaspec__ = true;
+    this._tagLength = Number(tagLength);
+    this._iv = __javaBytes(iv);
+  }
+  __JavaGCMParameterSpec.prototype.getIV = function () { return this._iv.slice(); };
+  __JavaGCMParameterSpec.prototype.getTLen = function () { return this._tagLength; };
+
+  function __JavaCipher() {
+    this._transformation = '';
+    this._key = null;
+    this._iv = null;
+    this._tagBits = 128;
+    this._aad = null;
+    this._mode = null;
+    this._buffer = [];
+  }
+  __JavaCipher.getInstance = function (transformation) {
+    const cipher = new __JavaCipher();
+    cipher._transformation = JString(transformation);
+    return cipher;
+  };
+  __JavaCipher.prototype.init = function (mode, key, a, b) {
+    this._mode = Number(mode);
+    this._key = key && key._key ? __javaBytes(key._key) : __javaBytes(key);
+    this._iv = null;
+    this._tagBits = 128;
+    this._aad = null;
+    const extra = [];
+    for (let i = 2; i < arguments.length; i++) {
+      if (arguments[i] !== undefined && arguments[i] !== null) {
+        extra.push(arguments[i]);
+      }
+    }
+    for (let i = 0; i < extra.length; i++) {
+      const item = extra[i];
+      if (item && item.__legado_javaspec__) {
+        if (item._iv !== undefined) this._iv = item._iv.slice();
+        if (item._tagLength !== undefined) this._tagBits = item._tagLength;
+      } else if (Array.isArray(item)) {
+        this._iv = __javaBytes(item);
+      }
+    }
+    this._buffer = [];
+    return this;
+  };
+  __JavaCipher.prototype.update = function (data) {
+    const bytes = __javaBytes(data);
+    for (let i = 0; i < bytes.length; i++) this._buffer.push(bytes[i]);
+    return [];
+  };
+  __JavaCipher.prototype.doFinal = function (data) {
+    let input = this._buffer;
+    if (data !== undefined) {
+      input = input.concat(__javaBytes(data));
+    }
+    this._buffer = [];
+    const encrypt = this._mode === 1 || this._mode === 3;
+    const result = __callBytes('java.cipher', [
+      this._transformation,
+      encrypt,
+      this._key || [],
+      this._iv,
+      input,
+      this._tagBits,
+      this._aad
+    ]);
+    return result || [];
+  };
+  __JavaCipher.prototype.getIV = function () {
+    return this._iv ? this._iv.slice() : null;
+  };
+  __JavaCipher.prototype.getBlockSize = function () {
+    const upper = this._transformation.toUpperCase();
+    if (upper.indexOf('AES') === 0) return 16;
+    if (upper.indexOf('DESEDE') === 0 || upper.indexOf('TRIPLEDES') === 0 ||
+        upper.indexOf('3DES') === 0) return 8;
+    if (upper.indexOf('DES') === 0) return 8;
+    return 16;
+  };
+  __JavaCipher.prototype.getAlgorithm = function () {
+    return this._transformation.split('/')[0];
+  };
+  __JavaCipher.ENCRYPT_MODE = 1;
+  __JavaCipher.DECRYPT_MODE = 2;
+  __JavaCipher.WRAP_MODE = 3;
+  __JavaCipher.UNWRAP_MODE = 4;
+  __JavaCipher.PUBLIC_KEY = 1;
+  __JavaCipher.PRIVATE_KEY = 2;
+  __JavaCipher.SECRET_KEY = 3;
+
+  function __JavaMac(algorithm) {
+    if (!(this instanceof __JavaMac)) return new __JavaMac(algorithm);
+    this._algorithm = JString(algorithm);
+    this._key = null;
+    this._data = [];
+  }
+  __JavaMac.getInstance = function (algorithm) {
+    return new __JavaMac(algorithm);
+  };
+  __JavaMac.prototype.init = function (key) {
+    this._key = key && key._key ? __javaBytes(key._key) : __javaBytes(key);
+    this._data = [];
+    return this;
+  };
+  __JavaMac.prototype.update = function (data) {
+    const bytes = __javaBytes(data);
+    for (let i = 0; i < bytes.length; i++) this._data.push(bytes[i]);
+  };
+  __JavaMac.prototype.doFinal = function (data) {
+    let bytes = this._data;
+    if (data !== undefined) {
+      bytes = bytes.concat(__javaBytes(data));
+    }
+    const result = __callBytes('java.hmacBytes', [
+      this._algorithm,
+      this._key || [],
+      bytes
+    ]);
+    this._data = [];
+    return result || [];
+  };
+  __JavaMac.prototype.getMacLength = function () { return 32; };
+  __JavaMac.prototype.getAlgorithm = function () { return this._algorithm; };
+
+  // ---------------------------------------------------------------------------
+  // java.net.URLEncoder / URLDecoder / URL
+  // ---------------------------------------------------------------------------
+
+  const __JavaUrlEncoder = {
+    encode: function (value, encoding) {
+      return JString(__call('java.encodeURI', [
+        value && value.__legado_javastring__ ? value._value : JString(value),
+        __charsetName(encoding)
+      ]) || '');
+    }
+  };
+  const __JavaUrlDecoder = {
+    decode: function (value, encoding) {
+      const text = JString(value).replace(/\+/g, ' ');
+      try {
+        return decodeURIComponent(text);
+      } catch (e) {
+        return text;
+      }
+    }
+  };
+  function __JavaURL(url) {
+    if (!(this instanceof __JavaURL)) return new __JavaURL(url);
+    this._url = JString(url);
+    this._parsed = null;
+  }
+  __JavaURL.prototype._ensure = function () {
+    if (this._parsed) return;
+    try {
+      const parsed = new URL(this._url);
+      this._parsed = parsed;
+    } catch (e) {
+      const match = this._url.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^\/?#:]+)(?::(\d+))?([^?#]*)(\?[^#]*)?(#.*)?$/);
+      const scheme = match ? match[1] : '';
+      const host = match ? match[2] : '';
+      const port = match && match[3] ? match[3] : '';
+      const path = match ? (match[4] || '/') : this._url;
+      this._parsed = {
+        protocol: scheme,
+        hostname: host,
+        host: host,
+        port: port,
+        pathname: path,
+        search: match && match[5] ? match[5] : '',
+        hash: match && match[6] ? match[6] : ''
+      };
+    }
+  };
+  __JavaURL.prototype.getProtocol = function () { this._ensure(); return this._parsed.protocol.replace(/:$/, ''); };
+  __JavaURL.prototype.getHost = function () { this._ensure(); return this._parsed.hostname; };
+  __JavaURL.prototype.getPort = function () { this._ensure(); return this._parsed.port ? Number(this._parsed.port) : -1; };
+  __JavaURL.prototype.getDefaultPort = function () {
+    const protocol = this.getProtocol().toLowerCase();
+    if (protocol === 'https') return 443;
+    if (protocol === 'http') return 80;
+    return -1;
+  };
+  __JavaURL.prototype.getPath = function () { this._ensure(); return this._parsed.pathname || '/'; };
+  __JavaURL.prototype.getFile = function () { return this.getPath() + (this._parsed.search || ''); };
+  __JavaURL.prototype.getQuery = function () { this._ensure(); return this._parsed.search ? this._parsed.search.substring(1) : null; };
+  __JavaURL.prototype.getRef = function () { this._ensure(); return this._parsed.hash ? this._parsed.hash.substring(1) : null; };
+  __JavaURL.prototype.toString = function () { return this._url; };
+  __JavaURL.prototype.toExternalForm = function () { return this._url; };
+  __JavaURL.prototype.openConnection = function () {
+    throw new Error('java.net.URL.openConnection 暂不支持');
+  };
+
+  // ---------------------------------------------------------------------------
+  // 挂载到 Packages
+  // ---------------------------------------------------------------------------
+
+  Packages.java = Packages.java || {};
+  Packages.java.lang = Packages.java.lang || {};
+  Packages.java.lang.String = __JavaString;
+  Packages.java.lang.StringBuilder = __JavaStringBuilder;
+  Packages.java.lang.System = __JavaSystem;
+  Packages.java.lang.Byte = __JavaByteType;
+  Packages.java.lang.Thread = {
+    sleep: function () { return null; }
+  };
+  Packages.java.lang.reflect = { Array: __JavaArray };
+
+  Packages.java.io = {
+    ByteArrayInputStream: __JavaByteArrayInputStream,
+    ByteArrayOutputStream: __JavaByteArrayOutputStream,
+    BufferedReader: __JavaBufferedReader,
+    InputStreamReader: __JavaInputStreamReader
+  };
+  Packages.java.util = Packages.java.util || {};
+  Packages.java.util.ArrayList = Packages.java.util.ArrayList;
+  Packages.java.util.HashMap = Packages.java.util.HashMap;
+  Packages.java.util.Arrays = __JavaArrays;
+  Packages.java.util.Base64 = __JavaBase64;
+  Packages.java.util.UUID = {
+    randomUUID: function () {
+      return JString(__call('java.randomUUID', []) || '');
+    }
+  };
+  Packages.java.util.zip = {
+    GZIPInputStream: __JavaGZIPInputStream,
+    GZIPOutputStream: __JavaGZIPOutputStream,
+    Inflater: __JavaInflater,
+    InflaterInputStream: __JavaInflaterInputStream
+  };
+  Packages.java.security = {
+    MessageDigest: __JavaMessageDigest,
+    SecureRandom: __JavaSecureRandom
+  };
+  Packages.java.math = {
+    BigInteger: __JavaBigIntegerFactory
+  };
+  Packages.java.nio = {
+    charset: {
+      Charset: __JavaCharset,
+      StandardCharsets: __StandardCharsets
+    }
+  };
+  Packages.java.net = {
+    URL: __JavaURL,
+    URLEncoder: __JavaUrlEncoder,
+    URLDecoder: __JavaUrlDecoder
+  };
+  Packages.javax = Packages.javax || {};
+  Packages.javax.crypto = {
+    Cipher: __JavaCipher,
+    Mac: __JavaMac,
+    spec: {
+      SecretKeySpec: __JavaSecretKeySpec,
+      IvParameterSpec: __JavaIvParameterSpec,
+      GCMParameterSpec: __JavaGCMParameterSpec
+    }
+  };
+  Packages.android = Packages.android || {};
+  Packages.android.util = {
+    Base64: __AndroidBase64
+  };
+  globalThis.javax = Packages.javax;
+})();
+''';
