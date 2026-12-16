@@ -111,27 +111,30 @@ class AnalyzeByJsoup {
       }
     } else {
       for (final ruleStr in ruleStrS) {
-        if (_hasCssPrefix(ruleStr)) {
-          final el = _selectCss(_stripCssPrefix(ruleStr));
+        final branch = ruleStr.trim();
+        if (branch.isEmpty) continue;
+        if (_hasCssPrefix(branch)) {
+          final el = _selectCss(_stripCssPrefix(branch));
           elementsList.add(el);
           if (el.isNotEmpty && ruleAnalyzes.elementsType == '||') break;
           continue;
         }
-        final rsRule = RuleAnalyzer(ruleStr)..trim();
+        final rsRule = RuleAnalyzer(branch)..trim();
         final rs = rsRule.splitRule(const ['@']);
         final List<dom.Element> el;
         if (rs.length > 1) {
           var current = <dom.Element>[_element];
           for (final rl in rs) {
             final es = <dom.Element>[];
+            final suffix = rl.trim();
             for (final et in current) {
-              es.addAll(_ElementsSingle().getElementsSingle(et, rl));
+              es.addAll(_ElementsSingle().getElementsSingle(et, suffix));
             }
             current = es;
           }
           el = current;
         } else {
-          el = _ElementsSingle().getElementsSingle(_element, ruleStr);
+          el = _ElementsSingle().getElementsSingle(_element, branch);
         }
         elementsList.add(el);
         if (el.isNotEmpty && ruleAnalyzes.elementsType == '||') break;
@@ -187,21 +190,23 @@ class AnalyzeByJsoup {
 
     final results = <List<String>>[];
     for (final ruleStrX in ruleStrS) {
+      final branch = ruleStrX.trim();
+      if (branch.isEmpty) continue;
       final List<String>? temp;
-      final branchIsCss = sourceRule.isCss || _hasCssPrefix(ruleStrX);
+      final branchIsCss = sourceRule.isCss || _hasCssPrefix(branch);
       if (branchIsCss) {
-        final selectorRule = _stripCssPrefix(ruleStrX);
+        final selectorRule = _stripCssPrefix(branch);
         final lastIndex = selectorRule.lastIndexOf('@');
         if (lastIndex == -1) {
           temp = _getResultLast(_selectCss(selectorRule.trim()), 'html');
         } else {
           temp = _getResultLast(
             _selectCss(selectorRule.substring(0, lastIndex).trim()),
-            selectorRule.substring(lastIndex + 1),
+            selectorRule.substring(lastIndex + 1).trim(),
           );
         }
       } else {
-        temp = _getResultList(ruleStrX);
+        temp = _getResultList(branch);
       }
       if (temp != null && temp.isNotEmpty) {
         results.add(temp);
@@ -276,26 +281,42 @@ class AnalyzeByJsoup {
   }
 
   List<String>? _getResultList(String ruleStr) {
-    if (ruleStr.isEmpty) return null;
+    final trimmed = ruleStr.trim();
+    if (trimmed.isEmpty) return null;
 
     var elements = <dom.Element>[_element];
-    final rule = RuleAnalyzer(ruleStr)..trim();
+    final rule = RuleAnalyzer(trimmed)..trim();
     final rules = rule.splitRule(const ['@']);
     final last = rules.length - 1;
     for (var i = 0; i < last; i++) {
       final es = <dom.Element>[];
+      final suffix = rules[i].trim();
       for (final elt in elements) {
-        es.addAll(_ElementsSingle().getElementsSingle(elt, rules[i]));
+        es.addAll(_ElementsSingle().getElementsSingle(elt, suffix));
       }
       elements = es;
     }
     if (elements.isEmpty) return null;
-    return _getResultLast(elements, rules[last]);
+    return _getResultLast(elements, rules[last].trim());
   }
 
   List<dom.Element> _selectCss(String selector) {
     if (selector.isEmpty) return [];
-    return LegadoJsoupSelector.select(_element, selector);
+    final trimmed = selector.trim();
+    final matched = LegadoJsoupSelector.select(_element, trimmed);
+    if (matched.isNotEmpty) return matched;
+    // 部分书源在列表项字段上直接写从文档根开始的绝对 CSS 选择器，
+    // 例如 `html > body > div.searchbook > ...`。列表项元素已位于
+    // 该路径末端，去掉公共 html/body 前缀后从当前元素重新选择。
+    final prefix = RegExp(
+      r'^html\s*>\s*body\s*>\s*',
+      caseSensitive: false,
+    );
+    final match = prefix.firstMatch(trimmed);
+    if (match == null) return matched;
+    final reduced = trimmed.substring(match.end).trim();
+    if (reduced.isEmpty) return matched;
+    return LegadoJsoupSelector.select(_element, reduced);
   }
 
   static bool _hasCssPrefix(String rule) =>
@@ -463,6 +484,10 @@ class _ElementsSingle {
           return matched;
         case 'tag':
           if (rest.isEmpty) return temp.children.toList();
+          if (RegExp(r'[.#\[\]:]').hasMatch(rest)) {
+            // 兼容 `tag.h1.title` / `tag.div.foo` 这类带 CSS 修饰的写法。
+            return LegadoJsoupSelector.select(temp, rest);
+          }
           final tag = rest.toLowerCase();
           return _inclusive(
             temp,

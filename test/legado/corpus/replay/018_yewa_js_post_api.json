@@ -1,0 +1,127 @@
+{
+  "name": "yewa_js_post_api",
+  "corpusIndex": 18,
+  "source": {
+    "bookSourceComment": "纳兰容若",
+    "bookSourceGroup": "自建源",
+    "bookSourceName": "顶点小说移动版",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://m.yewa.cc",
+    "bookUrlPattern": "https://m\\.yewa\\.cc/xiaoshuo/\\d+/\\d+/",
+    "concurrentRate": "500",
+    "customButton": false,
+    "customOrder": 18,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "玄幻::/xuanhuan/{{page}}.html\n修真::/xiuzhen/{{page}}.html\n都市::/dushi/{{page}}.html\n穿越::/chuanyue/{{page}}.html\n网游::/wangyou/{{page}}.html\n科幻::/kehuan/{{page}}.html\n其他::/qita/{{page}}.html\n全本::/quanben/allvisit/{{page}}.html",
+    "header": "{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36\",\"Referer\":\"https://m.yewa.cc/\"}",
+    "lastUpdateTime": 1790930478278,
+    "respondTime": 3624,
+    "ruleBookInfo": {
+      "author": "meta[property='og:novel:author']@content",
+      "coverUrl": "meta[property='og:image']@content",
+      "intro": "meta[property='og:description']@content",
+      "kind": "meta[property='og:novel:category']@content",
+      "lastChapter": "meta[property='og:novel:last_chapter_name']@content",
+      "name": "meta[property='og:novel:book_name']@content"
+    },
+    "ruleContent": {
+      "content": "#content p@text||#text p@text",
+      "replaceRegex": "##顶点小说.*|最新网址：.*|请记住本书首发.*|本章未完.*"
+    },
+    "ruleExplore": {
+      "bookList": "article",
+      "bookUrl": ".image a@href||a@href",
+      "coverUrl": ".image img@src",
+      "intro": ".info p.intro@text",
+      "name": ".info h2.title@text"
+    },
+    "ruleSearch": {
+      "author": "$.author",
+      "bookList": "$.data.search",
+      "bookUrl": "$.book_detail_url",
+      "coverUrl": "$.cover",
+      "intro": "$.intro",
+      "kind": "$.cate_name",
+      "lastChapter": "$.latest_chapter_name",
+      "name": "$.book_name"
+    },
+    "ruleToc": {
+      "chapterList": "ul.chapter li a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "searchUrl": "@js:var home = String(java.ajax('https://m.yewa.cc/'));\nvar vars = {};\nvar reg = /var\\s+(\\w+)\\s*=\\s*\"([^\"]*)\"/g;\nvar m;\nwhile ((m = reg.exec(home)) != null) { vars[m[1]] = m[2]; }\nvar body = 'q=' + java.encodeURI(key);\nfor (var k in vars) { body += '&' + k + '=' + java.encodeURI(vars[k]); }\nvar options = { method:'POST', body: body, headers: {'Content-Type':'application/x-www-form-urlencoded'} };\n'https://m.yewa.cc/api/search,' + JSON.stringify(options);",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "顶点之书",
+    "searchAuthor": "顶点作者",
+    "searchBookUrl": "https://m.yewa.cc/xiaoshuo/1001/1/",
+    "exploreTitle": "玄幻",
+    "exploreFirstName": "探索顶点",
+    "bookUrl": "https://m.yewa.cc/xiaoshuo/1001/1/",
+    "detailName": "顶点之书",
+    "detailAuthor": "顶点作者",
+    "tocNames": [
+      "第一章 启程",
+      "第二章 前进"
+    ],
+    "contentContains": [
+      "顶点正文第一段。",
+      "顶点正文第二段。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "method": "POST",
+        "path": "/api/search",
+        "bodyContains": "token=abc"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/",
+      "body": "<html><script>var token = \"abc\"; var bgt = \"xyz\";</script></html>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/search",
+      "body": "{\"data\": {\"search\": [{\"book_name\": \"顶点之书\", \"author\": \"顶点作者\", \"book_detail_url\": \"https://m.yewa.cc/xiaoshuo/1001/1/\", \"cover\": \"/cover/18.jpg\", \"intro\": \"顶点简介\", \"cate_name\": \"玄幻\", \"latest_chapter_name\": \"第一章 启程\"}]}}",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/[a-z]+/1\\.html$",
+      "body": "\n<article>\n  <div class=\"image\"><a href=\"/xiaoshuo/2001/1/\"><img src=\"/cover/18.jpg\"></a></div>\n  <div class=\"info\"><h2 class=\"title\">探索顶点</h2><p class=\"intro\">探索简介</p></div>\n</article>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/quanben/allvisit/1\\.html$",
+      "body": "\n<article>\n  <div class=\"image\"><a href=\"/xiaoshuo/2001/1/\"><img src=\"/cover/18.jpg\"></a></div>\n  <div class=\"info\"><h2 class=\"title\">探索顶点</h2><p class=\"intro\">探索简介</p></div>\n</article>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/xiaoshuo/1001/1/",
+      "body": "\n<meta property=\"og:novel:book_name\" content=\"顶点之书\">\n<meta property=\"og:novel:author\" content=\"顶点作者\">\n<meta property=\"og:image\" content=\"/cover/18.jpg\">\n<meta property=\"og:description\" content=\"顶点简介\">\n<meta property=\"og:novel:category\" content=\"玄幻\">\n<meta property=\"og:novel:last_chapter_name\" content=\"第一章 启程\">\n<ul class=\"chapter\">\n  <li><a href=\"/xiaoshuo/1001/1/1.html\">第一章 启程</a></li>\n  <li><a href=\"/xiaoshuo/1001/1/2.html\">第二章 前进</a></li>\n</ul>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/xiaoshuo/1001/1/1.html",
+      "body": "\n<div id=\"content\"><p>顶点正文第一段。</p><p>顶点正文第二段。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

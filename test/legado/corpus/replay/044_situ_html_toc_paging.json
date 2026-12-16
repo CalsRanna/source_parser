@@ -1,0 +1,143 @@
+{
+  "name": "situ_html_toc_paging",
+  "corpusIndex": 44,
+  "source": {
+    "bookSourceComment": "作者：纳兰容若 // 思兔阅读，UTF-8",
+    "bookSourceGroup": "自建源",
+    "bookSourceName": "思兔阅读",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://www.sto66.com",
+    "bookUrlPattern": ".*sto66\\.com/book/.*",
+    "concurrentRate": "1000",
+    "customButton": false,
+    "customOrder": 44,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "[{\"title\":\"书库\",\"url\":\"/library.html\"},{\"title\":\"排行\",\"url\":\"/ranking.html\"},{\"title\":\"全本\",\"url\":\"/full.html\"},{\"title\":\"最近更新\",\"url\":\"/ranking/update.html\"}]",
+    "header": "{\"User-Agent\": \"Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36\", \"Accept\": \"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\", \"Accept-Language\": \"zh-CN,zh;q=0.9\", \"Referer\": \"https://www.sto66.com/\"}",
+    "lastUpdateTime": 1789706070580,
+    "respondTime": 767,
+    "ruleBookInfo": {
+      "author": "meta[property=\"og:novel:author\"]@content",
+      "coverUrl": "meta[property=\"og:image\"]@content",
+      "intro": "meta[property=\"og:description\"]@content",
+      "kind": "meta[property=\"og:novel:category\"]@content",
+      "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content",
+      "name": "meta[property=\"og:novel:book_name\"]@content || h1@text",
+      "tocUrl": "@js:\nvar m = baseUrl.match(/\\/book\\/(\\w+)\\.html/);\nif (m) '/chapter/' + m[1] + '/1.html'; else '';"
+    },
+    "ruleContent": {
+      "content": "div#content p@text",
+      "nextContentUrl": "a#linkNext@href",
+      "title": "div.book.read h1@text || h1.pt10@text"
+    },
+    "ruleExplore": {
+      "author": "div.author:eq(0)@text##作者：",
+      "bookList": "div.bookbox",
+      "bookUrl": "h2.bookname a@href",
+      "coverUrl": "img@src",
+      "intro": "div.update@text##简介：",
+      "lastChapter": "div.cat a@text",
+      "name": "h2.bookname a@text"
+    },
+    "ruleSearch": {
+      "author": "div.author:eq(0)@text##作者：",
+      "bookList": "div.bookbox",
+      "bookUrl": "h2.bookname a@href",
+      "checkKeyWord": "夜无疆",
+      "intro": "div.update@text##简介：",
+      "lastChapter": "div.cat a@text",
+      "name": "h2.bookname a@text"
+    },
+    "ruleToc": {
+      "chapterList": "div#allchapter dl dd",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "nextTocUrl": "a#linkNext@href"
+    },
+    "searchUrl": "https://www.sto66.com/search/{{key}}.html",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "思兔之书",
+    "searchAuthor": "思兔作者",
+    "searchBookUrl": "https://www.sto66.com/book/1234.html",
+    "searchLastChapter": "第二章 故事",
+    "exploreTitle": "书库",
+    "exploreFirstName": "思兔之书",
+    "bookUrl": "https://www.sto66.com/book/1234.html",
+    "detailName": "思兔之书",
+    "detailAuthor": "思兔作者",
+    "detailLatestChapter": "第二章 故事",
+    "tocNames": [
+      "第一章 思兔",
+      "第二章 故事",
+      "第三章 终章"
+    ],
+    "contentContains": [
+      "思兔正文第一页。",
+      "思兔正文第二页。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/chapter/1234/1.html"
+      },
+      {
+        "method": "GET",
+        "path": "/chapter/1234/2.html"
+      },
+      {
+        "method": "GET",
+        "path": "/read/1234/1_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "pathRegex": "^/search/.+\\.html$",
+      "body": "\n<div class=\"bookbox\">\n  <img src=\"/cover/44.jpg\">\n  <h2 class=\"bookname\"><a href=\"/book/1234.html\">思兔之书</a></h2>\n  <div class=\"author\">作者：思兔作者</div>\n  <div class=\"cat\"><a href=\"/read/1234/2.html\">第二章 故事</a></div>\n  <div class=\"update\">简介：思兔简介</div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/(library|ranking|full|ranking/update)\\.html$",
+      "body": "\n<div class=\"bookbox\">\n  <img src=\"/cover/44.jpg\">\n  <h2 class=\"bookname\"><a href=\"/book/1234.html\">思兔之书</a></h2>\n  <div class=\"author\">作者：思兔作者</div>\n  <div class=\"cat\"><a href=\"/read/1234/2.html\">第二章 故事</a></div>\n  <div class=\"update\">简介：思兔简介</div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234.html",
+      "body": "\n<meta property=\"og:novel:book_name\" content=\"思兔之书\">\n<meta property=\"og:novel:author\" content=\"思兔作者\">\n<meta property=\"og:image\" content=\"/cover/44.jpg\">\n<meta property=\"og:description\" content=\"思兔简介\">\n<meta property=\"og:novel:category\" content=\"都市\">\n<meta property=\"og:novel:latest_chapter_name\" content=\"第二章 故事\">\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/chapter/1234/1.html",
+      "body": "\n<div id=\"allchapter\"><dl>\n  <dd><a href=\"/read/1234/1.html\">第一章 思兔</a></dd>\n  <dd><a href=\"/read/1234/2.html\">第二章 故事</a></dd>\n</dl></div>\n<a id=\"linkNext\" href=\"/chapter/1234/2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/chapter/1234/2.html",
+      "body": "\n<div id=\"allchapter\"><dl>\n  <dd><a href=\"/read/1234/3.html\">第三章 终章</a></dd>\n</dl></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1.html",
+      "body": "\n<div id=\"content\"><p>思兔正文第一页。</p></div>\n<a id=\"linkNext\" href=\"/read/1234/1_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1_2.html",
+      "body": "\n<div id=\"content\"><p>思兔正文第二页。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

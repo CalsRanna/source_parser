@@ -1,0 +1,122 @@
+{
+  "name": "jhsssd_css_absolute",
+  "corpusIndex": 81,
+  "source": {
+    "bookSourceComment": "",
+    "bookSourceGroup": "Push99的AI助手",
+    "bookSourceName": "精华书阁手机版 V2",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://m.jhsssd.com",
+    "customButton": false,
+    "customOrder": 81,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "玄幻::https://m.jhsssd.com/list/1_{{page}}.html\n修真::https://m.jhsssd.com/list/2_{{page}}.html\n都市::https://m.jhsssd.com/list/3_{{page}}.html\n穿越::https://m.jhsssd.com/list/4_{{page}}.html\n网游::https://m.jhsssd.com/list/5_{{page}}.html\n科幻::https://m.jhsssd.com/list/6_{{page}}.html\n灵异::https://m.jhsssd.com/list/7_{{page}}.html\n女生::https://m.jhsssd.com/list/8_{{page}}.html\n其它::https://m.jhsssd.com/list/9_{{page}}.html",
+    "header": "{\"User-Agent\": \"Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36\", \"Accept-Language\": \"zh-CN,zh;q=0.9\"}",
+    "lastUpdateTime": 1793261889149,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "@css:html > body > div.cover > div.block > div.block_txt2  > p:nth-of-type(2)@text##^作者：",
+      "coverUrl": "@css:html > body > div.cover > div.block > div.block_img2 > img@src",
+      "intro": "@css:html > body > div.cover > div.introh3@text",
+      "kind": "@css:html > body > div.cover > div.block > div.block_txt2  > p:nth-of-type(3)@text##^分类：",
+      "lastChapter": "@css:html > body > div.cover > div.block > div.block_txt2  > p:nth-of-type(6)@text##^最新：",
+      "name": "@css:#bqgmb_head > h1@text",
+      "tocUrl": ""
+    },
+    "ruleContent": {
+      "content": "@css:#nr1@text@js:result.replace(/[（(]\\s*本章未完，请点击下一页继续阅读\\s*[）)]/g,'').replace(/(?:[ \\t　\\u00a0]*\\r?\\n){2,}/g,'\\n').trim()",
+      "nextContentUrl": "text.下一页@href",
+      "replaceRegex": ""
+    },
+    "ruleExplore": {
+      "author": "",
+      "bookList": "@css:ul.xbk",
+      "bookUrl": "@css:#list > ul.xbk > li.tjxs > span.xsm > a@href",
+      "coverUrl": "@css:#list > ul.xbk > li.tjimg > a > img@src",
+      "intro": "",
+      "kind": "",
+      "lastChapter": "",
+      "name": "@css:#list > ul.xbk > li.tjxs > span.xsm > a@text"
+    },
+    "ruleSearch": {
+      "author": "@css:.author@text",
+      "bookList": "@css:div.searchbook",
+      "bookUrl": "@css:html > body > div.searchbook > div.bookinfo > h4.bookname a@href",
+      "coverUrl": "@css:html > body > div.searchbook > div.bookimg > a > img@src",
+      "intro": "",
+      "kind": "@css:.cat@text",
+      "lastChapter": "@css:.update a@text",
+      "name": "@css:html > body > div.searchbook > div.bookinfo > h4.bookname a@text"
+    },
+    "ruleToc": {
+      "chapterList": "@css:ul.chapter:nth-of-type(2) li a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "nextTocUrl": "@css:html > body > div.cover > div.listpage > span.right > a.onclick@href"
+    },
+    "searchUrl": "https://m.jhsssd.com/search.html?word={{key}},{\"headers\":{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36\"}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "精华之书",
+    "searchAuthor": "精华作者",
+    "searchBookUrl": "https://m.jhsssd.com/book/1234/",
+    "exploreTitle": "玄幻",
+    "exploreFirstName": "探索精华",
+    "bookUrl": "https://m.jhsssd.com/book/1234/",
+    "detailName": "精华之书",
+    "detailAuthor": "精华作者",
+    "detailCategory": "玄幻",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 终章"
+    ],
+    "contentContains": [
+      "精华正文第一段。",
+      "精华正文第二段。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/book/1234/list_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/search.html",
+      "body": "\n<html><body>\n<div class=\"searchbook\">\n  <div class=\"bookimg\"><a href=\"/book/1234/\"><img src=\"/cover/81.jpg\"></a></div>\n  <div class=\"bookinfo\">\n    <h4 class=\"bookname\"><a href=\"/book/1234/\">精华之书</a></h4>\n    <p class=\"author\">精华作者</p>\n    <p class=\"cat\">玄幻</p>\n    <p class=\"update\"><a href=\"/book/1234/2.html\">第二章 继续</a></p>\n  </div>\n</div>\n</body></html>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/list/\\d_1\\.html$",
+      "body": "\n<html><body>\n<div id=\"list\">\n  <ul class=\"xbk\">\n    <li class=\"tjimg\"><a href=\"/book/2234/\"><img src=\"/cover/81.jpg\"></a></li>\n    <li class=\"tjxs\"><span class=\"xsm\"><a href=\"/book/2234/\">探索精华</a></span></li>\n  </ul>\n</div>\n</body></html>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/",
+      "body": "\n<html><body>\n<div id=\"bqgmb_head\"><h1>精华之书</h1></div>\n<div class=\"cover\">\n  <div class=\"block\">\n    <div class=\"block_img2\"><img src=\"/cover/81.jpg\"></div>\n    <div class=\"block_txt2\">\n      <p>书名：精华之书</p>\n      <p>作者：精华作者</p>\n      <p>分类：玄幻</p>\n      <p>状态：连载</p>\n      <p>字数：50万</p>\n      <p>最新：第二章 继续</p>\n    </div>\n  </div>\n  <div class=\"introh3\">精华简介</div>\n  <ul class=\"chapter\"><li>旧列表</li></ul>\n  <ul class=\"chapter\">\n    <li><a href=\"/read/1234/1.html\">第一章 开始</a></li>\n    <li><a href=\"/read/1234/2.html\">第二章 继续</a></li>\n  </ul>\n  <div class=\"listpage\"><span class=\"right\"><a class=\"onclick\" href=\"/book/1234/list_2.html\">下一页</a></span></div>\n</div>\n</body></html>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/list_2.html",
+      "body": "\n<html><body>\n<div class=\"cover\">\n  <ul class=\"chapter\"><li>旧列表</li></ul>\n  <ul class=\"chapter\">\n    <li><a href=\"/read/1234/3.html\">第三章 终章</a></li>\n  </ul>\n</div>\n</body></html>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1.html",
+      "body": "\n<div class=\"cover\"><div id=\"nr1\"><p>精华正文第一段。</p><p>精华正文第二段。</p></div></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ class AnalyzeByXPath {
       final rules = ruleAnalyzes.splitRule(const ['&&', '||', '%%']);
 
       if (rules.length == 1) {
-        return _query(rules[0])?.nodes ?? [];
+        return _queryNodes(rules[0]);
       }
 
       final results = <List<XPathNode<dom.Node>>>[];
@@ -58,8 +58,11 @@ class AnalyzeByXPath {
       final rules = ruleAnalyzes.splitRule(const ['&&', '||']);
       if (rules.length == 1) {
         final queryResult = _query(rules[0]);
-        if (queryResult == null) return null;
-        final strings = _resultStrings(queryResult);
+        var strings =
+            queryResult == null ? <String>[] : _resultStrings(queryResult);
+        if (strings.isEmpty) {
+          strings = _queryNodes(rules[0]).map(_nodeToString).toList();
+        }
         if (strings.isEmpty) return null;
         return strings.join('\n');
       }
@@ -91,6 +94,9 @@ class AnalyzeByXPath {
         if (queryResult != null) {
           result.addAll(_resultStrings(queryResult));
         }
+        if (result.isEmpty) {
+          result.addAll(_queryNodes(rules[0]).map(_nodeToString));
+        }
         return result;
       }
 
@@ -120,6 +126,50 @@ class AnalyzeByXPath {
     } catch (_) {
       return result;
     }
+  }
+
+  List<XPathNode<dom.Node>> _queryNodes(String xpath) {
+    final primary = _query(xpath)?.nodes ?? const <XPathNode<dom.Node>>[];
+    if (primary.isNotEmpty) return primary;
+    return _fallbackNestedParentNodes(xpath);
+  }
+
+  /// 兼容 `xpath_selector` 尚未支持的父节点内嵌子谓词写法，例如
+  /// `//div[@id='chapterlist']/p[a[contains(@href,'.html') and not(...)]]`。
+  /// 先查询满足谓词的子节点，再回溯到其父节点。
+  List<XPathNode<dom.Node>> _fallbackNestedParentNodes(String xpath) {
+    final trimmed = xpath.trim();
+    final match =
+        RegExp(r'^(.*)/([A-Za-z0-9_-]+)\[(.+)\]$').firstMatch(trimmed);
+    if (match == null) return const [];
+    final base = match.group(1)!;
+    final parentTag = match.group(2)!.toLowerCase();
+    final predicate = match.group(3)!.trim();
+    final childMatch = RegExp(r'^([A-Za-z0-9_-]+)(.*)$').firstMatch(predicate);
+    if (childMatch == null) return const [];
+    final childTag = childMatch.group(1)!;
+    final childPredicate = childMatch.group(2)!;
+    final childQuery = '$base//$childTag$childPredicate';
+    XPathResult<dom.Node>? childResult;
+    try {
+      childResult = _root.queryXPath(childQuery);
+    } catch (_) {
+      return const [];
+    }
+    final seen = Set<dom.Node>.identity();
+    final nodes = <XPathNode<dom.Node>>[];
+    for (final childNode in childResult.nodes) {
+      dom.Node? current = childNode.node.parent;
+      while (current != null) {
+        if (current is dom.Element &&
+            (current.localName ?? '').toLowerCase() == parentTag) {
+          if (seen.add(current)) nodes.add(HtmlNodeTree(current));
+          break;
+        }
+        current = current.parent;
+      }
+    }
+    return nodes;
   }
 
   XPathResult<dom.Node>? _query(String xpath) {

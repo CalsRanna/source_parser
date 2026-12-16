@@ -1,0 +1,140 @@
+{
+  "name": "kenshu_xpath_paging",
+  "corpusIndex": 210,
+  "source": {
+    "bookSourceComment": "啃书笔趣阁手机版（m.kenshubiquge.com，杰奇系 /tpl/m 模板，UTF-8，SSR 直出，服务器强制 gzip）。① 搜索：首页表单 POST /s/，字段 369koolearn（带 hidden t=1），302 到 /s/{页面}/1.html 结果页；站点有 30 秒搜索限流，连续搜索会返回「搜索间隔为30秒」错误页，请勿高频搜；只按书名匹配，模糊词常为空，建议配合发现页。② 发现页：全本 /qb/{page}/（50 条/页）+ 10 个排行榜 /ph/{type}/{page}/（总点击/月点击/周点击/总推荐/月推荐/周推荐/总收藏/总字数/最新入库/最近更新，20 条/页）+ 分类根页 /fl/；分类子页 /fl/{n}/ 在该站返回空列表，未纳入。③ 详情：/{sortid}_{bookid}/，书名 h1.title、作者 .author、类别 .sort、封面 .synopsisArea_detail img、目录入口 #read。④ 目录：/{id}/index.html 分页 index_2..index_N，50 章/页；用「尾页」页码做上界逐页递增，避免最后一页仍指向空页导致链式空转。⑤ 正文：/{id}/{chapterid}.html，正文在 #nr_body 的 <p> 里；长章会拆成 _2.._N 多页（标题带 (1/2)），已跟随「下一页」拼接完整一章；并过滤「请大家收藏」「加入书签」「更新速度全网最快」等站内广告尾巴；图像作品会保留 img。⑥ 登录：/login.html 是可用账号表单（登录后启用永久书架），抽检多本书（首章与末章）未发现必须登录才能看的章节，故未启用 Cookie 登录，匿名即可完整阅读。",
+    "bookSourceGroup": "小说",
+    "bookSourceName": "啃书笔趣阁",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://m.kenshubiquge.com",
+    "bookUrlPattern": "https://m\\.kenshubiquge\\.com/\\d+_\\d+/",
+    "customButton": false,
+    "customOrder": 210,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "全本小说::https://m.kenshubiquge.com/qb/{{page}}/\n总点击榜::https://m.kenshubiquge.com/ph/allvisit/{{page}}/\n月点击榜::https://m.kenshubiquge.com/ph/monthvisit/{{page}}/\n周点击榜::https://m.kenshubiquge.com/ph/weekvisit/{{page}}/\n总推荐榜::https://m.kenshubiquge.com/ph/allvote/{{page}}/\n月推荐榜::https://m.kenshubiquge.com/ph/monthvote/{{page}}/\n周推荐榜::https://m.kenshubiquge.com/ph/weekvote/{{page}}/\n总收藏榜::https://m.kenshubiquge.com/ph/goodnum/{{page}}/\n字数榜::https://m.kenshubiquge.com/ph/size/{{page}}/\n最新入库::https://m.kenshubiquge.com/ph/postdate/{{page}}/\n最近更新::https://m.kenshubiquge.com/ph/lastupdate/{{page}}/\n分类推荐::https://m.kenshubiquge.com/fl/",
+    "header": "<js>\nvar h = {\n  \"User-Agent\": \"Mozilla/5.0 (Linux; Android 14; 25060RK16C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36\",\n  \"Accept\": \"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8\",\n  \"Accept-Language\": \"zh-CN,zh;q=0.9\",\n  \"Upgrade-Insecure-Requests\": \"1\",\n  \"Referer\": \"https://m.kenshubiquge.com/\"\n};\nJSON.stringify(h);\n</js>",
+    "lastUpdateTime": 1796646215962,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "class.author@text##^\\s*作\\s*者\\s*[：:]\\s*##",
+      "canReName": "1",
+      "coverUrl": "class.synopsisArea_detail@tag.img@src",
+      "intro": "class.review@text",
+      "kind": "class.sort@text##^\\s*类\\s*别\\s*[：:]\\s*##",
+      "lastChapter": "class.directoryArea@tag.p@tag.a@text",
+      "name": "tag.h1.title@text",
+      "tocUrl": "id.read@tag.a@href"
+    },
+    "ruleContent": {
+      "content": "<js>\nvar h = (typeof result === \"undefined\" || !result) ? \"\" : String(result);\nvar txt = \"\";\nvar s = h.indexOf('id=\"nr_body\"');\nif (s < 0) {\n  var plain = h.replace(/<script[\\s\\S]*?<\\/script>/gi, \"\").replace(/<[^>]+>/g, \"\").replace(/\\s+/g, \"\");\n  txt = plain.length < 80 ? \"（本章正文未找到，可能需登录或该章暂不可用。）\" : \"（正文容器未找到，请刷新或更换线路。）\";\n} else {\n  var seg = h.substring(s);\n  seg = seg.substring(seg.indexOf(\">\") + 1);\n  var e = seg.indexOf(\"</div>\");\n  if (e > 0) seg = seg.substring(0, e);\n  seg = seg.replace(/<script[\\s\\S]*?<\\/script>/gi, \"\")\n           .replace(/<style[\\s\\S]*?<\\/style>/gi, \"\")\n           .replace(/<!--[\\s\\S]*?-->/g, \"\");\n  var imgs = [];\n  seg = seg.replace(/<img\\b[^>]*>/gi, function (tag) {\n    var src = (tag.match(/(?:data-original|data-src|src)\\s*=\\s*[\"']([^\"']+)[\"']/i) || [])[1] || \"\";\n    if (!src || src.indexOf(\"data:\") === 0) return \"\";\n    if (src.indexOf(\"//\") === 0) src = \"https:\" + src;\n    if (src.charAt(0) === \"/\") src = \"https://m.kenshubiquge.com\" + src;\n    imgs.push(src);\n    return \"\\n@@IMG\" + (imgs.length - 1) + \"@@\\n\";\n  });\n  seg = seg.replace(/<br\\s*\\/?>/gi, \"\\n\")\n           .replace(/<\\/(?:p|div|h1|h2|h3|li)>/gi, \"\\n\")\n           .replace(/<[^>]+>/g, \"\");\n  seg = seg.replace(/&nbsp;/g, \" \").replace(/&amp;/g, \"&\").replace(/&lt;/g, \"<\").replace(/&gt;/g, \">\")\n           .replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\").replace(/&ldquo;/g, \"“\").replace(/&rdquo;/g, \"”\");\n  var junk = /(请点击下一页继续阅读|这章没有结束|请大家收藏|加入书签|方便阅读|更新速度全网最快|kenshubiquge\\.com|最新网址|手机用户请浏览|本章未完|点击下一页)/;\n  var lines = seg.split(\"\\n\"), arr = [];\n  for (var i = 0; i < lines.length; i++) {\n    var line = lines[i].replace(/[ \\t\\u00a0\\u3000]+/g, \" \").trim();\n    if (!line) continue;\n    var mi = line.match(/^@@IMG(\\d+)@@$/);\n    if (mi) { arr.push('<img src=\"' + imgs[parseInt(mi[1], 10)] + '\"/>'); continue; }\n    if (junk.test(line)) continue;\n    arr.push(\"<p>\" + line + \"</p>\");\n  }\n  txt = arr.join(\"\\n\") || \"（本章内容为空，请刷新或更换线路。）\";\n}\ntxt;\n</js>",
+      "imageStyle": "FULL",
+      "nextContentUrl": "text.下一页@href",
+      "title": "id.nr_title@text##\\(.*?\\)\\s*$##"
+    },
+    "ruleExplore": {
+      "author": "class.author@text##^\\s*作\\s*者\\s*[：:]\\s*##",
+      "bookList": "class.hot_sale",
+      "bookUrl": "tag.a@href",
+      "coverUrl": "img@data-original",
+      "intro": "class.review@text##^\\s*简\\s*介\\s*[：:]\\s*##",
+      "name": "class.title@text"
+    },
+    "ruleSearch": {
+      "author": "class.author@text##^\\s*作\\s*者\\s*[：:]\\s*##",
+      "bookList": "class.hot_sale",
+      "bookUrl": "tag.a@href",
+      "coverUrl": "img@data-original",
+      "intro": "class.review@text##^\\s*简\\s*介\\s*[：:]\\s*##",
+      "name": "class.title@text"
+    },
+    "ruleToc": {
+      "chapterList": "//div[@id='chapterlist']/p[a[contains(@href,'.html') and not(contains(@href,'index'))]]",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href##^#.*##",
+      "nextTocUrl": "<js>\nvar h = String(result || \"\");\nvar b = String(baseUrl || \"\");\nvar m = b.match(/index_?(\\d*)\\.html/);\nvar curNo = (m && m[1]) ? parseInt(m[1], 10) : 1;\nvar t = h.match(/href=\"([^\"]*index_(\\d+)\\.html)\"[^>]*>\\s*尾页/);\nvar nxt = \"\";\nif (t) {\n  var total = parseInt(t[2], 10);\n  if (total && curNo < total) {\n    nxt = b.replace(/index_?\\d*\\.html/, \"index_\" + (curNo + 1) + \".html\");\n  }\n}\nnxt;\n</js>"
+    },
+    "searchUrl": "<js>\npage == 1 ? \"/s/,{\\\"method\\\":\\\"POST\\\",\\\"body\\\":\\\"369koolearn={{key}}&t=1\\\",\\\"charset\\\":\\\"UTF-8\\\"}\" : \"\"\n</js>",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "啃书之书",
+    "searchAuthor": "啃书作者",
+    "searchBookUrl": "https://m.kenshubiquge.com/book/1234/",
+    "searchCover": "https://m.kenshubiquge.com/cover/210.jpg",
+    "exploreTitle": "全本小说",
+    "exploreFirstName": "探索啃书",
+    "bookUrl": "https://m.kenshubiquge.com/book/1234/",
+    "detailName": "啃书之书",
+    "detailAuthor": "啃书作者",
+    "detailCategory": "玄幻",
+    "detailCatalogueUrl": "https://m.kenshubiquge.com/book/1234/index.html",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 终章"
+    ],
+    "contentContains": [
+      "啃书正文第一段。",
+      "啃书正文第二段。"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/s/",
+        "bodyContains": "369koolearn="
+      },
+      {
+        "method": "GET",
+        "path": "/book/1234/index_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "POST",
+      "path": "/s/",
+      "body": "\n<div class=\"hot_sale\">\n  <a href=\"/book/1234/\"><img data-original=\"/cover/210.jpg\"></a>\n  <span class=\"title\">啃书之书</span>\n  <span class=\"author\">作者：啃书作者</span>\n  <p class=\"review\">简介：啃书简介</p>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/(qb|ph/[a-z]+)/1/$",
+      "body": "\n<div class=\"hot_sale\">\n  <a href=\"/book/1234/\"><img data-original=\"/cover/210.jpg\"></a>\n  <span class=\"title\">探索啃书</span>\n  <span class=\"author\">作者：啃书作者</span>\n  <p class=\"review\">简介：啃书简介</p>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/fl/",
+      "body": "\n<div class=\"hot_sale\">\n  <a href=\"/book/1234/\"><img data-original=\"/cover/210.jpg\"></a>\n  <span class=\"title\">探索啃书</span>\n  <span class=\"author\">作者：啃书作者</span>\n  <p class=\"review\">简介：啃书简介</p>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/",
+      "body": "\n<h1 class=\"title\">啃书之书</h1>\n<div class=\"sort\">类别：玄幻</div>\n<div class=\"author\">作者：啃书作者</div>\n<div class=\"synopsisArea_detail\"><img src=\"/cover/210.jpg\"></div>\n<div class=\"review\">啃书简介</div>\n<div id=\"read\"><a href=\"/book/1234/index.html\">目录</a></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/index.html",
+      "body": "\n<div id=\"chapterlist\">\n  <p><a href=\"/book/1234/1.html\">第一章 开始</a></p>\n  <p><a href=\"/book/1234/2.html\">第二章 继续</a></p>\n  <p><a href=\"/book/1234/index_2.html\">尾页</a></p>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/index_2.html",
+      "body": "\n<div id=\"chapterlist\">\n  <p><a href=\"/book/1234/3.html\">第三章 终章</a></p>\n  <p><a href=\"/book/1234/index_2.html\">尾页</a></p>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/1.html",
+      "body": "\n<div id=\"nr_title\">第一章 开始</div>\n<div id=\"nr_body\"><p>啃书正文第一段。</p><p>啃书正文第二段。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

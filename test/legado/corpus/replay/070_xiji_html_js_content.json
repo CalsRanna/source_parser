@@ -1,0 +1,139 @@
+{
+  "name": "xiji_html_js_content",
+  "corpusIndex": 70,
+  "source": {
+    "bookSourceComment": "站点自身无搜索入口（/search.html、/search.php、/s.php、/soso.html 均 404，首页/分类/排行榜/书架页均无搜索表单或搜索接口），因此本源 searchUrl 无实际意义，请配合系统「选中文字→顶部搜索」使用（分组：人机搜索）。发现：分类页 /sort/{cat}/{page}/、排行榜 /top/、完本 /full/。目录为 /ls/{前3位}/{id}/{页码}，每页 20 章，自动翻页。正文分页 _2.html/_3.html 由 nextContentUrl 自动续读。",
+    "bookSourceGroup": "人机搜索",
+    "bookSourceName": "希冀小说网",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://m.xi-ji.com",
+    "bookUrlPattern": "https://m\\.xi-ji\\.com/info/\\d+/?$",
+    "concurrentRate": "500",
+    "customButton": false,
+    "customOrder": 70,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "[{\"title\":\"玄幻\",\"url\":\"/sort/xuanhuan/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"仙侠\",\"url\":\"/sort/xianxia/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"都市\",\"url\":\"/sort/dushi/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"历史\",\"url\":\"/sort/lishi/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"游戏\",\"url\":\"/sort/youxi/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"科幻\",\"url\":\"/sort/kehuan/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"其他\",\"url\":\"/sort/qita/{{page}}/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"排行榜\",\"url\":\"/top/\",\"style\":{\"layout_flexBasisPercent\":0.25}},{\"title\":\"完本\",\"url\":\"/full/\",\"style\":{\"layout_flexBasisPercent\":0.25}}]",
+    "lastUpdateTime": 1792825162719,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "meta[property=og:novel:author]@content",
+      "coverUrl": "meta[property=og:image]@content",
+      "intro": "meta[property=og:description]@content",
+      "kind": "meta[property=og:novel:category]@content",
+      "lastChapter": "meta[property=og:novel:latest_chapter_name]@content",
+      "name": "meta[property=og:novel:book_name]@content",
+      "tocUrl": "div.readlink > a.1@href"
+    },
+    "ruleContent": {
+      "content": "#chaptercontent@html\n<js>\nvar t = String(result);\nt = t.replace(/<br\\s*\\/?>/gi, '\\n');\nt = t.replace(/<\\/p>/gi, '\\n');\nt = t.replace(/<(p|div)[^>]*>/gi, '\\n');\nt = t.replace(/<[^>]+>/g, '');\nt = t.replace(/本文链接[:：]?\\s*\\S*/g, '');\nt = t.replace(/本章还未完[^\\n]*/g, '');\nt = t.replace(/本章未完[^\\n]*/g, '');\nt = t.replace(/\\(\\d+\\/\\d+\\)/g, '');\nt = t.replace(/[ \\t\\u00a0]+/g, ' ');\nt = t.replace(/\\n\\s*\\n/g, '\\n');\nt = t.replace(/^\\s+|\\s+$/g, '');\nt.trim();\n</js>",
+      "nextContentUrl": "a#pb_next@href",
+      "replaceRegex": "##本章还未完.*",
+      "title": "div.header > span.title@text"
+    },
+    "ruleExplore": {
+      "bookList": "div.hot > div.item, ul.topli > li",
+      "bookUrl": "a@href",
+      "coverUrl": "img@src",
+      "intro": "dd > p@text",
+      "kind": "span.rate@text##类型$##",
+      "name": "a@text"
+    },
+    "ruleSearch": {
+      "author": "dt > span@text",
+      "bookList": "div.item",
+      "bookUrl": "dt > a@href",
+      "coverUrl": "img@src",
+      "intro": "dd > p@text",
+      "name": "dt > a@text"
+    },
+    "ruleToc": {
+      "chapterList": "div.book_last > dl > dd",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "nextTocUrl": "span.right > a@href"
+    },
+    "searchUrl": "https://m.xi-ji.com/search.html?keyword={{key}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "希冀之书",
+    "searchAuthor": "希冀作者",
+    "searchBookUrl": "https://m.xi-ji.com/book/1234.html",
+    "exploreTitle": "玄幻",
+    "exploreFirstName": "探索希冀",
+    "bookUrl": "https://m.xi-ji.com/book/1234.html",
+    "detailName": "希冀之书",
+    "detailAuthor": "希冀作者",
+    "detailLatestChapter": "第二章 继续",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 尾声"
+    ],
+    "contentContains": [
+      "希冀正文第一页。",
+      "希冀正文第二页。"
+    ],
+    "contentNotContains": [
+      "本章还未完"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/book/1234/list_2.html"
+      },
+      {
+        "method": "GET",
+        "path": "/read/1234/1_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/search.html",
+      "body": "\n<div class=\"item\">\n  <img src=\"/cover/70.jpg\">\n  <dl>\n    <dt><a href=\"/book/1234.html\">希冀之书</a><span>希冀作者</span></dt>\n    <dd><p>希冀简介</p></dd>\n  </dl>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^(/sort/[a-z]+/1/|/top/|/full/)$",
+      "body": "\n<div class=\"hot\">\n  <div class=\"item\">\n    <img src=\"/cover/2234.jpg\">\n    <a href=\"/book/2234.html\">探索希冀</a>\n    <span class=\"rate\">类型玄幻</span>\n    <dd><p>探索简介</p></dd>\n  </div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234.html",
+      "body": "\n<meta property=\"og:novel:book_name\" content=\"希冀之书\">\n<meta property=\"og:novel:author\" content=\"希冀作者\">\n<meta property=\"og:image\" content=\"/cover/70.jpg\">\n<meta property=\"og:description\" content=\"希冀简介\">\n<meta property=\"og:novel:category\" content=\"玄幻\">\n<meta property=\"og:novel:latest_chapter_name\" content=\"第二章 继续\">\n<div class=\"readlink\">\n  <a href=\"/book/1234.html\">简介</a>\n  <a href=\"/book/1234/list.html\">目录</a>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/list.html",
+      "body": "\n<div class=\"book_last\"><dl>\n  <dd><a href=\"/read/1234/1.html\">第一章 开始</a></dd>\n  <dd><a href=\"/read/1234/2.html\">第二章 继续</a></dd>\n</dl></div>\n<span class=\"right\"><a href=\"/book/1234/list_2.html\">下一页</a></span>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/list_2.html",
+      "body": "\n<div class=\"book_last\"><dl>\n  <dd><a href=\"/read/1234/3.html\">第三章 尾声</a></dd>\n</dl></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1.html",
+      "body": "\n<div id=\"chaptercontent\"><p>希冀正文第一页。</p><p>本章还未完，请点击下一页</p></div>\n<a id=\"pb_next\" href=\"/read/1234/1_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1_2.html",
+      "body": "\n<div id=\"chaptercontent\"><p>希冀正文第二页。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

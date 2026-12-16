@@ -1,0 +1,105 @@
+{
+  "name": "baozimh_image_source",
+  "corpusIndex": 159,
+  "source": {
+    "bookSourceComment": "Android 版 Legado 3.x 漫画书源。包含站内搜索、分类发现、详情、目录和章节图片。",
+    "bookSourceGroup": "漫画",
+    "bookSourceName": "包子漫画",
+    "bookSourceType": 2,
+    "bookSourceUrl": "https://www.baozimh.com",
+    "bookUrlPattern": "^https?://(?:www\\.|cn\\.)?baozimh\\.com/comic/(?!sitemap(?:[/?#]|$))[^/?#]+/?(?:[?#].*)?$",
+    "customButton": false,
+    "customOrder": 159,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "全部::/classify?page={{page}}\n国漫::/classify?region=cn&page={{page}}\n日漫::/classify?region=jp&page={{page}}\n韩漫::/classify?region=kr&page={{page}}\n已完结::/classify?state=pub&page={{page}}",
+    "lastUpdateTime": 1796374783779,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "@css:.comics-detail__author@text",
+      "coverUrl": "@css:meta[property=og:image], meta[name=og:image]@content",
+      "intro": "@css:.comics-detail__desc@text",
+      "kind": "@css:.tag-list@text",
+      "lastChapter": "@css:.supporting-text a@text",
+      "name": "@css:.comics-detail__title@text"
+    },
+    "ruleContent": {
+      "content": "@js:\nvar images = java.getStringList(\"@css:.comic-contain amp-img[id^=chapter-img-][src], .comic-contain img[id^=chapter-img-][src], amp-img[id^=chapter-img-][src]@src\", null, true);\nvar output = [];\nvar options = JSON.stringify({headers: {Referer: \"https://www.baozimh.com/\"}});\nfor (var i = 0; images && i < images.size(); i++) {\n  var url = String(images.get(i));\n  if (/^https?:\\/\\/[^\\s\"'<>]+$/i.test(url)) output.push('<img src=\"' + url + ',' + options + '\">');\n}\noutput.join(\"\\n\");",
+      "imageStyle": "FULL",
+      "nextContentUrl": "@css:a[href]:matches(^下一[頁页]$)@href",
+      "replaceRegex": "@js:\nvar seen = {};\nString(result).replace(/<img src=\"(.*?)\">/g, function (tag, src) {\n  if (seen[src]) return \"\";\n  seen[src] = true;\n  return tag;\n}).trim();"
+    },
+    "ruleExplore": {
+      "author": "@css:.tags@text",
+      "bookList": "@css:.comics-card:has(a[href*=/comic/])",
+      "bookUrl": "@css:a.comics-card__info[href*=/comic/]@href||a[href*=/comic/]:not([href*=/comic/chapter/])@href",
+      "coverUrl": "@css:.comics-card__poster amp-img[src], .comics-card__poster img[src]@src||amp-img[src], img[src]@src",
+      "kind": "@css:.tab@text",
+      "name": "@css:.comics-card__title@text"
+    },
+    "ruleSearch": {
+      "author": "@css:.tags@text",
+      "bookList": "@css:.comics-card:has(a[href*=/comic/])",
+      "bookUrl": "@css:a.comics-card__info[href*=/comic/]@href||a[href*=/comic/]:not([href*=/comic/chapter/])@href",
+      "checkKeyWord": "一人之下",
+      "coverUrl": "@css:.comics-card__poster amp-img[src], .comics-card__poster img[src]@src||amp-img[src], img[src]@src",
+      "kind": "@css:.tab@text",
+      "name": "@css:.comics-card__title@text"
+    },
+    "ruleToc": {
+      "chapterList": "@css:#chapter-items .comics-chapters a[href]:not([href^=javascript:]):not([href='#']), #chapters_other_list .comics-chapters a[href]:not([href^=javascript:]):not([href='#'])||.comics-chapters a[href]:not([href^=javascript:]):not([href='#'])",
+      "chapterName": "@css:span@text||a@text",
+      "chapterUrl": "href"
+    },
+    "searchUrl": "/search?q={{encodeURIComponent(key)}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "测试漫画",
+    "searchAuthor": "热血",
+    "searchBookUrl": "https://www.baozimh.com/comic/test_comic",
+    "searchCover": "https://img.example/159.jpg",
+    "exploreTitle": "全部",
+    "exploreFirstName": "探索漫画",
+    "bookUrl": "https://www.baozimh.com/comic/test_comic",
+    "detailName": "测试漫画",
+    "detailAuthor": "漫画作者",
+    "tocNames": [
+      "第1话",
+      "第2话"
+    ],
+    "contentContains": [
+      "https://img.example/159/1.jpg",
+      "https://img.example/159/2.jpg"
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/search",
+      "body": "\n<div class=\"comics-card\">\n  <div class=\"comics-card__poster\"><amp-img src=\"https://img.example/159.jpg\"></amp-img></div>\n  <div class=\"comics-card__info\">\n    <a class=\"comics-card__title\" href=\"/comic/test_comic\">测试漫画</a>\n    <span class=\"tab\">国漫</span><span class=\"tags\">热血</span>\n  </div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/classify",
+      "body": "\n<div class=\"comics-card\">\n  <div class=\"comics-card__poster\"><amp-img src=\"https://img.example/259.jpg\"></amp-img></div>\n  <div class=\"comics-card__info\">\n    <a class=\"comics-card__title\" href=\"/comic/test_comic\">探索漫画</a>\n    <span class=\"tab\">国漫</span><span class=\"tags\">热血</span>\n  </div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/comic/test_comic",
+      "body": "\n<meta property=\"og:image\" content=\"https://img.example/159.jpg\">\n<div class=\"comics-detail__title\">测试漫画</div>\n<div class=\"comics-detail__author\">漫画作者</div>\n<div class=\"comics-detail__desc\">漫画简介</div>\n<div class=\"tag-list\">国漫</div>\n<div class=\"supporting-text\"><a href=\"/comic/chapter/test_comic/2\">第2话</a></div>\n<div id=\"chapter-items\">\n  <div class=\"comics-chapters\">\n    <a href=\"/comic/chapter/test_comic/1\"><span>第1话</span></a>\n    <a href=\"/comic/chapter/test_comic/2\"><span>第2话</span></a>\n  </div>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/comic/chapter/test_comic/1",
+      "body": "\n<div class=\"comic-contain\">\n  <amp-img id=\"chapter-img-1\" src=\"https://img.example/159/1.jpg\"></amp-img>\n  <amp-img id=\"chapter-img-2\" src=\"https://img.example/159/2.jpg\"></amp-img>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

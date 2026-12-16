@@ -321,6 +321,8 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       Object? value;
       if (sourceRule.mode == AnalyzeMode.js) {
         value = evalJS(sourceRule.rule, content);
+      } else if (sourceRule.mode == AnalyzeMode.regex) {
+        value = sourceRule.rule;
       } else if (sourceRule.rule.startsWith(r'$') ||
           sourceRule.rule.toLowerCase().startsWith('@json:')) {
         value = AnalyzeByJsonPath(content).getStringList(sourceRule.rule);
@@ -390,6 +392,8 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       Object? value;
       if (sourceRule.mode == AnalyzeMode.js) {
         value = evalJS(sourceRule.rule, content);
+      } else if (sourceRule.mode == AnalyzeMode.regex) {
+        value = sourceRule.rule;
       } else if (sourceRule.rule.startsWith(r'$') ||
           sourceRule.rule.toLowerCase().startsWith('@json:')) {
         value = AnalyzeByJsonPath(content).getString(sourceRule.rule);

@@ -1,0 +1,164 @@
+{
+  "name": "jiuxiao_json_api",
+  "corpusIndex": 101,
+  "source": {
+    "bookSourceComment": "九霄中文网 jiuxiaozw.com\n· 书库 1700 多本，以热门连载和完结作品为主，每天更新\n· 免登录、无验证码，支持搜索书名和作者\n· 发现页：周榜｜月榜｜最近更新｜完结｜七个题材分类\n· 目录每页 2048 章，长篇也能很快加载完\n· 已设置并发限制（每秒 3 次），请勿调高，以免被网站限流",
+    "bookSourceGroup": "小说",
+    "bookSourceName": "九霄中文网",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://jiuxiaozw.com",
+    "concurrentRate": "3/1000",
+    "customButton": false,
+    "customOrder": 101,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "周榜::/api/books?orderBy=weekly_views&order=desc&limit=20&page={{page}}\n月榜::/api/books?orderBy=monthly_views&order=desc&limit=20&page={{page}}\n最近更新::/api/books?orderBy=updatedAt&order=desc&limit=20&page={{page}}\n完结::/api/books?status=完结&orderBy=views&order=desc&limit=20&page={{page}}\n玄幻::/api/books?category=玄幻&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n仙侠::/api/books?category=仙侠&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n都市::/api/books?category=都市&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n历史::/api/books?category=历史&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n科幻::/api/books?category=科幻&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n轻小说::/api/books?category=轻小说&orderBy=weekly_views&order=desc&limit=20&page={{page}}\n诸天无限::/api/books?category=诸天无限&orderBy=weekly_views&order=desc&limit=20&page={{page}}",
+    "lastUpdateTime": 1794487793152,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "$.book.author",
+      "coverUrl": "$.book.cover_image",
+      "intro": "$.book.description",
+      "kind": "{{$.book.category}},{{$.book.status}}",
+      "lastChapter": "$.book.latestChapter",
+      "name": "$.book.title",
+      "tocUrl": "/api/books/{{$.book.id}}/catalog?offset=0&limit=2048",
+      "updateTime": "$.book.lastUpdated",
+      "wordCount": "$.totalWords"
+    },
+    "ruleContent": {
+      "content": "$.content"
+    },
+    "ruleExplore": {
+      "author": "$.author",
+      "bookList": "$[*]",
+      "bookUrl": "/api/books/{{$.id}}/detail",
+      "coverUrl": "$.cover_image",
+      "intro": "$.description",
+      "kind": "{{$.category}},{{$.status}}",
+      "lastChapter": "$.latestChapter",
+      "name": "$.title",
+      "updateTime": "$.lastUpdated"
+    },
+    "ruleSearch": {
+      "author": "$.author",
+      "bookList": "$[*]",
+      "bookUrl": "/api/books/{{$.id}}/detail",
+      "coverUrl": "$.cover_image",
+      "intro": "$.description",
+      "kind": "{{$.category}},{{$.status}}",
+      "lastChapter": "$.latestChapter",
+      "name": "$.title",
+      "updateTime": "$.lastUpdated"
+    },
+    "ruleToc": {
+      "chapterList": "$.rows[*]",
+      "chapterName": "@js:var t=String(java.getString(\"$.title\")).trim();var n=java.getString(\"$.chapter_number\");!t?\"第\"+n+\"章\":/^第|第.+章|感言|同人|请假|通知|单章|说明|番外|新书|设定|总结|推书|月票|推荐票|求票|抽奖|上架|假条|完本|停更|断更|爆更|后记|作品相关|^(?:献词|序幕|序章|序言|序曲|楔子|引子|尾声)(?![一-龥])/.test(t)?t:\"第\"+n+\"章 \"+t",
+      "chapterUrl": "/api/chapters/{{$.id}}",
+      "nextTocUrl": "@js:var t=parseInt(java.getString(\"$.total\"));var o=parseInt(java.getString(\"$.offset\"));var n=o+2048;n<t?String(baseUrl).replace(/offset=\\d+/,\"offset=\"+n):\"\""
+    },
+    "searchUrl": "/api/books?q={{key}}&limit=20&page={{page}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "九霄之书",
+    "searchAuthor": "九霄作者",
+    "searchBookUrl": "https://jiuxiaozw.com/api/books/1/detail",
+    "searchCategoryContains": "玄幻",
+    "exploreTitle": "周榜",
+    "exploreFirstName": "九霄之书",
+    "bookUrl": "https://jiuxiaozw.com/api/books/1/detail",
+    "detailName": "九霄之书",
+    "detailAuthor": "九霄作者",
+    "detailCategoryContains": "玄幻",
+    "tocNames": [
+      "第一章 起点",
+      "第2章",
+      "番外 后记",
+      "第2049章 尾声"
+    ],
+    "contentContains": [
+      "九霄正文第一段。",
+      "九霄正文第二段。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/api/books",
+        "query": {
+          "q": "测试",
+          "limit": "20",
+          "page": "1"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/books/1/catalog",
+        "query": {
+          "offset": "0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/books/1/catalog",
+        "query": {
+          "offset": "2048"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/chapters/11"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/api/books",
+      "query": {
+        "q": "测试"
+      },
+      "body": "[{\"id\": 1, \"title\": \"九霄之书\", \"author\": \"九霄作者\", \"cover_image\": \"/cover/101.jpg\", \"description\": \"九霄简介\", \"category\": \"玄幻\", \"status\": \"连载\", \"latestChapter\": \"第一章 起点\", \"lastUpdated\": \"2024-01-01\"}]",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/books",
+      "body": "[{\"id\": 1, \"title\": \"九霄之书\", \"author\": \"九霄作者\", \"cover_image\": \"/cover/101.jpg\", \"description\": \"九霄简介\", \"category\": \"玄幻\", \"status\": \"连载\", \"latestChapter\": \"第一章 起点\", \"lastUpdated\": \"2024-01-01\"}]",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/books/1/detail",
+      "body": "{\"book\": {\"id\": 1, \"title\": \"九霄之书\", \"author\": \"九霄作者\", \"cover_image\": \"/cover/101.jpg\", \"description\": \"九霄简介\", \"category\": \"玄幻\", \"status\": \"连载\", \"latestChapter\": \"第一章 起点\", \"lastUpdated\": \"2024-01-01\"}, \"totalWords\": 12345}",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/books/1/catalog",
+      "query": {
+        "offset": "0"
+      },
+      "body": "{\"total\": 2050, \"offset\": 0, \"limit\": 2048, \"rows\": [{\"id\": 11, \"title\": \"第一章 起点\", \"chapter_number\": 1}, {\"id\": 12, \"title\": \"\", \"chapter_number\": 2}, {\"id\": 13, \"title\": \"番外 后记\", \"chapter_number\": 3}]}",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/books/1/catalog",
+      "query": {
+        "offset": "2048"
+      },
+      "body": "{\"total\": 2050, \"offset\": 2048, \"limit\": 2048, \"rows\": [{\"id\": 14, \"title\": \"第2049章 尾声\", \"chapter_number\": 2049}]}",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chapters/11",
+      "body": "{\"id\": 11, \"title\": \"第一章 起点\", \"content\": \"九霄正文第一段。\\n九霄正文第二段。\"}",
+      "contentType": "application/json; charset=utf-8"
+    }
+  ]
+}

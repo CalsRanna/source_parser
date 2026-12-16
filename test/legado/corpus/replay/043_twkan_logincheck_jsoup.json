@@ -1,0 +1,150 @@
+{
+  "name": "twkan_logincheck_jsoup",
+  "corpusIndex": 43,
+  "source": {
+    "bookSourceComment": "2026-09-17：默认文字转简体，URL保持原样。twkan.com此前访问异常，本源使用twkan.cc，不保证旧书ID互通。公开页面匿名可读，未发现账号入口。请求间隔2秒；遇验证或限频停止并提示，需手动验证。搜索/分类列表无封面，详情有封面。 2026-09-17 E兼容修复：搜索、发现、目录返回逐项JSON字符串数组，字段继续JSONPath；并非整数组JSON.stringify。",
+    "bookSourceGroup": "AI",
+    "bookSourceName": "台湾小说网(twkan.cc)",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://twkan.cc/",
+    "bookUrlPattern": "https?://(?:www[.])?twkan[.]cc/book/[A-Za-z0-9]+[.]html",
+    "concurrentRate": "1/2000",
+    "customButton": false,
+    "customOrder": 43,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "热门推荐::https://www.twkan.cc/\n玄幻::https://www.twkan.cc/library/4ZyXBmkpBKE0CZre8xpWft/{{page}}.html\n仙侠::https://www.twkan.cc/library/1atwJtoBJ6G7Jyb6FDlPtT/{{page}}.html\n都市::https://www.twkan.cc/library/2gr4z5Jz9ZNM1NLXrJORkN/{{page}}.html\n历史::https://www.twkan.cc/library/9WnLjlGrA2WzBYwdH9nRx/{{page}}.html\n科幻::https://www.twkan.cc/library/7dG222CnytPNTX5EtjGxCC/{{page}}.html\n军事::https://www.twkan.cc/library/5lIKnscgjyDeHoxgM85ygm/{{page}}.html\n言情::https://www.twkan.cc/library/UmyEUPcEoKK6p2oAcoUSC/{{page}}.html\n轻小说::https://www.twkan.cc/library/1nENalPqLsPaObjhtw3Gpf/{{page}}.html\n悬疑::https://www.twkan.cc/library/4bAvYg9ZmMQ9CuvQqPVcG8/{{page}}.html\n奇幻::https://www.twkan.cc/library/1MlyhP24PsZBlLfJDFqoqA/{{page}}.html\n游戏::https://www.twkan.cc/library/4vINQfiwMRl0Kl1fB3ihZt/{{page}}.html\n诸天无限::https://www.twkan.cc/library/3QhTcsMkxFzF1YDLzO48oc/{{page}}.html\n武侠::https://www.twkan.cc/library/67Fc3zzuMkZWcG7oH7jF2Z/{{page}}.html\n重生::https://www.twkan.cc/library/1Ce9LrTxPyHhrQ2gW2F52y/{{page}}.html\n体育::https://www.twkan.cc/library/1RgQeN9n69lr7osC8JqSbo/{{page}}.html\n现实::https://www.twkan.cc/library/2Kkc6czsCFOv3Vhy2gfJBJ/{{page}}.html\n穿越::https://www.twkan.cc/library/24S6D6q7GI2NbHaHpWfWdO/{{page}}.html\n未删减::https://www.twkan.cc/library/3Wx5Kt8fHBA1qK73EEwpXP/{{page}}.html\n人气榜::https://www.twkan.cc/ranking/hits/{{page}}.html\n全本小说::https://www.twkan.cc/full/{{page}}.html",
+    "header": "{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36\",\"Referer\":\"https://www.twkan.cc/\"}",
+    "lastUpdateTime": 1789640056365,
+    "loginCheckJs": "(function(){var b=result.body;if(typeof b==='function')b=b.call(result);b=String(b);var c=result.code;if(typeof c==='function')c=c.call(result);var msg='';if(Number(c)===429||/搜索间隔|搜索間隔|请求过于频繁|請求過於頻繁/.test(b))msg='站点限频，请暂停搜索后再试';else if(/<title>Just a moment|<title>Attention Required/.test(b))msg='站点要求人机验证，请使用书源菜单打开网站手动完成';else if(Number(c)>=400)msg='站点HTTP错误 '+c+'，请稍后重试';if(msg){java.toast(msg);throw new Error(msg);}return result;})()",
+    "loginUi": "<js>JSON.stringify([{name:'检查访问状态',type:'button',action:'checkSite()'},{name:'打开网站',type:'button',action:'openSite()'}])</js>",
+    "loginUrl": "function checkSite(){try{var t=Date.now();var h=String(java.ajax('https://www.twkan.cc/'));var d=Packages.org.jsoup.Jsoup.parse(h);if(d.select('.item dl dt a[href^=/book/]').size()>0){java.toast('站点可直连，当前可匿名阅读；公开页面未发现账号登录入口。耗时 '+(Date.now()-t)+'ms');}else{java.toast('未取得正常书单，可能需要验证或站点暂时不可用');}}catch(e){java.toast('访问失败：'+e);}}function openSite(){java.startBrowser('https://www.twkan.cc/','台湾小说网');}function login(){checkSite();}",
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "$.a",
+      "coverUrl": "$.c",
+      "init": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));function t(s){return String(java.t2s(String(d.select(s).text())));}var o=t('.bookintro');var at=o.indexOf('本书由思兔小说');if(at>=0)o=o.substring(0,at);JSON.stringify({n:t('h1.booktitle'),a:t('.booktag a.red'),k:t('.booktag a.blue')+','+t('.booktag span.red'),w:t('.booktag span.blue').split(' ')[0],o:o,c:String(d.select('.bookcover img').attr('src')),l:t('a.bookchapter')});",
+      "intro": "$.o",
+      "kind": "$.k",
+      "lastChapter": "$.l",
+      "name": "$.n",
+      "tocUrl": "{{baseUrl}}##/book/##/chapter/",
+      "wordCount": "$.w"
+    },
+    "ruleContent": {
+      "content": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));var es=d.select('#content p');var a=[];for(var i=0;i<es.size();i++){var t=String(java.t2s(String(es.get(i).text())));if(t.length>0)a.push(t);}a.join(String.fromCharCode(10));",
+      "title": "@js:java.t2s(String(Packages.org.jsoup.Jsoup.parse(String(result)).select('h1').text()));"
+    },
+    "ruleExplore": {
+      "author": "$.author",
+      "bookList": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));function t(x){return String(java.t2s(String(x)));}var a=[];var bs=d.select('.item');if(bs.size()>0){for(var i=0;i<bs.size();i++){var b=bs.get(i),n=b.select('dl dt a[href^=/book/]');if(n.size()>0)a.push({name:t(n.text()),author:t(b.select('dl dt span').text()),intro:t(b.select('dl dd').text()),coverUrl:String(b.select('.image img').attr('src')),bookUrl:String(n.attr('href'))});}}else{bs=d.select('.bookbox');for(var i=0;i<bs.size();i++){var b=bs.get(i),au=b.select('.author'),n=b.select('.bookname a'),up=b.select('.update');var o=String(up.attr('title'));if(!o)o=String(up.text());if(n.size()>0)a.push({name:t(n.text()),author:t(au.size()?au.get(0).text():'').replace(/^作者[：:]/,'').trim(),wordCount:t(au.size()>1?au.get(1).text():'').replace(/^字数[：:]/,'').trim(),intro:t(o).replace(/^简介[：:]/,'').trim(),lastChapter:t(b.select('.cat a').text()),bookUrl:String(n.attr('href'))});}}for(var twkIndex=0;twkIndex<a.length;twkIndex++){a[twkIndex]=String(JSON.stringify(a[twkIndex]));}a;",
+      "bookUrl": "$.bookUrl",
+      "coverUrl": "$.coverUrl",
+      "intro": "$.intro",
+      "lastChapter": "$.lastChapter",
+      "name": "$.name",
+      "wordCount": "$.wordCount"
+    },
+    "ruleSearch": {
+      "author": "$.author",
+      "bookList": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));function t(x){return String(java.t2s(String(x)));}var a=[];var bs=d.select('.item');if(bs.size()>0){for(var i=0;i<bs.size();i++){var b=bs.get(i),n=b.select('dl dt a[href^=/book/]');if(n.size()>0)a.push({name:t(n.text()),author:t(b.select('dl dt span').text()),intro:t(b.select('dl dd').text()),coverUrl:String(b.select('.image img').attr('src')),bookUrl:String(n.attr('href'))});}}else{bs=d.select('.bookbox');for(var i=0;i<bs.size();i++){var b=bs.get(i),au=b.select('.author'),n=b.select('.bookname a'),up=b.select('.update');var o=String(up.attr('title'));if(!o)o=String(up.text());if(n.size()>0)a.push({name:t(n.text()),author:t(au.size()?au.get(0).text():'').replace(/^作者[：:]/,'').trim(),wordCount:t(au.size()>1?au.get(1).text():'').replace(/^字数[：:]/,'').trim(),intro:t(o).replace(/^简介[：:]/,'').trim(),lastChapter:t(b.select('.cat a').text()),bookUrl:String(n.attr('href'))});}}for(var twkIndex=0;twkIndex<a.length;twkIndex++){a[twkIndex]=String(JSON.stringify(a[twkIndex]));}a;",
+      "bookUrl": "$.bookUrl",
+      "checkKeyWord": "斗破苍穹",
+      "coverUrl": "$.coverUrl",
+      "intro": "$.intro",
+      "lastChapter": "$.lastChapter",
+      "name": "$.name",
+      "wordCount": "$.wordCount"
+    },
+    "ruleToc": {
+      "chapterList": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));var es=d.select('#allchapter a');var a=[];for(var i=0;i<es.size();i++){var u=String(es.get(i).attr('href'));if(/^[/]chapter[/][A-Za-z0-9]+[/][A-Za-z0-9]{10,}[.]html$/.test(u))a.push({n:String(java.t2s(String(es.get(i).text()))),u:u});}for(var twkIndex=0;twkIndex<a.length;twkIndex++){a[twkIndex]=String(JSON.stringify(a[twkIndex]));}a;",
+      "chapterName": "$.n",
+      "chapterUrl": "$.u",
+      "nextTocUrl": "@js:var d=Packages.org.jsoup.Jsoup.parse(String(result));var u=String(d.select('#linkNext').attr('href'));/^[/]chapter[/][A-Za-z0-9]+[/][0-9]+[.]html$/.test(u)?u:'';"
+    },
+    "searchUrl": "https://www.twkan.cc/search/{{key}}/{{page}}.html",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "台湾之书",
+    "searchAuthor": "台湾作者",
+    "searchBookUrl": "https://www.twkan.cc/book/abc123",
+    "searchCover": "https://www.twkan.cc/cover/43.jpg",
+    "exploreTitle": "热门推荐",
+    "exploreFirstName": "探索台湾",
+    "bookUrl": "https://www.twkan.cc/book/abc123",
+    "detailName": "台湾之书",
+    "detailAuthor": "台湾作者",
+    "detailCategory": "玄幻,连载",
+    "detailLatestChapter": "第二章 继续",
+    "detailCatalogueUrl": "https://www.twkan.cc/chapter/abc123",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 终章"
+    ],
+    "contentContains": [
+      "台湾正文第一段。",
+      "台湾正文第二段。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/chapter/abc123/2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "pathRegex": "^/search/.+/1\\.html$",
+      "body": "\n<div class=\"item\">\n  <div class=\"image\"><img src=\"/cover/43.jpg\"></div>\n  <dl>\n    <dt><a href=\"/book/abc123\">台湾之书</a><span>台湾作者</span></dt>\n    <dd>台湾简介</dd>\n  </dl>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "body": "\n<div class=\"item\">\n  <div class=\"image\"><img src=\"/cover/43.jpg\"></div>\n  <dl>\n    <dt><a href=\"/book/abc123\">探索台湾</a><span>探索作者</span></dt>\n    <dd>台湾简介</dd>\n  </dl>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/library/[A-Za-z0-9]+/1\\.html$",
+      "body": "\n<div class=\"item\">\n  <div class=\"image\"><img src=\"/cover/43.jpg\"></div>\n  <dl>\n    <dt><a href=\"/book/abc123\">探索台湾</a><span>探索作者</span></dt>\n    <dd>台湾简介</dd>\n  </dl>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/(ranking/hits|full)/1\\.html$",
+      "body": "\n<div class=\"item\">\n  <div class=\"image\"><img src=\"/cover/43.jpg\"></div>\n  <dl>\n    <dt><a href=\"/book/abc123\">探索台湾</a><span>探索作者</span></dt>\n    <dd>台湾简介</dd>\n  </dl>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/abc123",
+      "body": "\n<h1 class=\"booktitle\">台湾之书</h1>\n<div class=\"booktag\">\n  <a class=\"red\">台湾作者</a>\n  <a class=\"blue\">玄幻</a>\n  <span class=\"red\">连载</span>\n  <span class=\"blue\">50万字 其他</span>\n</div>\n<div class=\"bookintro\">台湾简介</div>\n<div class=\"bookcover\"><img src=\"/cover/43.jpg\"></div>\n<a class=\"bookchapter\" href=\"/chapter/abc123/1234567890.html\">第二章 继续</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/chapter/abc123",
+      "body": "\n<div id=\"allchapter\">\n  <a href=\"/chapter/abc123/1234567890.html\">第一章 开始</a>\n  <a href=\"/chapter/abc123/1234567891.html\">第二章 继续</a>\n  <a id=\"linkNext\" href=\"/chapter/abc123/2.html\">下一页</a>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/chapter/abc123/2.html",
+      "body": "\n<div id=\"allchapter\">\n  <a href=\"/chapter/abc123/1234567892.html\">第三章 终章</a>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/chapter/abc123/1234567890.html",
+      "body": "\n<h1>第一章 开始</h1>\n<div id=\"content\"><p>台湾正文第一段。</p><p>台湾正文第二段。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

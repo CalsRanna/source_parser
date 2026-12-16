@@ -23,12 +23,39 @@ class LegadoQuickJsRuntime
   static const String _preamble = r'''
 (function () {
   const hostCall = globalThis.__legado_host_call__;
-  function __suspend(requests) {
-    throw new Error('__LEGADO_SUSPEND__' + JSON.stringify(requests));
+  let __legadoPendingSuspend = null;
+  globalThis.__legado_take_pending_suspend__ = function () {
+    const pending = __legadoPendingSuspend;
+    __legadoPendingSuspend = null;
+    return pending;
+  };
+  function __suspendDummy(name) {
+    if (name === 'java.ajaxAll' || name === 'java.ajaxTestAll') return [];
+    if (name === 'java.post' || name === 'java.get' ||
+        name === 'java.head' || name === 'java.connect' ||
+        name === 'java.getStrResponse' ||
+        name === 'java.startBrowserAwait' ||
+        name === 'jsoup.connect' || name === 'jsoupRequest') {
+      return {
+        body: '', statusCode: 0, message: '', url: '',
+        headers: {}, cookies: {}, callTimeMs: 0, requestUrl: '',
+        requestMethod: 'GET', requestHeaders: {}
+      };
+    }
+    if (name === 'java.socketConnect') return false;
+    return '';
   }
   function __call(name, args) {
     const env = hostCall(name, args || []);
-    if (env && env.suspend) __suspend(env.suspend);
+    if (env && env.suspend) {
+      // 不向 JS 抛出异常：真实 Legado 的网络调用会阻塞而非抛出，
+      // 书源中的 try/catch 不应吞掉挂起。记录本轮首个缺失请求并返回
+      // 占位值让脚本自然结束，随后由 Dart 侧补齐响应并重放脚本。
+      if (__legadoPendingSuspend === null) {
+        __legadoPendingSuspend = JSON.stringify(env.suspend);
+      }
+      return __suspendDummy(name);
+    }
     if (env && env.unsupported) {
       throw new Error('__LEGADO_UNSUPPORTED__' + env.unsupported);
     }
@@ -51,10 +78,27 @@ class LegadoQuickJsRuntime
           break;
         }
       }
-      if (!hasSource) return value;
-      return value.map(__maybeWrapHostValue);
+      const result = hasSource ? value.map(__maybeWrapHostValue) : value;
+      return __decorateJavaList(result);
     }
     return value;
+  }
+  function __decorateJavaList(arr) {
+    if (!Array.isArray(arr) || typeof arr.size === 'function') return arr;
+    const define = function (name, fn) {
+      Object.defineProperty(arr, name, {
+        value: fn,
+        enumerable: false,
+        configurable: true,
+        writable: true
+      });
+    };
+    define('size', function () { return this.length; });
+    define('isEmpty', function () { return this.length === 0; });
+    define('get', function (i) { return this[Number(i)]; });
+    define('contains', function (v) { return this.indexOf(v) >= 0; });
+    define('toArray', function () { return this.slice(); });
+    return arr;
   }
   globalThis.__legado_call__ = __call;
   function __wrapHeaderAccessor(headers) {
@@ -718,7 +762,7 @@ class LegadoQuickJsRuntime
     if (trimmed.isEmpty || _loadedLibraries.contains(trimmed)) return;
     _loadedLibraries.add(trimmed);
     try {
-      evaluate(trimmed, bindings);
+      _evaluate(trimmed, bindings, isolateScope: false);
     } catch (_) {
       _loadedLibraries.remove(trimmed);
       rethrow;
@@ -727,6 +771,14 @@ class LegadoQuickJsRuntime
 
   @override
   Object? evaluate(String script, Map<String, Object?> bindings) {
+    return _evaluate(script, bindings, isolateScope: true);
+  }
+
+  Object? _evaluate(
+    String script,
+    Map<String, Object?> bindings, {
+    required bool isolateScope,
+  }) {
     final runtime = _ensureRuntime();
     if (runtime == null) {
       final fallbackRuntime = fallback;
@@ -755,7 +807,22 @@ class LegadoQuickJsRuntime
         _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
         _boundKeys.add(key);
       }
-      final result = runtime.evaluate(script);
+      // 用块作用域隔离单次规则脚本的 let/const 声明，避免网络请求
+      // 挂起重放时在同一 QuickJS 上下文中重复声明报错。jsLib 不隔离，
+      // 以便其顶层函数/常量继续对后续规则可见。
+      final source = isolateScope ? '{\n$script\n}' : script;
+      final result = runtime.evaluate(source);
+      final pending = runtime.evaluate(
+        'globalThis.__legado_take_pending_suspend__'
+        ' ? __legado_take_pending_suspend__() : null',
+      );
+      if (!pending.isError) {
+        final rawPending = pending.rawResult;
+        if (rawPending is String && rawPending.isNotEmpty) {
+          final suspended = _decodeSuspendPayload(rawPending);
+          if (suspended != null) throw suspended;
+        }
+      }
       if (result.isError) {
         throw _convertError(result);
       }
@@ -830,20 +897,8 @@ class LegadoQuickJsRuntime
       var payload = message.substring(suspendIndex + suspendMarker.length);
       final newline = payload.indexOf('\n');
       if (newline >= 0) payload = payload.substring(0, newline);
-      try {
-        final decoded = jsonDecode(payload);
-        if (decoded is List) {
-          final requests = decoded
-              .map(LegadoJsPendingRequest.fromJson)
-              .whereType<LegadoJsPendingRequest>()
-              .toList();
-          if (requests.isNotEmpty) {
-            return LegadoJsSuspendException(requests);
-          }
-        }
-      } catch (_) {
-        // 解析失败时按普通 JS 错误处理。
-      }
+      final suspended = _decodeSuspendPayload(payload);
+      if (suspended != null) return suspended;
       return LegadoJsException(message);
     }
     const unsupportedMarker = '__LEGADO_UNSUPPORTED__';
@@ -854,6 +909,24 @@ class LegadoQuickJsRuntime
       );
     }
     return LegadoJsException(message);
+  }
+
+  LegadoJsSuspendException? _decodeSuspendPayload(String payload) {
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is List) {
+        final requests = decoded
+            .map(LegadoJsPendingRequest.fromJson)
+            .whereType<LegadoJsPendingRequest>()
+            .toList();
+        if (requests.isNotEmpty) {
+          return LegadoJsSuspendException(requests);
+        }
+      }
+    } catch (_) {
+      // 解析失败时按普通 JS 错误处理。
+    }
+    return null;
   }
 
   JavascriptRuntime? _ensureRuntime() {

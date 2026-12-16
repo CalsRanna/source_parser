@@ -1,0 +1,142 @@
+{
+  "name": "tiankong_js_lib_paging",
+  "corpusIndex": 37,
+  "source": {
+    "bookSourceComment": "天空书屋 m.tkshuw.com（移动版）书源\n\n【站点结构】\n· 搜索：GET /search.html?nf=关键词（页面表单虽写 method=post name=s，但 POST 返回 404；必须 GET nf）\n· 搜索无分页，单页最多 100 条；无结果输出「没有关于(xxx)的内容」\n· 详情：/nf_{id}/ 与 /nf_{id}.html 均可，内容一致\n· 目录：/nf_{id}/all.html 全量单页（实测 4058 章仍单页，无分页）\n· 正文：/nf_{id}/{章节序号}.html，章内分页为 {序号}_2.html、{序号}_3.html…\n· pb_next 在「章内最后一页」指向下一章、在「全书最后一章」指向详情页，\n  故 nextContentUrl 用 JS 只接受「数字_数字.html」形态，避免串章/把详情页当正文。\n· 目录里存在「无效章节,已被删除」的空章节，正文页为「章节内容加载失败」，属站点自身数据问题。\n\n【风控】\n· Cloudflare 前置（DYNAMIC，无 JS 挑战）；搜索为服务端检索，响应 1~3s。\n· concurrentRate=1/1500：全站每 1.5 秒最多 1 次请求，既压低搜索频率也保护正文抓取。\n  想更快阅读可改 1/800；想更保守可改 1/3000。切勿用脚本高频试探搜索接口。\n\n【登录】\n· 移动站无登录/注册入口（login.html、user/ 均 404），搜索/详情/目录/正文全部免登录。\n· 未写登录 UI，loginCheckJs 留空。\n\n【UA】\n· header 固定 Android Chrome 移动 UA + Referer；桌面 UA 也能取到同样结构，但本站为 m 站，移动 UA 更贴近真实访问。",
+    "bookSourceGroup": "AI",
+    "bookSourceName": "天空书屋(m.tkshuw.com)",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://m.tkshuw.com",
+    "bookUrlPattern": "https?://(?:m|www)\\.tkshuw\\.com/nf_\\d+(?:/|\\.html)?$",
+    "concurrentRate": "1/1500",
+    "customButton": false,
+    "customOrder": 37,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "[{\"title\":\"🔥最近更新\",\"url\":\"https://m.tkshuw.com/hots.html\"},{\"title\":\"🏠首页推荐\",\"url\":\"https://m.tkshuw.com/\"},{\"title\":\"仙侠\",\"url\":\"https://m.tkshuw.com/sort/20_0_0_0/?page={{page}}\"},{\"title\":\"都市\",\"url\":\"https://m.tkshuw.com/sort/21_0_0_0/?page={{page}}\"},{\"title\":\"历史\",\"url\":\"https://m.tkshuw.com/sort/22_0_0_0/?page={{page}}\"},{\"title\":\"言情\",\"url\":\"https://m.tkshuw.com/sort/23_0_0_0/?page={{page}}\"},{\"title\":\"网游\",\"url\":\"https://m.tkshuw.com/sort/24_0_0_0/?page={{page}}\"},{\"title\":\"科幻\",\"url\":\"https://m.tkshuw.com/sort/25_0_0_0/?page={{page}}\"},{\"title\":\"武侠\",\"url\":\"https://m.tkshuw.com/sort/26_0_0_0/?page={{page}}\"},{\"title\":\"侦探\",\"url\":\"https://m.tkshuw.com/sort/62_0_0_0/?page={{page}}\"},{\"title\":\"校园\",\"url\":\"https://m.tkshuw.com/sort/64_0_0_0/?page={{page}}\"},{\"title\":\"综合\",\"url\":\"https://m.tkshuw.com/sort/72_0_0_0/?page={{page}}\"}]",
+    "header": "{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36\",\"Accept\":\"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8\",\"Accept-Language\":\"zh-CN,zh;q=0.9\",\"Referer\":\"https://m.tkshuw.com/\"}",
+    "lastUpdateTime": 1792638651891,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": "meta[property=\"og:novel:author\"]@content||div.synopsisArea_detail p.0@text##^作者：",
+      "coverUrl": "meta[property=\"og:image\"]@content||div.synopsisArea_detail img@data-src",
+      "intro": "meta[name=\"description\"]@content||p.review@text##^《[^》]*》简介:?",
+      "kind": "meta[property=\"og:novel:category\"]@content||div.synopsisArea_detail p.1@text##^类别：",
+      "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content||p.lastchapters a@text",
+      "name": "meta[property=\"og:novel:book_name\"]@content||header h1.title@text",
+      "tocUrl": "p.btn a[href*=\"all.html\"]@href"
+    },
+    "ruleContent": {
+      "content": "#htmlContent@html",
+      "nextContentUrl": "@js:var h=String(result||\"\");var m=h.match(/id=\"pb_next\"[^>]*href=\"([^\"]+)\"/);var u=(m&&/^\\d+_\\d+\\.html$/.test(m[1]))?m[1]:\"\";u?u:null"
+    },
+    "ruleExplore": {
+      "author": "@js:var t=result.text();var i=t.lastIndexOf('/');i<0?null:t.substring(i+1).trim()",
+      "bookList": "div.s_list",
+      "bookUrl": "a@href",
+      "coverUrl": "a@href##/nf_(\\d+)/.*##https://www.tkshuw.com/image/nf_$1.jpg",
+      "kind": "@js:var t=result.text();var m=t.match(/^\\s*\\[([^\\]]*)\\]/);m?m[1]:null",
+      "lastChapter": "a@title##^最新章节：",
+      "name": "a@text"
+    },
+    "ruleSearch": {
+      "author": "@js:var t=result.text();var i=t.lastIndexOf('/');i<0?null:t.substring(i+1).trim()",
+      "bookList": "div.wrap-box div.s_list",
+      "bookUrl": "a@href",
+      "coverUrl": "a@href##/nf_(\\d+)/.*##https://www.tkshuw.com/image/nf_$1.jpg",
+      "kind": "@js:var t=result.text();var m=t.match(/^\\s*\\[([^\\]]*)\\]/);m?m[1]:null",
+      "lastChapter": "a@title##^最新章节：",
+      "name": "a@text"
+    },
+    "ruleToc": {
+      "chapterList": "div.directoryArea p",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href"
+    },
+    "searchUrl": "https://m.tkshuw.com/search.html?nf={{key}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchNameContains": "天空之书",
+    "searchAuthor": "天空作者",
+    "searchBookUrl": "https://m.tkshuw.com/nf_123/",
+    "searchCategory": "玄幻",
+    "exploreTitle": "🔥最近更新",
+    "exploreFirstNameContains": "探索天空",
+    "bookUrl": "https://m.tkshuw.com/nf_123/",
+    "detailName": "天空之书",
+    "detailAuthor": "天空作者",
+    "detailCatalogueUrl": "https://m.tkshuw.com/nf_123/all.html",
+    "tocNames": [
+      "第一章 起点",
+      "第二章 天空"
+    ],
+    "contentContains": [
+      "天空正文第一页。",
+      "天空正文第二页。"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/nf_123/all.html"
+      },
+      {
+        "method": "GET",
+        "path": "/nf_123/123_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/search.html",
+      "body": "\n<div class=\"wrap-box\">\n  <div class=\"s_list\">\n    <a href=\"/nf_123/\" title=\"最新章节：第十章 天空\">[玄幻] 天空之书 / 天空作者</a>\n  </div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/hots.html",
+      "body": "\n<div class=\"s_list\">\n  <a href=\"/nf_223/\" title=\"最新章节：第九章 探索\">[都市] 探索天空 / 探索作者</a>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "body": "\n<div class=\"s_list\">\n  <a href=\"/nf_223/\" title=\"最新章节：第九章 探索\">[都市] 探索天空 / 探索作者</a>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/sort/\\d+_0_0_0/$",
+      "body": "\n<div class=\"s_list\">\n  <a href=\"/nf_223/\" title=\"最新章节：第九章 探索\">[都市] 探索天空 / 探索作者</a>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/nf_123/",
+      "body": "\n<meta property=\"og:novel:book_name\" content=\"天空之书\">\n<meta property=\"og:novel:author\" content=\"天空作者\">\n<meta property=\"og:image\" content=\"https://www.tkshuw.com/image/nf_123.jpg\">\n<meta name=\"description\" content=\"天空简介\">\n<meta property=\"og:novel:category\" content=\"玄幻\">\n<meta property=\"og:novel:latest_chapter_name\" content=\"第十章 天空\">\n<p class=\"btn\"><a href=\"/nf_123/all.html\">全部章节</a></p>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/nf_123/all.html",
+      "body": "\n<div class=\"directoryArea\">\n  <p><a href=\"/nf_123/1.html\">第一章 起点</a></p>\n  <p><a href=\"/nf_123/2.html\">第二章 天空</a></p>\n</div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/nf_123/1.html",
+      "body": "\n<div id=\"htmlContent\"><p>天空正文第一页。</p></div>\n<a id=\"pb_next\" href=\"123_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/nf_123/123_2.html",
+      "body": "\n<div id=\"htmlContent\"><p>天空正文第二页。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

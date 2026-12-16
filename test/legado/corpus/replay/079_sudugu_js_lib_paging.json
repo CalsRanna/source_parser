@@ -1,0 +1,135 @@
+{
+  "name": "sudugu_js_lib_paging",
+  "corpusIndex": 79,
+  "source": {
+    "bookSourceName": "速读谷",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://suduguu.com/",
+    "bookUrlPattern": "https://suduguu\\.com/\\d+/",
+    "customButton": false,
+    "customOrder": 79,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "@js:\nvar inputData = `°·*.☆ 全部榜单 ☆.*·°\n最近更新::/zuixin/{{page}}.html\n热门小说::/paihang/{{page}}.html\n连载小说::/lianzai/{{page}}.html\n完结小说::/wanjie/{{page}}.html\n玄幻小说::/xuanhuan/{{page}}.html\n仙侠小说::/xianxia/{{page}}.html\n都市小说::/dushi/{{page}}.html\n历史小说::/lishi/{{page}}.html\n科幻小说::/kehuan/{{page}}.html\n轻小说::/qing/{{page}}.html\n悬疑小说::/xuanyi/{{page}}.html\n游戏小说::/youxi/{{page}}.html\n奇幻小说::/qihuan/{{page}}.html\n诸天无限::/zhutianwuxian/{{page}}.html\n军事小说::/junshi/{{page}}.html\n重生小说::/chongsheng/{{page}}.html\n武侠小说::/wuxia/{{page}}.html\n体育小说::/tiyu/{{page}}.html\n言情小说::/yanqing/{{page}}.html`;\nvar categories = [];\nvar lines = inputData.split('\\n').filter(l => l.trim());\nvar items = [];\nfor (var i = 0; i < lines.length; i++) {\n    var parts = lines[i].split('::');\n    var title = parts[0] || \"\";\n    var url = (parts[1] || \"\").trim();\n    if (!url) {\n        categories.push({title: title, url: \"\", style: {layout_flexGrow:1, layout_flexBasisPercent:1}});\n    } else {\n        items.push({title: title, url: url, style: {layout_flexGrow:1, layout_flexBasisPercent:0.25}});\n    }\n}\nfor (var j = 0; j < items.length; j++) { categories.push(items[j]); }\nvar remainder = items.length % 3;\nif (remainder > 0) {\n    for (var k = 0; k < 3 - remainder; k++) {\n        categories.push({title: \"----------\", url: \"\", style: {layout_flexGrow:1, layout_flexBasisPercent:0.25}});\n    }\n}\nJSON.stringify(categories);",
+    "header": "{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 9) Mobile Safari/537.36\"}",
+    "jsLib": "function getCover(href) { return href && href.startsWith('http') ? href : 'https://suduguu.com' + (href||''); }",
+    "lastUpdateTime": 1791506505721,
+    "respondTime": 180000,
+    "ruleBookInfo": {
+      "author": ".itemtxt@p.1@text##作者[：:]",
+      "coverUrl": ".item@img@src@js:getCover(result)",
+      "intro": ".des@p@text##简介[：:]",
+      "kind": ".itemtxt@p.0@text",
+      "lastChapter": ".itemtxt@ul@li.0@a@text",
+      "name": "h1@a@text",
+      "wordCount": "h1@i@text"
+    },
+    "ruleContent": {
+      "content": ".con@html",
+      "nextContentUrl": "text.下一页@href",
+      "replaceRegex": "@js:\nvar r = result;\nr = r.replace(/\\(本章完\\)/g, '');\nr = r.replace(/速读谷/g, '');\nr = r.replace(/suduguu\\.com/g, '');\nr = r.replace(/最新最快无错/g, '');\nr = r.replace(/请收藏本站/g, '');\nr = r.replace(/「/g, '“').replace(/」/g, '”');\nr;"
+    },
+    "ruleExplore": {
+      "author": "p@a@text##作者[：:]",
+      "bookList": ".item",
+      "bookUrl": "a@href",
+      "coverUrl": "img@src@js:getCover(result)",
+      "intro": ".desc@text",
+      "kind": "p@span@text",
+      "lastChapter": "ul@li@a@text",
+      "name": "h3@a@text"
+    },
+    "ruleSearch": {
+      "author": "p@a@text##作者[：:]",
+      "bookList": ".item",
+      "bookUrl": "a@href",
+      "coverUrl": "img@src@js:getCover(result)",
+      "kind": "p@span@text",
+      "lastChapter": "ul@li@a@text",
+      "name": "h3@a@text"
+    },
+    "ruleToc": {
+      "chapterList": "#list@ul@li@a",
+      "chapterName": "text##[\\(\\{（｛【].*[首为求更谢乐发推票章盟第补合感订加字KkWw\\/].*[\\)\\}）｝】]",
+      "chapterUrl": "href",
+      "nextTocUrl": "text.下一页@href"
+    },
+    "searchUrl": "/i/sor.aspx?key={{key}}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "速读之书",
+    "searchAuthor": "速读作者",
+    "searchBookUrl": "https://suduguu.com/book/1234/",
+    "searchCover": "https://suduguu.com/cover/79.jpg",
+    "exploreTitle": "最近更新",
+    "exploreFirstName": "探索速读",
+    "bookUrl": "https://suduguu.com/book/1234/",
+    "detailName": "速读之书",
+    "detailAuthor": "速读作者",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 尾声"
+    ],
+    "contentContains": [
+      "正文第一页。",
+      "正文第二页。"
+    ],
+    "contentNotContains": [
+      "(本章完)",
+      "速读谷"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/book/1234/list_2.html"
+      },
+      {
+        "method": "GET",
+        "path": "/read/1234/1_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/i/sor.aspx",
+      "body": "\n<div class=\"item\">\n  <a href=\"/book/1234/\"><img src=\"/cover/79.jpg\"></a>\n  <h3><a href=\"/book/1234/\">速读之书</a></h3>\n  <p><a href=\"/author/79\">作者：速读作者</a><span>玄幻</span></p>\n  <ul><li><a href=\"/read/1234/1.html\">第一章 开始</a></li></ul>\n  <div class=\"desc\">速读简介</div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^/(zuixin|paihang|lianzai|wanjie|xuanhuan|xianxia|dushi|lishi|kehuan|qing|xuanyi|youxi|qihuan|zhutianwuxian|junshi|chongsheng|wuxia|tiyu|yanqing)/1\\.html$",
+      "body": "\n<div class=\"item\">\n  <a href=\"/book/1234/\"><img src=\"/cover/79.jpg\"></a>\n  <h3><a href=\"/book/1234/\">探索速读</a></h3>\n  <p><a href=\"/author/79\">作者：速读作者</a><span>玄幻</span></p>\n  <ul><li><a href=\"/read/1234/1.html\">第一章 开始</a></li></ul>\n  <div class=\"desc\">速读简介</div>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/",
+      "body": "\n<div class=\"item\"><img src=\"/cover/79.jpg\"></div>\n<h1><a href=\"/book/1234/\">速读之书</a><i>50万字</i></h1>\n<div class=\"itemtxt\">\n  <p>玄幻</p>\n  <p>作者：速读作者</p>\n  <ul><li><a href=\"/read/1234/1.html\">第一章 开始</a></li></ul>\n</div>\n<div class=\"des\"><p>简介：速读简介</p></div>\n<div id=\"list\"><ul>\n  <li><a href=\"/read/1234/1.html\">第一章 开始</a></li>\n  <li><a href=\"/read/1234/2.html\">第二章 继续</a></li>\n</ul></div>\n<a href=\"/book/1234/list_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/book/1234/list_2.html",
+      "body": "\n<div id=\"list\"><ul>\n  <li><a href=\"/read/1234/3.html\">第三章 尾声</a></li>\n</ul></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1.html",
+      "body": "\n<div class=\"con\"><p>速读谷正文第一页。(本章完)</p></div>\n<a href=\"/read/1234/1_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1_2.html",
+      "body": "\n<div class=\"con\"><p>速读谷正文第二页。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

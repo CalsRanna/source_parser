@@ -1,0 +1,134 @@
+{
+  "name": "qodown_post_paging",
+  "corpusIndex": 3,
+  "source": {
+    "bookSourceGroup": "☣️精选senhora",
+    "bookSourceName": "格格党[分页]",
+    "bookSourceType": 0,
+    "bookSourceUrl": "http://www.qodown.com",
+    "bookUrlPattern": "http://www.qodown.com/post/\\d+.html",
+    "customButton": false,
+    "customOrder": 3,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "eventListener": false,
+    "exploreUrl": "[{\"title\":\"排行\",\"url\":\"/rank/\",\"style\":{\"layout_flexGrow\":1,\"layout_flexBasisPercent\":0.25}},{\"title\":\"书库\",\"url\":\"/sort/{{page}}/\",\"style\":{\"layout_flexGrow\":1,\"layout_flexBasisPercent\":0.25}},{\"title\":\"完本\",\"url\":\"/quanben/sort/{{page}}/\",\"style\":{\"layout_flexGrow\":1,\"layout_flexBasisPercent\":0.25}}]",
+    "header": "{\"User-Agent\": \"Mozilla/5.0 (Linux; Android 10;  Build/QP1A.190711.020) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.106 Mobile Safari/537.36\"}",
+    "lastUpdateTime": 1789509847570,
+    "respondTime": 5468,
+    "ruleBookInfo": {
+      "author": "[property=\"og:novel:author\"]@content",
+      "coverUrl": "[property=\"og:image\"]@content",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "[property=\"og:novel:category\"]@content&&\n[property=\"og:novel:status\"]@content&&\n[property=\"og:novel:update_time\"]@content",
+      "lastChapter": "{{@@[property$=chapter_name]@content}}･{{@@[property$=update_time]@content##\\s.*}}\n@js:result\n.replace(\"••\",\"\")\n.replace(/^(\\d+).第/,'第')\n.replace(/^(正文|VIP章节|最新章节)?(\\s+|_)|[\\(\\{（｛【].*[求含理更谢乐发推票盟补加字Kk\\/].*/g,'')\n.replace(/^(\\d+)[、．]第.+章/,'第$1章')\n.replace(/^(\\d+)、\\d+、/,'第$1章 ')\n.replace(/^(\\d+)、\\d+/,'第$1章')\n.replace(/^(第.+章)\\s?\\d+/,'$1')\n.replace(/^(\\d+)、/,'第$1章 ')\n.replace(/^(第.+章)\\s?第.+章/,'$1')\n.replace(/第\\s(.+)\\s章/,'第$1章')\n.replace(/.*(chapter|Chapter)\\s?(\\d+)\\s?/,'$1 $2 ')\n.replace(/\\(.+\\)/,'')\n.replace(/\\[|。/,'')\n.replace(/第([零一二两三四五六七八九十百千]+)章/g,java.toNumChapter(result))\n##(章)([^\\s]+)(\\s·)##$1 $2$3",
+      "name": "[property=\"og:novel:book_name\"]@content"
+    },
+    "ruleContent": {
+      "content": "id.content@p@html",
+      "nextContentUrl": "id.next_url@href"
+    },
+    "ruleExplore": {
+      "author": ".item span.0@text||.s4@text",
+      "bookList": "ul li&&class.item",
+      "bookUrl": "a.0@href",
+      "coverUrl": "img@src||a.0@href##.*/post/((\\d+)\\d{3}).html##http://img.qodown.com/$2/$1/$1s.jpg",
+      "intro": "dl@dd@text",
+      "kind": "span.s1@text##\\[|\\]",
+      "name": "span.s2@text&&dl@dt@a@text"
+    },
+    "ruleSearch": {
+      "author": ".s4@text",
+      "bookList": ".txt-list li!0",
+      "bookUrl": "a.0@href",
+      "checkKeyWord": "诡秘",
+      "kind": ".s1@text##\\[|\\]",
+      "lastChapter": ".s3@text",
+      "name": ".s2@text",
+      "wordCount": ".s5@text"
+    },
+    "ruleToc": {
+      "chapterList": "class.section-list fix.1@li@a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "nextTocUrl": "option@value||text.下一页@href"
+    },
+    "searchUrl": "/search/,\n{\n  \"body\": \"searchkey={{key}}&Submit=搜索\",\n  \"charset\": \"UTF-8\",\n  \"method\": \"POST\"\n}",
+    "weight": 0
+  },
+  "expect": {
+    "keyword": "测试",
+    "searchName": "格格党之书",
+    "searchAuthor": "格格党作者",
+    "searchBookUrl": "http://www.qodown.com/post/1234.html",
+    "exploreTitle": "排行",
+    "exploreFirstNameContains": "探索",
+    "bookUrl": "http://www.qodown.com/post/1234.html",
+    "detailName": "格格党之书",
+    "detailAuthor": "格格党作者",
+    "detailCategoryContains": "玄幻",
+    "tocNames": [
+      "第一章 开始",
+      "第二章 继续",
+      "第三章 终章"
+    ],
+    "contentContains": [
+      "格格党正文第一页。",
+      "格格党正文第二页。"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/search/",
+        "bodyContains": "searchkey="
+      },
+      {
+        "method": "GET",
+        "path": "/post/1234_2.html"
+      },
+      {
+        "method": "GET",
+        "path": "/read/1234/1_2.html"
+      }
+    ]
+  },
+  "responses": [
+    {
+      "method": "POST",
+      "path": "/search/",
+      "body": "\n<div class=\"txt-list\">\n  <li><a href=\"/post/0000.html\">广告</a><span class=\"s1\">[广告]</span><span class=\"s2\">广告</span><span class=\"s3\">无</span><span class=\"s4\">无</span><span class=\"s5\">0字</span></li>\n  <li><a href=\"/post/1234.html\">测试书</a><span class=\"s1\">[玄幻]</span><span class=\"s2\">格格党之书</span><span class=\"s3\">最新章节：第十二章</span><span class=\"s4\">格格党作者</span><span class=\"s5\">10万字</span></li>\n</div>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "pathRegex": "^(/rank/|/sort/1/|/quanben/sort/1/)$",
+      "body": "\n<ul>\n  <li class=\"item\">\n    <a href=\"/post/2345.html\">探索书</a>\n    <span class=\"s2\">探索格格</span>\n    <span class=\"s1\">[都市]</span>\n    <span class=\"s4\">探索作者</span>\n    <span class=\"0\">探索作者</span>\n    <img src=\"/cover/3.jpg\">\n    <dl><dt><a href=\"/post/2345.html\">探索格格</a></dt><dd>探索简介</dd></dl>\n  </li>\n</ul>",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/post/1234.html",
+      "body": "\n<meta property=\"og:novel:book_name\" content=\"格格党之书\">\n<meta property=\"og:novel:author\" content=\"格格党作者\">\n<meta property=\"og:image\" content=\"/cover/3.jpg\">\n<meta property=\"og:description\" content=\"格格党简介\">\n<meta property=\"og:novel:category\" content=\"玄幻\">\n<meta property=\"og:novel:status\" content=\"连载\">\n<meta property=\"og:novel:update_time\" content=\"2024-01-01 10:00:00\">\n<meta property=\"og:novel:chapter_name\" content=\"第十二章 测试\">\n<div class=\"section-list fix\"><ul><li>广告章节</li></ul></div>\n<div class=\"section-list fix\"><ul>\n  <li><a href=\"/read/1234/1.html\">第一章 开始</a></li>\n  <li><a href=\"/read/1234/2.html\">第二章 继续</a></li>\n</ul></div>\n<select><option value=\"/post/1234_2.html\">2</option></select>\n<a class=\"next\" href=\"/post/1234_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/post/1234_2.html",
+      "body": "\n<div class=\"section-list fix\"><ul><li>广告章节</li></ul></div>\n<div class=\"section-list fix\"><ul>\n  <li><a href=\"/read/1234/3.html\">第三章 终章</a></li>\n</ul></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1.html",
+      "body": "\n<div id=\"content\"><p>格格党正文第一页。</p></div>\n<a id=\"next_url\" href=\"/read/1234/1_2.html\">下一页</a>\n",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/read/1234/1_2.html",
+      "body": "\n<div id=\"content\"><p>格格党正文第二页。</p></div>\n",
+      "contentType": "text/html; charset=utf-8"
+    }
+  ]
+}

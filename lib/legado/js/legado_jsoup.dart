@@ -685,10 +685,22 @@ class LegadoJsoupSelector {
 
     walk(root);
 
+    final candidateSet = Set<dom.Element>.identity()..addAll(candidates);
+    // 字段级规则可能使用从文档根开始的绝对选择器（如
+    // `#list > ul.xbk > li > a`），而当前 root 是该列表项元素。
+    // 将 root 的祖先也纳入匹配池，使祖先组合器可匹配真实 DOM，
+    // 最终结果仍只保留 root 子树内的候选元素。
+    final pool = List<dom.Element>.from(candidates);
+    var ancestor = root.parent;
+    while (ancestor is dom.Element) {
+      pool.add(ancestor);
+      ancestor = ancestor.parent;
+    }
     final results = <dom.Element>[];
     final seen = Set<dom.Element>.identity();
     for (final group in groups) {
-      for (final element in _selectGroup(candidates, root, group)) {
+      for (final element in _selectGroup(pool, root, group)) {
+        if (!candidateSet.contains(element)) continue;
         if (seen.add(element)) results.add(element);
       }
     }

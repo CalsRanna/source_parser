@@ -67,6 +67,11 @@ class LegadoSourceEngine {
         webViewRunner: _webViewRunner,
       );
 
+  /// 覆盖默认 HTTP 客户端（测试可注入离线回放客户端）。
+  set httpClient(LegadoHttpClient? client) {
+    _httpClient = client;
+  }
+
   LegadoJsHost get jsHost => _jsHost ??= LegadoJsHost(
         cookieStore: cookieStore,
         cache: jsCache,
