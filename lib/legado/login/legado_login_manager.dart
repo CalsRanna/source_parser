@@ -49,8 +49,7 @@ class LegadoLoginField {
     json.forEach((key, value) {
       raw[key.toString()] = value;
     });
-    final name =
-        (json['name'] ?? json['key'])?.toString() ?? '';
+    final name = (json['name'] ?? json['key'])?.toString() ?? '';
     return LegadoLoginField(
       name: name.trim(),
       type: json['type']?.toString() ?? 'text',
@@ -161,9 +160,8 @@ class LegadoLoginManager {
       final merged = engine.cookieStore.merge(key, existing);
       if (merged.isNotEmpty) headers['Cookie'] = merged;
     }
-    final resolved = analyzeUrl.requestUrl.isNotEmpty
-        ? analyzeUrl.requestUrl
-        : url;
+    final resolved =
+        analyzeUrl.requestUrl.isNotEmpty ? analyzeUrl.requestUrl : url;
     return LegadoWebViewLoginRequest(url: resolved, headers: headers);
   }
 

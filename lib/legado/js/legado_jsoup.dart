@@ -393,7 +393,8 @@ class LegadoJsoupEngine {
 
   static List<int> _asList(Object? value) {
     if (value is List) {
-      return value.map((item) => item is int ? item : int.tryParse('$item'))
+      return value
+          .map((item) => item is int ? item : int.tryParse('$item'))
           .whereType<int>()
           .toList();
     }
@@ -539,8 +540,7 @@ class LegadoJsoupEngine {
   static String _textOf(dom.Element element) =>
       _elementText(element).toLowerCase();
 
-  static String _ownOf(dom.Element element) =>
-      _ownText(element).toLowerCase();
+  static String _ownOf(dom.Element element) => _ownText(element).toLowerCase();
 
   static String _str(List<Object?> args, int index) {
     if (index >= args.length) return '';
@@ -625,7 +625,8 @@ class LegadoJsoupSelector {
     dom.Element? scope,
   ) {
     if (selector.parts.isEmpty) return false;
-    return _matchPart(element, selector.parts, selector.parts.length - 1, scope);
+    return _matchPart(
+        element, selector.parts, selector.parts.length - 1, scope);
   }
 
   static bool _matchPart(
@@ -1002,8 +1003,7 @@ class _SelectorParser {
       value = buffer.toString();
     } else {
       final start = index;
-      while (index < content.length &&
-          !_isWhitespace(content[index])) {
+      while (index < content.length && !_isWhitespace(content[index])) {
         index++;
       }
       value = content.substring(start, index);
@@ -1101,9 +1101,7 @@ class _SelectorParser {
         );
       case 'last-of-type':
         return _SimpleSelector(
-          (el) =>
-              _JsoupDom.typeIndex(el) ==
-              _JsoupDom.typeSiblingCount(el) - 1,
+          (el) => _JsoupDom.typeIndex(el) == _JsoupDom.typeSiblingCount(el) - 1,
         );
       case 'only-of-type':
         return _SimpleSelector(
@@ -1202,7 +1200,8 @@ class _SelectorParser {
         );
       case 'has':
         final groups = _SelectorParser(arg ?? '').parse();
-        return _SimpleSelector((el) => LegadoJsoupSelector._matchesHas(el, groups));
+        return _SimpleSelector(
+            (el) => LegadoJsoupSelector._matchesHas(el, groups));
       default:
         throw FormatException('不支持的伪类: :$name');
     }

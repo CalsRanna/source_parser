@@ -74,8 +74,7 @@ class BookshelfListView extends StatelessWidget {
           coverHeight: coverHeight,
           coverWidth: coverWidth,
           onTap: () => onTap(index),
-          onLongPress:
-              onLongPress != null ? () => onLongPress!(index) : null,
+          onLongPress: onLongPress != null ? () => onLongPress!(index) : null,
         );
       },
       itemCount: itemCount,

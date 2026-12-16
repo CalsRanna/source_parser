@@ -286,9 +286,8 @@ class Parser {
         .table('book_sources')
         .where('enabled', 1)
         .get();
-    final sources = sourceEntities
-        .map((e) => Source.fromJson(e.toMap()))
-        .toList();
+    final sources =
+        sourceEntities.map((e) => Source.fromJson(e.toMap())).toList();
 
     final directory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
@@ -362,12 +361,10 @@ class Parser {
     Duration timeout,
   ) async {
     // Get all sources from database
-    final sourceEntities = await DatabaseService.instance.laconic
-        .table('book_sources')
-        .get();
-    final sources = sourceEntities
-        .map((e) => Source.fromJson(e.toMap()))
-        .toList();
+    final sourceEntities =
+        await DatabaseService.instance.laconic.table('book_sources').get();
+    final sources =
+        sourceEntities.map((e) => Source.fromJson(e.toMap())).toList();
 
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(

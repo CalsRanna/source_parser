@@ -84,9 +84,8 @@ class LegadoFlowRunner {
       stage: 'search',
       trace: trace,
     );
-    final baseUrl = response.url.isNotEmpty
-        ? response.url
-        : source.bookSourceUrl;
+    final baseUrl =
+        response.url.isNotEmpty ? response.url : source.bookSourceUrl;
     return engine.runWithJsReplay(
       () => _parseBookList(
         response.body,
@@ -112,7 +111,8 @@ class LegadoFlowRunner {
     for (final category in categories) {
       if (category.url.isEmpty) continue;
       try {
-        final books = await _exploreCategory(category, page: page, trace: trace);
+        final books =
+            await _exploreCategory(category, page: page, trace: trace);
         results.add(ExploreResult(
           layout: category.layout,
           title: category.title,
@@ -213,9 +213,8 @@ class LegadoFlowRunner {
       stage: 'search',
       trace: trace,
     );
-    final baseUrl = response.url.isNotEmpty
-        ? response.url
-        : source.bookSourceUrl;
+    final baseUrl =
+        response.url.isNotEmpty ? response.url : source.bookSourceUrl;
     return engine.runWithJsReplay(
       () => _parseBookList(
         response.body,
@@ -237,8 +236,8 @@ class LegadoFlowRunner {
     String? key,
     int? page,
   }) {
-    final useExploreRule = !search &&
-        source.ruleExplore.bookList.trim().isNotEmpty;
+    final useExploreRule =
+        !search && source.ruleExplore.bookList.trim().isNotEmpty;
     final rules = useExploreRule
         ? _BookRuleSet.fromExplore(source.ruleExplore)
         : _BookRuleSet.fromSearch(source.ruleSearch);
@@ -762,7 +761,8 @@ class LegadoFlowRunner {
     if (nextUrls.length == 1) {
       var nextUrl = nextUrls.first;
       var guard = 0;
-      while (nextUrl.isNotEmpty && !visited.contains(nextUrl) && guard++ < 100) {
+      while (
+          nextUrl.isNotEmpty && !visited.contains(nextUrl) && guard++ < 100) {
         visited.add(nextUrl);
         final pageResponse = await _fetch(
           urlRule: nextUrl,
@@ -779,9 +779,8 @@ class LegadoFlowRunner {
           fallbackWebJs: contentRule.webJs,
           fallbackSourceRegex: contentRule.sourceRegex,
         );
-        final pageBase = pageResponse.url.isNotEmpty
-            ? pageResponse.url
-            : nextUrl;
+        final pageBase =
+            pageResponse.url.isNotEmpty ? pageResponse.url : nextUrl;
         visited.add(pageBase);
         final pageRule = _contentRule(pageResponse.body, pageBase, title);
         final pageData = await engine.runWithJsReplay(
@@ -809,9 +808,8 @@ class LegadoFlowRunner {
             fallbackWebJs: contentRule.webJs,
             fallbackSourceRegex: contentRule.sourceRegex,
           );
-          final pageBase = pageResponse.url.isNotEmpty
-              ? pageResponse.url
-              : nextUrl;
+          final pageBase =
+              pageResponse.url.isNotEmpty ? pageResponse.url : nextUrl;
           final pageRule = _contentRule(pageResponse.body, pageBase, title);
           final pageData = await engine.runWithJsReplay(
             () => _extractContent(
@@ -859,18 +857,13 @@ class LegadoFlowRunner {
     var contentStr = contentList.join('\n');
     final replaceRegex = contentRule.replaceRegex.trim();
     if (replaceRegex.isNotEmpty) {
-      final lines = contentStr
-          .split('\n')
-          .map((line) => line.trim())
-          .join('\n');
+      final lines =
+          contentStr.split('\n').map((line) => line.trim()).join('\n');
       contentStr = await engine.runWithJsReplay(
         () => firstRule.getString(replaceRegex, content: lines),
       );
       if (!_skipHtmlFormat) {
-        contentStr = contentStr
-            .split('\n')
-            .map((line) => '　　$line')
-            .join('\n');
+        contentStr = contentStr.split('\n').map((line) => '　　$line').join('\n');
       }
     }
 

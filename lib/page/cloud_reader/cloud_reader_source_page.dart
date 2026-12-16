@@ -99,7 +99,9 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
         overflow: TextOverflow.ellipsis,
         style: isActive ? TextStyle(color: activeColor) : null,
       ),
-      trailing: isActive ? Icon(HugeIcons.strokeRoundedTick02, color: activeColor) : null,
+      trailing: isActive
+          ? Icon(HugeIcons.strokeRoundedTick02, color: activeColor)
+          : null,
       onTap: () => _switchSource(source),
     );
   }

@@ -31,7 +31,6 @@ class _DebugButton extends StatelessWidget {
   }
 }
 
-
 class _SourceDebuggerPageState extends State<SourceDebuggerPage> {
   final keys = [
     'archive',

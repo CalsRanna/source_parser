@@ -11,7 +11,10 @@ class SettingService {
 
   Future<void> updateSetting(SettingEntity setting) async {
     var laconic = DatabaseService.instance.laconic;
-    await laconic.table('settings').where('id', setting.id).update(setting.toJson());
+    await laconic
+        .table('settings')
+        .where('id', setting.id)
+        .update(setting.toJson());
   }
 
   Future<void> createSetting(SettingEntity setting) async {

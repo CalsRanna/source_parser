@@ -101,7 +101,8 @@ void main() {
   var apiCounter = 0;
 
   Future<void> writeHtml(HttpResponse response, String html) async {
-    response.headers.contentType = ContentType('text', 'html', charset: 'utf-8');
+    response.headers.contentType =
+        ContentType('text', 'html', charset: 'utf-8');
     response.write(html);
     await response.close();
   }
@@ -315,7 +316,8 @@ void main() {
 
     test('搜索规则中的 JS 可以通过 java.ajax 请求接口', () async {
       final json = searchSourceJson(
-        name: "class.name@text@js:JSON.parse(java.ajax(source.bookSourceUrl + '/api/tag')).tag + ':' + result",
+        name:
+            "class.name@text@js:JSON.parse(java.ajax(source.bookSourceUrl + '/api/tag')).tag + ':' + result",
       );
       final runner = LegadoFlowRunner(
         engine: LegadoSourceEngine.instance,
@@ -650,8 +652,7 @@ void main() {
   group('引擎流程接口', () {
     test('通过 Source 调用搜索、发现、详情、目录、正文', () async {
       final json = searchSourceJson(extraRules: 'class.time@text');
-      json['exploreUrl'] =
-          '[{"title":"推荐","url":"$baseUrl/explore/1"}]';
+      json['exploreUrl'] = '[{"title":"推荐","url":"$baseUrl/explore/1"}]';
       json['ruleExplore'] = <String, dynamic>{
         'bookList': 'class.item',
         'name': 'class.name@text',
@@ -680,9 +681,8 @@ void main() {
       expect(info.name, '斗破苍穹');
       expect(info.catalogueUrl, '$baseUrl/toc/1');
 
-      final chapters = await engine
-          .getChapters(source, '$baseUrl/toc/1')
-          .toList();
+      final chapters =
+          await engine.getChapters(source, '$baseUrl/toc/1').toList();
       expect(chapters.map((c) => c.name).toList(), [
         '第一卷 少年',
         '第一章 陨落',

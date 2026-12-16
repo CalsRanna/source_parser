@@ -117,8 +117,8 @@ void main() {
   }) {
     final store = cookieStore ?? LegadoCookieStore();
     final client = httpClient ?? LegadoHttpClient(cookieStore: store);
-    final jsHost = host ??
-        LegadoJsHost(cookieStore: store, fileDirectory: fileDirectory);
+    final jsHost =
+        host ?? LegadoJsHost(cookieStore: store, fileDirectory: fileDirectory);
     return LegadoQuickJsRuntime(
       host: jsHost,
       resolver: LegadoJsNetworkResolver(httpClient: client).resolve,

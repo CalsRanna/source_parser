@@ -238,7 +238,9 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   // --- Animation callbacks ---
 
   void _onAnimationTick() {
-    if (widget.mode == PageTurnMode.curl && _curlAnimStart != null && _curlAnimEnd != null) {
+    if (widget.mode == PageTurnMode.curl &&
+        _curlAnimStart != null &&
+        _curlAnimEnd != null) {
       final t = _animationController.value;
       setState(() {
         _curlDragPos = Offset.lerp(_curlAnimStart, _curlAnimEnd, t);
@@ -514,8 +516,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
                 progress: effectiveProgress,
                 currentImage:
                     _animatingForward ? _currentImage! : _targetImage!,
-                nextImage:
-                    _animatingForward ? _targetImage! : _currentImage!,
+                nextImage: _animatingForward ? _targetImage! : _currentImage!,
                 size: MediaQuery.of(context).size,
                 mode: widget.mode,
                 mousePosition: isCurl ? _curlDragPos : null,
@@ -566,7 +567,9 @@ class _ShaderPainter extends CustomPainter {
     s.setFloat(idx++, this.size.width);
     s.setFloat(idx++, this.size.height);
 
-    if (mode == PageTurnMode.curl && mousePosition != null && touchDownPosition != null) {
+    if (mode == PageTurnMode.curl &&
+        mousePosition != null &&
+        touchDownPosition != null) {
       // Curl mode: pass finger positions as iMouse (vec4)
       // Clamp to page bounds like leaf does
       final mx = mousePosition!.dx.clamp(0.0, this.size.width);

@@ -89,8 +89,7 @@ class CloudExploreSource {
     return {
       'bookSourceUrl': bookSourceUrl,
       'bookSourceName': bookSourceName,
-      'exploreCategories':
-          exploreCategories.map((c) => c.toJson()).toList(),
+      'exploreCategories': exploreCategories.map((c) => c.toJson()).toList(),
     };
   }
 }

@@ -48,7 +48,8 @@ void main() {
         case '/page':
           response.headers.contentType =
               ContentType('text', 'html', charset: 'utf-8');
-          response.write('<html><head><title>标题</title></head><body>OK</body></html>');
+          response.write(
+              '<html><head><title>标题</title></head><body>OK</body></html>');
           await response.close();
         case '/login':
           response.headers.contentType =
@@ -293,7 +294,8 @@ void main() {
       expect(manager.modeFor(makeSource()), LegadoLoginMode.none);
       expect(
         manager.modeFor(makeSource(
-          loginUi: '[{"name":"账号","type":"text"},{"name":"登录","type":"button"}]',
+          loginUi:
+              '[{"name":"账号","type":"text"},{"name":"登录","type":"button"}]',
         )),
         LegadoLoginMode.form,
       );
@@ -325,7 +327,8 @@ void main() {
       expect(jsonFields[2].isButton, isTrue);
 
       final jsSource = makeSource(
-        loginUi: '@js: JSON.stringify([{"name":"token","type":"password","default":"d"},'
+        loginUi:
+            '@js: JSON.stringify([{"name":"token","type":"password","default":"d"},'
             '{"name":"提交","type":"button"}])',
       );
       final jsFields = await manager.parseLoginUi(jsSource);
@@ -337,7 +340,8 @@ void main() {
     test('v2 登录 UI 从 rows 解析字段', () async {
       final manager = LegadoLoginManager();
       final source = makeSource(
-        loginUi: '{"version":2,"rows":[{"type":"text","name":"手机号","default":"138"},'
+        loginUi:
+            '{"version":2,"rows":[{"type":"text","name":"手机号","default":"138"},'
             '{"type":"button","name":"登录"}]}',
       );
       expect(manager.isLoginUiV2(source), isTrue);
@@ -409,9 +413,12 @@ void main() {
 
       manager.saveLoginInfo(source, {'user': 'a'});
       manager.logout(source);
-      expect(engine.sourceBindingsFor(source).containsKey('loginHeader'), isFalse);
-      expect(engine.sourceBindingsFor(source).containsKey('loginInfo'), isFalse);
-      expect(engine.cookieStore.getCookie(LegadoUrlUtils.subDomain(baseUrl)), isEmpty);
+      expect(
+          engine.sourceBindingsFor(source).containsKey('loginHeader'), isFalse);
+      expect(
+          engine.sourceBindingsFor(source).containsKey('loginInfo'), isFalse);
+      expect(engine.cookieStore.getCookie(LegadoUrlUtils.subDomain(baseUrl)),
+          isEmpty);
 
       response = await engine.fetch(source, '$baseUrl/cookie-check');
       data = jsonDecode(response.body) as Map;

@@ -92,8 +92,8 @@ void main() {
     });
 
     test('从数据库行反序列化时保留 engine 与 rawSource', () {
-      final original = SourceCodec.decode(jsonEncode(legadoSourceJson()))
-          .single;
+      final original =
+          SourceCodec.decode(jsonEncode(legadoSourceJson())).single;
       final row = original.toJson()..remove('id');
       final restored = SourceEntity.fromJson(row);
       expect(restored.isLegado, isTrue);
@@ -125,7 +125,8 @@ void main() {
     });
 
     test('Legado 书源导出时同步名称、启用状态等基本字段', () {
-      final source = SourceCodec.decode(jsonEncode([legadoSourceJson()])).single
+      final source = SourceCodec.decode(jsonEncode([legadoSourceJson()]))
+          .single
           .copyWith(name: '改名', enabled: false, exploreEnabled: false);
       final exported = SourceCodec.encode([source]).single;
       expect(exported['bookSourceName'], '改名');
@@ -191,8 +192,8 @@ void main() {
     });
 
     test('Legado 与自有书源不视为同一书源', () {
-      final legado = SourceCodec.decode(jsonEncode([legadoSourceJson()]))
-          .single;
+      final legado =
+          SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
       final native = SourceEntity()
         ..name = '示例书源'
         ..url = 'https://example.com';

@@ -109,7 +109,9 @@ class LegadoJsHost {
   Map<String, Object?> _dataOf(String kind) {
     final stack = _scopeStacks[kind];
     if (stack != null && stack.isNotEmpty) return stack.last;
-    return _lastScopeData[kind] ?? _emptyScope[kind] ?? const <String, Object?>{};
+    return _lastScopeData[kind] ??
+        _emptyScope[kind] ??
+        const <String, Object?>{};
   }
 
   Map<String, Object?> get sourceData => _dataOf('source');

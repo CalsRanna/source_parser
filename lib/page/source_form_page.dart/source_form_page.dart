@@ -116,8 +116,8 @@ class _SourceFormPageState extends State<SourceFormPage> {
     bool hasLogin = false;
     try {
       final legadoSource = LegadoSourceEngine.instance.parseEntity(source);
-      hasLogin = LegadoLoginManager().modeFor(legadoSource) !=
-          LegadoLoginMode.none;
+      hasLogin =
+          LegadoLoginManager().modeFor(legadoSource) != LegadoLoginMode.none;
     } catch (_) {
       hasLogin = false;
     }

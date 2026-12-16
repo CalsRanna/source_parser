@@ -72,9 +72,8 @@ void main() {
     String name, {
     bool json = false,
   }) async {
-    response.headers.contentType = json
-        ? ContentType.json
-        : ContentType('text', 'html', charset: 'utf-8');
+    response.headers.contentType =
+        json ? ContentType.json : ContentType('text', 'html', charset: 'utf-8');
     response.write(responseText(name));
     await response.close();
   }
@@ -514,14 +513,16 @@ void main() {
       final source = LegadoBookSource.fromJson(map);
       final runner = LegadoFlowRunner(engine: engine, source: source);
       final chapters = await runner.getChapters('$baseUrl/toc/1001.html');
-      expect(chapters.first.url, '$baseUrl/chapter/1001/1.html,{"webView":true}');
+      expect(
+          chapters.first.url, '$baseUrl/chapter/1001/1.html,{"webView":true}');
       final content = await runner.getContent(
         url: chapters.first.url,
         title: chapters.first.name,
       );
       expect(content, contains('WebView 回退正文。'));
       final webRequest = webViewRunner.requests.single;
-      expect(webRequest.javaScript, 'document.querySelector("#content").innerHTML');
+      expect(webRequest.javaScript,
+          'document.querySelector("#content").innerHTML');
       expect(webRequest.url, '$baseUrl/chapter/1001/1.html');
     });
   });
@@ -556,7 +557,8 @@ void main() {
       expect(search, hasLength(2));
       final info = await engine.getInformation(biquge, search.first.url);
       expect(info.catalogueUrl, '$baseUrl/toc/1001.html');
-      final chapters = await engine.getChapters(biquge, info.catalogueUrl).toList();
+      final chapters =
+          await engine.getChapters(biquge, info.catalogueUrl).toList();
       expect(chapters, hasLength(3));
       final content = await engine.getContent(
         biquge,

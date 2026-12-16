@@ -92,9 +92,8 @@ class LegadoFlowFormat {
       return baseUrl;
     }
     final optionMatch = RegExp(r'\s*,\s*(?=\{)').firstMatch(url);
-    final urlBefore = optionMatch == null
-        ? url
-        : url.substring(0, optionMatch.start);
+    final urlBefore =
+        optionMatch == null ? url : url.substring(0, optionMatch.start);
     final absolute = absoluteUrl(baseUrl, urlBefore);
     if (optionMatch == null) return absolute;
     return '$absolute,${url.substring(optionMatch.end)}';

@@ -6,10 +6,8 @@ import 'package:source_parser/model/cloud_chapter_entity.dart';
 class CloudChapterService {
   Future<List<CloudChapterEntity>> getChapters(String bookUrl) async {
     var laconic = DatabaseService.instance.laconic;
-    var rows = await laconic
-        .table('cloud_chapters')
-        .where('book_url', bookUrl)
-        .get();
+    var rows =
+        await laconic.table('cloud_chapters').where('book_url', bookUrl).get();
     var chapters =
         rows.map((row) => CloudChapterEntity.fromDb(row.toMap())).toList();
     chapters.sort((a, b) => a.index.compareTo(b.index));
@@ -74,10 +72,7 @@ Future<void> _deleteChaptersInIsolate(
   var laconic = openLaconic(dbPath);
   await laconic.transaction(() async {
     for (var bookUrl in bookUrls) {
-      await laconic
-          .table('cloud_chapters')
-          .where('book_url', bookUrl)
-          .delete();
+      await laconic.table('cloud_chapters').where('book_url', bookUrl).delete();
     }
   });
 }

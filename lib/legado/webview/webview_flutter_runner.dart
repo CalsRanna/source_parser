@@ -151,10 +151,10 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
         }
       }
 
-      final script = request.javaScript != null &&
-              request.javaScript!.isNotEmpty
-          ? request.javaScript!
-          : 'document.documentElement.outerHTML';
+      final script =
+          request.javaScript != null && request.javaScript!.isNotEmpty
+              ? request.javaScript!
+              : 'document.documentElement.outerHTML';
       final raw = await controller.runJavaScriptReturningResult(script);
       return LegadoWebViewResult(
         url: page.url,
@@ -223,7 +223,8 @@ Future<Map<String, String>> readWebViewCookies(
   WebViewController controller,
 ) async {
   try {
-    final raw = await controller.runJavaScriptReturningResult('document.cookie');
+    final raw =
+        await controller.runJavaScriptReturningResult('document.cookie');
     final text = WebViewFlutterLegadoRunner._normalizeJsResult(raw);
     if (text.trim().isEmpty) return const {};
     return _parseCookieHeader(text);

@@ -147,8 +147,9 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       bindings['page'] = int.tryParse(page) ?? page;
     }
     bindings['result'] = result;
-    final LegadoJsRuleBindable? bindable =
-        runtime is LegadoJsRuleBindable ? runtime as LegadoJsRuleBindable : null;
+    final LegadoJsRuleBindable? bindable = runtime is LegadoJsRuleBindable
+        ? runtime as LegadoJsRuleBindable
+        : null;
     bindable?.pushRule(this);
     try {
       return runtime.evaluate(jsStr, bindings);
@@ -400,7 +401,8 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     if (content == null) return '';
     if (content is String) return content;
     if (content is dom.Element) return content.outerHtml;
-    if (content is dom.Document) return content.documentElement?.outerHtml ?? '';
+    if (content is dom.Document)
+      return content.documentElement?.outerHtml ?? '';
     return content.toString();
   }
 

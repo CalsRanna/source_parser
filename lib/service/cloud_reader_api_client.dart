@@ -195,8 +195,7 @@ class CloudReaderApiClient {
   }
 
   // Source switching
-  Future<({List<CloudSearchBookEntity> list, int lastIndex})>
-      searchBookSource(
+  Future<({List<CloudSearchBookEntity> list, int lastIndex})> searchBookSource(
     String bookUrl, {
     int lastIndex = 0,
     bool reacquire = false,

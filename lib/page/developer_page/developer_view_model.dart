@@ -42,5 +42,4 @@ class DeveloperViewModel {
   void navigateFileManagerPage(BuildContext context) {
     FileManagerRoute().push(context);
   }
-
 }

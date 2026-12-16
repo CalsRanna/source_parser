@@ -200,7 +200,8 @@ class LegadoHttpClient {
     }
 
     final method = analyzeUrl.httpMethod;
-    final methodName = analyzeUrl.customMethod?.toUpperCase() ?? _methodName(method);
+    final methodName =
+        analyzeUrl.customMethod?.toUpperCase() ?? _methodName(method);
     final url = analyzeUrl.requestUrl;
     final bodyBytes = _buildBodyBytes(
       analyzeUrl,
@@ -301,8 +302,7 @@ class LegadoHttpClient {
     if (!isPost) return null;
     final encodedForm = analyzeUrl.encodedForm;
     final body = analyzeUrl.body;
-    if (effectiveMethod != 'POST' &&
-        (body == null || body.trim().isEmpty)) {
+    if (effectiveMethod != 'POST' && (body == null || body.trim().isEmpty)) {
       return null;
     }
     final useForm = (encodedForm != null && encodedForm.isNotEmpty) ||

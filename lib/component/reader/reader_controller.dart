@@ -690,7 +690,6 @@ class ReaderController {
   }
 
   bool _sameSize(Size a, Size b) {
-    return (a.width - b.width).abs() < 0.5 &&
-        (a.height - b.height).abs() < 0.5;
+    return (a.width - b.width).abs() < 0.5 && (a.height - b.height).abs() < 0.5;
   }
 }

@@ -46,8 +46,6 @@ class LegadoEntityMapper {
     List<ChapterEntity> chapters,
     int bookId,
   ) {
-    return chapters
-        .map((chapter) => chapter.copyWith(bookId: bookId))
-        .toList();
+    return chapters.map((chapter) => chapter.copyWith(bookId: bookId)).toList();
   }
 }

@@ -60,7 +60,8 @@ class CatalogueListViewState extends State<CatalogueListView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToInitialIndex());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollToInitialIndex());
   }
 
   void _scrollToInitialIndex() {
@@ -94,8 +95,7 @@ class CatalogueListViewState extends State<CatalogueListView> {
   }
 
   Widget _buildItem(int index) {
-    final displayIndex =
-        widget.reversed ? widget.itemCount - 1 - index : index;
+    final displayIndex = widget.reversed ? widget.itemCount - 1 - index : index;
     final isActive = displayIndex == widget.initialIndex;
     if (widget.isCached != null) {
       return FutureBuilder(

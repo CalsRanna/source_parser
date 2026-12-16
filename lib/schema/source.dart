@@ -87,12 +87,14 @@ class Source {
       ..catalogueUrl = json['catalogue_url'] ?? ''
       ..catalogueUpdatedAt = json['catalogue_updated_at'] ?? ''
       ..cataloguePagination = json['catalogue_pagination'] ?? ''
-      ..cataloguePaginationValidation = json['catalogue_pagination_validation'] ?? ''
+      ..cataloguePaginationValidation =
+          json['catalogue_pagination_validation'] ?? ''
       ..cataloguePreset = json['catalogue_preset'] ?? ''
       ..contentMethod = json['content_method'] ?? 'get'
       ..contentContent = json['content_content'] ?? ''
       ..contentPagination = json['content_pagination'] ?? ''
-      ..contentPaginationValidation = json['content_pagination_validation'] ?? ''
+      ..contentPaginationValidation =
+          json['content_pagination_validation'] ?? ''
       ..exploreJson = json['explore_json'] ?? ''
       ..engine = SourceEngine.fromValue(json['engine']).value
       ..rawSource = json['raw_source'] ?? '';
@@ -170,22 +172,27 @@ class Source {
       ..informationAuthor = informationAuthor ?? this.informationAuthor
       ..informationCategory = informationCategory ?? this.informationCategory
       ..informationWordCount = informationWordCount ?? this.informationWordCount
-      ..informationLatestChapter = informationLatestChapter ?? this.informationLatestChapter
-      ..informationIntroduction = informationIntroduction ?? this.informationIntroduction
+      ..informationLatestChapter =
+          informationLatestChapter ?? this.informationLatestChapter
+      ..informationIntroduction =
+          informationIntroduction ?? this.informationIntroduction
       ..informationCover = informationCover ?? this.informationCover
-      ..informationCatalogueUrl = informationCatalogueUrl ?? this.informationCatalogueUrl
+      ..informationCatalogueUrl =
+          informationCatalogueUrl ?? this.informationCatalogueUrl
       ..catalogueMethod = catalogueMethod ?? this.catalogueMethod
       ..catalogueChapters = catalogueChapters ?? this.catalogueChapters
       ..catalogueName = catalogueName ?? this.catalogueName
       ..catalogueUrl = catalogueUrl ?? this.catalogueUrl
       ..catalogueUpdatedAt = catalogueUpdatedAt ?? this.catalogueUpdatedAt
       ..cataloguePagination = cataloguePagination ?? this.cataloguePagination
-      ..cataloguePaginationValidation = cataloguePaginationValidation ?? this.cataloguePaginationValidation
+      ..cataloguePaginationValidation =
+          cataloguePaginationValidation ?? this.cataloguePaginationValidation
       ..cataloguePreset = cataloguePreset ?? this.cataloguePreset
       ..contentMethod = contentMethod ?? this.contentMethod
       ..contentContent = contentContent ?? this.contentContent
       ..contentPagination = contentPagination ?? this.contentPagination
-      ..contentPaginationValidation = contentPaginationValidation ?? this.contentPaginationValidation
+      ..contentPaginationValidation =
+          contentPaginationValidation ?? this.contentPaginationValidation
       ..exploreJson = exploreJson ?? this.exploreJson
       ..engine = engine ?? this.engine
       ..rawSource = rawSource ?? this.rawSource;

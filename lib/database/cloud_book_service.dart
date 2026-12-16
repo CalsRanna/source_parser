@@ -76,10 +76,8 @@ Future<void> _upsertBooksInIsolate(
   await laconic.transaction(() async {
     for (var book in books) {
       var bookUrl = book['book_url'] as String;
-      var count = await laconic
-          .table('cloud_books')
-          .where('book_url', bookUrl)
-          .count();
+      var count =
+          await laconic.table('cloud_books').where('book_url', bookUrl).count();
       if (count > 0) {
         await laconic
             .table('cloud_books')

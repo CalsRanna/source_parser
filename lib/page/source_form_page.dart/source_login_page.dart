@@ -224,8 +224,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        if (_mode == LegadoLoginMode.none)
-          const Text('该书源未配置登录地址或登录表单。'),
+        if (_mode == LegadoLoginMode.none) const Text('该书源未配置登录地址或登录表单。'),
         if (_mode == LegadoLoginMode.js)
           const Text('该书源通过 JS 脚本登录，点击右上角“登录”执行。'),
         ..._fields.where((field) => !field.isButton).map((field) {

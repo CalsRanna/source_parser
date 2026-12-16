@@ -540,9 +540,8 @@ class _SourceSelectorState extends State<_SourceSelector> {
     final settingViewModel = GetIt.instance.get<AppSettingViewModel>();
     return Watch((context) {
       final sourceEntities = settingViewModel.sources.value;
-      final sources = sourceEntities
-          .map((e) => Source.fromJson(e.toJson()))
-          .toList();
+      final sources =
+          sourceEntities.map((e) => Source.fromJson(e.toJson())).toList();
       final id = settingViewModel.setting.value?.exploreSource ?? 0;
       return MenuAnchor(
         alignmentOffset: Offset(-132, 12),
@@ -554,7 +553,9 @@ class _SourceSelectorState extends State<_SourceSelector> {
   }
 
   void handleSelect(Source source) async {
-    await GetIt.instance.get<AppSettingViewModel>().updateExploreSource(source.id);
+    await GetIt.instance
+        .get<AppSettingViewModel>()
+        .updateExploreSource(source.id);
   }
 
   void handleTap(MenuController controller) {

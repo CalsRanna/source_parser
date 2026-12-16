@@ -33,7 +33,8 @@ class AppSettingViewModel {
   Future<void> toggleDarkMode() async {
     final currentSetting = setting.value;
     if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(darkMode: !currentSetting.darkMode);
+    final updatedSetting =
+        currentSetting.copyWith(darkMode: !currentSetting.darkMode);
     await _settingService.updateSetting(updatedSetting);
     setting.value = updatedSetting;
   }

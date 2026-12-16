@@ -521,7 +521,8 @@ class LegadoSourceEngine {
         length: trace.searchHtml.length,
       );
     } catch (error, stackTrace) {
-      final html = trace.searchHtml.isEmpty ? error.toString() : trace.searchHtml;
+      final html =
+          trace.searchHtml.isEmpty ? error.toString() : trace.searchHtml;
       yield DebugResultEntity(
         title: '搜索',
         html: html,
@@ -544,8 +545,9 @@ class LegadoSourceEngine {
         length: trace.informationHtml.length,
       );
     } catch (error, stackTrace) {
-      final html =
-          trace.informationHtml.isEmpty ? error.toString() : trace.informationHtml;
+      final html = trace.informationHtml.isEmpty
+          ? error.toString()
+          : trace.informationHtml;
       yield DebugResultEntity(
         title: '详情',
         html: html,
