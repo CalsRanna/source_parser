@@ -5,6 +5,8 @@ import 'dart:isolate';
 import 'package:charset/charset.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:source_parser/database/service.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
+import 'package:source_parser/legado/source_codec.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
@@ -27,6 +29,10 @@ class Parser {
   static const url = 'https://top.baidu.com/board?tab=novel';
 
   static Stream<DebugResultEntity> debug(SourceEntity source) async* {
+    if (source.isLegado) {
+      yield* LegadoSourceEngine.instance.debug(source);
+      return;
+    }
     var hours = await SharedPreferenceUtil.getCacheDuration();
     var duration = Duration(hours: hours);
     var seconds = await SharedPreferenceUtil.getTimeout();
@@ -64,6 +70,9 @@ class Parser {
     Duration duration,
     Duration timeout,
   ) async {
+    if (source.isLegado) {
+      return LegadoSourceEngine.instance.getChapters(source, url);
+    }
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
       prefix: name,
@@ -96,6 +105,14 @@ class Parser {
     required Duration timeout,
     bool reacquire = false,
   }) async {
+    if (source.isLegado) {
+      return LegadoSourceEngine.instance.getContent(
+        source,
+        url: url,
+        title: title,
+        reacquire: reacquire,
+      );
+    }
     final method = source.contentMethod.toUpperCase();
     final network = CachedNetwork(prefix: name, timeout: timeout);
     final html = await network.request(
@@ -144,6 +161,9 @@ class Parser {
     Duration timeout,
     int maxConcurrent,
   ) async {
+    if (source.isLegado) {
+      return LegadoSourceEngine.instance.getExplore(source);
+    }
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
       cacheDirectory: temporaryDirectory,
@@ -190,6 +210,9 @@ class Parser {
     Duration duration,
     Duration timeout,
   ) async {
+    if (source.isLegado) {
+      return LegadoSourceEngine.instance.getInformation(source, url);
+    }
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
       prefix: name,
@@ -356,6 +379,13 @@ class Parser {
     final semaphore = Semaphore(maxConcurrent);
     for (var source in sources) {
       await semaphore.acquire();
+      if (source.isLegado) {
+        // TODO(P4): 接入 Legado 引擎校验流程
+        semaphore.release();
+        closed++;
+        if (closed == sources.length) controller.close();
+        continue;
+      }
       final sender = ReceivePort();
       final receiver = ReceivePort();
       final isolate = await Isolate.spawn(_debugInIsolate, sender.sendPort);
@@ -696,16 +726,7 @@ class Parser {
   }
 
   static List<SourceEntity> _importSource(String text) {
-    final json = jsonDecode(text);
-    List<SourceEntity> sources = [];
-    if (json is List) {
-      for (var element in json) {
-        sources.add(SourceEntity.fromJson(element));
-      }
-    } else {
-      sources.add(SourceEntity.fromJson(json));
-    }
-    return sources;
+    return SourceCodec.decode(text);
   }
 
   static void _searchInIsolate(SendPort message) {
@@ -718,6 +739,11 @@ class Parser {
       var credential = message[3] as String;
       final sender = message[4] as SendPort;
       try {
+        if (source.isLegado) {
+          await LegadoSourceEngine.instance.search(source, credential);
+          sender.send('completed');
+          return;
+        }
         try {
           final header = jsonDecode(source.header);
           if (header['Content-Type'] == 'application/x-www-form-urlencoded') {

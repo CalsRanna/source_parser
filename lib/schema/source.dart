@@ -1,3 +1,5 @@
+import 'package:source_parser/model/source_engine.dart';
+
 class Source {
   int id = 0;
   String name = '';
@@ -41,6 +43,10 @@ class Source {
   String contentPagination = '';
   String contentPaginationValidation = '';
   String exploreJson = '';
+  String engine = 'native';
+  String rawSource = '';
+
+  bool get isLegado => engine == SourceEngine.legado.value;
 
   Source();
 
@@ -87,7 +93,9 @@ class Source {
       ..contentContent = json['content_content'] ?? ''
       ..contentPagination = json['content_pagination'] ?? ''
       ..contentPaginationValidation = json['content_pagination_validation'] ?? ''
-      ..exploreJson = json['explore_json'] ?? '';
+      ..exploreJson = json['explore_json'] ?? ''
+      ..engine = SourceEngine.fromValue(json['engine']).value
+      ..rawSource = json['raw_source'] ?? '';
   }
 
   Source copyWith({
@@ -133,6 +141,8 @@ class Source {
     String? contentPagination,
     String? contentPaginationValidation,
     String? exploreJson,
+    String? engine,
+    String? rawSource,
   }) {
     return Source()
       ..id = id ?? this.id
@@ -176,7 +186,9 @@ class Source {
       ..contentContent = contentContent ?? this.contentContent
       ..contentPagination = contentPagination ?? this.contentPagination
       ..contentPaginationValidation = contentPaginationValidation ?? this.contentPaginationValidation
-      ..exploreJson = exploreJson ?? this.exploreJson;
+      ..exploreJson = exploreJson ?? this.exploreJson
+      ..engine = engine ?? this.engine
+      ..rawSource = rawSource ?? this.rawSource;
   }
 
   Map<String, dynamic> toJson() {
@@ -223,6 +235,8 @@ class Source {
       'content_pagination': contentPagination,
       'content_pagination_validation': contentPaginationValidation,
       'explore_json': exploreJson,
+      'engine': engine,
+      'raw_source': rawSource,
     };
   }
 
@@ -270,6 +284,8 @@ class Source {
       contentPagination: map['content_pagination'],
       contentPaginationValidation: map['content_pagination_validation'],
       exploreJson: map['explore_json'],
+      engine: map['engine'],
+      rawSource: map['raw_source'],
     );
   }
 }

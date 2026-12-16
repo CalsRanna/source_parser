@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:signals/signals.dart';
 import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/source_codec.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/page/source_page/source_bottom_sheet.dart';
 import 'package:source_parser/page/source_page/source_import_alert_dialog.dart';
@@ -59,11 +60,7 @@ class SourceViewModel {
 
   void _exportSource(BuildContext context) async {
     Navigator.of(context).pop();
-    final json = sources.value.map((source) {
-      final string = source.toJson();
-      string.remove('id');
-      return string;
-    }).toList();
+    final json = SourceCodec.encode(sources.value);
     final directory = await getApplicationDocumentsDirectory();
     final filePath = join(directory.path, 'sources.json');
     await File(filePath).writeAsString(jsonEncode(json));
@@ -101,22 +98,13 @@ class SourceViewModel {
       if (from == 'network') {
         sources = await Parser.importNetworkSource(value, timeout);
       } else {
-        final json = jsonDecode(value);
-        if (json is List) {
-          for (var element in json) {
-            sources.add(SourceEntity.fromJson(element));
-          }
-        } else {
-          sources.add(SourceEntity.fromJson(json));
-        }
+        sources = SourceCodec.decode(value);
       }
       List<SourceEntity> newSources = [];
       List<SourceEntity> oldSources = [];
       for (var source in sources) {
         var index = this.sources.value.indexWhere((element) {
-          final hasSameName = element.name == source.name;
-          final hasSameUrl = element.url == source.url;
-          return hasSameName && hasSameUrl;
+          return SourceCodec.isSameSource(element, source);
         });
         if (index != -1) {
           oldSources.add(
@@ -216,22 +204,12 @@ class SourceViewModel {
   }
 
   void _parseContent(String content) {
-    final json = jsonDecode(content);
-    List<SourceEntity> parsedSources = [];
-    if (json is List) {
-      for (var element in json) {
-        parsedSources.add(SourceEntity.fromJson(element));
-      }
-    } else {
-      parsedSources.add(SourceEntity.fromJson(json));
-    }
+    final parsedSources = SourceCodec.decode(content);
     List<SourceEntity> newSources = [];
     List<SourceEntity> updatedSources = [];
     for (var source in parsedSources) {
       var index = sources.value.indexWhere((item) {
-        final hasSameName = item.name == source.name;
-        final hasSameUrl = item.url == source.url;
-        return hasSameName && hasSameUrl;
+        return SourceCodec.isSameSource(item, source);
       });
       if (index != -1) {
         updatedSources.add(source.copyWith(id: sources.value[index].id));

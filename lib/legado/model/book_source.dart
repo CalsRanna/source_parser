@@ -1,0 +1,309 @@
+/// 阅读3（Legado）书源模型。
+///
+/// 字段语义与 Legado 的 `BookSource.kt` / `*Rule.kt` 保持一致。未识别的字段会
+/// 保存在 [extra] 中，保证导入后再导出时不丢失数据。
+class LegadoBookSource {
+  String bookSourceUrl;
+  String bookSourceName;
+  String bookSourceGroup;
+  int bookSourceType;
+  String bookSourceComment;
+  int customOrder;
+  bool enabled;
+  bool enabledExplore;
+  bool enabledCookieJar;
+  int weight;
+  int lastUpdateTime;
+  int respondTime;
+  String exploreUrl;
+  String searchUrl;
+  String header;
+  String loginUrl;
+  String bookUrlPattern;
+  String jsLib;
+  String variableComment;
+  String concurrentRate;
+  LegadoSearchRule ruleSearch;
+  LegadoExploreRule ruleExplore;
+  LegadoBookInfoRule ruleBookInfo;
+  LegadoTocRule ruleToc;
+  LegadoContentRule ruleContent;
+  final Map<String, dynamic> extra;
+
+  LegadoBookSource({
+    this.bookSourceUrl = '',
+    this.bookSourceName = '',
+    this.bookSourceGroup = '',
+    this.bookSourceType = 0,
+    this.bookSourceComment = '',
+    this.customOrder = 0,
+    this.enabled = true,
+    this.enabledExplore = false,
+    this.enabledCookieJar = true,
+    this.weight = 0,
+    this.lastUpdateTime = 0,
+    this.respondTime = 180000,
+    this.exploreUrl = '',
+    this.searchUrl = '',
+    this.header = '',
+    this.loginUrl = '',
+    this.bookUrlPattern = '',
+    this.jsLib = '',
+    this.variableComment = '',
+    this.concurrentRate = '',
+    LegadoSearchRule? ruleSearch,
+    LegadoExploreRule? ruleExplore,
+    LegadoBookInfoRule? ruleBookInfo,
+    LegadoTocRule? ruleToc,
+    LegadoContentRule? ruleContent,
+    Map<String, dynamic>? extra,
+  }) : ruleSearch = ruleSearch ?? LegadoSearchRule(),
+       ruleExplore = ruleExplore ?? LegadoExploreRule(),
+       ruleBookInfo = ruleBookInfo ?? LegadoBookInfoRule(),
+       ruleToc = ruleToc ?? LegadoTocRule(),
+       ruleContent = ruleContent ?? LegadoContentRule(),
+       extra = Map<String, dynamic>.from(extra ?? const {});
+
+  static const _knownKeys = {
+    'bookSourceUrl',
+    'bookSourceName',
+    'bookSourceGroup',
+    'bookSourceType',
+    'bookSourceComment',
+    'customOrder',
+    'enabled',
+    'enabledExplore',
+    'enabledCookieJar',
+    'weight',
+    'lastUpdateTime',
+    'respondTime',
+    'exploreUrl',
+    'searchUrl',
+    'header',
+    'loginUrl',
+    'bookUrlPattern',
+    'jsLib',
+    'variableComment',
+    'concurrentRate',
+    'ruleSearch',
+    'ruleExplore',
+    'ruleBookInfo',
+    'ruleToc',
+    'ruleContent',
+  };
+
+  factory LegadoBookSource.fromJson(Map<String, dynamic> json) {
+    final extra = <String, dynamic>{};
+    for (final entry in json.entries) {
+      if (!_knownKeys.contains(entry.key)) {
+        extra[entry.key] = entry.value;
+      }
+    }
+    return LegadoBookSource(
+      bookSourceUrl: _asString(json['bookSourceUrl']),
+      bookSourceName: _asString(json['bookSourceName']),
+      bookSourceGroup: _asString(json['bookSourceGroup']),
+      bookSourceType: _asInt(json['bookSourceType']),
+      bookSourceComment: _asString(json['bookSourceComment']),
+      customOrder: _asInt(json['customOrder']),
+      enabled: _asBool(json['enabled'], defaultValue: true),
+      enabledExplore: _asBool(json['enabledExplore']),
+      enabledCookieJar: _asBool(json['enabledCookieJar'], defaultValue: true),
+      weight: _asInt(json['weight']),
+      lastUpdateTime: _asInt(json['lastUpdateTime']),
+      respondTime: _asInt(json['respondTime'], defaultValue: 180000),
+      exploreUrl: _asString(json['exploreUrl']),
+      searchUrl: _asString(json['searchUrl']),
+      header: _asString(json['header']),
+      loginUrl: _asString(json['loginUrl']),
+      bookUrlPattern: _asString(json['bookUrlPattern']),
+      jsLib: _asString(json['jsLib']),
+      variableComment: _asString(json['variableComment']),
+      concurrentRate: _asString(json['concurrentRate']),
+      ruleSearch: LegadoSearchRule.fromJson(json['ruleSearch']),
+      ruleExplore: LegadoExploreRule.fromJson(json['ruleExplore']),
+      ruleBookInfo: LegadoBookInfoRule.fromJson(json['ruleBookInfo']),
+      ruleToc: LegadoTocRule.fromJson(json['ruleToc']),
+      ruleContent: LegadoContentRule.fromJson(json['ruleContent']),
+      extra: extra,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      ...extra,
+      'bookSourceUrl': bookSourceUrl,
+      'bookSourceName': bookSourceName,
+      'bookSourceGroup': bookSourceGroup,
+      'bookSourceType': bookSourceType,
+      'bookSourceComment': bookSourceComment,
+      'customOrder': customOrder,
+      'enabled': enabled,
+      'enabledExplore': enabledExplore,
+      'enabledCookieJar': enabledCookieJar,
+      'weight': weight,
+      'lastUpdateTime': lastUpdateTime,
+      'respondTime': respondTime,
+      'exploreUrl': exploreUrl,
+      'searchUrl': searchUrl,
+      'header': header,
+      'loginUrl': loginUrl,
+      'bookUrlPattern': bookUrlPattern,
+      'jsLib': jsLib,
+      'variableComment': variableComment,
+      'concurrentRate': concurrentRate,
+      'ruleSearch': ruleSearch.toJson(),
+      'ruleExplore': ruleExplore.toJson(),
+      'ruleBookInfo': ruleBookInfo.toJson(),
+      'ruleToc': ruleToc.toJson(),
+      'ruleContent': ruleContent.toJson(),
+    };
+  }
+}
+
+/// Legado 规则对象的通用基类，内部保留原始字段以免丢失未知规则项。
+class LegadoRule {
+  final Map<String, dynamic> fields;
+
+  LegadoRule([Map<String, dynamic>? fields])
+    : fields = Map<String, dynamic>.from(fields ?? const {});
+
+  factory LegadoRule.fromJson(Object? json) {
+    if (json is Map) {
+      return LegadoRule(json.cast<String, dynamic>());
+    }
+    return LegadoRule();
+  }
+
+  String operator [](String key) {
+    final value = fields[key];
+    return value == null ? '' : value.toString();
+  }
+
+  void operator []=(String key, String value) {
+    fields[key] = value;
+  }
+
+  bool get isEmpty => fields.values.every((value) => _asString(value).isEmpty);
+
+  Map<String, dynamic> toJson() => Map<String, dynamic>.from(fields);
+}
+
+class LegadoSearchRule extends LegadoRule {
+  LegadoSearchRule([super.fields]);
+
+  factory LegadoSearchRule.fromJson(Object? json) {
+    return LegadoSearchRule(json is Map ? json.cast<String, dynamic>() : null);
+  }
+
+  String get bookList => this['bookList'];
+  String get name => this['name'];
+  String get author => this['author'];
+  String get kind => this['kind'];
+  String get wordCount => this['wordCount'];
+  String get lastChapter => this['lastChapter'];
+  String get intro => this['intro'];
+  String get coverUrl => this['coverUrl'];
+  String get bookUrl => this['bookUrl'];
+  String get checkKeyWord => this['checkKeyWord'];
+}
+
+class LegadoExploreRule extends LegadoRule {
+  LegadoExploreRule([super.fields]);
+
+  factory LegadoExploreRule.fromJson(Object? json) {
+    return LegadoExploreRule(json is Map ? json.cast<String, dynamic>() : null);
+  }
+
+  String get bookList => this['bookList'];
+  String get name => this['name'];
+  String get author => this['author'];
+  String get kind => this['kind'];
+  String get wordCount => this['wordCount'];
+  String get lastChapter => this['lastChapter'];
+  String get intro => this['intro'];
+  String get coverUrl => this['coverUrl'];
+  String get bookUrl => this['bookUrl'];
+}
+
+class LegadoBookInfoRule extends LegadoRule {
+  LegadoBookInfoRule([super.fields]);
+
+  factory LegadoBookInfoRule.fromJson(Object? json) {
+    return LegadoBookInfoRule(
+      json is Map ? json.cast<String, dynamic>() : null,
+    );
+  }
+
+  String get init => this['init'];
+  String get name => this['name'];
+  String get author => this['author'];
+  String get kind => this['kind'];
+  String get lastChapter => this['lastChapter'];
+  String get intro => this['intro'];
+  String get coverUrl => this['coverUrl'];
+  String get tocUrl => this['tocUrl'];
+  String get wordCount => this['wordCount'];
+  String get canReName => this['canReName'];
+  String get downloadUrls => this['downloadUrls'];
+}
+
+class LegadoTocRule extends LegadoRule {
+  LegadoTocRule([super.fields]);
+
+  factory LegadoTocRule.fromJson(Object? json) {
+    return LegadoTocRule(json is Map ? json.cast<String, dynamic>() : null);
+  }
+
+  String get preUpdateJs => this['preUpdateJs'];
+  String get chapterList => this['chapterList'];
+  String get chapterName => this['chapterName'];
+  String get chapterUrl => this['chapterUrl'];
+  String get formatJs => this['formatJs'];
+  String get nextTocUrl => this['nextTocUrl'];
+  String get isVolume => this['isVolume'];
+  String get isVip => this['isVip'];
+  String get isPay => this['isPay'];
+  String get updateTime => this['updateTime'];
+}
+
+class LegadoContentRule extends LegadoRule {
+  LegadoContentRule([super.fields]);
+
+  factory LegadoContentRule.fromJson(Object? json) {
+    return LegadoContentRule(json is Map ? json.cast<String, dynamic>() : null);
+  }
+
+  String get content => this['content'];
+  String get title => this['title'];
+  String get nextContentUrl => this['nextContentUrl'];
+  String get webJs => this['webJs'];
+  String get sourceRegex => this['sourceRegex'];
+  String get replaceRegex => this['replaceRegex'];
+  String get imageStyle => this['imageStyle'];
+  String get payAction => this['payAction'];
+}
+
+String _asString(Object? value) {
+  if (value == null) return '';
+  return value.toString();
+}
+
+int _asInt(Object? value, {int defaultValue = 0}) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? defaultValue;
+  return defaultValue;
+}
+
+bool _asBool(Object? value, {bool defaultValue = false}) {
+  if (value == null) return defaultValue;
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final lower = value.toLowerCase();
+    if (lower == 'true' || lower == '1') return true;
+    if (lower == 'false' || lower == '0') return false;
+  }
+  return defaultValue;
+}

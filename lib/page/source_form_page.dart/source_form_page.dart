@@ -30,23 +30,48 @@ class _SourceFormPageState extends State<SourceFormPage> {
   @override
   Widget build(BuildContext context) {
     var appBar = AppBar(
-      actions: [_buildDebugButton(), _buildStoreButton()],
+      actions: [
+        Watch(
+          (_) => viewModel.source.value.isLegado
+              ? const SizedBox.shrink()
+              : _buildDebugButton(),
+        ),
+        _buildStoreButton(),
+      ],
       centerTitle: true,
       title: Watch((_) => Text(viewModel.title.value)),
     );
     return Scaffold(
       appBar: appBar,
       body: Watch(
-        (_) => ListView(
-          children: [
-            _buildBasicGroup(),
-            _buildRuleGroup(),
-            _buildOtherGroup(),
-            const SizedBox(height: 8),
-            _buildDestroyButton(),
-          ],
-        ),
+        (_) {
+          if (viewModel.source.value.isLegado) {
+            return _buildLegadoView();
+          }
+          return ListView(
+            children: [
+              _buildBasicGroup(),
+              _buildRuleGroup(),
+              _buildOtherGroup(),
+              const SizedBox(height: 8),
+              _buildDestroyButton(),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  Widget _buildLegadoView() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('该书源为阅读3（Legado）书源，以原始 JSON 保存，暂不支持在表单中编辑规则。'),
+        const SizedBox(height: 12),
+        SelectableText(viewModel.source.value.rawSource),
+        const SizedBox(height: 16),
+        _buildDestroyButton(),
+      ],
     );
   }
 
