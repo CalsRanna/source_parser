@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/legado/rule/analyze_rule.dart';
+import 'package:source_parser/legado/rule/js_runtime.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/debug.dart';
 import 'package:source_parser/model/explore.dart';
@@ -27,6 +29,25 @@ class LegadoSourceEngine {
       throw const FormatException('Legado 书源原始数据不是 JSON 对象');
     }
     return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  /// 创建规则解析器，供后续阶段的流程编排（搜索/详情/目录/正文）使用。
+  AnalyzeRule createAnalyzeRule({
+    required Object? content,
+    String baseUrl = '',
+    LegadoVariableStore? variables,
+    LegadoJsRuntime? jsRuntime,
+    Map<String, Object?> jsBindings = const {},
+    Map<String, String> context = const {},
+  }) {
+    return AnalyzeRule(
+      content: content,
+      baseUrl: baseUrl,
+      variables: variables,
+      jsRuntime: jsRuntime,
+      jsBindings: jsBindings,
+      context: context,
+    );
   }
 
   LegadoBookSource parseEntity(SourceEntity source) {
