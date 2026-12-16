@@ -601,9 +601,15 @@ class LegadoJsHost {
         );
       case 'log':
       case 'logType':
+        logger?.call(args.isEmpty ? '' : '${args.first}');
+        return null;
       case 'toast':
       case 'longToast':
-        logger?.call(args.isEmpty ? '' : '${args.first}');
+        final message = args.isEmpty ? '' : '${args.first}';
+        logger?.call(message);
+        _notifyUi(method == 'longToast' ? 'longToast' : 'toast', {
+          'text': message,
+        });
         return null;
       case 'webView':
         return _javaWebView(args);
@@ -1347,8 +1353,14 @@ class LegadoJsHost {
   void _notifyUi(String action, Map<String, Object?> params) {
     final handler = uiHandler;
     if (handler == null) return;
+    final enriched = <String, Object?>{
+      ...params,
+      'source': sourceData,
+      'book': bookData,
+      'chapter': chapterData,
+    };
     try {
-      handler(action, params);
+      handler(action, enriched);
     } catch (error) {
       logger?.call('UI 动作 $action 执行失败: $error');
     }

@@ -14,6 +14,7 @@ class LegadoLoginField {
   final String defaultValue;
   final String style;
   final String action;
+  final List<String> options;
   final Map<String, Object?> raw;
   const LegadoLoginField({
     required this.name,
@@ -21,6 +22,7 @@ class LegadoLoginField {
     this.defaultValue = '',
     this.style = '',
     this.action = '',
+    this.options = const <String>[],
     this.raw = const <String, Object?>{},
   });
 
@@ -30,20 +32,32 @@ class LegadoLoginField {
       raw[key.toString()] = value;
     });
     final name = (json['name'] ?? json['key'])?.toString() ?? '';
+    final chars = json['chars'];
+    final options = <String>[];
+    if (chars is List) {
+      for (final item in chars) {
+        if (item != null) options.add(item.toString());
+      }
+    }
     return LegadoLoginField(
       name: name.trim(),
       type: json['type']?.toString() ?? 'text',
       defaultValue: json['default']?.toString() ?? '',
       style: json['style']?.toString() ?? '',
       action: json['action']?.toString() ?? '',
+      options: options,
       raw: raw,
     );
   }
   bool get isButton => type == 'button';
+  bool get isInput => !isButton && !isLabel && !isSelect && !isToggle;
+  bool get isLabel => type == 'label';
   bool get isPassword => type == 'password';
   bool get isSelect => type == 'select';
 
   bool get isToggle => type == 'toggle';
+
+  String get viewName => raw['viewName']?.toString().trim() ?? '';
 }
 
 /// Legado 书源登录流程管理。
@@ -118,16 +132,44 @@ class LegadoLoginManager {
         "else { throw new Error('Function login not implements!!!'); }";
     await engine.evaluateJs(
       fullScript,
-      bindings: {
-        'source': engine.sourceBindingsFor(source),
-        'result': Map<String, String>.from(stored),
-        'baseUrl': source.bookSourceUrl,
-        'book': <String, Object?>{},
-        'chapter': <String, Object?>{},
-        'isLongClick': false,
-      },
+      bindings: _loginBindings(source, stored),
     );
     engine.persistSourceState(source);
+  }
+
+  /// 执行 `loginUi` 中按钮字段的 JS 动作（如 `sethost()`、`Login()`）。
+  Future<Object?> runLoginAction(
+    LegadoBookSource source,
+    String action, {
+    Map<String, String>? info,
+  }) async {
+    final expression = action.trim();
+    if (expression.isEmpty) return null;
+    if (info != null) {
+      saveLoginInfo(source, info);
+    }
+    final script = _loginScript(source);
+    final prefix = script != null && !_isUrl(script) ? '$script\n' : '';
+    final stored = info ??
+        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
+        <String, String>{};
+    final result = await engine.evaluateJs(
+      '$prefix$expression',
+      bindings: _loginBindings(source, stored),
+    );
+    engine.persistSourceState(source);
+    return result;
+  }
+
+  /// 应用 JS `java.upLoginData(data)` 传来的登录信息增量。
+  void applyLoginData(LegadoBookSource source, Object? data) {
+    final incoming = _decodeStringMap(data);
+    if (incoming == null || incoming.isEmpty) return;
+    final current =
+        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
+            <String, String>{};
+    current.addAll(incoming);
+    saveLoginInfo(source, current);
   }
 
   /// 读取已保存的登录信息；表单登录首次访问时用字段默认值初始化并保存。
@@ -139,7 +181,7 @@ class LegadoLoginManager {
     final fields = await parseLoginUi(source);
     final info = <String, String>{};
     for (final field in fields) {
-      if (field.isButton || field.name.isEmpty) continue;
+      if (field.isButton || field.isLabel || field.name.isEmpty) continue;
       info[field.name] = field.defaultValue;
     }
     if (info.isNotEmpty) {
@@ -175,7 +217,7 @@ class LegadoLoginManager {
     final inlineMatch = _inlineJsPattern.firstMatch(raw);
     if (inlineMatch == null) {
       final direct = _parseRows(raw);
-      if (direct != null) return direct;
+      if (direct != null) return _resolveViewNames(source, direct);
     }
     final uiScript = inlineMatch != null
         ? (inlineMatch.group(1) ?? inlineMatch.group(2) ?? '').trim()
@@ -186,15 +228,55 @@ class LegadoLoginManager {
         loginScript != null && !_isUrl(loginScript) ? '$loginScript\n' : '';
     final result = await engine.evaluateJs(
       '$prefix$uiScript',
-      bindings: {
-        'source': engine.sourceBindingsFor(source),
-        'result': <String, Object?>{},
-        'baseUrl': source.bookSourceUrl,
-        'book': <String, Object?>{},
-        'chapter': <String, Object?>{},
-      },
+      bindings: _loginBindings(source, <String, String>{}),
     );
-    return _parseRows(result) ?? const [];
+    final fields = _parseRows(result) ?? const <LegadoLoginField>[];
+    return _resolveViewNames(source, fields);
+  }
+
+  Future<List<LegadoLoginField>> _resolveViewNames(
+    LegadoBookSource source,
+    List<LegadoLoginField> fields,
+  ) async {
+    final resolved = <LegadoLoginField>[];
+    for (final field in fields) {
+      if (field.viewName.isNotEmpty && !field.isButton && !field.isLabel) {
+        try {
+          final value = await engine.evaluateJs(
+            field.viewName,
+            bindings: _loginBindings(source, <String, String>{}),
+          );
+          resolved.add(LegadoLoginField(
+            name: field.name,
+            type: field.type,
+            defaultValue: value == null ? field.defaultValue : value.toString(),
+            style: field.style,
+            action: field.action,
+            options: field.options,
+            raw: field.raw,
+          ));
+          continue;
+        } catch (_) {
+          // viewName 求值失败时回退到默认值。
+        }
+      }
+      resolved.add(field);
+    }
+    return resolved;
+  }
+
+  Map<String, Object?> _loginBindings(
+    LegadoBookSource source,
+    Map<String, String> info,
+  ) {
+    return {
+      'source': engine.sourceBindingsFor(source),
+      'result': Map<String, String>.from(info),
+      'baseUrl': source.bookSourceUrl,
+      'book': <String, Object?>{},
+      'chapter': <String, Object?>{},
+      'isLongClick': false,
+    };
   }
 
   /// 保存一段 `a=1; b=2` 形式的 Cookie 字符串。

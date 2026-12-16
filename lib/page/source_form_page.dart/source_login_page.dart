@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/login/legado_login_manager.dart';
 import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
 import 'package:source_parser/legado/webview/webview_flutter_runner.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Legado 书源登录页面。
 ///
-/// - `loginUi` 表单：收集字段后执行 `login()` 脚本；
+/// - `loginUi` 表单：收集字段后执行 `login()` 脚本或按钮 `action`；
 /// - 纯 JS 登录：直接执行 `login()`；
 /// - WebView 登录：打开 `loginUrl`，在页面加载后捕获 Cookie。
 class SourceLoginPage extends StatefulWidget {
@@ -65,6 +66,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
 
   @override
   void dispose() {
+    LegadoUiBridge.instance?.removeLoginRefreshHandler(_reloadLoginView);
     for (final controller in _controllers.values) {
       controller.dispose();
     }
@@ -75,6 +77,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
   void initState() {
     super.initState();
     _source = LegadoSourceEngine.instance.parseEntity(widget.source);
+    LegadoUiBridge.instance?.addLoginRefreshHandler(_reloadLoginView);
     _init();
   }
 
@@ -102,6 +105,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         ],
       );
     }
+    final hasActionButtons = _fields.any((field) => field.isButton);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -116,22 +120,8 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         if (_mode == LegadoLoginMode.none) const Text('该书源未配置登录地址或登录表单。'),
         if (_mode == LegadoLoginMode.js)
           const Text('该书源通过 JS 脚本登录，点击右上角“登录”执行。'),
-        ..._fields.where((field) => !field.isButton).map((field) {
-          final controller = _controllers[field.name];
-          if (controller == null) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: TextField(
-              controller: controller,
-              obscureText: field.isPassword,
-              decoration: InputDecoration(
-                labelText: field.name,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          );
-        }),
-        if (_mode == LegadoLoginMode.form || _mode == LegadoLoginMode.js)
+        ..._buildFields(),
+        if (_mode == LegadoLoginMode.form && !hasActionButtons)
           ElevatedButton(
             onPressed: _submitting ? null : _submitLogin,
             child: _submitting
@@ -146,11 +136,160 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     );
   }
 
+  List<Widget> _buildFields() {
+    final widgets = <Widget>[];
+    for (final field in _fields) {
+      if (field.isLabel) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(field.name),
+        ));
+        continue;
+      }
+      if (field.isButton) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: OutlinedButton(
+            onPressed: _submitting
+                ? null
+                : () {
+                    final action = field.action.trim();
+                    if (action.isEmpty) {
+                      _submitLogin();
+                    } else {
+                      _runFieldAction(field);
+                    }
+                  },
+            child: Text(field.name),
+          ),
+        ));
+        continue;
+      }
+      final controller = _controllers[field.name];
+      if (controller == null) continue;
+      if (field.isSelect && field.options.isNotEmpty) {
+        final value = field.options.contains(controller.text)
+            ? controller.text
+            : field.options.first;
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: field.name,
+              border: const OutlineInputBorder(),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: value,
+                isExpanded: true,
+                items: field.options
+                    .map((item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(item),
+                        ))
+                    .toList(),
+                onChanged: _submitting
+                    ? null
+                    : (selected) {
+                        if (selected == null) return;
+                        controller.text = selected;
+                        setState(() {});
+                      },
+              ),
+            ),
+          ),
+        ));
+        continue;
+      }
+      if (field.isToggle) {
+        final options =
+            field.options.isNotEmpty ? field.options : const ['❎', '☑️'];
+        final current =
+            options.contains(controller.text) ? controller.text : options.first;
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: OutlinedButton(
+            onPressed: _submitting
+                ? null
+                : () {
+                    final index = options.indexOf(current);
+                    controller.text = options[(index + 1) % options.length];
+                    setState(() {});
+                  },
+            child: Text('${field.name}：$current'),
+          ),
+        ));
+        continue;
+      }
+      final hasAction = field.action.trim().isNotEmpty;
+      widgets.add(Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: controller,
+          obscureText: field.isPassword,
+          decoration: InputDecoration(
+            labelText: field.name,
+            border: const OutlineInputBorder(),
+            suffixIcon: hasAction
+                ? IconButton(
+                    onPressed:
+                        _submitting ? null : () => _runFieldAction(field),
+                    icon: const Icon(Icons.check),
+                  )
+                : null,
+          ),
+        ),
+      ));
+    }
+    return widgets;
+  }
+
+  void _applyFields(
+    List<LegadoLoginField> fields,
+    Map<String, String> info, {
+    bool preserveInput = true,
+  }) {
+    final activeNames = <String>{};
+    for (final field in fields) {
+      if (field.isButton || field.isLabel || field.name.isEmpty) continue;
+      activeNames.add(field.name);
+      final existing = _controllers[field.name];
+      if (existing != null) {
+        if (!preserveInput) {
+          existing.text = info[field.name] ?? field.defaultValue;
+        }
+      } else {
+        _controllers[field.name] = TextEditingController(
+          text: info[field.name] ?? field.defaultValue,
+        );
+      }
+    }
+    final removed =
+        _controllers.keys.where((name) => !activeNames.contains(name)).toList();
+    for (final name in removed) {
+      _controllers.remove(name)?.dispose();
+    }
+    _fields = fields;
+  }
+
   Future<void> _captureCookies(WebViewController controller) async {
     final cookies = await readWebViewCookies(controller);
     if (cookies.isNotEmpty) {
       _manager.saveCookies(_source, cookies);
     }
+  }
+
+  Future<Map<String, String>> _collectInfo() async {
+    final stored = await _manager.loginInfoFor(_source);
+    final info = <String, String>{...stored};
+    for (final field in _fields) {
+      if (field.isButton || field.isLabel || field.name.isEmpty) continue;
+      final controller = _controllers[field.name];
+      if (controller != null) {
+        info[field.name] = controller.text;
+      }
+    }
+    return info;
   }
 
   Future<void> _finishWebViewLogin() async {
@@ -171,13 +310,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
       if (_mode == LegadoLoginMode.form) {
         final info = await _manager.loginInfoFor(_source);
         final fields = await _manager.parseLoginUi(_source);
-        for (final field in fields) {
-          if (field.isButton || field.name.isEmpty) continue;
-          _controllers[field.name] = TextEditingController(
-            text: info[field.name] ?? field.defaultValue,
-          );
-        }
-        _fields = fields;
+        _applyFields(fields, info);
       } else if (_mode == LegadoLoginMode.js) {
         await _manager.loginInfoFor(_source);
       } else if (_mode == LegadoLoginMode.webView) {
@@ -223,6 +356,45 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     );
   }
 
+  Future<void> _reloadLoginView() async {
+    if (!mounted || _mode != LegadoLoginMode.form) return;
+    try {
+      final fields = await _manager.parseLoginUi(_source);
+      final info = await _manager.loginInfoFor(_source);
+      if (!mounted) return;
+      setState(() {
+        _applyFields(fields, info, preserveInput: false);
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
+    }
+  }
+
+  Future<void> _runFieldAction(LegadoLoginField field) async {
+    final action = field.action.trim();
+    if (_submitting || action.isEmpty) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final info = await _collectInfo();
+      await _manager.runLoginAction(_source, action, info: info);
+      if (!mounted) return;
+      await _reloadLoginView();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
   Future<void> _submitLogin() async {
     setState(() {
       _submitting = true;
@@ -230,11 +402,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     });
     try {
       if (_mode == LegadoLoginMode.form) {
-        final info = <String, String>{};
-        for (final field in _fields) {
-          if (field.isButton || field.name.isEmpty) continue;
-          info[field.name] = _controllers[field.name]?.text ?? '';
-        }
+        final info = await _collectInfo();
         await _manager.login(_source, info: info);
       } else if (_mode == LegadoLoginMode.js) {
         final info = await _manager.loginInfoFor(_source);

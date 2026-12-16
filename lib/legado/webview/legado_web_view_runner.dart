@@ -33,6 +33,9 @@ class LegadoWebViewRequest {
   final String? overrideUrlRegex;
   final int delayMs;
   final int? timeoutMs;
+
+  /// 是否需要展示可见页面等待用户操作（`startBrowserAwait` 等）。
+  final bool interactive;
   const LegadoWebViewRequest({
     this.url = '',
     this.title = '',
@@ -50,8 +53,14 @@ class LegadoWebViewRequest {
     this.overrideUrlRegex,
     this.delayMs = 0,
     this.timeoutMs,
+    this.interactive = false,
   });
 }
+
+/// 交互式 WebView 展示回调：用于 `startBrowserAwait` 等需要用户操作后返回的流程。
+typedef LegadoInteractiveWebViewHandler = Future<LegadoWebViewResult> Function(
+  LegadoWebViewRequest request,
+);
 
 /// WebView 加载/脚本执行结果。
 class LegadoWebViewResult {
@@ -60,12 +69,14 @@ class LegadoWebViewResult {
   final String body;
   final int statusCode;
   final Map<String, List<String>> headers;
+  final Map<String, String> cookies;
   final int callTimeMs;
   const LegadoWebViewResult({
     required this.url,
     required this.body,
     this.statusCode = 200,
     this.headers = const <String, List<String>>{},
+    this.cookies = const <String, String>{},
     this.callTimeMs = 0,
   });
 }

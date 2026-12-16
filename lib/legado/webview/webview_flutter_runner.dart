@@ -15,7 +15,7 @@ Future<Map<String, String>> readWebViewCookies(
   try {
     final raw =
         await controller.runJavaScriptReturningResult('document.cookie');
-    final text = WebViewFlutterLegadoRunner._normalizeJsResult(raw);
+    final text = WebViewFlutterLegadoRunner.normalizeJsResult(raw);
     if (text.trim().isEmpty) return const {};
     return _parseCookieHeader(text);
   } catch (_) {
@@ -45,10 +45,20 @@ Map<String, String> _parseCookieHeader(String cookie) {
 class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
   final String? userAgent;
 
-  WebViewFlutterLegadoRunner({this.userAgent});
+  /// 交互式请求（`startBrowserAwait`）的页面展示实现。
+  final LegadoInteractiveWebViewHandler? interactiveHandler;
+
+  WebViewFlutterLegadoRunner({
+    this.userAgent,
+    this.interactiveHandler,
+  });
 
   @override
   Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
+    final interactive = interactiveHandler;
+    if (request.interactive && interactive != null) {
+      return interactive(request);
+    }
     final stopwatch = Stopwatch()..start();
     final WebViewController controller;
     try {
@@ -162,7 +172,7 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
 
       final sourceRegex = _compileRegex(request.sourceRegex);
       if (sourceRegex != null) {
-        final matched = _normalizeJsResult(
+        final matched = normalizeJsResult(
           await controller.runJavaScriptReturningResult(
             '(() => { const list = performance.getEntriesByType("resource")'
             '.map(e => e.name); const re = new RegExp('
@@ -187,7 +197,8 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
       final raw = await controller.runJavaScriptReturningResult(script);
       return LegadoWebViewResult(
         url: page.url,
-        body: _normalizeJsResult(raw),
+        body: normalizeJsResult(raw),
+        cookies: page.cookies,
         callTimeMs: stopwatch.elapsedMilliseconds,
       );
     } on LegadoWebViewException {
@@ -206,7 +217,7 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
     }
   }
 
-  static String _normalizeJsResult(Object? raw) {
+  static String normalizeJsResult(Object? raw) {
     if (raw == null) return '';
     if (raw is String) {
       final trimmed = raw.trim();

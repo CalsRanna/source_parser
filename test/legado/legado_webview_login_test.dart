@@ -108,7 +108,26 @@ r.body();
       expect(runner.requests, hasLength(1));
       expect(runner.requests.single.url, '$baseUrl/page');
       expect(runner.requests.single.title, '登录验证');
+      expect(runner.requests.single.interactive, isTrue);
       expect(response.body, 'web-login-body');
+    });
+
+    test('startBrowserAwait 返回的 Cookie 同步写入 CookieStore', () async {
+      runner.handler = (request) => LegadoWebViewResult(
+            url: request.url,
+            body: 'ok',
+            cookies: const {'sid': 'web-cookie'},
+          );
+      final source = makeSource(loginCheckJs: r'''
+java.startBrowserAwait(result.url(), '登录');
+cookie.getCookie(source.bookSourceUrl);
+''');
+      final response = await engine.fetch(source, '$baseUrl/page');
+      expect(response.body, contains('sid=web-cookie'));
+      expect(
+        engine.cookieStore.getCookie(LegadoUrlUtils.subDomain(baseUrl)),
+        contains('sid=web-cookie'),
+      );
     });
 
     test('webView 请求携带 header、Cookie、webJs 并保存响应 Cookie', () async {
@@ -352,6 +371,54 @@ r.body();
       final fields = await manager.parseLoginUi(source);
       expect(fields.map((f) => f.name).toList(), ['手机号', '登录']);
       expect(fields.first.defaultValue, '138');
+    });
+
+    test('parseLoginUi 支持 select/toggle 选项与 viewName 求值', () async {
+      final manager = LegadoLoginManager();
+      final source = makeSource(
+        loginUi:
+            '[{"name":"模式","type":"select","chars":["A","B"],"default":"A"},'
+            '{"name":"开关","type":"toggle","chars":["关","开"],"default":"关"},'
+            '{"name":"发布页","type":"input","viewName":"source.bookSourceUrl"}]',
+      );
+      final fields = await manager.parseLoginUi(source);
+      expect(fields.map((f) => f.name).toList(), ['模式', '开关', '发布页']);
+      expect(fields[0].isSelect, isTrue);
+      expect(fields[0].options, ['A', 'B']);
+      expect(fields[1].isToggle, isTrue);
+      expect(fields[1].options, ['关', '开']);
+      expect(fields[2].isInput, isTrue);
+      expect(fields[2].defaultValue, baseUrl);
+    });
+
+    test('runLoginAction 执行按钮动作并持久化登录信息', () async {
+      final manager = LegadoLoginManager();
+      final source = makeSource(
+        loginUrl: '<js>function saveIt() { '
+            "source.putLoginInfo(JSON.stringify({saved: result.input})); }</js>",
+        loginUi: '[{"name":"input","type":"text","default":""},'
+            '{"name":"保存","type":"button","action":"saveIt()"}]',
+      );
+      await manager.runLoginAction(
+        source,
+        'saveIt()',
+        info: {'input': 'abc'},
+      );
+      final bindings = engine.sourceBindingsFor(source);
+      expect(bindings['loginInfo'], jsonEncode({'saved': 'abc'}));
+    });
+
+    test('applyLoginData 合并 upLoginData 传入的数据', () async {
+      final manager = LegadoLoginManager();
+      final source = makeSource();
+      manager.saveLoginInfo(source, {'a': '1'});
+      manager.applyLoginData(source, {'b': '2', '状态': '已登录'});
+      final info = jsonDecode(
+        engine.sourceBindingsFor(source)['loginInfo'] as String,
+      ) as Map;
+      expect(info['a'], '1');
+      expect(info['b'], '2');
+      expect(info['状态'], '已登录');
     });
 
     test('loginInfoFor 用表单默认值初始化并保存', () async {

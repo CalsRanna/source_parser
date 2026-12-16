@@ -373,12 +373,43 @@ class LegadoJsNetworkResolver {
         overrideUrlRegex: params['overrideUrlRegex']?.toString(),
         delayMs: _timeoutMs(params['delayMs']) ?? 0,
         timeoutMs: _timeoutMs(params['timeout']),
+        interactive: request.kind == 'browser',
       ),
     );
     final responseHeaders = <String, Object?>{};
     result.headers.forEach((key, value) {
       responseHeaders[key] = List<String>.from(value);
     });
+    final savedCookies = <String, String>{};
+    final cookieStore = httpClient.cookieStore;
+    if (cookieStore != null) {
+      final key = sourceData['bookSourceUrl']?.toString() ?? sourceKey;
+      final cookieKey = key.isEmpty
+          ? ''
+          : (LegadoUrlUtils.baseUrlOf(key) != null
+              ? LegadoUrlUtils.subDomain(key)
+              : key);
+      if (cookieKey.isNotEmpty) {
+        result.cookies.forEach((name, value) {
+          if (name.trim().isNotEmpty) {
+            cookieStore.setCookie(cookieKey, name.trim(), value);
+            savedCookies[name.trim()] = value;
+          }
+        });
+        final setCookies = <String>[];
+        result.headers.forEach((key, values) {
+          if (key.toLowerCase() == 'set-cookie') {
+            setCookies.addAll(values);
+          }
+        });
+        if (setCookies.isNotEmpty) {
+          cookieStore.saveFromHeaders(cookieKey, setCookies);
+        }
+      }
+    }
+    if (savedCookies.isEmpty && result.cookies.isNotEmpty) {
+      savedCookies.addAll(result.cookies);
+    }
     return {
       'url': result.url.isEmpty ? url : result.url,
       'statusCode': result.statusCode,
@@ -386,7 +417,7 @@ class LegadoJsNetworkResolver {
       'body': result.body,
       'headers': responseHeaders,
       'callTimeMs': result.callTimeMs,
-      'cookies': <String, String>{},
+      'cookies': savedCookies,
     };
   }
 
