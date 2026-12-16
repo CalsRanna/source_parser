@@ -1,0 +1,331 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:source_parser/legado/js/legado_js_host.dart';
+import 'package:source_parser/legado/js/legado_js_runner.dart';
+import 'package:source_parser/legado/js/quickjs_js_runtime.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
+import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/legado/net/cookie_store.dart';
+import 'package:source_parser/legado/net/legado_http_client.dart';
+
+import 'quickjs_test_helper.dart';
+
+void main() {
+  setUpAll(ensureQuickJsLibrary);
+
+  late HttpServer server;
+  late String baseUrl;
+  var requestCount = 0;
+  var counter = 0;
+
+  setUp(() async {
+    requestCount = 0;
+    counter = 0;
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    baseUrl = 'http://${server.address.address}:${server.port}';
+    server.listen((request) async {
+      requestCount++;
+      final path = request.uri.path;
+      final response = request.response;
+      if (request.method == 'HEAD') {
+        if (path == '/head') {
+          response.headers.set('x-head', 'yes');
+        }
+        await response.close();
+        return;
+      }
+      try {
+        switch (path) {
+          case '/api':
+            response.headers.contentType = ContentType.json;
+            response.write(jsonEncode({
+              'name': '元夕',
+              'items': ['a', 'b'],
+            }));
+            break;
+          case '/a':
+            response.write('A');
+            break;
+          case '/b':
+            response.write('B');
+            break;
+          case '/num':
+            response.write(request.uri.queryParameters['i'] ?? '');
+            break;
+          case '/counter':
+            counter++;
+            response.write('$counter');
+            break;
+          case '/set-cookie':
+            response.headers.add(
+              HttpHeaders.setCookieHeader,
+              'sid=xyz; Path=/',
+            );
+            response.write('set');
+            break;
+          case '/cookie-check':
+            response.write(request.headers.value('cookie') ?? '');
+            break;
+          case '/echo':
+            final body = await utf8.decoder.bind(request).join();
+            response.headers.contentType = ContentType.json;
+            response.write(jsonEncode({
+              'method': request.method,
+              'path': request.uri.path,
+              'body': body,
+              'cookie': request.headers.value('cookie'),
+              'xTest': request.headers.value('x-test'),
+              'contentType': request.headers.value('content-type'),
+            }));
+            break;
+          case '/head':
+          case '/get':
+            response.headers.set('x-head', 'yes');
+            response.write('get-body');
+            break;
+          default:
+            response.statusCode = 404;
+            response.write('not-found');
+        }
+      } catch (error) {
+        response.statusCode = 500;
+        response.write(error.toString());
+      }
+      await response.close();
+    });
+  });
+
+  tearDown(() async {
+    await server.close(force: true);
+  });
+
+  LegadoQuickJsRuntime createRuntime({
+    LegadoCookieStore? cookieStore,
+    LegadoHttpClient? httpClient,
+    LegadoJsHost? host,
+  }) {
+    final store = cookieStore ?? LegadoCookieStore();
+    final client = httpClient ?? LegadoHttpClient(cookieStore: store);
+    final jsHost = host ?? LegadoJsHost(cookieStore: store);
+    return LegadoQuickJsRuntime(
+      host: jsHost,
+      resolver: LegadoJsNetworkResolver(httpClient: client).resolve,
+    );
+  }
+
+  Future<Object?> runJs(
+    String script, {
+    Map<String, Object?> bindings = const {},
+  }) async {
+    final runtime = createRuntime();
+    try {
+      return await runtime.evaluateAsync(script, bindings);
+    } finally {
+      runtime.dispose();
+    }
+  }
+
+  group('java.ajax 中断-重放', () {
+    test('ajax 返回响应文本', () async {
+      final result = await runJs(
+        'java.ajax(base + "/api")',
+        bindings: {'base': baseUrl},
+      );
+      final data = jsonDecode(result as String) as Map;
+      expect(data['name'], '元夕');
+      expect(requestCount, 1);
+    });
+
+    test('连续多个 ajax 调用依次重放', () async {
+      final result = await runJs(
+        'var a = java.ajax(base + "/a"); '
+        'var b = java.ajax(base + "/b"); '
+        'a + b',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, 'AB');
+      expect(requestCount, 2);
+    });
+
+    test('循环中动态 URL 的 ajax 重放', () async {
+      final result = await runJs(
+        'var s = ""; '
+        'for (var i = 0; i < 3; i++) { '
+        '  s += java.ajax(base + "/num?i=" + i); '
+        '} '
+        's',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '012');
+      expect(requestCount, 3);
+    });
+
+    test('相同请求在重放中使用响应记忆表', () async {
+      final result = await runJs(
+        'java.ajax(base + "/counter") + "," + java.ajax(base + "/counter")',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '1,1');
+      expect(requestCount, 1);
+    });
+
+    test('ajaxAll 并发拉取并返回响应对象列表', () async {
+      final result = await runJs(
+        'var list = java.ajaxAll([base + "/a", base + "/b"]); '
+        'list.map(function (r) { '
+        '  return r.body() + ":" + r.code() + ":" + r.isSuccessful(); '
+        '}).join("|")',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, 'A:200:true|B:200:true');
+      expect(requestCount, 2);
+    });
+
+    test('ajax 失败返回错误文本而不是抛出异常', () async {
+      final result = await runJs(
+        'java.ajax("http://127.0.0.1:1/unreachable")',
+      );
+      expect(result, isA<String>());
+      expect((result as String).isNotEmpty, isTrue);
+    });
+  });
+
+  group('java.connect / get / head / post', () {
+    test('connect 返回 StrResponse 风格对象', () async {
+      final result = await runJs(
+        'var r = java.connect(base + "/echo", {"X-Test": "yes"}); '
+        'var d = JSON.parse(r.body()); '
+        '[r.code(), r.statusCode(), r.isSuccessful(), '
+        'd.xTest, r.url()].join("|")',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '200|200|true|yes|$baseUrl/echo');
+    });
+
+    test('java.get 携带自定义 headers', () async {
+      final result = await runJs(
+        'var r = java.get(base + "/echo", {"X-Test": "g"}); '
+        'var d = JSON.parse(r.body()); '
+        'r.statusCode() + "|" + d.xTest + "|" + d.method',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '200|g|GET');
+    });
+
+    test('java.post 发送原始 body', () async {
+      final result = await runJs(
+        'var r = java.post(base + "/echo", JSON.stringify({a: 1}), '
+        '{"Content-Type": "application/json"}); '
+        'var d = JSON.parse(r.body()); '
+        'd.method + "|" + d.body + "|" + d.contentType',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, 'POST|{"a":1}|application/json');
+    });
+
+    test('java.head 返回状态码与响应头', () async {
+      final result = await runJs(
+        'var r = java.head(base + "/head", {}); '
+        'r.statusCode() + "|" + r.header("x-head")',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '200|yes');
+    });
+  });
+
+  group('JS 网络请求与 Cookie', () {
+    test('响应 Set-Cookie 保存并在后续 ajax 中自动携带', () async {
+      final result = await runJs(
+        'java.ajax(base + "/set-cookie"); '
+        'java.ajax(base + "/cookie-check")',
+        bindings: {
+          'base': baseUrl,
+          'source': {
+            'bookSourceUrl': baseUrl,
+            'enabledCookieJar': true,
+          },
+        },
+      );
+      expect(result, 'sid=xyz');
+    });
+
+    test('js 代码通过 cookie 对象设置 Cookie 并随请求发送', () async {
+      final result = await runJs(
+        'cookie.setCookie(base + "/", "token=abc"); '
+        'java.ajax(base + "/cookie-check")',
+        bindings: {
+          'base': baseUrl,
+          'source': {
+            'bookSourceUrl': baseUrl,
+            'enabledCookieJar': true,
+          },
+        },
+      );
+      expect(result, contains('token=abc'));
+    });
+  });
+
+  group('LegadoSourceEngine 接入 QuickJS', () {
+    late LegadoBookSource source;
+
+    setUp(() {
+      source = LegadoBookSource.fromJson({
+        'bookSourceUrl': baseUrl,
+        'bookSourceName': '测试源',
+        'header': '',
+        'enabledCookieJar': true,
+      });
+    });
+
+    test('runWithJsReplay 重放整个规则操作', () async {
+      final engine = LegadoSourceEngine.instance;
+      final rule = engine.createAnalyzeRule(content: '', source: source);
+      final result = await engine.runWithJsReplay(
+        () => rule.getString(
+          '@js: var data = JSON.parse('
+          'java.ajax(source.bookSourceUrl + "/api")); '
+          'data.name + ":" + data.items.length',
+        ),
+      );
+      expect(result, '元夕:2');
+    });
+
+    test('evaluateJs 异步执行脚本并自动解析 ajax', () async {
+      final engine = LegadoSourceEngine.instance;
+      final result = await engine.evaluateJs(
+        'java.ajax(source.bookSourceUrl + "/api")',
+        bindings: {'source': source.toJson()},
+      );
+      final data = jsonDecode(result as String) as Map;
+      expect(data['name'], '元夕');
+    });
+
+    test('buildRequest 中的 {{}} 与 @js 使用 QuickJS 访问 source', () {
+      final engine = LegadoSourceEngine.instance;
+      final byBrace = engine.buildRequest(
+        source,
+        '{{source.bookSourceUrl}}/api',
+      );
+      expect(byBrace.url, '$baseUrl/api');
+
+      final byJs = engine.buildRequest(
+        source,
+        '@js: source.bookSourceUrl + "/js-list"',
+      );
+      expect(byJs.url, '$baseUrl/js-list');
+    });
+
+    test('fetch 通过默认运行时解析 URL 模板', () async {
+      final engine = LegadoSourceEngine.instance;
+      final response = await engine.fetch(
+        source,
+        '{{source.bookSourceUrl}}/api',
+      );
+      expect(response.statusCode, 200);
+      expect(response.body, contains('元夕'));
+    });
+  });
+}

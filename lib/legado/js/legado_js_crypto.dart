@@ -1,0 +1,474 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:pointycastle/export.dart';
+
+import 'package:source_parser/legado/net/charset_detector.dart';
+import 'package:source_parser/legado/net/url_utils.dart';
+
+/// Legado JS `java.*` 提供的编码、摘要与加解密工具。
+///
+/// 对应 Legado 的 `JsEncodeUtils` / `JsExtensions` 中与平台无关的部分。
+class LegadoJsCrypto {
+  LegadoJsCrypto._();
+
+  static final _hexPattern = RegExp(r'^[0-9a-fA-F]+$');
+  static final _paramPattern = RegExp(r'\s*,\s*(?=\{)');
+  static final _nbspPattern = RegExp(r'(&nbsp;)+');
+  static final _espPattern = RegExp(r'(&ensp;|&emsp;)');
+  static final _noPrintPattern = RegExp(r'(&thinsp;|&zwnj;|&zwj;| |‌|‍)');
+  static final _wrapHtmlPattern =
+      RegExp(r'</?(?:div|p|br|hr|h\d|article|dd|dl)[^>]*>');
+  static final _commentPattern = RegExp(r'<!--[^>]*-->');
+  static final _notImgHtmlPattern =
+      RegExp(r'</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>');
+  static final _indent1Pattern = RegExp(r'\s*\n+\s*');
+  static final _indent2Pattern = RegExp(r'^[\n\s]+');
+  static final _lastWhitespacePattern = RegExp(r'[\n\s]+$');
+  static final _imagePattern = RegExp(
+    r'''<img[^>]*\ssrc\s*=\s*['"]([^'"{>]*\{(?:[^{}]|\{[^}>]+\})+\})['"][^>]*>|<img[^>]*\sdata-(?:src|original|srcset)\s*=\s*['"]([^'">]+)['"][^>]*>|<img[^>]*\ssrc\s*=\s*"([^">]+)"[^>]*>|<img[^>]*\s(?:data-[^=>]*|src)=\s*['"]([^'">]*)['"][^>]*>''',
+    caseSensitive: false,
+  );
+
+  static String md5Encode(String input) {
+    return crypto.md5.convert(utf8.encode(input)).toString();
+  }
+
+  static String md5Encode16(String input) {
+    final hash = md5Encode(input);
+    return hash.length >= 24 ? hash.substring(8, 24) : hash;
+  }
+
+  static String base64Encode(String input, {int flags = 2}) {
+    final bytes = utf8.encode(input);
+    var encoded =
+        (flags & 8) != 0 ? base64Url.encode(bytes) : base64.encode(bytes);
+    if ((flags & 1) != 0) {
+      encoded = encoded.replaceAll('=', '');
+    }
+    return encoded;
+  }
+
+  static String base64Decode(String input, {String? charset}) {
+    final bytes = decodeBase64(input);
+    if (charset != null && charset.trim().isNotEmpty) {
+      return LegadoCharsetDetector.decode(bytes, explicitCharset: charset);
+    }
+    return utf8.decode(bytes, allowMalformed: true);
+  }
+
+  static List<int> decodeBase64(String input) {
+    var normalized = input.replaceAll(RegExp(r'\s+'), '');
+    if (normalized.isEmpty) return const [];
+    normalized = normalized.replaceAll('-', '+').replaceAll('_', '/');
+    final remainder = normalized.length % 4;
+    if (remainder != 0) {
+      normalized =
+          normalized.padRight(normalized.length + (4 - remainder), '=');
+    }
+    return base64.decode(normalized);
+  }
+
+  static List<int> decodeBase64ToBytes(String input, {int flags = 0}) {
+    return decodeBase64(input);
+  }
+
+  static String hexEncode(String input) {
+    final bytes = utf8.encode(input);
+    final buffer = StringBuffer();
+    for (final byte in bytes) {
+      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
+  }
+
+  static List<int> hexDecodeToBytes(String hex) {
+    final clean = hex.replaceAll(RegExp(r'\s+'), '');
+    final result = <int>[];
+    for (var i = 0; i + 1 < clean.length; i += 2) {
+      result.add(int.parse(clean.substring(i, i + 2), radix: 16));
+    }
+    return result;
+  }
+
+  static String hexDecodeToString(String hex) {
+    return utf8.decode(hexDecodeToBytes(hex), allowMalformed: true);
+  }
+
+  /// 等价于 Java `URLEncoder.encode(str, enc)`：空格编码为 `+`。
+  static String encodeURI(String input, {String? encoding}) {
+    final bytes = LegadoCharsetDetector.encode(input, encoding);
+    final buffer = StringBuffer();
+    for (final byte in bytes) {
+      final char = byte == 0x20
+          ? '+'
+          : ((byte >= 0x30 && byte <= 0x39) ||
+                  (byte >= 0x41 && byte <= 0x5A) ||
+                  (byte >= 0x61 && byte <= 0x7A) ||
+                  byte == 0x2D ||
+                  byte == 0x5F ||
+                  byte == 0x2E ||
+                  byte == 0x2A)
+              ? String.fromCharCode(byte)
+              : '%${byte.toRadixString(16).toUpperCase().padLeft(2, '0')}';
+      buffer.write(char);
+    }
+    return buffer.toString();
+  }
+
+  static List<int> strToBytes(String input, {String? charset}) {
+    return LegadoCharsetDetector.encode(input, charset);
+  }
+
+  static String _bytesToHex(List<int> bytes) {
+    final buffer = StringBuffer();
+    for (final byte in bytes) {
+      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
+  }
+
+  static String bytesToStr(Object? bytes, {String? charset}) {
+    final data = toBytes(bytes);
+    if (charset != null && charset.trim().isNotEmpty) {
+      return LegadoCharsetDetector.decode(data, explicitCharset: charset);
+    }
+    return utf8.decode(data, allowMalformed: true);
+  }
+
+  /// 将 JS 传入的字符串（UTF-8）或字节数组转换为字节列表。
+  static List<int> toBytes(Object? value) {
+    if (value == null) return const [];
+    if (value is List) {
+      return value.map((e) => (e as num).toInt() & 0xFF).toList();
+    }
+    if (value is String) {
+      return utf8.encode(value);
+    }
+    return utf8.encode(value.toString());
+  }
+
+  static String htmlFormat(String html, {String? redirectUrl}) {
+    var text = html
+        .replaceAll(r'\r\n', '\n')
+        .replaceAll(r'\n', '\n')
+        .replaceAll(r'\r', '\n');
+    text = text
+        .replaceAll(_nbspPattern, ' ')
+        .replaceAll(_espPattern, ' ')
+        .replaceAll(_noPrintPattern, '')
+        .replaceAll(_wrapHtmlPattern, '\n')
+        .replaceAll(_commentPattern, '')
+        .replaceAll(_notImgHtmlPattern, '')
+        .replaceAll(_indent1Pattern, '\n　　')
+        .replaceAll(_indent2Pattern, '　　')
+        .replaceAll(_lastWhitespacePattern, '');
+    final buffer = StringBuffer();
+    var appendPos = 0;
+    for (final match in _imagePattern.allMatches(text)) {
+      var param = '';
+      String url;
+      final curly = match.group(1);
+      if (curly != null) {
+        final comma = _paramPattern.firstMatch(curly);
+        if (comma != null) {
+          param = ',${curly.substring(comma.end)}';
+          url = curly.substring(0, comma.start);
+        } else {
+          url = curly;
+        }
+      } else {
+        url = match.group(2) ?? match.group(3) ?? match.group(4) ?? '';
+      }
+      final absolute = LegadoUrlUtils.absoluteUrl(redirectUrl ?? '', url);
+      buffer.write(text.substring(appendPos, match.start));
+      buffer.write('<img src="$absolute$param">');
+      appendPos = match.end;
+    }
+    if (appendPos < text.length) {
+      buffer.write(text.substring(appendPos));
+    }
+    return buffer.toString();
+  }
+
+  static String timeFormat(int time) {
+    return timeFormatUTC(time, 'yyyy-MM-dd HH:mm:ss', null);
+  }
+
+  static String timeFormatUTC(int time, String format, int? offsetHours) {
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      time,
+      isUtc: true,
+    ).add(Duration(hours: offsetHours ?? 0));
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    final second = date.second.toString().padLeft(2, '0');
+    final millisecond = date.millisecond.toString().padLeft(3, '0');
+    return format.replaceAllMapped(
+      RegExp(r'yyyy|MM|dd|HH|mm|ss|SSS'),
+      (match) {
+        switch (match.group(0)) {
+          case 'yyyy':
+            return year;
+          case 'MM':
+            return month;
+          case 'dd':
+            return day;
+          case 'HH':
+            return hour;
+          case 'mm':
+            return minute;
+          case 'ss':
+            return second;
+          case 'SSS':
+            return millisecond;
+        }
+        return match.group(0) ?? '';
+      },
+    );
+  }
+
+  static String randomUUID() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0F) | 0x40;
+    bytes[8] = (bytes[8] & 0x3F) | 0x80;
+    final hex = _bytesToHex(bytes);
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+        '${hex.substring(20)}';
+  }
+
+  static _DigestAlgorithm _digestAlgorithm(String algorithm) {
+    var normalized = algorithm.toUpperCase().replaceAll('-', '');
+    if (normalized.startsWith('HMAC')) {
+      normalized = normalized.substring(4);
+    }
+    switch (normalized) {
+      case 'MD5':
+        return _DigestAlgorithm('MD5', crypto.md5);
+      case 'SHA1':
+        return _DigestAlgorithm('SHA-1', crypto.sha1);
+      case 'SHA256':
+        return _DigestAlgorithm('SHA-256', crypto.sha256);
+      case 'SHA384':
+        return _DigestAlgorithm('SHA-384', crypto.sha384);
+      case 'SHA512':
+        return _DigestAlgorithm('SHA-512', crypto.sha512);
+      default:
+        throw ArgumentError('不支持的摘要算法: $algorithm');
+    }
+  }
+
+  static String digestHex(String data, String algorithm) {
+    final spec = _digestAlgorithm(algorithm);
+    return spec.hash.convert(utf8.encode(data)).toString();
+  }
+
+  static String digestBase64(String data, String algorithm) {
+    final spec = _digestAlgorithm(algorithm);
+    final digest = spec.hash.convert(utf8.encode(data));
+    return base64.encode(digest.bytes);
+  }
+
+  static String hmacHex(String data, String algorithm, String key) {
+    final spec = _digestAlgorithm(algorithm);
+    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
+    return mac.convert(utf8.encode(data)).toString();
+  }
+
+  static String hmacBase64(String data, String algorithm, String key) {
+    final spec = _digestAlgorithm(algorithm);
+    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
+    return base64.encode(mac.convert(utf8.encode(data)).bytes);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 对称加密（AES / DES / 3DES），对应 Hutool SymmetricCrypto
+  // ---------------------------------------------------------------------------
+
+  /// 自动识别 Hex / Base64 输入并解码（对应 `SecureUtil.decode`）。
+  static List<int> decodeAuto(Object? data) {
+    if (data is List) return toBytes(data);
+    final input = (data ?? '').toString().trim();
+    if (input.isEmpty) return const [];
+    if (input.length % 2 == 0 && _hexPattern.hasMatch(input)) {
+      return hexDecodeToBytes(input);
+    }
+    return decodeBase64(input);
+  }
+
+  static Uint8List symmetricTransform({
+    required bool encrypt,
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required List<int> input,
+  }) {
+    final parts = transformation.split('/');
+    final algorithm = parts.first.trim().toUpperCase();
+    final mode = parts.length > 1 ? parts[1].trim().toUpperCase() : 'ECB';
+    final padding =
+        parts.length > 2 ? parts[2].trim().toUpperCase() : 'PKCS5PADDING';
+    var keyBytes = toBytes(key);
+    final ivBytes = iv == null ? const <int>[] : toBytes(iv);
+    final noPadding = padding == 'NOPADDING';
+    if (algorithm == 'DES' ||
+        algorithm == 'DESEDE' ||
+        algorithm == 'TRIPLEDES' ||
+        algorithm == '3DES') {
+      keyBytes = _normalizeDesedeKey(keyBytes);
+    }
+    final engine = _blockEngine(algorithm);
+    final inputBytes = Uint8List.fromList(input);
+    final keyParam = Uint8List.fromList(keyBytes);
+    final ivParam = Uint8List.fromList(ivBytes);
+    final cipherMode = mode == 'CBC' ? 'CBC' : mode;
+    if (cipherMode != 'CBC' && cipherMode != 'ECB') {
+      throw ArgumentError('暂不支持的加密模式: $mode');
+    }
+    final useCbc = cipherMode == 'CBC' && ivBytes.isNotEmpty;
+    if (noPadding) {
+      final cipher = useCbc ? CBCBlockCipher(engine) : ECBBlockCipher(engine);
+      final params = useCbc
+          ? ParametersWithIV<KeyParameter>(KeyParameter(keyParam), ivParam)
+          : KeyParameter(keyParam);
+      cipher.init(encrypt, params);
+      final output = Uint8List(inputBytes.length);
+      for (var offset = 0;
+          offset < inputBytes.length;
+          offset += cipher.blockSize) {
+        final end = offset + cipher.blockSize;
+        if (end > inputBytes.length) {
+          throw ArgumentError('NoPadding 模式下输入长度必须是块大小的整数倍');
+        }
+        cipher.processBlock(inputBytes, offset, output, offset);
+      }
+      return output;
+    }
+    final padded = useCbc
+        ? PaddedBlockCipherImpl(PKCS7Padding(), CBCBlockCipher(engine))
+        : PaddedBlockCipherImpl(PKCS7Padding(), ECBBlockCipher(engine));
+    final params = useCbc
+        ? PaddedBlockCipherParameters<CipherParameters, CipherParameters>(
+            ParametersWithIV<KeyParameter>(KeyParameter(keyParam), ivParam),
+            null,
+          )
+        : PaddedBlockCipherParameters<CipherParameters, CipherParameters>(
+            KeyParameter(keyParam),
+            null,
+          );
+    padded.init(encrypt, params);
+    final output = padded.process(inputBytes);
+    return output;
+  }
+
+  static List<int> _normalizeDesedeKey(List<int> key) {
+    if (key.length == 8) return [...key, ...key, ...key];
+    if (key.length == 16) return [...key, ...key.sublist(0, 8)];
+    return key;
+  }
+
+  static BlockCipher _blockEngine(String algorithm) {
+    switch (algorithm) {
+      case 'AES':
+        return AESEngine();
+      case 'DES':
+      case 'DESEDE':
+      case 'TRIPLEDES':
+      case '3DES':
+        return DESedeEngine();
+      default:
+        throw ArgumentError('暂不支持的对称加密算法: $algorithm');
+    }
+  }
+
+  static String symmetricEncryptBase64({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    final bytes = symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
+    return base64.encode(bytes);
+  }
+
+  static String symmetricEncryptHex({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    final bytes = symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
+    return _bytesToHex(bytes);
+  }
+
+  static List<int> symmetricEncryptBytes({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    return symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
+  }
+
+  static List<int> symmetricDecryptBytes({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required Object? data,
+  }) {
+    return symmetricTransform(
+      encrypt: false,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: decodeAuto(data),
+    );
+  }
+
+  static String symmetricDecryptString({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required Object? data,
+  }) {
+    final bytes = symmetricDecryptBytes(
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      data: data,
+    );
+    return utf8.decode(bytes, allowMalformed: true);
+  }
+}
+
+class _DigestAlgorithm {
+  const _DigestAlgorithm(this.name, this.hash);
+
+  final String name;
+  final crypto.Hash hash;
+}

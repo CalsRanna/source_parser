@@ -37,7 +37,7 @@ class LegadoVariableStore {
 /// - `##regex##replacement`（及 `##regex##replacement##` 取首个匹配）替换
 /// - `&&` / `||` / `%%` 组合规则
 /// - `getString` / `getStringList` / `getElements`
-class AnalyzeRule {
+class AnalyzeRule implements LegadoJsRuleBridge {
   AnalyzeRule({
     Object? content,
     String baseUrl = '',
@@ -72,10 +72,13 @@ class AnalyzeRule {
         (str.startsWith('[') && str.endsWith(']'));
   }
 
+  @override
   Object? get content => _content;
 
+  @override
   String get baseUrl => _baseUrl;
 
+  @override
   AnalyzeRule setContent(Object? content, {String? baseUrl}) {
     _content = content ?? '';
     _isJson = _detectJson(_content);
@@ -102,10 +105,12 @@ class AnalyzeRule {
   // 变量存取
   // ---------------------------------------------------------------------------
 
+  @override
   String put(String key, String value) {
     return variables.put(key, value);
   }
 
+  @override
   String get(String key) {
     final local = _localBindings[key];
     if (local != null) return local;
@@ -131,7 +136,15 @@ class AnalyzeRule {
       bindings['page'] = int.tryParse(page) ?? page;
     }
     bindings['result'] = result;
-    return _jsRuntime.evaluate(jsStr, bindings);
+    final runtime = _jsRuntime;
+    final LegadoJsRuleBindable? bindable =
+        runtime is LegadoJsRuleBindable ? runtime as LegadoJsRuleBindable : null;
+    bindable?.pushRule(this);
+    try {
+      return runtime.evaluate(jsStr, bindings);
+    } finally {
+      bindable?.popRule();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -139,6 +152,7 @@ class AnalyzeRule {
   // ---------------------------------------------------------------------------
 
   /// 获取文本结果。
+  @override
   String getString(
     String? ruleStr, {
     Object? content,
@@ -236,6 +250,7 @@ class AnalyzeRule {
   }
 
   /// 获取文本列表。
+  @override
   List<String>? getStringList(
     String? ruleStr, {
     Object? content,
@@ -343,6 +358,7 @@ class AnalyzeRule {
   // ---------------------------------------------------------------------------
 
   /// 获取元素/对象列表。
+  @override
   List<Object> getElements(String? ruleStr, {Object? content}) {
     if (ruleStr == null || ruleStr.isEmpty) return [];
     final ruleList = _splitSourceRule(ruleStr, allInOne: true);

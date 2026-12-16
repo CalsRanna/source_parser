@@ -1,0 +1,866 @@
+import 'dart:convert';
+
+import 'package:source_parser/legado/js/legado_js_cache.dart';
+import 'package:source_parser/legado/js/legado_js_crypto.dart';
+import 'package:source_parser/legado/net/analyze_url.dart';
+import 'package:source_parser/legado/net/cookie_store.dart';
+import 'package:source_parser/legado/net/url_utils.dart';
+import 'package:source_parser/legado/rule/js_runtime.dart';
+
+/// 解析一次挂起请求并返回响应数据（写入响应记忆表）。
+///
+/// [host] 为当前 JS 宿主，可从中读取 `source` 绑定信息（headers、cookie 开关等）。
+typedef LegadoJsRequestResolver = Future<Map<String, Object?>> Function(
+  LegadoJsPendingRequest request,
+  LegadoJsHost host,
+);
+
+/// JS 宿主调用结果：请求需要异步网络解析。
+class _SuspendResult {
+  const _SuspendResult(this.requests);
+
+  final List<LegadoJsPendingRequest> requests;
+}
+
+/// JS 调用了当前阶段尚未支持的能力。
+class _UnsupportedError implements Exception {
+  const _UnsupportedError(this.message);
+
+  final String message;
+}
+
+/// Legado JS 运行时的 Dart 宿主。
+///
+/// 负责分发脚本中的 `java.*`、`cache`、`cookie`、`source`、`book`、
+/// `chapter` 调用，并在 `java.ajax` 等网络调用尚无响应时抛出
+/// [LegadoJsPendingRequest] 等待外层重放器补齐响应记忆表。
+class LegadoJsHost {
+  LegadoJsHost({
+    LegadoCookieStore? cookieStore,
+    LegadoJsCache? cache,
+    this.logger,
+    this.userAgent,
+  })  : cookieStore = cookieStore ?? LegadoCookieStore(),
+        cache = cache ?? LegadoJsCache();
+
+  final LegadoCookieStore cookieStore;
+  final LegadoJsCache cache;
+  final void Function(String message)? logger;
+  final String? userAgent;
+
+  /// 当前规则分析器（供 `java.getString` 等调用），由运行时压栈/出栈。
+  LegadoJsRuleBridge? ruleBridge;
+
+  final Map<String, Map<String, Object?>> _memo = {};
+  final Map<String, List<Map<String, Object?>>> _scopeStacks = {
+    'source': [],
+    'book': [],
+    'chapter': [],
+  };
+  final Map<String, String> _ruleLocal = {};
+
+  // ---------------------------------------------------------------------------
+  // 响应记忆表
+  // ---------------------------------------------------------------------------
+
+  bool hasMemo(String id) => _memo.containsKey(id);
+
+  Map<String, Object?>? getMemo(String id) => _memo[id];
+
+  void putMemo(String id, Map<String, Object?> data) {
+    _memo[id] = data;
+  }
+
+  void clearMemo() => _memo.clear();
+
+  // ---------------------------------------------------------------------------
+  // source / book / chapter 作用域
+  // ---------------------------------------------------------------------------
+
+  void pushScope(String kind, Map<String, Object?> data) {
+    _scopeStacks[kind]?.add(data);
+  }
+
+  void popScope(String kind) {
+    final stack = _scopeStacks[kind];
+    if (stack != null && stack.isNotEmpty) stack.removeLast();
+  }
+
+  Map<String, Object?> _dataOf(String kind) {
+    final stack = _scopeStacks[kind];
+    if (stack != null && stack.isNotEmpty) return stack.last;
+    return _emptyScope[kind] ?? const <String, Object?>{};
+  }
+
+  Map<String, Object?> get sourceData => _dataOf('source');
+
+  Map<String, Object?> get bookData => _dataOf('book');
+
+  Map<String, Object?> get chapterData => _dataOf('chapter');
+
+  static const Map<String, Map<String, Object?>> _emptyScope = {
+    'source': <String, Object?>{},
+    'book': <String, Object?>{},
+    'chapter': <String, Object?>{},
+  };
+
+  // ---------------------------------------------------------------------------
+  // 调用入口
+  // ---------------------------------------------------------------------------
+
+  /// 处理 JS 最后一次宿主调用，返回值会被 quickjs 转换为 JS 对象。
+  Map<String, Object?> call(String name, List<Object?> args) {
+    try {
+      final result = _dispatch(name, args);
+      return {'value': result};
+    } on _SuspendResult catch (e) {
+      return {
+        'suspend': e.requests.map((item) => item.toJson()).toList(),
+      };
+    } on _UnsupportedError catch (e) {
+      return {'unsupported': e.message};
+    } catch (e) {
+      return {'error': e.toString()};
+    }
+  }
+
+  Object? _dispatch(String name, List<Object?> args) {
+    if (name.startsWith('java.')) {
+      return _java(name.substring(5), args);
+    }
+    if (name.startsWith('cache.')) {
+      return _cacheCall(name.substring(6), args);
+    }
+    if (name.startsWith('cookie.')) {
+      return _cookieCall(name.substring(7), args);
+    }
+    if (name.startsWith('source.')) {
+      return _scopeCall('source', name.substring(7), args);
+    }
+    if (name.startsWith('book.')) {
+      return _scopeCall('book', name.substring(5), args);
+    }
+    if (name.startsWith('chapter.')) {
+      return _scopeCall('chapter', name.substring(8), args);
+    }
+    throw _UnsupportedError('未知的宿主调用: $name');
+  }
+
+  // ---------------------------------------------------------------------------
+  // java.*
+  // ---------------------------------------------------------------------------
+
+  Object? _java(String method, List<Object?> args) {
+    switch (method) {
+      case 'ajax':
+        return _javaAjax(args);
+      case 'ajaxAll':
+        return _javaAjaxAll(args);
+      case 'ajaxTestAll':
+        return _javaAjaxTestAll(args);
+      case 'connect':
+      case 'head':
+        return _javaRequest(method, args);
+      case 'post':
+        return _javaRequest('post', args);
+      case 'get':
+        if (args.length >= 2) return _javaRequest('get', args);
+        if (ruleBridge != null) return ruleBridge!.get(_str(args, 0));
+        return _ruleLocal[_str(args, 0)] ?? '';
+      case 'md5Encode':
+        return LegadoJsCrypto.md5Encode(_str(args, 0));
+      case 'md5Encode16':
+        return LegadoJsCrypto.md5Encode16(_str(args, 0));
+      case 'base64Encode':
+        return LegadoJsCrypto.base64Encode(
+          _str(args, 0),
+          flags: _int(args, 1) ?? 2,
+        );
+      case 'base64Decode':
+        final second = _arg(args, 1);
+        if (second is String) {
+          return LegadoJsCrypto.base64Decode(_str(args, 0), charset: second);
+        }
+        return LegadoJsCrypto.base64Decode(
+          _str(args, 0),
+          charset: null,
+        );
+      case 'base64DecodeToByteArray':
+        final input = _str(args, 0);
+        if (input.trim().isEmpty) return null;
+        return LegadoJsCrypto.decodeBase64ToBytes(input);
+      case 'hexEncodeToString':
+        return LegadoJsCrypto.hexEncode(_str(args, 0));
+      case 'hexDecodeToString':
+        return LegadoJsCrypto.hexDecodeToString(_str(args, 0));
+      case 'hexDecodeToByteArray':
+        return LegadoJsCrypto.hexDecodeToBytes(_str(args, 0));
+      case 'strToBytes':
+        return LegadoJsCrypto.strToBytes(
+          _str(args, 0),
+          charset: _arg(args, 1)?.toString(),
+        );
+      case 'bytesToStr':
+        return LegadoJsCrypto.bytesToStr(
+          _arg(args, 0),
+          charset: _arg(args, 1)?.toString(),
+        );
+      case 'encodeURI':
+        return LegadoJsCrypto.encodeURI(
+          _str(args, 0),
+          encoding: _arg(args, 1)?.toString(),
+        );
+      case 'htmlFormat':
+        return LegadoJsCrypto.htmlFormat(
+          _str(args, 0),
+          redirectUrl: _arg(args, 1)?.toString(),
+        );
+      case 'timeFormat':
+        return LegadoJsCrypto.timeFormat(_int(args, 0) ?? 0);
+      case 'timeFormatUTC':
+        return LegadoJsCrypto.timeFormatUTC(
+          _int(args, 0) ?? 0,
+          _str(args, 1),
+          _int(args, 2),
+        );
+      case 'randomUUID':
+        return LegadoJsCrypto.randomUUID();
+      case 'digestHex':
+        return LegadoJsCrypto.digestHex(_str(args, 0), _str(args, 1));
+      case 'digestBase64Str':
+        return LegadoJsCrypto.digestBase64(_str(args, 0), _str(args, 1));
+      case 'HMacHex':
+        return LegadoJsCrypto.hmacHex(
+          _str(args, 0),
+          _str(args, 1),
+          _str(args, 2),
+        );
+      case 'HMacBase64':
+        return LegadoJsCrypto.hmacBase64(
+          _str(args, 0),
+          _str(args, 1),
+          _str(args, 2),
+        );
+      case 'symmetric':
+        return _symmetric(args);
+      case 'aesDecodeToString':
+      case 'aesBase64DecodeToString':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'aesBase64DecodeToByteArray':
+      case 'aesDecodeToByteArray':
+        return LegadoJsCrypto.symmetricDecryptBytes(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'aesDecodeArgsBase64Str':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: 'AES/${_str(args, 2)}/${_str(args, 3)}',
+          key: LegadoJsCrypto.decodeBase64(_str(args, 1)),
+          iv: LegadoJsCrypto.decodeBase64(_str(args, 4)),
+          data: _str(args, 0),
+        );
+      case 'aesEncodeToString':
+      case 'aesEncodeToBase64String':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'aesEncodeToByteArray':
+        return LegadoJsCrypto.symmetricEncryptBytes(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'aesEncodeToBase64ByteArray':
+        return utf8.encode(LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        ));
+      case 'aesEncodeArgsBase64Str':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: 'AES/${_str(args, 2)}/${_str(args, 3)}',
+          key: LegadoJsCrypto.decodeBase64(_str(args, 1)),
+          iv: LegadoJsCrypto.decodeBase64(_str(args, 4)),
+          data: _str(args, 0),
+        );
+      case 'desDecodeToString':
+      case 'desBase64DecodeToString':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'desEncodeToString':
+        return utf8.decode(
+          LegadoJsCrypto.symmetricEncryptBytes(
+            transformation: _str(args, 2),
+            key: _arg(args, 1),
+            iv: _arg(args, 3),
+            data: _str(args, 0),
+          ),
+          allowMalformed: true,
+        );
+      case 'desEncodeToBase64String':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: _str(args, 2),
+          key: _arg(args, 1),
+          iv: _arg(args, 3),
+          data: _str(args, 0),
+        );
+      case 'tripleDESDecodeStr':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: 'DESede/${_str(args, 2)}/${_str(args, 3)}',
+          key: _arg(args, 1),
+          iv: _arg(args, 4),
+          data: _str(args, 0),
+        );
+      case 'tripleDESDecodeArgsBase64Str':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: 'DESede/${_str(args, 2)}/${_str(args, 3)}',
+          key: LegadoJsCrypto.decodeBase64(_str(args, 1)),
+          iv: _str(args, 4),
+          data: _str(args, 0),
+        );
+      case 'tripleDESEncodeBase64Str':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: 'DESede/${_str(args, 2)}/${_str(args, 3)}',
+          key: _arg(args, 1),
+          iv: _arg(args, 4),
+          data: _str(args, 0),
+        );
+      case 'tripleDESEncodeArgsBase64Str':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: 'DESede/${_str(args, 2)}/${_str(args, 3)}',
+          key: LegadoJsCrypto.decodeBase64(_str(args, 1)),
+          iv: _str(args, 4),
+          data: _str(args, 0),
+        );
+      case 'log':
+      case 'logType':
+      case 'toast':
+      case 'longToast':
+        logger?.call(args.isEmpty ? '' : '${args.first}');
+        return null;
+      case 'getSource':
+        return sourceData;
+      case 'getTag':
+        return sourceData['bookSourceUrl']?.toString() ?? '';
+      case 'getWebViewUA':
+        return userAgent ?? AnalyzeUrl.defaultUserAgent;
+      case 'getThemeMode':
+        return '0';
+      case 'getReadBookConfig':
+      case 'getThemeConfig':
+        return '{}';
+      case 'getReadBookConfigMap':
+      case 'getThemeConfigMap':
+        return <String, Object?>{};
+      case 'getCookie':
+        if (args.length > 1) {
+          return _cookieCall('getKey', args);
+        }
+        return _cookieCall('getCookie', args);
+      case 'put':
+        final key = _str(args, 0);
+        final value = _str(args, 1);
+        if (ruleBridge != null) return ruleBridge!.put(key, value);
+        _ruleLocal[key] = value;
+        return value;
+      case 'getString':
+        final bridge = _requireBridge('java.getString');
+        final isUrl = _arg(args, 2) == true;
+        return bridge.getString(
+          _arg(args, 0)?.toString(),
+          content: _arg(args, 1),
+          isUrl: isUrl,
+        );
+      case 'getStringList':
+        final bridge = _requireBridge('java.getStringList');
+        final isUrl = _arg(args, 2) == true;
+        return bridge.getStringList(
+          _arg(args, 0)?.toString(),
+          content: _arg(args, 1),
+          isUrl: isUrl,
+        );
+      case 'getElement':
+        final bridge = _requireBridge('java.getElement');
+        final elements = bridge.getElements(_arg(args, 0)?.toString());
+        return elements.isEmpty ? null : elements.first;
+      case 'getElements':
+        final bridge = _requireBridge('java.getElements');
+        return bridge.getElements(
+          _arg(args, 0)?.toString(),
+          content: _arg(args, 1),
+        );
+      case 'setContent':
+        final bridge = _requireBridge('java.setContent');
+        bridge.setContent(
+          _arg(args, 0),
+          baseUrl: _arg(args, 1)?.toString(),
+        );
+        return null;
+      case 'tick':
+        return 0;
+      case 'toNumChapter':
+        return null;
+      default:
+        throw _UnsupportedError('java.$method 暂不支持');
+    }
+  }
+
+  LegadoJsRuleBridge _requireBridge(String method) {
+    final bridge = ruleBridge;
+    if (bridge == null) {
+      throw _UnsupportedError('当前上下文不支持 $method');
+    }
+    return bridge;
+  }
+
+  Object? _symmetric(List<Object?> args) {
+    final op = _str(args, 0);
+    final transformation = _str(args, 1);
+    final key = _arg(args, 2);
+    final iv = _arg(args, 3);
+    final data = _arg(args, 4);
+    switch (op) {
+      case 'encrypt':
+        return LegadoJsCrypto.symmetricEncryptBytes(
+          transformation: transformation,
+          key: key,
+          iv: iv,
+          data: data?.toString() ?? '',
+        );
+      case 'encryptBase64':
+        return LegadoJsCrypto.symmetricEncryptBase64(
+          transformation: transformation,
+          key: key,
+          iv: iv,
+          data: data?.toString() ?? '',
+        );
+      case 'encryptHex':
+        return LegadoJsCrypto.symmetricEncryptHex(
+          transformation: transformation,
+          key: key,
+          iv: iv,
+          data: data?.toString() ?? '',
+        );
+      case 'decrypt':
+        return LegadoJsCrypto.symmetricDecryptBytes(
+          transformation: transformation,
+          key: key,
+          iv: iv,
+          data: data,
+        );
+      case 'decryptStr':
+        return LegadoJsCrypto.symmetricDecryptString(
+          transformation: transformation,
+          key: key,
+          iv: iv,
+          data: data,
+        );
+      default:
+        throw _UnsupportedError('java 对称加密操作暂不支持: $op');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 网络请求（挂起或读取记忆表）
+  // ---------------------------------------------------------------------------
+
+  Object? _javaAjax(List<Object?> args) {
+    final rawUrl = _arg(args, 0);
+    final url = rawUrl is List
+        ? (rawUrl.isEmpty ? '' : rawUrl.first.toString())
+        : (rawUrl?.toString() ?? '');
+    final timeout = _int(args, 1);
+    final params = <String, Object?>{
+      'url': url,
+      if (timeout != null) 'timeout': timeout,
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('ajax', params),
+      kind: 'ajax',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    return data['body'] ?? '';
+  }
+
+  Object? _javaAjaxAll(List<Object?> args) {
+    final rawUrls = _arg(args, 0);
+    final urls =
+        rawUrls is List ? rawUrls : (rawUrls == null ? const [] : [rawUrls]);
+    final missing = <LegadoJsPendingRequest>[];
+    final results = <Map<String, Object?>>[];
+    for (final rawUrl in urls) {
+      final params = <String, Object?>{'url': rawUrl.toString()};
+      final request = LegadoJsPendingRequest(
+        id: LegadoJsPendingRequest.buildId('ajax', params),
+        kind: 'ajax',
+        params: params,
+      );
+      final data = _memo[request.id];
+      if (data == null) {
+        missing.add(request);
+      } else {
+        results.add(data);
+      }
+    }
+    if (missing.isNotEmpty) throw _SuspendResult(missing);
+    return results;
+  }
+
+  Object? _javaAjaxTestAll(List<Object?> args) {
+    final rawUrls = _arg(args, 0);
+    final urls =
+        rawUrls is List ? rawUrls : (rawUrls == null ? const [] : [rawUrls]);
+    final timeout = _int(args, 1);
+    final missing = <LegadoJsPendingRequest>[];
+    final results = <Map<String, Object?>>[];
+    for (final rawUrl in urls) {
+      final params = <String, Object?>{
+        'url': rawUrl.toString(),
+        if (timeout != null) 'timeout': timeout,
+      };
+      final request = LegadoJsPendingRequest(
+        id: LegadoJsPendingRequest.buildId('ajax', params),
+        kind: 'ajax',
+        params: params,
+      );
+      final data = _memo[request.id];
+      if (data == null) {
+        missing.add(request);
+      } else {
+        results.add(data);
+      }
+    }
+    if (missing.isNotEmpty) throw _SuspendResult(missing);
+    return results;
+  }
+
+  Object? _javaRequest(String method, List<Object?> args) {
+    final url = _str(args, 0);
+    final params = <String, Object?>{'url': url};
+    if (method == 'post') {
+      params['body'] = _str(args, 1);
+      final headers = _normalizeHeaders(_arg(args, 2));
+      if (headers != null) params['headers'] = headers;
+      final timeout = _int(args, 3);
+      if (timeout != null) params['timeout'] = timeout;
+    } else if (method == 'connect') {
+      final headers = _normalizeHeaders(_arg(args, 1));
+      if (headers != null) params['header'] = headers;
+      final timeout = _int(args, 2);
+      if (timeout != null) params['timeout'] = timeout;
+    } else {
+      final headers = _normalizeHeaders(_arg(args, 1));
+      if (headers != null) params['headers'] = headers;
+      final timeout = _int(args, 2);
+      if (timeout != null) params['timeout'] = timeout;
+    }
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId(method, params),
+      kind: method,
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    return data;
+  }
+
+  Map<String, Object?>? _normalizeHeaders(Object? raw) {
+    if (raw == null) return null;
+    if (raw is Map) {
+      final result = <String, Object?>{};
+      raw.forEach((key, value) {
+        if (value != null) result[key.toString()] = value.toString();
+      });
+      return result.isEmpty ? null : result;
+    }
+    final text = raw.toString().trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) {
+        final result = <String, Object?>{};
+        decoded.forEach((key, value) {
+          if (value != null) result[key.toString()] = value.toString();
+        });
+        return result.isEmpty ? null : result;
+      }
+    } catch (_) {
+      // 非 JSON 的 header 字符串原样传给解析器。
+    }
+    return {'__raw__': text};
+  }
+
+  // ---------------------------------------------------------------------------
+  // cache.* / cookie.*
+  // ---------------------------------------------------------------------------
+
+  Object? _cacheCall(String method, List<Object?> args) {
+    switch (method) {
+      case 'put':
+        cache.put(
+          _str(args, 0),
+          _arg(args, 1),
+          _arg(args, 2),
+        );
+        return null;
+      case 'get':
+        return cache.get(_str(args, 0), _arg(args, 1));
+      case 'delete':
+        cache.delete(_str(args, 0));
+        return null;
+      case 'putFile':
+        cache.putFile(_str(args, 0), _arg(args, 1), _arg(args, 2));
+        return null;
+      case 'getFile':
+        return cache.getFile(_str(args, 0));
+      case 'putMemory':
+        cache.putMemory(_str(args, 0), _arg(args, 1));
+        return null;
+      case 'getFromMemory':
+        return cache.getFromMemory(_str(args, 0));
+      case 'deleteMemory':
+        cache.deleteMemory(_str(args, 0));
+        return null;
+      default:
+        throw _UnsupportedError('cache.$method 暂不支持');
+    }
+  }
+
+  Object? _cookieCall(String method, List<Object?> args) {
+    switch (method) {
+      case 'getCookie':
+        final url = _str(args, 0);
+        return cookieStore.getCookie(LegadoUrlUtils.subDomain(url));
+      case 'getKey':
+        final url = _str(args, 0);
+        final key = _str(args, 1);
+        final cookie = cookieStore.getCookie(LegadoUrlUtils.subDomain(url));
+        return _cookieStringToMap(cookie)[key] ?? '';
+      case 'setCookie':
+        _applyCookie(_str(args, 0), _arg(args, 1)?.toString() ?? '',
+            replace: false);
+        return null;
+      case 'replaceCookie':
+        _applyCookie(_str(args, 0), _arg(args, 1)?.toString() ?? '',
+            replace: true);
+        return null;
+      case 'removeCookie':
+        cookieStore.clear(LegadoUrlUtils.subDomain(_str(args, 0)));
+        return null;
+      case 'cookieToMap':
+        return _cookieStringToMap(_str(args, 0));
+      case 'mapToCookie':
+        final raw = _arg(args, 0);
+        if (raw is! Map || raw.isEmpty) return null;
+        return raw.entries.map((e) => '${e.key}=${e.value}').join('; ');
+      case 'setWebCookie':
+        return null;
+      default:
+        throw _UnsupportedError('cookie.$method 暂不支持');
+    }
+  }
+
+  void _applyCookie(String url, String cookie, {required bool replace}) {
+    final domain = LegadoUrlUtils.subDomain(url);
+    if (cookie.trim().isEmpty) {
+      cookieStore.clear(domain);
+      return;
+    }
+    final pairs = _cookieStringToMap(cookie);
+    if (replace) {
+      final existing = _cookieStringToMap(cookieStore.getCookie(domain));
+      existing.addAll(pairs);
+      cookieStore.clear(domain);
+      existing.forEach((name, value) {
+        cookieStore.setCookie(domain, name, value);
+      });
+    } else {
+      pairs.forEach((name, value) {
+        cookieStore.setCookie(domain, name, value);
+      });
+    }
+  }
+
+  static Map<String, String> _cookieStringToMap(String cookie) {
+    final result = <String, String>{};
+    for (final pair in cookie.split(';')) {
+      final index = pair.indexOf('=');
+      if (index <= 0) continue;
+      final name = pair.substring(0, index).trim();
+      final value = pair.substring(index + 1).trim();
+      if (name.isNotEmpty) result[name] = value;
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------------------
+  // source.* / book.* / chapter.*
+  // ---------------------------------------------------------------------------
+
+  Object? _scopeCall(String kind, String method, List<Object?> args) {
+    final data = _dataOf(kind);
+    switch (method) {
+      case 'getKey':
+        return data['bookSourceUrl']?.toString() ??
+            data['url']?.toString() ??
+            '';
+      case 'getSource':
+        return data;
+      case 'getVariable':
+        if (kind == 'source') {
+          return data['variable']?.toString() ?? '';
+        }
+        final variables = _variableMap(data);
+        final key = _str(args, 0);
+        return variables[key] ?? data[key]?.toString() ?? '';
+      case 'putVariable':
+        if (kind == 'source') {
+          data['variable'] = _str(args, 0);
+        } else {
+          final variables = _variableMap(data);
+          variables[_str(args, 0)] = _str(args, 1);
+          data['variable'] = jsonEncode(variables);
+        }
+        return null;
+      case 'get':
+        final variables = _variableMap(data);
+        return variables[_str(args, 0)] ?? '';
+      case 'put':
+        final variables = _variableMap(data);
+        final key = _str(args, 0);
+        final value = _str(args, 1);
+        variables[key] = value;
+        data['variable'] = jsonEncode(variables);
+        return value;
+      case 'setVariable':
+        if (kind == 'source') {
+          data['variable'] = _str(args, 0);
+        } else {
+          final variables = _variableMap(data);
+          variables[_str(args, 0)] = _str(args, 1);
+          data['variable'] = jsonEncode(variables);
+        }
+        return null;
+      case 'getHeaderMap':
+        return _jsonMap(data['header']);
+      case 'getLoginHeader':
+        return data['loginHeader']?.toString() ?? '';
+      case 'getLoginHeaderMap':
+        return _jsonMap(data['loginHeader']);
+      case 'putLoginHeader':
+        data['loginHeader'] = _str(args, 0);
+        return null;
+      case 'removeLoginHeader':
+        data.remove('loginHeader');
+        return null;
+      case 'getLoginInfo':
+        return data['loginInfo']?.toString() ?? '';
+      case 'getLoginInfoMap':
+        return _jsonMap(data['loginInfo']);
+      case 'putLoginInfo':
+        final value = _arg(args, 0);
+        data['loginInfo'] =
+            value is String ? value : jsonEncode(value ?? const {});
+        return null;
+      case 'removeLoginInfo':
+        data.remove('loginInfo');
+        return null;
+      case 'hasLogin':
+        return (data['loginInfo']?.toString() ?? '').isNotEmpty;
+      case 'hasLoginForm':
+        return false;
+      case 'isLoginUiV2':
+        return false;
+      case 'putLyric':
+        data['lyric'] = _str(args, 0);
+        return null;
+      case 'putImgUrl':
+        data['imgUrl'] = _str(args, 0);
+        return null;
+      case 'update':
+      case 'refreshExplore':
+      case 'refreshJSLib':
+      case 'refreshBookInfo':
+      case 'refreshBookToc':
+      case 'refreshContent':
+        return null;
+      default:
+        throw _UnsupportedError('$kind.$method 暂不支持');
+    }
+  }
+
+  static Map<String, String> _variableMap(Map<String, Object?> data) {
+    final raw = data['variable'];
+    if (raw is Map) {
+      return raw
+          .map((key, value) => MapEntry(key.toString(), value.toString()));
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          return decoded
+              .map((key, value) => MapEntry(key.toString(), value.toString()));
+        }
+      } catch (_) {
+        // 非 JSON 变量字符串。
+      }
+    }
+    return <String, String>{};
+  }
+
+  static Map<String, Object?> _jsonMap(Object? raw) {
+    if (raw is Map) {
+      return raw.map((key, value) => MapEntry(key.toString(), value));
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          return decoded.map((key, value) => MapEntry(key.toString(), value));
+        }
+      } catch (_) {
+        // 忽略非法 JSON。
+      }
+    }
+    return <String, Object?>{};
+  }
+
+  // ---------------------------------------------------------------------------
+  // 参数辅助
+  // ---------------------------------------------------------------------------
+
+  static Object? _arg(List<Object?> args, int index) {
+    return index < args.length ? args[index] : null;
+  }
+
+  static String _str(List<Object?> args, int index) {
+    final value = _arg(args, index);
+    return value == null ? '' : value.toString();
+  }
+
+  static int? _int(List<Object?> args, int index) {
+    final value = _arg(args, index);
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+}

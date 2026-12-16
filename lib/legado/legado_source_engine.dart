@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:source_parser/legado/js/legado_js_cache.dart';
+import 'package:source_parser/legado/js/legado_js_host.dart';
+import 'package:source_parser/legado/js/legado_js_runner.dart';
+import 'package:source_parser/legado/js/quickjs_js_runtime.dart';
 import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/net/legado_http_client.dart';
 import 'package:source_parser/legado/rule/analyze_rule.dart';
+import 'package:source_parser/legado/rule/expression_js_runtime.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/debug.dart';
@@ -31,6 +36,54 @@ class LegadoSourceEngine {
   LegadoHttpClient get httpClient =>
       _httpClient ??= LegadoHttpClient(cookieStore: cookieStore);
 
+  /// 全局 JS `cache` 对象存储。
+  final LegadoJsCache jsCache = LegadoJsCache();
+
+  /// 默认 JS 运行时（QuickJS；原生库不可用时回退到表达式求值器）。
+  late final LegadoQuickJsRuntime defaultJsRuntime = LegadoQuickJsRuntime(
+    host: LegadoJsHost(cookieStore: cookieStore, cache: jsCache),
+    resolver: _resolveJsRequest,
+    fallback: const LegadoExpressionJsRuntime(),
+  );
+
+  Future<Map<String, Object?>> _resolveJsRequest(
+    LegadoJsPendingRequest request,
+    LegadoJsHost host,
+  ) {
+    final resolver = LegadoJsNetworkResolver(
+      httpClient: httpClient,
+      jsRuntime: defaultJsRuntime,
+    );
+    return resolver.resolve(request, host);
+  }
+
+  /// 使用默认（或指定）JS 运行时异步执行脚本，自动完成 `java.ajax` 等
+  /// 网络请求的中断-重放。
+  Future<Object?> evaluateJs(
+    String script, {
+    Map<String, Object?> bindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) {
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    if (runtime is LegadoAsyncJsRuntime) {
+      return runtime.evaluateAsync(script, bindings);
+    }
+    return Future.value(runtime.evaluate(script, bindings));
+  }
+
+  /// 在 [action] 执行过程中遇到 [LegadoJsSuspendException] 时，解析缺失的
+  /// 网络请求并重放整个操作（供 P4 规则流程编排使用）。
+  Future<T> runWithJsReplay<T>(
+    T Function() action, {
+    LegadoJsRuntime? jsRuntime,
+  }) {
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    if (runtime is LegadoAsyncJsRuntime) {
+      return runtime.runWithReplay(action);
+    }
+    return Future.value(action());
+  }
+
   /// 根据 Legado 书源与 URL 规则构造请求（解析选项、编码、JS、headers）。
   AnalyzeUrl buildRequest(
     LegadoBookSource source,
@@ -50,8 +103,11 @@ class LegadoSourceEngine {
       header: source.header,
       enabledCookieJar: source.enabledCookieJar,
       sourceKey: source.bookSourceUrl,
-      jsRuntime: jsRuntime,
-      jsBindings: jsBindings,
+      jsRuntime: jsRuntime ?? defaultJsRuntime,
+      jsBindings: {
+        'source': source.toJson(),
+        ...jsBindings,
+      },
       extraParams: extraParams,
     );
   }
@@ -129,13 +185,17 @@ class LegadoSourceEngine {
     LegadoJsRuntime? jsRuntime,
     Map<String, Object?> jsBindings = const {},
     Map<String, String> context = const {},
+    LegadoBookSource? source,
   }) {
     return AnalyzeRule(
       content: content,
       baseUrl: baseUrl,
       variables: variables,
-      jsRuntime: jsRuntime,
-      jsBindings: jsBindings,
+      jsRuntime: jsRuntime ?? defaultJsRuntime,
+      jsBindings: {
+        if (source != null) 'source': source.toJson(),
+        ...jsBindings,
+      },
       context: context,
     );
   }
