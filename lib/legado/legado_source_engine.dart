@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/legado/net/analyze_url.dart';
+import 'package:source_parser/legado/net/cookie_store.dart';
+import 'package:source_parser/legado/net/legado_http_client.dart';
 import 'package:source_parser/legado/rule/analyze_rule.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 import 'package:source_parser/model/chapter_entity.dart';
@@ -18,6 +21,93 @@ class LegadoSourceEngine {
   LegadoSourceEngine._();
 
   static final LegadoSourceEngine instance = LegadoSourceEngine._();
+
+  /// 全局 Cookie 存储（后续可替换为文件持久化实例）。
+  final LegadoCookieStore cookieStore = LegadoCookieStore();
+
+  LegadoHttpClient? _httpClient;
+
+  /// 默认 HTTP 客户端。
+  LegadoHttpClient get httpClient =>
+      _httpClient ??= LegadoHttpClient(cookieStore: cookieStore);
+
+  /// 根据 Legado 书源与 URL 规则构造请求（解析选项、编码、JS、headers）。
+  AnalyzeUrl buildRequest(
+    LegadoBookSource source,
+    String urlRule, {
+    String baseUrl = '',
+    String? key,
+    int? page,
+    LegadoJsRuntime? jsRuntime,
+    Map<String, Object?> jsBindings = const {},
+    Map<String, String> extraParams = const {},
+  }) {
+    return AnalyzeUrl(
+      urlRule,
+      key: key,
+      page: page,
+      baseUrl: baseUrl,
+      header: source.header,
+      enabledCookieJar: source.enabledCookieJar,
+      sourceKey: source.bookSourceUrl,
+      jsRuntime: jsRuntime,
+      jsBindings: jsBindings,
+      extraParams: extraParams,
+    );
+  }
+
+  AnalyzeUrl buildRequestForSource(
+    Source source,
+    String urlRule, {
+    String baseUrl = '',
+    String? key,
+    int? page,
+    LegadoJsRuntime? jsRuntime,
+    Map<String, Object?> jsBindings = const {},
+    Map<String, String> extraParams = const {},
+  }) {
+    return buildRequest(
+      parse(source),
+      urlRule,
+      baseUrl: baseUrl,
+      key: key,
+      page: page,
+      jsRuntime: jsRuntime,
+      jsBindings: jsBindings,
+      extraParams: extraParams,
+    );
+  }
+
+  /// 发送书源请求，返回解码后的响应。
+  Future<LegadoResponse> fetch(
+    LegadoBookSource source,
+    String urlRule, {
+    String baseUrl = '',
+    String? key,
+    int? page,
+    LegadoJsRuntime? jsRuntime,
+    Map<String, Object?> jsBindings = const {},
+    Map<String, String> extraParams = const {},
+    bool useCache = false,
+    bool reacquire = false,
+    LegadoHttpClient? client,
+  }) {
+    final analyzeUrl = buildRequest(
+      source,
+      urlRule,
+      baseUrl: baseUrl,
+      key: key,
+      page: page,
+      jsRuntime: jsRuntime,
+      jsBindings: jsBindings,
+      extraParams: extraParams,
+    );
+    return (client ?? httpClient).request(
+      analyzeUrl,
+      useCache: useCache,
+      reacquire: reacquire,
+    );
+  }
 
   /// 从 `rawSource` 解析出 Legado 书源定义。
   LegadoBookSource parse(Source source) {

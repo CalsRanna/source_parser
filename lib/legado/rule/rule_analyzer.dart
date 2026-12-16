@@ -305,4 +305,27 @@ class RuleAnalyzer {
     st.write(queue.substring(_startX));
     return st.toString();
   }
+
+  /// 按起止字符串替换内嵌规则（如 URL 中的 `{{...}}`）。
+  String innerRuleBetween(
+    String startStr,
+    String endStr,
+    String? Function(String) fr,
+  ) {
+    final st = StringBuffer();
+    while (_consumeTo(startStr)) {
+      _pos += startStr.length;
+      final posPre = _pos;
+      if (_consumeTo(endStr)) {
+        final frv = fr(queue.substring(posPre, _pos));
+        st.write(queue.substring(_startX, posPre - startStr.length));
+        st.write(frv ?? '');
+        _pos += endStr.length;
+        _startX = _pos;
+      }
+    }
+    if (_startX == 0) return queue;
+    st.write(queue.substring(_startX));
+    return st.toString();
+  }
 }
