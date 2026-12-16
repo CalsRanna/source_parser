@@ -2,6 +2,13 @@ import 'package:source_parser/database/service.dart';
 import 'package:source_parser/schema/layout.dart';
 
 class LayoutService {
+  Future<void> createLayout(Layout layout) async {
+    var laconic = DatabaseService.instance.laconic;
+    var json = layout.toJson();
+    json.remove('id');
+    await laconic.table('layouts').insert([json]);
+  }
+
   Future<Layout?> getLayout() async {
     var laconic = DatabaseService.instance.laconic;
     var layouts = await laconic.table('layouts').get();
@@ -21,12 +28,5 @@ class LayoutService {
   Future<void> updateLayout(Layout layout) async {
     var laconic = DatabaseService.instance.laconic;
     await laconic.table('layouts').where('id', 1).update(layout.toJson());
-  }
-
-  Future<void> createLayout(Layout layout) async {
-    var laconic = DatabaseService.instance.laconic;
-    var json = layout.toJson();
-    json.remove('id');
-    await laconic.table('layouts').insert([json]);
   }
 }

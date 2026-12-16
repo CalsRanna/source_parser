@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
+import 'package:source_parser/component/reader/reader_overlay_dark_mode_slot.dart';
 import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/page/reader/reader_cache_sheet_view.dart';
 import 'package:source_parser/page/reader/reader_overlay_cache_slot.dart';
-import 'package:source_parser/component/reader/reader_overlay_dark_mode_slot.dart';
 import 'package:source_parser/router/router.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/schema/layout.dart';
@@ -37,10 +37,6 @@ abstract class ReaderOverlayBaseSlot extends StatelessWidget {
     if (slot == LayoutSlot.source.name) _navigateAvailableSource(context);
     if (slot == LayoutSlot.theme.name) _navigateReaderTheme(context);
     if (slot == LayoutSlot.replacement.name) _navigateReplacementPage(context);
-  }
-
-  void _navigateReplacementPage(BuildContext context) {
-    ReaderReplacementRoute(book: book).push(context);
   }
 
   void _downloadChapter(int count) {
@@ -95,6 +91,10 @@ abstract class ReaderOverlayBaseSlot extends StatelessWidget {
 
   void _navigateReaderTheme(BuildContext context) {
     ReaderThemeRoute().push(context);
+  }
+
+  void _navigateReplacementPage(BuildContext context) {
+    ReaderReplacementRoute(book: book).push(context);
   }
 
   void _showCacheSheet(BuildContext context) {

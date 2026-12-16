@@ -25,13 +25,6 @@ class CloudReaderReaderViewModel {
     await controller.init();
   }
 
-  Future<void> syncProgress() async {
-    await delegate.syncProgress(
-      controller.chapterIndex.value,
-      controller.pageIndex.value,
-    );
-  }
-
   // --- 云端特有功能 ---
 
   Future<void> navigateCataloguePage(BuildContext context) async {
@@ -62,5 +55,12 @@ class CloudReaderReaderViewModel {
     controller.preloadPreviousChapter();
     controller.preloadNextChapter();
     DialogUtil.dismiss();
+  }
+
+  Future<void> syncProgress() async {
+    await delegate.syncProgress(
+      controller.chapterIndex.value,
+      controller.pageIndex.value,
+    );
   }
 }

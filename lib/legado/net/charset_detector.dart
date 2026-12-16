@@ -5,8 +5,6 @@ import 'package:charset/charset.dart';
 
 /// 响应字节的编码探测与解码，对应 Legado 的 `ResponseBody.text()`。
 class LegadoCharsetDetector {
-  LegadoCharsetDetector._();
-
   static final _contentTypeCharset = RegExp(
     r'charset\s*=\s*["' "'" r']?([\w\-]+)',
     caseSensitive: false,
@@ -27,19 +25,13 @@ class LegadoCharsetDetector {
     caseSensitive: false,
   );
 
+  LegadoCharsetDetector._();
+
   /// 从 Content-Type 头中提取 charset。
   static String? charsetFromContentType(String? contentType) {
     if (contentType == null || contentType.isEmpty) return null;
     final match = _contentTypeCharset.firstMatch(contentType);
     return match?.group(1)?.trim();
-  }
-
-  static Encoding _encodingOf(String name, [Encoding fallback = utf8]) {
-    final normalized =
-        name.trim().toLowerCase().replaceAll('"', '').replaceAll("'", '');
-    if (normalized == 'utf8' || normalized == 'utf-8') return utf8;
-    if (normalized == 'us-ascii' || normalized == 'ascii') return ascii;
-    return Charset.getByName(normalized, fallback) ?? fallback;
   }
 
   /// 将字节解码为字符串。
@@ -96,6 +88,27 @@ class LegadoCharsetDetector {
     }
   }
 
+  /// 将字符串按指定编码编码为字节。
+  static List<int> encode(String value, String? charsetName) {
+    if (charsetName == null || charsetName.trim().isEmpty) {
+      return utf8.encode(value);
+    }
+    return _encodingOf(charsetName).encode(value);
+  }
+
+  static String _decodeUtf16(List<int> bytes, {required bool littleEndian}) {
+    final data = ByteData.sublistView(Uint8List.fromList(bytes));
+    final codeUnits = <int>[];
+    for (var i = 0; i + 1 < data.lengthInBytes; i += 2) {
+      codeUnits.add(
+        littleEndian
+            ? data.getUint16(i, Endian.little)
+            : data.getUint16(i, Endian.big),
+      );
+    }
+    return String.fromCharCodes(codeUnits);
+  }
+
   static String _decodeWith(Encoding encoding, List<int> data) {
     try {
       return encoding.decode(data);
@@ -121,24 +134,11 @@ class LegadoCharsetDetector {
     return null;
   }
 
-  static String _decodeUtf16(List<int> bytes, {required bool littleEndian}) {
-    final data = ByteData.sublistView(Uint8List.fromList(bytes));
-    final codeUnits = <int>[];
-    for (var i = 0; i + 1 < data.lengthInBytes; i += 2) {
-      codeUnits.add(
-        littleEndian
-            ? data.getUint16(i, Endian.little)
-            : data.getUint16(i, Endian.big),
-      );
-    }
-    return String.fromCharCodes(codeUnits);
-  }
-
-  /// 将字符串按指定编码编码为字节。
-  static List<int> encode(String value, String? charsetName) {
-    if (charsetName == null || charsetName.trim().isEmpty) {
-      return utf8.encode(value);
-    }
-    return _encodingOf(charsetName).encode(value);
+  static Encoding _encodingOf(String name, [Encoding fallback = utf8]) {
+    final normalized =
+        name.trim().toLowerCase().replaceAll('"', '').replaceAll("'", '');
+    if (normalized == 'utf8' || normalized == 'utf-8') return utf8;
+    if (normalized == 'us-ascii' || normalized == 'ascii') return ascii;
+    return Charset.getByName(normalized, fallback) ?? fallback;
   }
 }

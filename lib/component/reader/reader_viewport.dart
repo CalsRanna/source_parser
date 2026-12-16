@@ -46,6 +46,32 @@ class ReaderViewportCalculator {
     );
   }
 
+  static TextStyle _footerStyle(Theme theme) {
+    return TextStyle(
+      color: theme.footerColor.toColor(),
+      decoration: TextDecoration.none,
+      fontSize: theme.footerFontSize,
+      fontWeight: FontWeight.values[theme.footerFontWeight],
+      height: theme.footerHeight,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: theme.footerLetterSpacing,
+      wordSpacing: theme.footerWordSpacing,
+    );
+  }
+
+  static TextStyle _headerStyle(Theme theme) {
+    return TextStyle(
+      color: theme.headerColor.toColor(),
+      decoration: TextDecoration.none,
+      fontSize: theme.headerFontSize,
+      fontWeight: FontWeight.values[theme.headerFontWeight],
+      height: theme.headerHeight,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: theme.headerLetterSpacing,
+      wordSpacing: theme.headerWordSpacing,
+    );
+  }
+
   static double _measureFooterHeight(
     double width,
     ReaderRenderConfig renderConfig,
@@ -82,31 +108,5 @@ class ReaderViewportCalculator {
         maxWidth: width - theme.headerPaddingLeft - theme.headerPaddingRight,
       );
     return painter.height + theme.headerPaddingTop + theme.headerPaddingBottom;
-  }
-
-  static TextStyle _footerStyle(Theme theme) {
-    return TextStyle(
-      color: theme.footerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.footerFontSize,
-      fontWeight: FontWeight.values[theme.footerFontWeight],
-      height: theme.footerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.footerLetterSpacing,
-      wordSpacing: theme.footerWordSpacing,
-    );
-  }
-
-  static TextStyle _headerStyle(Theme theme) {
-    return TextStyle(
-      color: theme.headerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.headerFontSize,
-      fontWeight: FontWeight.values[theme.headerFontWeight],
-      height: theme.headerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.headerLetterSpacing,
-      wordSpacing: theme.headerWordSpacing,
-    );
   }
 }

@@ -23,26 +23,6 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
   final scrollController = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    scrollController.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (scrollController.position.pixels >=
-        scrollController.position.maxScrollExtent - 200) {
-      viewModel.loadMore();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -86,6 +66,19 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
         );
       }),
     );
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(_onScroll);
   }
 
   Widget _buildResultTile(BuildContext context, int index) {
@@ -137,5 +130,12 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
       ),
       onTap: () => CloudReaderBookInfoRoute(book: book).push(context),
     );
+  }
+
+  void _onScroll() {
+    if (scrollController.position.pixels >=
+        scrollController.position.maxScrollExtent - 200) {
+      viewModel.loadMore();
+    }
   }
 }

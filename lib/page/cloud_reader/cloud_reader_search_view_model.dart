@@ -13,24 +13,24 @@ class CloudReaderSearchViewModel {
   int _page = 1;
   bool _hasMore = true;
 
-  Future<void> search(String key) async {
-    if (key.isEmpty) return;
-    _lastKey = key;
-    _lastIndex = 0;
-    _page = 1;
-    _hasMore = true;
-    isSearching.value = true;
-    error.value = '';
-    results.value = [];
+  Future<bool> addToShelf(CloudSearchBookEntity searchBook) async {
     try {
-      var result = await CloudReaderApiClient().searchBookMulti(key);
-      results.value = result.list;
-      _lastIndex = result.lastIndex;
-      _hasMore = result.list.isNotEmpty;
+      var book = CloudBookEntity()
+        ..bookUrl = searchBook.bookUrl
+        ..tocUrl = searchBook.tocUrl
+        ..origin = searchBook.origin
+        ..originName = searchBook.originName
+        ..name = searchBook.name
+        ..author = searchBook.author
+        ..kind = searchBook.kind
+        ..coverUrl = searchBook.coverUrl
+        ..intro = searchBook.intro
+        ..type = searchBook.type;
+      await CloudReaderApiClient().saveBook(book);
+      return true;
     } catch (e) {
       error.value = e.toString();
-    } finally {
-      isSearching.value = false;
+      return false;
     }
   }
 
@@ -57,24 +57,24 @@ class CloudReaderSearchViewModel {
     }
   }
 
-  Future<bool> addToShelf(CloudSearchBookEntity searchBook) async {
+  Future<void> search(String key) async {
+    if (key.isEmpty) return;
+    _lastKey = key;
+    _lastIndex = 0;
+    _page = 1;
+    _hasMore = true;
+    isSearching.value = true;
+    error.value = '';
+    results.value = [];
     try {
-      var book = CloudBookEntity()
-        ..bookUrl = searchBook.bookUrl
-        ..tocUrl = searchBook.tocUrl
-        ..origin = searchBook.origin
-        ..originName = searchBook.originName
-        ..name = searchBook.name
-        ..author = searchBook.author
-        ..kind = searchBook.kind
-        ..coverUrl = searchBook.coverUrl
-        ..intro = searchBook.intro
-        ..type = searchBook.type;
-      await CloudReaderApiClient().saveBook(book);
-      return true;
+      var result = await CloudReaderApiClient().searchBookMulti(key);
+      results.value = result.list;
+      _lastIndex = result.lastIndex;
+      _hasMore = result.list.isNotEmpty;
     } catch (e) {
       error.value = e.toString();
-      return false;
+    } finally {
+      isSearching.value = false;
     }
   }
 }

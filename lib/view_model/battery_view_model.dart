@@ -7,11 +7,6 @@ class BatteryViewModel {
 
   BatteryViewModel();
 
-  Future<void> initSignals() async {
-    batteryLevel.value = await Battery().batteryLevel;
-    isCharging.value = await Battery().batteryState == BatteryState.charging;
-  }
-
   String get batteryLevelText {
     return '${batteryLevel.value}%';
   }
@@ -26,5 +21,10 @@ class BatteryViewModel {
     } else {
       return '电量满';
     }
+  }
+
+  Future<void> initSignals() async {
+    batteryLevel.value = await Battery().batteryLevel;
+    isCharging.value = await Battery().batteryState == BatteryState.charging;
   }
 }

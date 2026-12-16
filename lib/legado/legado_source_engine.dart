@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
@@ -30,8 +29,6 @@ import 'package:source_parser/schema/source.dart';
 /// P0 阶段仅提供分发骨架与书源解析，具体的搜索、详情、目录、正文、发现
 /// 执行逻辑将在后续阶段（规则引擎、请求层、JS 运行时、流程编排）中实现。
 class LegadoSourceEngine {
-  LegadoSourceEngine._();
-
   static final LegadoSourceEngine instance = LegadoSourceEngine._();
 
   /// 全局 Cookie 存储（可通过 [configureStorage] 替换为文件持久化实例）。
@@ -42,107 +39,33 @@ class LegadoSourceEngine {
 
   LegadoHttpClient? _httpClient;
 
-  /// 默认 HTTP 客户端。
-  LegadoHttpClient get httpClient => _httpClient ??= LegadoHttpClient(
-        cookieStore: cookieStore,
-        webViewRunner: _webViewRunner,
-      );
-
   /// WebView 执行器（由应用启动时注入）。
   LegadoWebViewRunner? _webViewRunner;
-
-  LegadoWebViewRunner? get webViewRunner => _webViewRunner;
-
-  set webViewRunner(LegadoWebViewRunner? value) {
-    _webViewRunner = value;
-    _httpClient = null;
-  }
-
-  /// 应用侧配置：注入 WebView 实现以及可选刷新 HTTP 客户端。
-  void configure({LegadoWebViewRunner? webViewRunner}) {
-    if (webViewRunner != null) {
-      _webViewRunner = webViewRunner;
-    }
-    _httpClient = null;
-  }
-
-  /// 使用目录下的文件持久化 Cookie 与书源状态。
-  void configureStorage(Directory directory) {
-    cookieStore = LegadoCookieStore(
-      storageFile: File(p.join(directory.path, 'legado_cookies.json')),
-    );
-    sourceStateStore = LegadoSourceStateStore(
-      storageFile: File(p.join(directory.path, 'legado_source_state.json')),
-    );
-    _httpClient = null;
-    _defaultJsRuntime?.dispose();
-    _defaultJsRuntime = null;
-    _jsHost = null;
-  }
 
   /// 全局 JS `cache` 对象存储。
   final LegadoJsCache jsCache = LegadoJsCache();
 
   final Map<String, String> _resolvedJsLibScripts = {};
+
   final Map<String, String> _jsLibUrlCache = {};
 
   final Map<String, Map<String, Object?>> _sourceBindingCache = {};
 
-  /// 获取书源在 JS 中的 `source` 绑定对象（按书源 URL 复用，保留书源变量与登录信息）。
-  Map<String, Object?> sourceBindingsFor(LegadoBookSource source) {
-    final key = source.bookSourceUrl;
-    final fresh = <String, Object?>{...source.toJson()};
-    final cached = _sourceBindingCache[key];
-    if (cached != null) {
-      final variable = cached['variable'];
-      final loginHeader = cached['loginHeader'];
-      final loginInfo = cached['loginInfo'];
-      cached.addAll(fresh);
-      if (variable != null) {
-        cached['variable'] = variable;
-      }
-      if (loginHeader != null) cached['loginHeader'] = loginHeader;
-      if (loginInfo != null) cached['loginInfo'] = loginInfo;
-      cached.putIfAbsent('variable', () => '');
-      return cached;
-    }
-    fresh['key'] = key;
-    final saved = sourceStateStore.get(key);
-    fresh.putIfAbsent('variable', () => saved.variable);
-    if (saved.loginHeader.isNotEmpty) {
-      fresh['loginHeader'] = saved.loginHeader;
-    }
-    if (saved.loginInfo.isNotEmpty) {
-      fresh['loginInfo'] = saved.loginInfo;
-    }
-    _sourceBindingCache[key] = fresh;
-    return fresh;
-  }
-
-  /// 把书源绑定中的变量与登录信息写回 [sourceStateStore]。
-  void persistSourceState(LegadoBookSource source) {
-    _onSourceChanged(sourceBindingsFor(source));
-  }
-
-  void _onSourceChanged(Map<String, Object?> data) {
-    final key = data['bookSourceUrl']?.toString() ?? '';
-    if (key.isEmpty) return;
-    sourceStateStore.save(
-      key,
-      LegadoSourceState(
-        variable: data['variable']?.toString() ?? '',
-        loginHeader: data['loginHeader']?.toString() ?? '',
-        loginInfo: data['loginInfo']?.toString() ?? '',
-      ),
-    );
-  }
-
   LegadoQuickJsRuntime? _defaultJsRuntime;
+
   LegadoJsHost? _jsHost;
+
+  LegadoSourceEngine._();
 
   /// 默认 JS 运行时（QuickJS；原生库不可用时回退到表达式求值器）。
   LegadoQuickJsRuntime get defaultJsRuntime =>
       _defaultJsRuntime ??= _createDefaultRuntime();
+
+  /// 默认 HTTP 客户端。
+  LegadoHttpClient get httpClient => _httpClient ??= LegadoHttpClient(
+        cookieStore: cookieStore,
+        webViewRunner: _webViewRunner,
+      );
 
   LegadoJsHost get jsHost => _jsHost ??= LegadoJsHost(
         cookieStore: cookieStore,
@@ -150,183 +73,11 @@ class LegadoSourceEngine {
         onSourceChanged: _onSourceChanged,
       );
 
-  LegadoQuickJsRuntime _createDefaultRuntime() {
-    final runtime = LegadoQuickJsRuntime(
-      host: jsHost,
-      resolver: _resolveJsRequest,
-      fallback: const LegadoExpressionJsRuntime(),
-    );
-    return runtime;
-  }
+  LegadoWebViewRunner? get webViewRunner => _webViewRunner;
 
-  Future<Map<String, Object?>> _resolveJsRequest(
-    LegadoJsPendingRequest request,
-    LegadoJsHost host,
-  ) {
-    final resolver = LegadoJsNetworkResolver(
-      httpClient: httpClient,
-      jsRuntime: defaultJsRuntime,
-      webViewRunner: _webViewRunner,
-    );
-    return resolver.resolve(request, host);
-  }
-
-  /// 计算书源实际请求头：书源 header 叠加登录 Header（登录 Header 优先）。
-  String headerFor(LegadoBookSource source) {
-    final bindings = sourceBindingsFor(source);
-    final loginHeaderRaw = bindings['loginHeader']?.toString() ?? '';
-    if (loginHeaderRaw.trim().isEmpty) return source.header;
-    final merged = <String, String>{};
-    void merge(String raw) {
-      final text = raw.trim();
-      if (text.isEmpty) return;
-      try {
-        final decoded = jsonDecode(text);
-        if (decoded is Map) {
-          decoded.forEach((key, value) {
-            if (value != null) merged[key.toString()] = value.toString();
-          });
-        }
-      } catch (_) {
-        // 非法 JSON 的 header 忽略。
-      }
-    }
-
-    merge(source.header);
-    merge(loginHeaderRaw);
-    return jsonEncode(merged);
-  }
-
-  /// 解析并缓存书源 `jsLib`：支持直接 JS 文本，或 `{"name":"url"}` 形式的远程脚本。
-  Future<String> prepareJsLib(LegadoBookSource source) async {
-    final raw = source.jsLib.trim();
-    if (raw.isEmpty) return '';
-    return _resolveJsLib(
-      raw,
-      sourceKey: source.bookSourceUrl,
-      header: headerFor(source),
-      enabledCookieJar: source.enabledCookieJar,
-    );
-  }
-
-  Future<String> _resolveJsLib(
-    String raw, {
-    required String sourceKey,
-    required String header,
-    required bool enabledCookieJar,
-  }) async {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return '';
-    final key = '$sourceKey\n$trimmed';
-    final cached = _resolvedJsLibScripts[key];
-    if (cached != null) return cached;
-    if (!trimmed.startsWith('{')) {
-      _resolvedJsLibScripts[key] = trimmed;
-      return trimmed;
-    }
-    Map<String, dynamic>? libMap;
-    try {
-      final decoded = jsonDecode(trimmed);
-      if (decoded is Map) {
-        libMap = Map<String, dynamic>.from(decoded);
-      }
-    } catch (_) {
-      libMap = null;
-    }
-    if (libMap == null) {
-      _resolvedJsLibScripts[key] = trimmed;
-      return trimmed;
-    }
-    final parts = <String>[];
-    for (final value in libMap.values) {
-      final text = value?.toString().trim() ?? '';
-      if (text.isEmpty) continue;
-      final lower = text.toLowerCase();
-      if (lower.startsWith('http://') || lower.startsWith('https://')) {
-        var script = _jsLibUrlCache[text];
-        if (script == null) {
-          final analyzeUrl = AnalyzeUrl(
-            text,
-            baseUrl: sourceKey,
-            header: header,
-            enabledCookieJar: enabledCookieJar,
-            sourceKey: sourceKey,
-            jsRuntime: defaultJsRuntime,
-          );
-          final response = await httpClient.request(analyzeUrl);
-          script = response.body;
-          _jsLibUrlCache[text] = script;
-        }
-        if (script.isNotEmpty) parts.add(script);
-      } else {
-        parts.add(text);
-      }
-    }
-    final result = parts.join('\n');
-    _resolvedJsLibScripts[key] = result;
-    return result;
-  }
-
-  /// 同步获取已解析（或直接文本）的 jsLib 文本，供同步构造解析器使用。
-  String jsLibFor(LegadoBookSource source) {
-    final raw = source.jsLib.trim();
-    if (raw.isEmpty) return '';
-    final cached = _resolvedJsLibScripts['${source.bookSourceUrl}\n$raw'];
-    if (cached != null) return cached;
-    if (!raw.startsWith('{')) return raw;
-    return '';
-  }
-
-  Future<void> _ensureJsLibForBindings(
-    LegadoJsRuntime runtime,
-    Map<String, Object?> bindings,
-  ) async {
-    if (runtime is! LegadoJsLibraryBindable) return;
-    final sourceData = bindings['source'];
-    if (sourceData is! Map) return;
-    final raw = sourceData['jsLib']?.toString().trim() ?? '';
-    if (raw.isEmpty) return;
-    final script = await _resolveJsLib(
-      raw,
-      sourceKey: sourceData['bookSourceUrl']?.toString() ?? '',
-      header: sourceData['header']?.toString() ?? '',
-      enabledCookieJar: sourceData['enabledCookieJar'] is bool
-          ? sourceData['enabledCookieJar'] as bool
-          : true,
-    );
-    if (script.trim().isNotEmpty) {
-      (runtime as LegadoJsLibraryBindable).ensureJsLibrary(script, {
-        'source': sourceData,
-      });
-    }
-  }
-
-  /// 使用默认（或指定）JS 运行时异步执行脚本，自动完成 `java.ajax` 等
-  /// 网络请求的中断-重放。
-  Future<Object?> evaluateJs(
-    String script, {
-    Map<String, Object?> bindings = const {},
-    LegadoJsRuntime? jsRuntime,
-  }) async {
-    final runtime = jsRuntime ?? defaultJsRuntime;
-    await _ensureJsLibForBindings(runtime, bindings);
-    if (runtime is LegadoAsyncJsRuntime) {
-      return runtime.evaluateAsync(script, bindings);
-    }
-    return runtime.evaluate(script, bindings);
-  }
-
-  /// 在 [action] 执行过程中遇到 [LegadoJsSuspendException] 时，解析缺失的
-  /// 网络请求并重放整个操作（供 P4 规则流程编排使用）。
-  Future<T> runWithJsReplay<T>(
-    T Function() action, {
-    LegadoJsRuntime? jsRuntime,
-  }) {
-    final runtime = jsRuntime ?? defaultJsRuntime;
-    if (runtime is LegadoAsyncJsRuntime) {
-      return runtime.runWithReplay(action);
-    }
-    return Future.value(action());
+  set webViewRunner(LegadoWebViewRunner? value) {
+    _webViewRunner = value;
+    _httpClient = null;
   }
 
   /// 根据 Legado 书源与 URL 规则构造请求（解析选项、编码、JS、headers）。
@@ -380,47 +131,26 @@ class LegadoSourceEngine {
     );
   }
 
-  /// 发送书源请求，返回解码后的响应。
-  Future<LegadoResponse> fetch(
-    LegadoBookSource source,
-    String urlRule, {
-    String baseUrl = '',
-    String? key,
-    int? page,
-    LegadoJsRuntime? jsRuntime,
-    Map<String, Object?> jsBindings = const {},
-    Map<String, String> extraParams = const {},
-    bool useCache = false,
-    bool reacquire = false,
-    LegadoHttpClient? client,
-  }) {
-    final analyzeUrl = buildRequest(
-      source,
-      urlRule,
-      baseUrl: baseUrl,
-      key: key,
-      page: page,
-      jsRuntime: jsRuntime,
-      jsBindings: jsBindings,
-      extraParams: extraParams,
-    );
-    return (client ?? httpClient).request(
-      analyzeUrl,
-      useCache: useCache,
-      reacquire: reacquire,
-    );
+  /// 应用侧配置：注入 WebView 实现以及可选刷新 HTTP 客户端。
+  void configure({LegadoWebViewRunner? webViewRunner}) {
+    if (webViewRunner != null) {
+      _webViewRunner = webViewRunner;
+    }
+    _httpClient = null;
   }
 
-  /// 从 `rawSource` 解析出 Legado 书源定义。
-  LegadoBookSource parse(Source source) {
-    if (source.rawSource.isEmpty) {
-      throw StateError('Legado 书源缺少原始书源数据：${source.name}');
-    }
-    final json = jsonDecode(source.rawSource);
-    if (json is! Map) {
-      throw const FormatException('Legado 书源原始数据不是 JSON 对象');
-    }
-    return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
+  /// 使用目录下的文件持久化 Cookie 与书源状态。
+  void configureStorage(Directory directory) {
+    cookieStore = LegadoCookieStore(
+      storageFile: File(p.join(directory.path, 'legado_cookies.json')),
+    );
+    sourceStateStore = LegadoSourceStateStore(
+      storageFile: File(p.join(directory.path, 'legado_source_state.json')),
+    );
+    _httpClient = null;
+    _defaultJsRuntime?.dispose();
+    _defaultJsRuntime = null;
+    _jsHost = null;
   }
 
   /// 创建规则解析器，供后续阶段的流程编排（搜索/详情/目录/正文）使用。
@@ -445,57 +175,6 @@ class LegadoSourceEngine {
       context: context,
       jsLib: source == null ? '' : jsLibFor(source),
     );
-  }
-
-  LegadoBookSource parseEntity(SourceEntity source) {
-    if (source.rawSource.isEmpty) {
-      throw StateError('Legado 书源缺少原始书源数据：${source.name}');
-    }
-    final json = jsonDecode(source.rawSource);
-    if (json is! Map) {
-      throw const FormatException('Legado 书源原始数据不是 JSON 对象');
-    }
-    return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
-  }
-
-  LegadoFlowRunner _flowRunner(Source source) {
-    return LegadoFlowRunner(
-      engine: this,
-      source: parse(source),
-      sourceId: source.id,
-    );
-  }
-
-  Future<List<Book>> search(
-    Source source,
-    String credential, {
-    int page = 1,
-  }) {
-    return _flowRunner(source).search(credential, page: page);
-  }
-
-  Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
-    return _flowRunner(source).explore(page: page);
-  }
-
-  Future<Book> getInformation(Source source, String url) {
-    return _flowRunner(source).getBookInfo(url);
-  }
-
-  Stream<ChapterEntity> getChapters(Source source, String url) async* {
-    final chapters = await _flowRunner(source).getChapters(url);
-    for (final chapter in chapters) {
-      yield chapter;
-    }
-  }
-
-  Future<String> getContent(
-    Source source, {
-    required String url,
-    required String title,
-    bool reacquire = false,
-  }) {
-    return _flowRunner(source).getContent(url: url, title: title);
   }
 
   /// 书源调试：依次执行搜索、详情、目录、正文并产出各阶段结果。
@@ -615,6 +294,328 @@ class LegadoSourceEngine {
         length: html.length,
       );
     }
+  }
+
+  /// 使用默认（或指定）JS 运行时异步执行脚本，自动完成 `java.ajax` 等
+  /// 网络请求的中断-重放。
+  Future<Object?> evaluateJs(
+    String script, {
+    Map<String, Object?> bindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    await _ensureJsLibForBindings(runtime, bindings);
+    if (runtime is LegadoAsyncJsRuntime) {
+      return runtime.evaluateAsync(script, bindings);
+    }
+    return runtime.evaluate(script, bindings);
+  }
+
+  /// 发送书源请求，返回解码后的响应。
+  Future<LegadoResponse> fetch(
+    LegadoBookSource source,
+    String urlRule, {
+    String baseUrl = '',
+    String? key,
+    int? page,
+    LegadoJsRuntime? jsRuntime,
+    Map<String, Object?> jsBindings = const {},
+    Map<String, String> extraParams = const {},
+    bool useCache = false,
+    bool reacquire = false,
+    LegadoHttpClient? client,
+  }) {
+    final analyzeUrl = buildRequest(
+      source,
+      urlRule,
+      baseUrl: baseUrl,
+      key: key,
+      page: page,
+      jsRuntime: jsRuntime,
+      jsBindings: jsBindings,
+      extraParams: extraParams,
+    );
+    return (client ?? httpClient).request(
+      analyzeUrl,
+      useCache: useCache,
+      reacquire: reacquire,
+    );
+  }
+
+  Stream<ChapterEntity> getChapters(Source source, String url) async* {
+    final chapters = await _flowRunner(source).getChapters(url);
+    for (final chapter in chapters) {
+      yield chapter;
+    }
+  }
+
+  Future<String> getContent(
+    Source source, {
+    required String url,
+    required String title,
+    bool reacquire = false,
+  }) {
+    return _flowRunner(source).getContent(url: url, title: title);
+  }
+
+  Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
+    return _flowRunner(source).explore(page: page);
+  }
+
+  Future<Book> getInformation(Source source, String url) {
+    return _flowRunner(source).getBookInfo(url);
+  }
+
+  /// 计算书源实际请求头：书源 header 叠加登录 Header（登录 Header 优先）。
+  String headerFor(LegadoBookSource source) {
+    final bindings = sourceBindingsFor(source);
+    final loginHeaderRaw = bindings['loginHeader']?.toString() ?? '';
+    if (loginHeaderRaw.trim().isEmpty) return source.header;
+    final merged = <String, String>{};
+    void merge(String raw) {
+      final text = raw.trim();
+      if (text.isEmpty) return;
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is Map) {
+          decoded.forEach((key, value) {
+            if (value != null) merged[key.toString()] = value.toString();
+          });
+        }
+      } catch (_) {
+        // 非法 JSON 的 header 忽略。
+      }
+    }
+
+    merge(source.header);
+    merge(loginHeaderRaw);
+    return jsonEncode(merged);
+  }
+
+  /// 同步获取已解析（或直接文本）的 jsLib 文本，供同步构造解析器使用。
+  String jsLibFor(LegadoBookSource source) {
+    final raw = source.jsLib.trim();
+    if (raw.isEmpty) return '';
+    final cached = _resolvedJsLibScripts['${source.bookSourceUrl}\n$raw'];
+    if (cached != null) return cached;
+    if (!raw.startsWith('{')) return raw;
+    return '';
+  }
+
+  /// 从 `rawSource` 解析出 Legado 书源定义。
+  LegadoBookSource parse(Source source) {
+    if (source.rawSource.isEmpty) {
+      throw StateError('Legado 书源缺少原始书源数据：${source.name}');
+    }
+    final json = jsonDecode(source.rawSource);
+    if (json is! Map) {
+      throw const FormatException('Legado 书源原始数据不是 JSON 对象');
+    }
+    return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  LegadoBookSource parseEntity(SourceEntity source) {
+    if (source.rawSource.isEmpty) {
+      throw StateError('Legado 书源缺少原始书源数据：${source.name}');
+    }
+    final json = jsonDecode(source.rawSource);
+    if (json is! Map) {
+      throw const FormatException('Legado 书源原始数据不是 JSON 对象');
+    }
+    return LegadoBookSource.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  /// 把书源绑定中的变量与登录信息写回 [sourceStateStore]。
+  void persistSourceState(LegadoBookSource source) {
+    _onSourceChanged(sourceBindingsFor(source));
+  }
+
+  /// 解析并缓存书源 `jsLib`：支持直接 JS 文本，或 `{"name":"url"}` 形式的远程脚本。
+  Future<String> prepareJsLib(LegadoBookSource source) async {
+    final raw = source.jsLib.trim();
+    if (raw.isEmpty) return '';
+    return _resolveJsLib(
+      raw,
+      sourceKey: source.bookSourceUrl,
+      header: headerFor(source),
+      enabledCookieJar: source.enabledCookieJar,
+    );
+  }
+
+  /// 在 [action] 执行过程中遇到 [LegadoJsSuspendException] 时，解析缺失的
+  /// 网络请求并重放整个操作（供 P4 规则流程编排使用）。
+  Future<T> runWithJsReplay<T>(
+    T Function() action, {
+    LegadoJsRuntime? jsRuntime,
+  }) {
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    if (runtime is LegadoAsyncJsRuntime) {
+      return runtime.runWithReplay(action);
+    }
+    return Future.value(action());
+  }
+
+  Future<List<Book>> search(
+    Source source,
+    String credential, {
+    int page = 1,
+  }) {
+    return _flowRunner(source).search(credential, page: page);
+  }
+
+  /// 获取书源在 JS 中的 `source` 绑定对象（按书源 URL 复用，保留书源变量与登录信息）。
+  Map<String, Object?> sourceBindingsFor(LegadoBookSource source) {
+    final key = source.bookSourceUrl;
+    final fresh = <String, Object?>{...source.toJson()};
+    final cached = _sourceBindingCache[key];
+    if (cached != null) {
+      final variable = cached['variable'];
+      final loginHeader = cached['loginHeader'];
+      final loginInfo = cached['loginInfo'];
+      cached.addAll(fresh);
+      if (variable != null) {
+        cached['variable'] = variable;
+      }
+      if (loginHeader != null) cached['loginHeader'] = loginHeader;
+      if (loginInfo != null) cached['loginInfo'] = loginInfo;
+      cached.putIfAbsent('variable', () => '');
+      return cached;
+    }
+    fresh['key'] = key;
+    final saved = sourceStateStore.get(key);
+    fresh.putIfAbsent('variable', () => saved.variable);
+    if (saved.loginHeader.isNotEmpty) {
+      fresh['loginHeader'] = saved.loginHeader;
+    }
+    if (saved.loginInfo.isNotEmpty) {
+      fresh['loginInfo'] = saved.loginInfo;
+    }
+    _sourceBindingCache[key] = fresh;
+    return fresh;
+  }
+
+  LegadoQuickJsRuntime _createDefaultRuntime() {
+    final runtime = LegadoQuickJsRuntime(
+      host: jsHost,
+      resolver: _resolveJsRequest,
+      fallback: const LegadoExpressionJsRuntime(),
+    );
+    return runtime;
+  }
+
+  Future<void> _ensureJsLibForBindings(
+    LegadoJsRuntime runtime,
+    Map<String, Object?> bindings,
+  ) async {
+    if (runtime is! LegadoJsLibraryBindable) return;
+    final sourceData = bindings['source'];
+    if (sourceData is! Map) return;
+    final raw = sourceData['jsLib']?.toString().trim() ?? '';
+    if (raw.isEmpty) return;
+    final script = await _resolveJsLib(
+      raw,
+      sourceKey: sourceData['bookSourceUrl']?.toString() ?? '',
+      header: sourceData['header']?.toString() ?? '',
+      enabledCookieJar: sourceData['enabledCookieJar'] is bool
+          ? sourceData['enabledCookieJar'] as bool
+          : true,
+    );
+    if (script.trim().isNotEmpty) {
+      (runtime as LegadoJsLibraryBindable).ensureJsLibrary(script, {
+        'source': sourceData,
+      });
+    }
+  }
+
+  LegadoFlowRunner _flowRunner(Source source) {
+    return LegadoFlowRunner(
+      engine: this,
+      source: parse(source),
+      sourceId: source.id,
+    );
+  }
+
+  void _onSourceChanged(Map<String, Object?> data) {
+    final key = data['bookSourceUrl']?.toString() ?? '';
+    if (key.isEmpty) return;
+    sourceStateStore.save(
+      key,
+      LegadoSourceState(
+        variable: data['variable']?.toString() ?? '',
+        loginHeader: data['loginHeader']?.toString() ?? '',
+        loginInfo: data['loginInfo']?.toString() ?? '',
+      ),
+    );
+  }
+
+  Future<String> _resolveJsLib(
+    String raw, {
+    required String sourceKey,
+    required String header,
+    required bool enabledCookieJar,
+  }) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final key = '$sourceKey\n$trimmed';
+    final cached = _resolvedJsLibScripts[key];
+    if (cached != null) return cached;
+    if (!trimmed.startsWith('{')) {
+      _resolvedJsLibScripts[key] = trimmed;
+      return trimmed;
+    }
+    Map<String, dynamic>? libMap;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map) {
+        libMap = Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      libMap = null;
+    }
+    if (libMap == null) {
+      _resolvedJsLibScripts[key] = trimmed;
+      return trimmed;
+    }
+    final parts = <String>[];
+    for (final value in libMap.values) {
+      final text = value?.toString().trim() ?? '';
+      if (text.isEmpty) continue;
+      final lower = text.toLowerCase();
+      if (lower.startsWith('http://') || lower.startsWith('https://')) {
+        var script = _jsLibUrlCache[text];
+        if (script == null) {
+          final analyzeUrl = AnalyzeUrl(
+            text,
+            baseUrl: sourceKey,
+            header: header,
+            enabledCookieJar: enabledCookieJar,
+            sourceKey: sourceKey,
+            jsRuntime: defaultJsRuntime,
+          );
+          final response = await httpClient.request(analyzeUrl);
+          script = response.body;
+          _jsLibUrlCache[text] = script;
+        }
+        if (script.isNotEmpty) parts.add(script);
+      } else {
+        parts.add(text);
+      }
+    }
+    final result = parts.join('\n');
+    _resolvedJsLibScripts[key] = result;
+    return result;
+  }
+
+  Future<Map<String, Object?>> _resolveJsRequest(
+    LegadoJsPendingRequest request,
+    LegadoJsHost host,
+  ) {
+    final resolver = LegadoJsNetworkResolver(
+      httpClient: httpClient,
+      jsRuntime: defaultJsRuntime,
+      webViewRunner: _webViewRunner,
+    );
+    return resolver.resolve(request, host);
   }
 
   static Map<String, dynamic> _debugBookJson(Book book) {

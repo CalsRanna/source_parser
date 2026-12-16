@@ -17,26 +17,6 @@ class _AiSettingPageState extends State<AiSettingPage> {
   final modelController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _loadConfig();
-  }
-
-  Future<void> _loadConfig() async {
-    baseUrlController.text = await SharedPreferenceUtil.getAiBaseUrl();
-    apiKeyController.text = await SharedPreferenceUtil.getAiApiKey();
-    modelController.text = await SharedPreferenceUtil.getAiModel();
-  }
-
-  @override
-  void dispose() {
-    baseUrlController.dispose();
-    apiKeyController.dispose();
-    modelController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('AI 设置')),
@@ -77,6 +57,26 @@ class _AiSettingPageState extends State<AiSettingPage> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    baseUrlController.dispose();
+    apiKeyController.dispose();
+    modelController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConfig();
+  }
+
+  Future<void> _loadConfig() async {
+    baseUrlController.text = await SharedPreferenceUtil.getAiBaseUrl();
+    apiKeyController.text = await SharedPreferenceUtil.getAiApiKey();
+    modelController.text = await SharedPreferenceUtil.getAiModel();
   }
 
   Future<void> _save() async {

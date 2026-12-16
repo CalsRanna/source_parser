@@ -21,12 +21,6 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
   final viewModel = GetIt.instance.get<CoverSelectorViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.book);
-  }
-
-  @override
   Widget build(BuildContext context) {
     var easyRefresh = EasyRefresh(
       onRefresh: viewModel.refreshCovers,
@@ -36,6 +30,12 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
       appBar: AppBar(title: Text('更改封面')),
       body: easyRefresh,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.book);
   }
 
   Widget _buildBody(BuildContext context) {

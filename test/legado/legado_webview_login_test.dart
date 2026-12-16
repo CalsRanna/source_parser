@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/login/legado_login_manager.dart';
 import 'package:source_parser/legado/model/book_source.dart';
@@ -14,19 +13,6 @@ import 'package:source_parser/legado/state/legado_source_state_store.dart';
 import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 
 import 'quickjs_test_helper.dart';
-
-class _FakeWebViewRunner implements LegadoWebViewRunner {
-  final List<LegadoWebViewRequest> requests = [];
-  LegadoWebViewResult Function(LegadoWebViewRequest request)? handler;
-
-  @override
-  Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
-    requests.add(request);
-    final callback = handler;
-    if (callback != null) return callback(request);
-    return LegadoWebViewResult(url: request.url, body: 'default-body');
-  }
-}
 
 void main() {
   setUpAll(ensureQuickJsLibrary);
@@ -480,4 +466,17 @@ void main() {
       expect(url.webViewDelayTime, 120);
     });
   });
+}
+
+class _FakeWebViewRunner implements LegadoWebViewRunner {
+  final List<LegadoWebViewRequest> requests = [];
+  LegadoWebViewResult Function(LegadoWebViewRequest request)? handler;
+
+  @override
+  Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
+    requests.add(request);
+    final callback = handler;
+    if (callback != null) return callback(request);
+    return LegadoWebViewResult(url: request.url, body: 'default-body');
+  }
 }

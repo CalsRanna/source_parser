@@ -25,12 +25,6 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
   final viewModel = GetIt.instance.get<CloudReaderCatalogueViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.loadChapters(widget.bookUrl, widget.currentIndex);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('目录')),
@@ -46,5 +40,11 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
         );
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.loadChapters(widget.bookUrl, widget.currentIndex);
   }
 }

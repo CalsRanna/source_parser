@@ -15,6 +15,17 @@ class ReaderLayoutConfig {
     this.textScaleFactor = 1.0,
   });
 
+  @override
+  int get hashCode {
+    return Object.hash(
+      locale,
+      textDirection,
+      textHeightBehavior,
+      textWidthBasis,
+      textScaleFactor,
+    );
+  }
+
   TextScaler get textScaler => TextScaler.linear(textScaleFactor);
 
   @override
@@ -26,16 +37,5 @@ class ReaderLayoutConfig {
         other.textHeightBehavior == textHeightBehavior &&
         other.textWidthBasis == textWidthBasis &&
         other.textScaleFactor == textScaleFactor;
-  }
-
-  @override
-  int get hashCode {
-    return Object.hash(
-      locale,
-      textDirection,
-      textHeightBehavior,
-      textWidthBasis,
-      textScaleFactor,
-    );
   }
 }

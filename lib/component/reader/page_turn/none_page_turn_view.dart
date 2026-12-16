@@ -23,15 +23,16 @@ class NonePageTurnView extends StatefulWidget {
 
 class _NonePageTurnViewState extends State<NonePageTurnView> {
   @override
-  void initState() {
-    super.initState();
-    _bindController();
-    widget.controller.addListener(_onControllerChange);
-  }
-
-  void _bindController() {
-    widget.controller.onAnimateRequest = _handleAnimateRequest;
-    widget.controller.onJumpRequest = _handleJumpRequest;
+  Widget build(BuildContext context) {
+    if (!widget.gesturesEnabled) {
+      return widget.pageBuilder(widget.controller.currentIndex);
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: widget.onLongPress,
+      onTapUp: widget.onTapUp,
+      child: widget.pageBuilder(widget.controller.currentIndex),
+    );
   }
 
   @override
@@ -52,8 +53,16 @@ class _NonePageTurnViewState extends State<NonePageTurnView> {
     super.dispose();
   }
 
-  void _onControllerChange() {
-    setState(() {});
+  @override
+  void initState() {
+    super.initState();
+    _bindController();
+    widget.controller.addListener(_onControllerChange);
+  }
+
+  void _bindController() {
+    widget.controller.onAnimateRequest = _handleAnimateRequest;
+    widget.controller.onJumpRequest = _handleJumpRequest;
   }
 
   void _handleAnimateRequest(bool forward) {
@@ -69,16 +78,7 @@ class _NonePageTurnViewState extends State<NonePageTurnView> {
     widget.controller.confirmJump(index);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.gesturesEnabled) {
-      return widget.pageBuilder(widget.controller.currentIndex);
-    }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: widget.onLongPress,
-      onTapUp: widget.onTapUp,
-      child: widget.pageBuilder(widget.controller.currentIndex),
-    );
+  void _onControllerChange() {
+    setState(() {});
   }
 }

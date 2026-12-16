@@ -5,8 +5,8 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/page/home/bookshelf_view/bookshelf_view.dart';
 import 'package:source_parser/page/home/explore_view/explore_view.dart';
-import 'package:source_parser/page/home/profile_view/profile_view.dart';
 import 'package:source_parser/page/home/home_view_model.dart';
+import 'package:source_parser/page/home/profile_view/profile_view.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {
@@ -18,17 +18,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final viewModel = GetIt.instance.get<HomeViewModel>();
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    viewModel.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +39,17 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     return Scaffold(body: body, bottomNavigationBar: bottomNavigationBar);
+  }
+
+  @override
+  void dispose() {
+    viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
   }
 
   List<NavigationDestination> _buildDestinations(BuildContext context) {

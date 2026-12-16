@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
@@ -12,85 +11,6 @@ import 'package:source_parser/schema/book.dart';
 import 'package:source_parser/schema/source.dart';
 
 import 'quickjs_test_helper.dart';
-
-const _searchHtml = '''
-<div class="list">
-  <div class="item">
-    <a class="link" href="/book/1"><img class="cover" src="/cover/1.jpg"><span class="name">斗破苍穹 作者：天蚕土豆</span></a>
-    <span class="author">作者：天蚕土豆</span>
-    <span class="kind">玄幻</span>
-    <span class="words">123456</span>
-    <span class="latest">第一章 陨落的天才</span>
-    <span class="intro">这里是简介</span>
-    <span class="time">2024-01-01</span>
-  </div>
-  <div class="item">
-    <a class="link" href="/book/2"><img class="cover" src="/cover/2.jpg"><span class="name">完美世界 辰东 著</span></a>
-    <span class="author">辰东 著</span>
-    <span class="kind">仙侠</span>
-    <span class="words">50000</span>
-    <span class="latest">第二章 新的开始</span>
-    <span class="intro">简介二</span>
-    <span class="time">2024-02-02</span>
-  </div>
-  <div class="item">
-    <a class="link" href="/book/1"><img class="cover" src="/cover/1.jpg"><span class="name">重复的书</span></a>
-    <span class="author">作者：重复</span>
-    <span class="kind">玄幻</span>
-  </div>
-</div>
-''';
-
-const _detailHtml = '''
-<div id="info">
-  <h1 class="name">斗破苍穹 作者：天蚕土豆</h1>
-  <span class="author">作者：天蚕土豆</span>
-  <span class="kind">玄幻</span>
-  <span class="words">530万</span>
-  <a class="latest">第一章 陨落的天才</a>
-  <div class="intro"><p>这里是简介</p><p>第二段简介</p></div>
-  <img class="cover" src="/cover/detail.jpg">
-  <a class="toc" href="/toc/1">目录</a>
-  <span class="update">2024-05-01</span>
-</div>
-''';
-
-const _tocPage1 = '''
-<ul class="chapters">
-  <div class="chapter"><span class="name">第一卷 少年</span><span class="volume">1</span></div>
-  <div class="chapter"><span class="name">第一章 陨落</span><a href="/chapter/1"></a></div>
-  <div class="chapter"><span class="name">第二章 突破</span><a href="/chapter/2,{&quot;webView&quot;:true}"></a></div>
-</ul>
-<a class="next" href="/toc/2">下一页</a>
-''';
-
-const _tocPage2 = '''
-<ul class="chapters">
-  <div class="chapter"><span class="name">第三章 高潮</span><a href="/chapter/3"></a></div>
-  <div class="chapter"><span class="name">第四章 尾声</span><a href="/chapter/4"></a></div>
-</ul>
-''';
-
-const _tocDebug = '''
-<ul class="chapters">
-  <div class="chapter"><span class="name">第一章 陨落</span><a href="/chapter/1"></a></div>
-  <div class="chapter"><span class="name">第二章 突破</span><a href="/chapter/2"></a></div>
-</ul>
-''';
-
-const _chapter1Html = '''
-<div id="content">第一段&nbsp;文字<br>第二段 &lt;tag&gt;</div>
-<a class="next" href="/chapter/1_2">下一页</a>
-''';
-
-const _chapter1Page2 = '''
-<div id="content">第二页正文</div>
-''';
-
-const _chapterSubHtml = '''
-<div id="content">正文广告内容</div>
-<div id="sub">副文内容</div>
-''';
 
 void main() {
   setUpAll(ensureQuickJsLibrary);
@@ -795,3 +715,82 @@ void main() {
     });
   });
 }
+
+const _chapter1Html = '''
+<div id="content">第一段&nbsp;文字<br>第二段 &lt;tag&gt;</div>
+<a class="next" href="/chapter/1_2">下一页</a>
+''';
+
+const _chapter1Page2 = '''
+<div id="content">第二页正文</div>
+''';
+
+const _chapterSubHtml = '''
+<div id="content">正文广告内容</div>
+<div id="sub">副文内容</div>
+''';
+
+const _detailHtml = '''
+<div id="info">
+  <h1 class="name">斗破苍穹 作者：天蚕土豆</h1>
+  <span class="author">作者：天蚕土豆</span>
+  <span class="kind">玄幻</span>
+  <span class="words">530万</span>
+  <a class="latest">第一章 陨落的天才</a>
+  <div class="intro"><p>这里是简介</p><p>第二段简介</p></div>
+  <img class="cover" src="/cover/detail.jpg">
+  <a class="toc" href="/toc/1">目录</a>
+  <span class="update">2024-05-01</span>
+</div>
+''';
+
+const _searchHtml = '''
+<div class="list">
+  <div class="item">
+    <a class="link" href="/book/1"><img class="cover" src="/cover/1.jpg"><span class="name">斗破苍穹 作者：天蚕土豆</span></a>
+    <span class="author">作者：天蚕土豆</span>
+    <span class="kind">玄幻</span>
+    <span class="words">123456</span>
+    <span class="latest">第一章 陨落的天才</span>
+    <span class="intro">这里是简介</span>
+    <span class="time">2024-01-01</span>
+  </div>
+  <div class="item">
+    <a class="link" href="/book/2"><img class="cover" src="/cover/2.jpg"><span class="name">完美世界 辰东 著</span></a>
+    <span class="author">辰东 著</span>
+    <span class="kind">仙侠</span>
+    <span class="words">50000</span>
+    <span class="latest">第二章 新的开始</span>
+    <span class="intro">简介二</span>
+    <span class="time">2024-02-02</span>
+  </div>
+  <div class="item">
+    <a class="link" href="/book/1"><img class="cover" src="/cover/1.jpg"><span class="name">重复的书</span></a>
+    <span class="author">作者：重复</span>
+    <span class="kind">玄幻</span>
+  </div>
+</div>
+''';
+
+const _tocDebug = '''
+<ul class="chapters">
+  <div class="chapter"><span class="name">第一章 陨落</span><a href="/chapter/1"></a></div>
+  <div class="chapter"><span class="name">第二章 突破</span><a href="/chapter/2"></a></div>
+</ul>
+''';
+
+const _tocPage1 = '''
+<ul class="chapters">
+  <div class="chapter"><span class="name">第一卷 少年</span><span class="volume">1</span></div>
+  <div class="chapter"><span class="name">第一章 陨落</span><a href="/chapter/1"></a></div>
+  <div class="chapter"><span class="name">第二章 突破</span><a href="/chapter/2,{&quot;webView&quot;:true}"></a></div>
+</ul>
+<a class="next" href="/toc/2">下一页</a>
+''';
+
+const _tocPage2 = '''
+<ul class="chapters">
+  <div class="chapter"><span class="name">第三章 高潮</span><a href="/chapter/3"></a></div>
+  <div class="chapter"><span class="name">第四章 尾声</span><a href="/chapter/4"></a></div>
+</ul>
+''';

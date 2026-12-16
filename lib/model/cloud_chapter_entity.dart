@@ -19,6 +19,16 @@ class CloudChapterEntity {
     tag = map['tag'] ?? '';
   }
 
+  CloudChapterEntity.fromJson(Map<String, dynamic> json) {
+    url = json['url'] ?? '';
+    title = json['title'] ?? '';
+    isVolume = json['isVolume'] ?? false;
+    baseUrl = json['baseUrl'] ?? '';
+    bookUrl = json['bookUrl'] ?? '';
+    index = json['index'] ?? 0;
+    tag = json['tag'] ?? '';
+  }
+
   Map<String, dynamic> toDb() {
     return {
       'url': url,
@@ -29,16 +39,6 @@ class CloudChapterEntity {
       'chapter_index': index,
       'tag': tag,
     };
-  }
-
-  CloudChapterEntity.fromJson(Map<String, dynamic> json) {
-    url = json['url'] ?? '';
-    title = json['title'] ?? '';
-    isVolume = json['isVolume'] ?? false;
-    baseUrl = json['baseUrl'] ?? '';
-    bookUrl = json['bookUrl'] ?? '';
-    index = json['index'] ?? 0;
-    tag = json['tag'] ?? '';
   }
 
   Map<String, dynamic> toJson() {

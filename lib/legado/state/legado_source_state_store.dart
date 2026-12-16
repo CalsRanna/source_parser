@@ -3,15 +3,23 @@ import 'dart:io';
 
 /// 单个 Legado 书源的可持久化状态（变量、登录 Header 与登录信息）。
 class LegadoSourceState {
+  String variable;
+
+  String loginHeader;
+  String loginInfo;
   LegadoSourceState({
     this.variable = '',
     this.loginHeader = '',
     this.loginInfo = '',
   });
 
-  String variable;
-  String loginHeader;
-  String loginInfo;
+  factory LegadoSourceState.fromJson(Map<dynamic, dynamic> json) {
+    return LegadoSourceState(
+      variable: json['variable']?.toString() ?? '',
+      loginHeader: json['loginHeader']?.toString() ?? '',
+      loginInfo: json['loginInfo']?.toString() ?? '',
+    );
+  }
 
   bool get isEmpty =>
       variable.isEmpty && loginHeader.isEmpty && loginInfo.isEmpty;
@@ -23,20 +31,15 @@ class LegadoSourceState {
       if (loginInfo.isNotEmpty) 'loginInfo': loginInfo,
     };
   }
-
-  factory LegadoSourceState.fromJson(Map<dynamic, dynamic> json) {
-    return LegadoSourceState(
-      variable: json['variable']?.toString() ?? '',
-      loginHeader: json['loginHeader']?.toString() ?? '',
-      loginInfo: json['loginInfo']?.toString() ?? '',
-    );
-  }
 }
 
 /// 按书源 key（通常是 `bookSourceUrl`）持久化 [LegadoSourceState]。
 ///
 /// 未提供 [storageFile] 时仅保存在内存中。
 class LegadoSourceStateStore {
+  final File? storageFile;
+
+  final Map<String, LegadoSourceState> _states = {};
   LegadoSourceStateStore({this.storageFile}) {
     if (storageFile != null && storageFile!.existsSync()) {
       try {
@@ -54,11 +57,12 @@ class LegadoSourceStateStore {
     }
   }
 
-  final File? storageFile;
-  final Map<String, LegadoSourceState> _states = {};
-
   LegadoSourceState get(String key) {
     return _states[key] ?? LegadoSourceState();
+  }
+
+  void remove(String key) {
+    if (_states.remove(key) != null) _scheduleSave();
   }
 
   void save(String key, LegadoSourceState state) {
@@ -68,10 +72,6 @@ class LegadoSourceStateStore {
       _states[key] = state;
     }
     _scheduleSave();
-  }
-
-  void remove(String key) {
-    if (_states.remove(key) != null) _scheduleSave();
   }
 
   void _scheduleSave() {

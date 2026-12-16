@@ -9,6 +9,10 @@ class ReaderHelperViewModel {
   final readerState = signal<ReaderState>(ReaderState());
   final themeViewModel = AppThemeViewModel();
 
+  Size get currentReaderSize => readerSize.value;
+
+  ReaderState get currentReaderState => readerState.value;
+
   Future<void> initSignals() async {
     await themeViewModel.initSignals();
   }
@@ -43,8 +47,4 @@ class ReaderHelperViewModel {
 
     readerSize.value = Size(width, height);
   }
-
-  ReaderState get currentReaderState => readerState.value;
-
-  Size get currentReaderSize => readerSize.value;
 }

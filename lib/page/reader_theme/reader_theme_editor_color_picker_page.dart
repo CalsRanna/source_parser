@@ -210,6 +210,132 @@ class _HueSliderPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+class _ReaderThemeEditorColorPickerPageState
+    extends State<ReaderThemeEditorColorPickerPage> {
+  final hexController = TextEditingController();
+  double hue = 180;
+  final redController = TextEditingController();
+  final greenController = TextEditingController();
+  final blueController = TextEditingController();
+  double saturation = 0.5;
+  double value = 0.5;
+  var alpha = 1.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final saturationValuePicker = _SaturationValuePicker(
+      hue: hue,
+      saturation: saturation,
+      value: value,
+      width: mediaQuery.size.width - 32,
+      onChanged: handleSaturationValueChanged,
+    );
+    final hueSlider = _HueSlider(
+      hue: hue,
+      onChanged: handleHueChanged,
+      width: mediaQuery.size.width - 32,
+    );
+    final column = Column(children: [saturationValuePicker, hueSlider]);
+    final clipRRect = ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: column,
+    );
+    final hexColor = _HexColor(
+      controller: hexController,
+      hue: hue,
+      onColorChanged: handleColorChanged,
+      saturation: saturation,
+      value: value,
+    );
+    final rgbColor = _RgbColor(
+      blueController: blueController,
+      greenController: greenController,
+      hue: hue,
+      onColorChanged: handleColorChanged,
+      redController: redController,
+      saturation: saturation,
+      value: value,
+    );
+    final children = [
+      const Spacer(),
+      hexColor,
+      const SizedBox(width: 16),
+      rgbColor,
+    ];
+    final inputs = Row(children: children);
+    final child = Column(
+      children: [
+        clipRRect,
+        SizedBox(height: 16),
+        _AlphaSlider(
+          alpha: alpha,
+          color: HSVColor.fromAHSV(1, hue, saturation, value).toColor(),
+        ),
+        SizedBox(height: 16),
+        inputs,
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text('Color Picker')),
+      body: Padding(padding: EdgeInsets.all(16), child: child),
+    );
+  }
+
+  @override
+  void dispose() {
+    hexController.dispose();
+    redController.dispose();
+    greenController.dispose();
+    blueController.dispose();
+    super.dispose();
+  }
+
+  void handleColorChanged(Color color) {
+    final hsv = HSVColor.fromColor(color);
+    setState(() {
+      hue = hsv.hue;
+      saturation = hsv.saturation;
+      value = hsv.value;
+    });
+    _calculateColor();
+  }
+
+  void handleHueChanged(double hue) {
+    setState(() {
+      this.hue = hue;
+    });
+    _calculateColor();
+  }
+
+  void handleSaturationValueChanged(double saturation, double value) {
+    setState(() {
+      this.saturation = saturation;
+      this.value = value;
+    });
+    _calculateColor();
+  }
+
+  @override
+  void initState() {
+    _calculateColor();
+    super.initState();
+  }
+
+  void _calculateColor() {
+    final hsv = HSVColor.fromAHSV(alpha, hue, saturation, value);
+    final color = hsv.toColor();
+    var hex = color.toHex()!;
+    var red = int.tryParse(hex.substring(3, 5), radix: 16) ?? 255;
+    var green = int.tryParse(hex.substring(5, 7), radix: 16) ?? 255;
+    var blue = int.tryParse(hex.substring(7, 9), radix: 16) ?? 255;
+    hexController.text = hex;
+    redController.text = red.toString();
+    greenController.text = green.toString();
+    blueController.text = blue.toString();
+  }
+}
+
 class _RgbColor extends StatelessWidget {
   final TextEditingController blueController;
   final TextEditingController greenController;
@@ -384,131 +510,5 @@ class _SaturationValuePicker extends StatelessWidget {
     final saturation = (localPosition.dx / box.size.width).clamp(0.0, 1.0);
     final value = 1 - (localPosition.dy / box.size.height).clamp(0.0, 1.0);
     onChanged(saturation, value);
-  }
-}
-
-class _ReaderThemeEditorColorPickerPageState
-    extends State<ReaderThemeEditorColorPickerPage> {
-  final hexController = TextEditingController();
-  double hue = 180;
-  final redController = TextEditingController();
-  final greenController = TextEditingController();
-  final blueController = TextEditingController();
-  double saturation = 0.5;
-  double value = 0.5;
-  var alpha = 1.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final saturationValuePicker = _SaturationValuePicker(
-      hue: hue,
-      saturation: saturation,
-      value: value,
-      width: mediaQuery.size.width - 32,
-      onChanged: handleSaturationValueChanged,
-    );
-    final hueSlider = _HueSlider(
-      hue: hue,
-      onChanged: handleHueChanged,
-      width: mediaQuery.size.width - 32,
-    );
-    final column = Column(children: [saturationValuePicker, hueSlider]);
-    final clipRRect = ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: column,
-    );
-    final hexColor = _HexColor(
-      controller: hexController,
-      hue: hue,
-      onColorChanged: handleColorChanged,
-      saturation: saturation,
-      value: value,
-    );
-    final rgbColor = _RgbColor(
-      blueController: blueController,
-      greenController: greenController,
-      hue: hue,
-      onColorChanged: handleColorChanged,
-      redController: redController,
-      saturation: saturation,
-      value: value,
-    );
-    final children = [
-      const Spacer(),
-      hexColor,
-      const SizedBox(width: 16),
-      rgbColor,
-    ];
-    final inputs = Row(children: children);
-    final child = Column(
-      children: [
-        clipRRect,
-        SizedBox(height: 16),
-        _AlphaSlider(
-          alpha: alpha,
-          color: HSVColor.fromAHSV(1, hue, saturation, value).toColor(),
-        ),
-        SizedBox(height: 16),
-        inputs,
-      ],
-    );
-    return Scaffold(
-      appBar: AppBar(title: Text('Color Picker')),
-      body: Padding(padding: EdgeInsets.all(16), child: child),
-    );
-  }
-
-  @override
-  void dispose() {
-    hexController.dispose();
-    redController.dispose();
-    greenController.dispose();
-    blueController.dispose();
-    super.dispose();
-  }
-
-  void handleColorChanged(Color color) {
-    final hsv = HSVColor.fromColor(color);
-    setState(() {
-      hue = hsv.hue;
-      saturation = hsv.saturation;
-      value = hsv.value;
-    });
-    _calculateColor();
-  }
-
-  void handleHueChanged(double hue) {
-    setState(() {
-      this.hue = hue;
-    });
-    _calculateColor();
-  }
-
-  void handleSaturationValueChanged(double saturation, double value) {
-    setState(() {
-      this.saturation = saturation;
-      this.value = value;
-    });
-    _calculateColor();
-  }
-
-  @override
-  void initState() {
-    _calculateColor();
-    super.initState();
-  }
-
-  void _calculateColor() {
-    final hsv = HSVColor.fromAHSV(alpha, hue, saturation, value);
-    final color = hsv.toColor();
-    var hex = color.toHex()!;
-    var red = int.tryParse(hex.substring(3, 5), radix: 16) ?? 255;
-    var green = int.tryParse(hex.substring(5, 7), radix: 16) ?? 255;
-    var blue = int.tryParse(hex.substring(7, 9), radix: 16) ?? 255;
-    hexController.text = hex;
-    redController.text = red.toString();
-    greenController.text = green.toString();
-    blueController.text = blue.toString();
   }
 }

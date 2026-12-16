@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/router/router.dart';
 import 'package:source_parser/page/source_parser/source_parser_view_model.dart';
+import 'package:source_parser/router/router.dart';
 
 class SourceParser extends StatefulWidget {
   const SourceParser({super.key});

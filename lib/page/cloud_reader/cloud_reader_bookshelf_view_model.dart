@@ -18,6 +18,20 @@ class CloudReaderBookshelfViewModel {
   final error = signal('');
   final shelfMode = signal('list');
 
+  Future<void> deleteBook(int index) async {
+    try {
+      var book = books.value[index];
+      await CloudReaderApiClient().deleteBook(book);
+      await CloudBookService().deleteBook(book.bookUrl);
+      await CloudChapterService().deleteChapters(book.bookUrl);
+      await CloudAvailableSourceService().deleteSources(book.bookUrl);
+      await CacheManager(prefix: book.name).clearCache();
+      books.value = List.from(books.value)..removeAt(index);
+    } catch (e) {
+      error.value = e.toString();
+    }
+  }
+
   Future<void> initSignals() async {
     isLoading.value = true;
     error.value = '';
@@ -29,6 +43,26 @@ class CloudReaderBookshelfViewModel {
     }
     isLoading.value = false;
     _syncFromServer();
+  }
+
+  Future<void> openReader(BuildContext context, int index) async {
+    var book = books.value[index];
+    await CloudReaderReaderRoute(book: book).push(context);
+    books.value = await CloudBookService().getBooks();
+  }
+
+  Future<void> openSearch(BuildContext context) async {
+    await CloudReaderSearchRoute().push(context);
+    await refreshBooks();
+  }
+
+  Future<void> refreshBooks() async {
+    await initSignals();
+  }
+
+  Future<void> updateShelfMode(String mode) async {
+    shelfMode.value = mode;
+    await SharedPreferenceUtil.setCloudReaderShelfMode(mode);
   }
 
   Future<void> _syncFromServer() async {
@@ -96,39 +130,5 @@ class CloudReaderBookshelfViewModel {
     } finally {
       isSyncing.value = false;
     }
-  }
-
-  Future<void> updateShelfMode(String mode) async {
-    shelfMode.value = mode;
-    await SharedPreferenceUtil.setCloudReaderShelfMode(mode);
-  }
-
-  Future<void> refreshBooks() async {
-    await initSignals();
-  }
-
-  Future<void> deleteBook(int index) async {
-    try {
-      var book = books.value[index];
-      await CloudReaderApiClient().deleteBook(book);
-      await CloudBookService().deleteBook(book.bookUrl);
-      await CloudChapterService().deleteChapters(book.bookUrl);
-      await CloudAvailableSourceService().deleteSources(book.bookUrl);
-      await CacheManager(prefix: book.name).clearCache();
-      books.value = List.from(books.value)..removeAt(index);
-    } catch (e) {
-      error.value = e.toString();
-    }
-  }
-
-  Future<void> openReader(BuildContext context, int index) async {
-    var book = books.value[index];
-    await CloudReaderReaderRoute(book: book).push(context);
-    books.value = await CloudBookService().getBooks();
-  }
-
-  Future<void> openSearch(BuildContext context) async {
-    await CloudReaderSearchRoute().push(context);
-    await refreshBooks();
   }
 }

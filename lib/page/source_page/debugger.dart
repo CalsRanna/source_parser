@@ -4,10 +4,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:source_parser/model/debug.dart';
+import 'package:source_parser/page/source_page/component/rule_group_label.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/util/dialog_util.dart';
 import 'package:source_parser/util/string_extension.dart';
-import 'package:source_parser/page/source_page/component/rule_group_label.dart';
 
 @RoutePage()
 class SourceDebuggerPage extends StatefulWidget {
@@ -18,9 +18,9 @@ class SourceDebuggerPage extends StatefulWidget {
 }
 
 class _DebugButton extends StatelessWidget {
-  const _DebugButton({required this.onPressed});
-
   final VoidCallback onPressed;
+
+  const _DebugButton({required this.onPressed});
 
   @override
   Widget build(BuildContext context) {

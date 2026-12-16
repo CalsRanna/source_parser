@@ -26,12 +26,6 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
   final viewModel = GetIt.instance.get<CloudReaderSourceViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.searchSources(widget.bookUrl);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -80,6 +74,12 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
         );
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.searchSources(widget.bookUrl);
   }
 
   Widget _buildSourceTile(BuildContext context, int index) {

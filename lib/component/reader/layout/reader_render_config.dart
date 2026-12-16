@@ -15,7 +15,7 @@ class ReaderRenderConfig {
   Locale? get locale => layout.locale;
   TextDirection get textDirection => layout.textDirection;
   TextHeightBehavior? get textHeightBehavior => layout.textHeightBehavior;
-  TextWidthBasis get textWidthBasis => layout.textWidthBasis;
   double get textScaleFactor => layout.textScaleFactor;
   TextScaler get textScaler => layout.textScaler;
+  TextWidthBasis get textWidthBasis => layout.textWidthBasis;
 }

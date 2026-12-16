@@ -1,6 +1,87 @@
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+const _blockTags = {
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'br',
+  'dd',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+  'ul',
+};
+
+String _elementText(dom.Element element) {
+  final buffer = StringBuffer();
+  void walk(dom.Node node) {
+    if (node is dom.Text) {
+      buffer.write(node.data);
+      return;
+    }
+    if (node is dom.Element) {
+      final tag = (node.localName ?? '').toLowerCase();
+      if (tag == 'script' || tag == 'style') return;
+      if (tag == 'br') {
+        buffer.write('\n');
+        return;
+      }
+      final isBlock = _blockTags.contains(tag);
+      if (isBlock) buffer.write(' ');
+      for (final child in node.nodes) {
+        walk(child);
+      }
+      if (isBlock) buffer.write(' ');
+    }
+  }
+
+  for (final child in element.nodes) {
+    walk(child);
+  }
+  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+// ---------------------------------------------------------------------------
+// Jsoup / CSS 选择器兼容实现
+// ---------------------------------------------------------------------------
+
+String _ownText(dom.Element element) {
+  final buffer = StringBuffer();
+  for (final node in element.nodes) {
+    if (node is dom.Text) buffer.write(node.data);
+  }
+  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
 /// 供 JS 书源使用的 `Packages.org.jsoup` 兼容实现。
 ///
 /// 解析与 DOM 存储由 Dart 侧维护，JS 侧只持有节点编号并通过宿主调用
@@ -269,12 +350,6 @@ class LegadoJsoupEngine {
     return _register(node, baseUri: baseUri);
   }
 
-  /// 若 [value] 是 DOM 节点则登记为编号，否则返回 null。
-  int? tryRegisterNode(Object? value) {
-    if (value is dom.Node) return registerNode(value);
-    return null;
-  }
-
   /// 把 JS 返回的节点标记还原成真实 DOM 节点（支持列表与嵌套对象）。
   Object? resolveValue(Object? value) {
     if (value is Map) {
@@ -307,66 +382,27 @@ class LegadoJsoupEngine {
     return value;
   }
 
-  /// 把 HTML 文本按 HTML 规则解码实体。
-  static String unescapeEntities(String input) {
-    if (input.isEmpty || !input.contains('&')) return input;
-    final safe = input.replaceAll(
-      RegExp(r'</textarea', caseSensitive: false),
-      '&lt;/textarea',
-    );
-    try {
-      final fragment = html_parser.parseFragment(
-        '<textarea>$safe</textarea>',
-      );
-      final textarea = fragment.querySelector('textarea');
-      return textarea?.text ?? input;
-    } catch (_) {
-      return input;
-    }
+  /// 若 [value] 是 DOM 节点则登记为编号，否则返回 null。
+  int? tryRegisterNode(Object? value) {
+    if (value is dom.Node) return registerNode(value);
+    return null;
   }
 
-  int _register(dom.Node node, {String? baseUri}) {
-    final existing = _ids[node];
-    if (existing != null && _nodes.containsKey(existing)) {
-      if (baseUri != null && baseUri.isNotEmpty) {
-        _nodes[existing]!.baseUri = baseUri;
+  String _baseUriOf(dom.Node node) {
+    var current = node;
+    while (true) {
+      if (current is dom.Document) {
+        return _docBase[current] ?? '';
       }
-      return existing;
+      final stored = _ids[current];
+      if (stored != null && _nodes.containsKey(stored)) {
+        final base = _nodes[stored]!.baseUri;
+        if (base.isNotEmpty) return base;
+      }
+      final parent = current.parentNode;
+      if (parent == null) return '';
+      current = parent;
     }
-    final id = _nextId++;
-    _ids[node] = id;
-    _nodes[id] = _JsoupNode(node, baseUri ?? _baseUriOf(node));
-    return id;
-  }
-
-  List<int> _registerAll(Iterable<dom.Element> elements) {
-    return elements.map((el) => _register(el)).toList();
-  }
-
-  dom.Node? _node(int? id) => id == null ? null : _nodes[id]?.node;
-
-  Object? _withNode(List<Object?> args, Object? Function(dom.Node node) fn) {
-    final node = _node(_int(args, 0));
-    if (node == null) return null;
-    return fn(node);
-  }
-
-  List<int> _select(int? id, String selector) {
-    final node = _node(id);
-    if (node == null || selector.trim().isEmpty) return const [];
-    dom.Element? root;
-    if (node is dom.Element) {
-      root = node;
-    } else if (node is dom.Document) {
-      root = node.documentElement;
-    }
-    if (root == null) return const [];
-    final elements = LegadoJsoupSelector.select(
-      root,
-      selector,
-      includeSelf: true,
-    );
-    return _registerAll(elements);
   }
 
   List<int> _find(
@@ -391,15 +427,7 @@ class LegadoJsoupEngine {
     return _registerAll(result);
   }
 
-  static List<int> _asList(Object? value) {
-    if (value is List) {
-      return value
-          .map((item) => item is int ? item : int.tryParse('$item'))
-          .whereType<int>()
-          .toList();
-    }
-    return const [];
-  }
+  dom.Node? _node(int? id) => id == null ? null : _nodes[id]?.node;
 
   String _nodeText(dom.Node node) {
     if (node is dom.Element) return _elementText(node);
@@ -408,6 +436,54 @@ class LegadoJsoupEngine {
       return root == null ? '' : _elementText(root);
     }
     return node.text?.replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
+  }
+
+  int _register(dom.Node node, {String? baseUri}) {
+    final existing = _ids[node];
+    if (existing != null && _nodes.containsKey(existing)) {
+      if (baseUri != null && baseUri.isNotEmpty) {
+        _nodes[existing]!.baseUri = baseUri;
+      }
+      return existing;
+    }
+    final id = _nextId++;
+    _ids[node] = id;
+    _nodes[id] = _JsoupNode(node, baseUri ?? _baseUriOf(node));
+    return id;
+  }
+
+  List<int> _registerAll(Iterable<dom.Element> elements) {
+    return elements.map((el) => _register(el)).toList();
+  }
+
+  String _resolveUrl(dom.Element element, String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final base = _baseUriOf(element);
+    if (base.isEmpty) return trimmed;
+    try {
+      return Uri.parse(base).resolve(trimmed).toString();
+    } catch (_) {
+      return trimmed;
+    }
+  }
+
+  List<int> _select(int? id, String selector) {
+    final node = _node(id);
+    if (node == null || selector.trim().isEmpty) return const [];
+    dom.Element? root;
+    if (node is dom.Element) {
+      root = node;
+    } else if (node is dom.Document) {
+      root = node.documentElement;
+    }
+    if (root == null) return const [];
+    final elements = LegadoJsoupSelector.select(
+      root,
+      selector,
+      includeSelf: true,
+    );
+    return _registerAll(elements);
   }
 
   String _wholeText(dom.Node node) {
@@ -443,53 +519,38 @@ class LegadoJsoupEngine {
     return node.text ?? '';
   }
 
-  String _baseUriOf(dom.Node node) {
-    var current = node;
-    while (true) {
-      if (current is dom.Document) {
-        return _docBase[current] ?? '';
-      }
-      final stored = _ids[current];
-      if (stored != null && _nodes.containsKey(stored)) {
-        final base = _nodes[stored]!.baseUri;
-        if (base.isNotEmpty) return base;
-      }
-      final parent = current.parentNode;
-      if (parent == null) return '';
-      current = parent;
-    }
+  Object? _withNode(List<Object?> args, Object? Function(dom.Node node) fn) {
+    final node = _node(_int(args, 0));
+    if (node == null) return null;
+    return fn(node);
   }
 
-  String _resolveUrl(dom.Element element, String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return '';
-    final base = _baseUriOf(element);
-    if (base.isEmpty) return trimmed;
+  /// 把 HTML 文本按 HTML 规则解码实体。
+  static String unescapeEntities(String input) {
+    if (input.isEmpty || !input.contains('&')) return input;
+    final safe = input.replaceAll(
+      RegExp(r'</textarea', caseSensitive: false),
+      '&lt;/textarea',
+    );
     try {
-      return Uri.parse(base).resolve(trimmed).toString();
+      final fragment = html_parser.parseFragment(
+        '<textarea>$safe</textarea>',
+      );
+      final textarea = fragment.querySelector('textarea');
+      return textarea?.text ?? input;
     } catch (_) {
-      return trimmed;
+      return input;
     }
   }
 
-  static String _documentBase(dom.Document doc) {
-    final base = doc.querySelector('base[href]');
-    if (base == null) return '';
-    return _attr(base, 'href') ?? '';
-  }
-
-  static dom.Document? _ownerDocument(dom.Node node) {
-    var current = node;
-    while (true) {
-      if (current is dom.Document) return current;
-      final parent = current.parentNode;
-      if (parent == null) return null;
-      current = parent;
+  static List<int> _asList(Object? value) {
+    if (value is List) {
+      return value
+          .map((item) => item is int ? item : int.tryParse('$item'))
+          .whereType<int>()
+          .toList();
     }
-  }
-
-  static String _tagOf(dom.Element element) {
-    return (element.localName ?? '').toLowerCase();
+    return const [];
   }
 
   static String? _attr(dom.Element element, String name) {
@@ -498,6 +559,12 @@ class LegadoJsoupEngine {
       if (entry.key.toString().toLowerCase() == lower) return entry.value;
     }
     return null;
+  }
+
+  static String _documentBase(dom.Document doc) {
+    final base = doc.querySelector('base[href]');
+    if (base == null) return '';
+    return _attr(base, 'href') ?? '';
   }
 
   static String _elementText(dom.Element element) {
@@ -529,6 +596,25 @@ class LegadoJsoupEngine {
     return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
+  static int? _int(List<Object?> args, int index) {
+    if (index >= args.length) return null;
+    final value = args[index];
+    if (value is num) return value.toInt();
+    return int.tryParse('$value');
+  }
+
+  static dom.Document? _ownerDocument(dom.Node node) {
+    var current = node;
+    while (true) {
+      if (current is dom.Document) return current;
+      final parent = current.parentNode;
+      if (parent == null) return null;
+      current = parent;
+    }
+  }
+
+  static String _ownOf(dom.Element element) => _ownText(element).toLowerCase();
+
   static String _ownText(dom.Element element) {
     final buffer = StringBuffer();
     for (final node in element.nodes) {
@@ -537,38 +623,31 @@ class LegadoJsoupEngine {
     return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  static String _textOf(dom.Element element) =>
-      _elementText(element).toLowerCase();
-
-  static String _ownOf(dom.Element element) => _ownText(element).toLowerCase();
-
   static String _str(List<Object?> args, int index) {
     if (index >= args.length) return '';
     final value = args[index];
     return value == null ? '' : value.toString();
   }
 
-  static int? _int(List<Object?> args, int index) {
-    if (index >= args.length) return null;
-    final value = args[index];
-    if (value is num) return value.toInt();
-    return int.tryParse('$value');
+  static String _tagOf(dom.Element element) {
+    return (element.localName ?? '').toLowerCase();
   }
+
+  static String _textOf(dom.Element element) =>
+      _elementText(element).toLowerCase();
 }
-
-class _JsoupNode {
-  _JsoupNode(this.node, this.baseUri);
-
-  final dom.Node node;
-  String baseUri;
-}
-
-// ---------------------------------------------------------------------------
-// Jsoup / CSS 选择器兼容实现
-// ---------------------------------------------------------------------------
 
 /// 支持 Jsoup 扩展伪类（`:contains`、`:matches`、`:has`、`:eq` 等）的选择器。
 class LegadoJsoupSelector {
+  static bool matches(dom.Element element, String selector) {
+    try {
+      final groups = _SelectorParser(selector).parse();
+      return groups.any((group) => _matchesComplex(element, group, null));
+    } catch (_) {
+      return false;
+    }
+  }
+
   static List<dom.Element> select(
     dom.Element root,
     String selector, {
@@ -610,13 +689,13 @@ class LegadoJsoupSelector {
     return results;
   }
 
-  static bool matches(dom.Element element, String selector) {
-    try {
-      final groups = _SelectorParser(selector).parse();
-      return groups.any((group) => _matchesComplex(element, group, null));
-    } catch (_) {
-      return false;
+  static bool _isDescendantOf(dom.Element element, dom.Element ancestor) {
+    var current = element.parent;
+    while (current is dom.Element) {
+      if (identical(current, ancestor)) return true;
+      current = current.parent;
     }
+    return false;
   }
 
   static bool _matchesComplex(
@@ -627,6 +706,42 @@ class LegadoJsoupSelector {
     if (selector.parts.isEmpty) return false;
     return _matchPart(
         element, selector.parts, selector.parts.length - 1, scope);
+  }
+
+  static bool _matchesCompound(dom.Element element, _Compound compound) {
+    for (final selector in compound.simples) {
+      if (!selector.matches(element)) return false;
+    }
+    return true;
+  }
+
+  static bool _matchesHas(
+    dom.Element element,
+    List<_ComplexSelector> groups,
+  ) {
+    final descendants = <dom.Element>[];
+    void walk(dom.Element current) {
+      for (final child in current.children) {
+        descendants.add(child);
+        walk(child);
+      }
+    }
+
+    walk(element);
+    for (final group in groups) {
+      if (group.leading == _Combinator.child && group.parts.length == 1) {
+        for (final child in element.children) {
+          if (_matchesCompound(child, group.parts.first.compound)) {
+            return true;
+          }
+        }
+        continue;
+      }
+      for (final descendant in descendants) {
+        if (_matchesComplex(descendant, group, element)) return true;
+      }
+    }
+    return false;
   }
 
   static bool _matchPart(
@@ -669,67 +784,15 @@ class LegadoJsoupSelector {
         return false;
     }
   }
-
-  static bool _matchesCompound(dom.Element element, _Compound compound) {
-    for (final selector in compound.simples) {
-      if (!selector.matches(element)) return false;
-    }
-    return true;
-  }
-
-  static bool _isDescendantOf(dom.Element element, dom.Element ancestor) {
-    var current = element.parent;
-    while (current is dom.Element) {
-      if (identical(current, ancestor)) return true;
-      current = current.parent;
-    }
-    return false;
-  }
-
-  static bool _matchesHas(
-    dom.Element element,
-    List<_ComplexSelector> groups,
-  ) {
-    final descendants = <dom.Element>[];
-    void walk(dom.Element current) {
-      for (final child in current.children) {
-        descendants.add(child);
-        walk(child);
-      }
-    }
-
-    walk(element);
-    for (final group in groups) {
-      if (group.leading == _Combinator.child && group.parts.length == 1) {
-        for (final child in element.children) {
-          if (_matchesCompound(child, group.parts.first.compound)) {
-            return true;
-          }
-        }
-        continue;
-      }
-      for (final descendant in descendants) {
-        if (_matchesComplex(descendant, group, element)) return true;
-      }
-    }
-    return false;
-  }
 }
 
 enum _Combinator { descendant, child, adjacent, sibling }
 
 class _ComplexSelector {
-  _ComplexSelector(this.leading, this.parts);
-
   final _Combinator leading;
+
   final List<_Part> parts;
-}
-
-class _Part {
-  _Part(this.combinator, this.compound);
-
-  final _Combinator combinator;
-  final _Compound compound;
+  _ComplexSelector(this.leading, this.parts);
 }
 
 class _Compound {
@@ -737,21 +800,11 @@ class _Compound {
   final List<_IndexFilter> indexFilters = [];
 }
 
-class _SimpleSelector {
-  _SimpleSelector(this.predicate);
-
-  final bool Function(dom.Element element) predicate;
-
-  bool matches(dom.Element element) => predicate(element);
-}
-
-enum _IndexFilterKind { eq, lt, gt, first, last }
-
 class _IndexFilter {
-  _IndexFilter(this.kind, [this.value = 0]);
-
   final _IndexFilterKind kind;
+
   final int value;
+  _IndexFilter(this.kind, [this.value = 0]);
 
   List<dom.Element> apply(List<dom.Element> input) {
     switch (kind) {
@@ -779,11 +832,226 @@ class _IndexFilter {
   }
 }
 
-class _SelectorParser {
-  _SelectorParser(this.source);
+enum _IndexFilterKind { eq, lt, gt, first, last }
 
+// ---------------------------------------------------------------------------
+// DOM 文本/属性工具
+// ---------------------------------------------------------------------------
+
+class _JsoupDom {
+  static String? attr(dom.Element element, String name) {
+    final lower = name.toLowerCase();
+    for (final entry in element.attributes.entries) {
+      if (entry.key.toString().toLowerCase() == lower) return entry.value;
+    }
+    return null;
+  }
+
+  static int childIndex(dom.Element element) {
+    final parent = element.parent;
+    if (parent == null) return 0;
+    final index = parent.children.indexWhere((el) => identical(el, element));
+    return index < 0 ? 0 : index;
+  }
+
+  static RegExp? compileRegex(String pattern, [bool forceCi = false]) {
+    var text = pattern;
+    var caseSensitive = !forceCi;
+    var dotAll = false;
+    var multiLine = false;
+    final leading = RegExp(r'^\(\?([a-zA-Z]+)\)').firstMatch(text);
+    if (leading != null) {
+      final flags = leading.group(1)!.toLowerCase();
+      if (flags.contains('i')) caseSensitive = false;
+      if (flags.contains('s')) dotAll = true;
+      if (flags.contains('m')) multiLine = true;
+      text = text.substring(leading.end);
+    }
+    try {
+      return RegExp(
+        text,
+        caseSensitive: caseSensitive,
+        dotAll: dotAll,
+        multiLine: multiLine,
+      );
+    } catch (_) {
+      // Java 风格内联标记：退化为去掉 (?i) 后重试。
+      try {
+        final fallback = text.replaceAll('(?i)', '');
+        return RegExp(
+          fallback,
+          caseSensitive: fallback == text ? caseSensitive : false,
+          dotAll: dotAll,
+          multiLine: multiLine,
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  static String dataOf(dom.Element element) {
+    final buffer = StringBuffer();
+    void walk(dom.Node node) {
+      if (node is dom.Text) {
+        buffer.write(node.data);
+        return;
+      }
+      if (node is dom.Element) {
+        for (final child in node.nodes) {
+          walk(child);
+        }
+      }
+    }
+
+    for (final child in element.nodes) {
+      walk(child);
+    }
+    return buffer.toString();
+  }
+
+  static bool equals(String a, String b, bool ci) =>
+      ci ? a.toLowerCase() == b.toLowerCase() : a == b;
+
+  static bool equalsContains(String a, String b, bool ci) {
+    final left = ci ? a.toLowerCase() : a;
+    final right = ci ? b.toLowerCase() : b;
+    return left.contains(right);
+  }
+
+  static bool equalsPrefix(String a, String b, bool ci) {
+    final left = ci ? a.toLowerCase() : a;
+    final right = ci ? b.toLowerCase() : b;
+    return left.startsWith(right);
+  }
+
+  static bool equalsSuffix(String a, String b, bool ci) {
+    final left = ci ? a.toLowerCase() : a;
+    final right = ci ? b.toLowerCase() : b;
+    return left.endsWith(right);
+  }
+
+  static bool isEmpty(dom.Element element) {
+    for (final node in element.nodes) {
+      if (node is dom.Element) return false;
+      if (node is dom.Text && node.data.isNotEmpty) return false;
+    }
+    return true;
+  }
+
+  static String ownTextOf(dom.Element element) => _ownText(element);
+
+  static int siblingCount(dom.Element element) {
+    final parent = element.parent;
+    if (parent == null) return 1;
+    return parent.children.length;
+  }
+
+  static String textOf(dom.Element element) => _elementText(element);
+
+  static int typeIndex(dom.Element element) {
+    final parent = element.parent;
+    if (parent == null) return 0;
+    final tag = (element.localName ?? '').toLowerCase();
+    var index = 0;
+    for (final child in parent.children) {
+      if (identical(child, element)) return index;
+      if ((child.localName ?? '').toLowerCase() == tag) index++;
+    }
+    return index;
+  }
+
+  static int typeSiblingCount(dom.Element element) {
+    final parent = element.parent;
+    if (parent == null) return 1;
+    final tag = (element.localName ?? '').toLowerCase();
+    return parent.children
+        .where((child) => (child.localName ?? '').toLowerCase() == tag)
+        .length;
+  }
+
+  static String wholeTextOf(dom.Element element) {
+    final buffer = StringBuffer();
+    void walk(dom.Node node) {
+      if (node is dom.Text) {
+        buffer.write(node.data);
+        return;
+      }
+      if (node is dom.Element) {
+        final tag = (node.localName ?? '').toLowerCase();
+        if (tag == 'script' || tag == 'style') return;
+        if (tag == 'br') {
+          buffer.write('\n');
+          return;
+        }
+        for (final child in node.nodes) {
+          walk(child);
+        }
+      }
+    }
+
+    for (final child in element.nodes) {
+      walk(child);
+    }
+    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+}
+
+class _JsoupNode {
+  final dom.Node node;
+
+  String baseUri;
+  _JsoupNode(this.node, this.baseUri);
+}
+
+class _NthExpression {
+  final int a;
+
+  final int b;
+  _NthExpression(this.a, this.b);
+
+  bool matches(int index) {
+    if (a == 0) return index == b;
+    final diff = index - b;
+    if (diff % a != 0) return false;
+    return diff ~/ a >= 0;
+  }
+
+  static _NthExpression parse(String raw) {
+    final text = raw.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    if (text == 'odd') return _NthExpression(2, 1);
+    if (text == 'even') return _NthExpression(2, 0);
+    if (text == 'n') return _NthExpression(1, 0);
+    if (text == '-n') return _NthExpression(-1, 0);
+    final match = RegExp(r'^([+-]?\d*)n([+-]\d+)?$').firstMatch(text);
+    if (match != null) {
+      final aText = match.group(1) ?? '';
+      final a = aText.isEmpty || aText == '+'
+          ? 1
+          : (aText == '-' ? -1 : int.parse(aText));
+      final b = int.tryParse(match.group(2) ?? '') ?? 0;
+      return _NthExpression(a, b);
+    }
+    final single = int.tryParse(text);
+    if (single != null) return _NthExpression(0, single);
+    return _NthExpression(0, -1);
+  }
+}
+
+class _Part {
+  final _Combinator combinator;
+
+  final _Compound compound;
+  _Part(this.combinator, this.compound);
+}
+
+class _SelectorParser {
   final String source;
+
   int position = 0;
+  final List<_IndexFilter> _pendingIndexFilters = [];
+
+  _SelectorParser(this.source);
 
   List<_ComplexSelector> parse() {
     final result = <_ComplexSelector>[];
@@ -804,142 +1072,6 @@ class _SelectorParser {
       }
     }
     return result;
-  }
-
-  _ComplexSelector _parseComplex() {
-    _skipWhitespace();
-    var leading = _Combinator.descendant;
-    if (position < source.length && _isCombinator(source[position])) {
-      leading = _parseCombinator();
-      _skipWhitespace();
-    }
-    final parts = <_Part>[];
-    parts.add(_Part(leading, _parseCompound()));
-    while (true) {
-      final hadWhitespace = _skipWhitespace();
-      if (position >= source.length) break;
-      final char = source[position];
-      if (char == ',' || char == ')') break;
-      _Combinator combinator;
-      if (_isCombinator(char)) {
-        combinator = _parseCombinator();
-        _skipWhitespace();
-      } else if (hadWhitespace) {
-        combinator = _Combinator.descendant;
-      } else {
-        throw FormatException('无效选择器: $source');
-      }
-      if (position >= source.length ||
-          source[position] == ',' ||
-          source[position] == ')') {
-        throw FormatException('无效选择器: $source');
-      }
-      parts.add(_Part(combinator, _parseCompound()));
-    }
-    return _ComplexSelector(leading, parts);
-  }
-
-  _Compound _parseCompound() {
-    final compound = _Compound();
-    var consumed = false;
-    while (position < source.length) {
-      final char = source[position];
-      if (_isWhitespace(char) ||
-          char == ',' ||
-          char == ')' ||
-          _isCombinator(char)) {
-        break;
-      }
-      if (char == '*') {
-        position++;
-        compound.simples.add(_SimpleSelector((_) => true));
-        consumed = true;
-      } else if (char == '#') {
-        position++;
-        final value = _readIdentifier();
-        if (value.isEmpty) throw FormatException('无效选择器: $source');
-        compound.simples.add(_SimpleSelector((el) => el.id == value));
-        consumed = true;
-      } else if (char == '.') {
-        position++;
-        final value = _readIdentifier();
-        if (value.isEmpty) throw FormatException('无效选择器: $source');
-        compound.simples
-            .add(_SimpleSelector((el) => el.classes.contains(value)));
-        consumed = true;
-      } else if (char == '[') {
-        compound.simples.add(_parseAttributeSelector());
-        consumed = true;
-      } else if (char == ':') {
-        _pendingIndexFilters.clear();
-        final pseudo = _parsePseudo();
-        if (pseudo != null) compound.simples.add(pseudo);
-        compound.indexFilters.addAll(_pendingIndexFilters);
-        _pendingIndexFilters.clear();
-        consumed = true;
-      } else {
-        final tag = _readIdentifier();
-        if (tag.isEmpty) throw FormatException('无效选择器: $source');
-        final lower = tag.toLowerCase();
-        compound.simples.add(
-          _SimpleSelector(
-            (el) => (el.localName ?? '').toLowerCase() == lower,
-          ),
-        );
-        consumed = true;
-      }
-    }
-    if (!consumed) throw FormatException('无效选择器: $source');
-    return compound;
-  }
-
-  _SimpleSelector _parseAttributeSelector() {
-    position++; // [
-    final start = position;
-    var depth = 1;
-    String? quote;
-    var escaped = false;
-    while (position < source.length) {
-      final char = source[position];
-      if (escaped) {
-        escaped = false;
-        position++;
-        continue;
-      }
-      if (char == r'\') {
-        escaped = true;
-        position++;
-        continue;
-      }
-      if (quote != null) {
-        if (char == quote) quote = null;
-        position++;
-        continue;
-      }
-      if (char == '"' || char == "'") {
-        quote = char;
-        position++;
-        continue;
-      }
-      if (char == '[') {
-        depth++;
-        position++;
-        continue;
-      }
-      if (char == ']') {
-        depth--;
-        if (depth == 0) break;
-        position++;
-        continue;
-      }
-      position++;
-    }
-    if (position >= source.length) {
-      throw FormatException('无效属性选择器: $source');
-    }
-    final content = source.substring(start, position);
-    position++; // ]
-    return _buildAttributeSelector(content);
   }
 
   _SimpleSelector _buildAttributeSelector(String content) {
@@ -1050,6 +1182,161 @@ class _SelectorParser {
           return false;
       }
     });
+  }
+
+  _SimpleSelector? _indexPseudo(_IndexFilterKind kind, [int value = 0]) {
+    _pendingIndexFilters.add(_IndexFilter(kind, value));
+    return null;
+  }
+
+  _SimpleSelector _parseAttributeSelector() {
+    position++; // [
+    final start = position;
+    var depth = 1;
+    String? quote;
+    var escaped = false;
+    while (position < source.length) {
+      final char = source[position];
+      if (escaped) {
+        escaped = false;
+        position++;
+        continue;
+      }
+      if (char == r'\') {
+        escaped = true;
+        position++;
+        continue;
+      }
+      if (quote != null) {
+        if (char == quote) quote = null;
+        position++;
+        continue;
+      }
+      if (char == '"' || char == "'") {
+        quote = char;
+        position++;
+        continue;
+      }
+      if (char == '[') {
+        depth++;
+        position++;
+        continue;
+      }
+      if (char == ']') {
+        depth--;
+        if (depth == 0) break;
+        position++;
+        continue;
+      }
+      position++;
+    }
+    if (position >= source.length) {
+      throw FormatException('无效属性选择器: $source');
+    }
+    final content = source.substring(start, position);
+    position++; // ]
+    return _buildAttributeSelector(content);
+  }
+
+  _Combinator _parseCombinator() {
+    final char = source[position++];
+    switch (char) {
+      case '>':
+        return _Combinator.child;
+      case '+':
+        return _Combinator.adjacent;
+      case '~':
+        return _Combinator.sibling;
+      default:
+        return _Combinator.descendant;
+    }
+  }
+
+  _ComplexSelector _parseComplex() {
+    _skipWhitespace();
+    var leading = _Combinator.descendant;
+    if (position < source.length && _isCombinator(source[position])) {
+      leading = _parseCombinator();
+      _skipWhitespace();
+    }
+    final parts = <_Part>[];
+    parts.add(_Part(leading, _parseCompound()));
+    while (true) {
+      final hadWhitespace = _skipWhitespace();
+      if (position >= source.length) break;
+      final char = source[position];
+      if (char == ',' || char == ')') break;
+      _Combinator combinator;
+      if (_isCombinator(char)) {
+        combinator = _parseCombinator();
+        _skipWhitespace();
+      } else if (hadWhitespace) {
+        combinator = _Combinator.descendant;
+      } else {
+        throw FormatException('无效选择器: $source');
+      }
+      if (position >= source.length ||
+          source[position] == ',' ||
+          source[position] == ')') {
+        throw FormatException('无效选择器: $source');
+      }
+      parts.add(_Part(combinator, _parseCompound()));
+    }
+    return _ComplexSelector(leading, parts);
+  }
+
+  _Compound _parseCompound() {
+    final compound = _Compound();
+    var consumed = false;
+    while (position < source.length) {
+      final char = source[position];
+      if (_isWhitespace(char) ||
+          char == ',' ||
+          char == ')' ||
+          _isCombinator(char)) {
+        break;
+      }
+      if (char == '*') {
+        position++;
+        compound.simples.add(_SimpleSelector((_) => true));
+        consumed = true;
+      } else if (char == '#') {
+        position++;
+        final value = _readIdentifier();
+        if (value.isEmpty) throw FormatException('无效选择器: $source');
+        compound.simples.add(_SimpleSelector((el) => el.id == value));
+        consumed = true;
+      } else if (char == '.') {
+        position++;
+        final value = _readIdentifier();
+        if (value.isEmpty) throw FormatException('无效选择器: $source');
+        compound.simples
+            .add(_SimpleSelector((el) => el.classes.contains(value)));
+        consumed = true;
+      } else if (char == '[') {
+        compound.simples.add(_parseAttributeSelector());
+        consumed = true;
+      } else if (char == ':') {
+        _pendingIndexFilters.clear();
+        final pseudo = _parsePseudo();
+        if (pseudo != null) compound.simples.add(pseudo);
+        compound.indexFilters.addAll(_pendingIndexFilters);
+        _pendingIndexFilters.clear();
+        consumed = true;
+      } else {
+        final tag = _readIdentifier();
+        if (tag.isEmpty) throw FormatException('无效选择器: $source');
+        final lower = tag.toLowerCase();
+        compound.simples.add(
+          _SimpleSelector(
+            (el) => (el.localName ?? '').toLowerCase() == lower,
+          ),
+        );
+        consumed = true;
+      }
+    }
+    if (!consumed) throw FormatException('无效选择器: $source');
+    return compound;
   }
 
   _SimpleSelector? _parsePseudo() {
@@ -1207,13 +1494,6 @@ class _SelectorParser {
     }
   }
 
-  _SimpleSelector? _indexPseudo(_IndexFilterKind kind, [int value = 0]) {
-    _pendingIndexFilters.add(_IndexFilter(kind, value));
-    return null;
-  }
-
-  final List<_IndexFilter> _pendingIndexFilters = [];
-
   String _readBalanced() {
     position++; // (
     final start = position;
@@ -1296,20 +1576,6 @@ class _SelectorParser {
     return source.substring(start, position);
   }
 
-  _Combinator _parseCombinator() {
-    final char = source[position++];
-    switch (char) {
-      case '>':
-        return _Combinator.child;
-      case '+':
-        return _Combinator.adjacent;
-      case '~':
-        return _Combinator.sibling;
-      default:
-        return _Combinator.descendant;
-    }
-  }
-
   bool _skipWhitespace() {
     final start = position;
     while (position < source.length && _isWhitespace(source[position])) {
@@ -1318,10 +1584,10 @@ class _SelectorParser {
     return position > start;
   }
 
-  static bool _isWhitespace(String char) =>
-      char == ' ' || char == '\t' || char == '\n' || char == '\r';
   static bool _isCombinator(String char) =>
       char == '>' || char == '+' || char == '~';
+  static bool _isWhitespace(String char) =>
+      char == ' ' || char == '\t' || char == '\n' || char == '\r';
 
   static String _unquote(String value) {
     final trimmed = value.trim();
@@ -1336,276 +1602,10 @@ class _SelectorParser {
   }
 }
 
-// ---------------------------------------------------------------------------
-// DOM 文本/属性工具
-// ---------------------------------------------------------------------------
+class _SimpleSelector {
+  final bool Function(dom.Element element) predicate;
 
-class _JsoupDom {
-  static String? attr(dom.Element element, String name) {
-    final lower = name.toLowerCase();
-    for (final entry in element.attributes.entries) {
-      if (entry.key.toString().toLowerCase() == lower) return entry.value;
-    }
-    return null;
-  }
+  _SimpleSelector(this.predicate);
 
-  static bool equals(String a, String b, bool ci) =>
-      ci ? a.toLowerCase() == b.toLowerCase() : a == b;
-
-  static bool equalsPrefix(String a, String b, bool ci) {
-    final left = ci ? a.toLowerCase() : a;
-    final right = ci ? b.toLowerCase() : b;
-    return left.startsWith(right);
-  }
-
-  static bool equalsSuffix(String a, String b, bool ci) {
-    final left = ci ? a.toLowerCase() : a;
-    final right = ci ? b.toLowerCase() : b;
-    return left.endsWith(right);
-  }
-
-  static bool equalsContains(String a, String b, bool ci) {
-    final left = ci ? a.toLowerCase() : a;
-    final right = ci ? b.toLowerCase() : b;
-    return left.contains(right);
-  }
-
-  static RegExp? compileRegex(String pattern, [bool forceCi = false]) {
-    var text = pattern;
-    var caseSensitive = !forceCi;
-    var dotAll = false;
-    var multiLine = false;
-    final leading = RegExp(r'^\(\?([a-zA-Z]+)\)').firstMatch(text);
-    if (leading != null) {
-      final flags = leading.group(1)!.toLowerCase();
-      if (flags.contains('i')) caseSensitive = false;
-      if (flags.contains('s')) dotAll = true;
-      if (flags.contains('m')) multiLine = true;
-      text = text.substring(leading.end);
-    }
-    try {
-      return RegExp(
-        text,
-        caseSensitive: caseSensitive,
-        dotAll: dotAll,
-        multiLine: multiLine,
-      );
-    } catch (_) {
-      // Java 风格内联标记：退化为去掉 (?i) 后重试。
-      try {
-        final fallback = text.replaceAll('(?i)', '');
-        return RegExp(
-          fallback,
-          caseSensitive: fallback == text ? caseSensitive : false,
-          dotAll: dotAll,
-          multiLine: multiLine,
-        );
-      } catch (_) {
-        return null;
-      }
-    }
-  }
-
-  static int childIndex(dom.Element element) {
-    final parent = element.parent;
-    if (parent == null) return 0;
-    final index = parent.children.indexWhere((el) => identical(el, element));
-    return index < 0 ? 0 : index;
-  }
-
-  static int siblingCount(dom.Element element) {
-    final parent = element.parent;
-    if (parent == null) return 1;
-    return parent.children.length;
-  }
-
-  static int typeIndex(dom.Element element) {
-    final parent = element.parent;
-    if (parent == null) return 0;
-    final tag = (element.localName ?? '').toLowerCase();
-    var index = 0;
-    for (final child in parent.children) {
-      if (identical(child, element)) return index;
-      if ((child.localName ?? '').toLowerCase() == tag) index++;
-    }
-    return index;
-  }
-
-  static int typeSiblingCount(dom.Element element) {
-    final parent = element.parent;
-    if (parent == null) return 1;
-    final tag = (element.localName ?? '').toLowerCase();
-    return parent.children
-        .where((child) => (child.localName ?? '').toLowerCase() == tag)
-        .length;
-  }
-
-  static bool isEmpty(dom.Element element) {
-    for (final node in element.nodes) {
-      if (node is dom.Element) return false;
-      if (node is dom.Text && node.data.isNotEmpty) return false;
-    }
-    return true;
-  }
-
-  static String textOf(dom.Element element) => _elementText(element);
-
-  static String ownTextOf(dom.Element element) => _ownText(element);
-
-  static String wholeTextOf(dom.Element element) {
-    final buffer = StringBuffer();
-    void walk(dom.Node node) {
-      if (node is dom.Text) {
-        buffer.write(node.data);
-        return;
-      }
-      if (node is dom.Element) {
-        final tag = (node.localName ?? '').toLowerCase();
-        if (tag == 'script' || tag == 'style') return;
-        if (tag == 'br') {
-          buffer.write('\n');
-          return;
-        }
-        for (final child in node.nodes) {
-          walk(child);
-        }
-      }
-    }
-
-    for (final child in element.nodes) {
-      walk(child);
-    }
-    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
-  }
-
-  static String dataOf(dom.Element element) {
-    final buffer = StringBuffer();
-    void walk(dom.Node node) {
-      if (node is dom.Text) {
-        buffer.write(node.data);
-        return;
-      }
-      if (node is dom.Element) {
-        for (final child in node.nodes) {
-          walk(child);
-        }
-      }
-    }
-
-    for (final child in element.nodes) {
-      walk(child);
-    }
-    return buffer.toString();
-  }
-}
-
-class _NthExpression {
-  _NthExpression(this.a, this.b);
-
-  final int a;
-  final int b;
-
-  static _NthExpression parse(String raw) {
-    final text = raw.replaceAll(RegExp(r'\s+'), '').toLowerCase();
-    if (text == 'odd') return _NthExpression(2, 1);
-    if (text == 'even') return _NthExpression(2, 0);
-    if (text == 'n') return _NthExpression(1, 0);
-    if (text == '-n') return _NthExpression(-1, 0);
-    final match = RegExp(r'^([+-]?\d*)n([+-]\d+)?$').firstMatch(text);
-    if (match != null) {
-      final aText = match.group(1) ?? '';
-      final a = aText.isEmpty || aText == '+'
-          ? 1
-          : (aText == '-' ? -1 : int.parse(aText));
-      final b = int.tryParse(match.group(2) ?? '') ?? 0;
-      return _NthExpression(a, b);
-    }
-    final single = int.tryParse(text);
-    if (single != null) return _NthExpression(0, single);
-    return _NthExpression(0, -1);
-  }
-
-  bool matches(int index) {
-    if (a == 0) return index == b;
-    final diff = index - b;
-    if (diff % a != 0) return false;
-    return diff ~/ a >= 0;
-  }
-}
-
-const _blockTags = {
-  'address',
-  'article',
-  'aside',
-  'blockquote',
-  'br',
-  'dd',
-  'div',
-  'dl',
-  'dt',
-  'fieldset',
-  'figcaption',
-  'figure',
-  'footer',
-  'form',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'header',
-  'hr',
-  'li',
-  'main',
-  'nav',
-  'ol',
-  'p',
-  'pre',
-  'section',
-  'table',
-  'tbody',
-  'td',
-  'tfoot',
-  'th',
-  'thead',
-  'tr',
-  'ul',
-};
-
-String _elementText(dom.Element element) {
-  final buffer = StringBuffer();
-  void walk(dom.Node node) {
-    if (node is dom.Text) {
-      buffer.write(node.data);
-      return;
-    }
-    if (node is dom.Element) {
-      final tag = (node.localName ?? '').toLowerCase();
-      if (tag == 'script' || tag == 'style') return;
-      if (tag == 'br') {
-        buffer.write('\n');
-        return;
-      }
-      final isBlock = _blockTags.contains(tag);
-      if (isBlock) buffer.write(' ');
-      for (final child in node.nodes) {
-        walk(child);
-      }
-      if (isBlock) buffer.write(' ');
-    }
-  }
-
-  for (final child in element.nodes) {
-    walk(child);
-  }
-  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
-}
-
-String _ownText(dom.Element element) {
-  final buffer = StringBuffer();
-  for (final node in element.nodes) {
-    if (node is dom.Text) buffer.write(node.data);
-  }
-  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  bool matches(dom.Element element) => predicate(element);
 }

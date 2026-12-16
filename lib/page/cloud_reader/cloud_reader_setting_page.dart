@@ -19,24 +19,6 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
   late final passwordController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals().then((_) {
-      serverUrlController.text = viewModel.serverUrl.value;
-      usernameController.text = viewModel.username.value;
-      passwordController.text = viewModel.password.value;
-    });
-  }
-
-  @override
-  void dispose() {
-    serverUrlController.dispose();
-    usernameController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('云阅读设置')),
@@ -112,5 +94,23 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
         );
       }),
     );
+  }
+
+  @override
+  void dispose() {
+    serverUrlController.dispose();
+    usernameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals().then((_) {
+      serverUrlController.text = viewModel.serverUrl.value;
+      usernameController.text = viewModel.username.value;
+      passwordController.text = viewModel.password.value;
+    });
   }
 }

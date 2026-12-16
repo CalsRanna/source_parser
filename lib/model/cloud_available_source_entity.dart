@@ -20,17 +20,6 @@ class CloudAvailableSourceEntity {
       ..latestChapterTitle = json['latest_chapter_title'] ?? '';
   }
 
-  Map<String, dynamic> toDb() {
-    return {
-      'id': id,
-      'book_url': bookUrl,
-      'source_book_url': sourceBookUrl,
-      'origin': origin,
-      'origin_name': originName,
-      'latest_chapter_title': latestChapterTitle,
-    };
-  }
-
   factory CloudAvailableSourceEntity.fromSearchEntity(
     String bookUrl,
     CloudSearchBookEntity entity,
@@ -41,6 +30,17 @@ class CloudAvailableSourceEntity {
       ..origin = entity.origin
       ..originName = entity.originName
       ..latestChapterTitle = entity.latestChapterTitle;
+  }
+
+  Map<String, dynamic> toDb() {
+    return {
+      'id': id,
+      'book_url': bookUrl,
+      'source_book_url': sourceBookUrl,
+      'origin': origin,
+      'origin_name': originName,
+      'latest_chapter_title': latestChapterTitle,
+    };
   }
 
   CloudSearchBookEntity toSearchEntity() {

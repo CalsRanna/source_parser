@@ -55,6 +55,13 @@ class HtmlParser {
     return rules;
   }
 
+  String _getParamsString(String function) {
+    final patterns = function.split('(');
+    if (patterns.isEmpty) return '';
+    final body = patterns.first;
+    return function.substring(body.length + 1, function.length - 1);
+  }
+
   String _pipeFunction(String string, Rule rule) {
     final function = rule.function;
     if (function.startsWith('substring')) {
@@ -168,13 +175,6 @@ class HtmlParser {
         return <HtmlParserNode>[];
       }
     }
-  }
-
-  String _getParamsString(String function) {
-    final patterns = function.split('(');
-    if (patterns.isEmpty) return '';
-    final body = patterns.first;
-    return function.substring(body.length + 1, function.length - 1);
   }
 }
 

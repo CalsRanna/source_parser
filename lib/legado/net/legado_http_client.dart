@@ -5,66 +5,10 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
-
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/charset_detector.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
-
-/// Legado 请求的响应结果。
-class LegadoResponse {
-  LegadoResponse({
-    required this.url,
-    required this.statusCode,
-    required this.body,
-    required this.headers,
-    required this.callTimeMs,
-    this.bytes,
-    this.charset,
-  });
-
-  /// 最终地址（跟随重定向之后）。
-  final String url;
-  final int statusCode;
-  final String body;
-  final Map<String, List<String>> headers;
-  final int callTimeMs;
-  final List<int>? bytes;
-  final String? charset;
-
-  bool get isSuccessful => statusCode >= 200 && statusCode < 300;
-
-  String? header(String name) {
-    final lower = name.toLowerCase();
-    for (final entry in headers.entries) {
-      if (entry.key.toLowerCase() == lower && entry.value.isNotEmpty) {
-        return entry.value.first;
-      }
-    }
-    return null;
-  }
-}
-
-/// 请求异常（网络失败或重试耗尽）。
-class LegadoHttpException implements Exception {
-  final String message;
-  final Object? cause;
-
-  LegadoHttpException(this.message, {this.cause});
-
-  @override
-  String toString() => 'LegadoHttpException: $message';
-}
-
-/// 书源要求 `webView: true` 抓取，但当前未提供 WebView 实现。
-class LegadoWebViewUnsupportedException implements Exception {
-  final String url;
-
-  LegadoWebViewUnsupportedException(this.url);
-
-  @override
-  String toString() => '当前平台暂不支持 WebView 抓取: $url';
-}
 
 /// 可注入的 WebView 抓取器（P5 阶段实现）。
 typedef LegadoWebViewFetcher = Future<LegadoResponse> Function(AnalyzeUrl url);
@@ -76,6 +20,15 @@ typedef LegadoWebViewFetcher = Future<LegadoResponse> Function(AnalyzeUrl url);
 /// 方法 + URL + headers + body 为 key 的缓存（POST、带 Cookie/Authorization
 /// 的请求默认不缓存）。
 class LegadoHttpClient {
+  final Dio _dio;
+
+  final LegadoCookieStore? cookieStore;
+  final Directory? cacheDirectory;
+  final Duration? cacheDuration;
+  final LegadoWebViewFetcher? webViewFetcher;
+  final LegadoWebViewRunner? webViewRunner;
+  final Map<String, _CacheEntry> _memoryCache = {};
+
   LegadoHttpClient({
     Dio? dio,
     this.cookieStore,
@@ -91,14 +44,18 @@ class LegadoHttpClient {
               ),
             );
 
-  final Dio _dio;
-  final LegadoCookieStore? cookieStore;
-  final Directory? cacheDirectory;
-  final Duration? cacheDuration;
-  final LegadoWebViewFetcher? webViewFetcher;
-  final LegadoWebViewRunner? webViewRunner;
-
-  final Map<String, _CacheEntry> _memoryCache = {};
+  /// 清空缓存。
+  Future<void> clearCache() async {
+    _memoryCache.clear();
+    final dir = cacheDirectory;
+    if (dir == null) return;
+    try {
+      final cacheDir = Directory(p.join(dir.path, 'legado_http'));
+      if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
+    } catch (_) {
+      // 忽略清理失败。
+    }
+  }
 
   /// 发送请求。
   ///
@@ -129,57 +86,132 @@ class LegadoHttpClient {
     return _requestHttp(analyzeUrl, useCache: useCache, reacquire: reacquire);
   }
 
-  Future<LegadoResponse> _requestWebView(
+  List<int>? _buildBodyBytes(
     AnalyzeUrl analyzeUrl,
-    LegadoWebViewRunner runner, {
-    required bool useCache,
-    required bool reacquire,
-  }) async {
-    final headers = Map<String, String>.from(analyzeUrl.headerMap);
-    if (analyzeUrl.enabledCookieJar && cookieStore != null) {
-      final merged = cookieStore!.merge(
-        analyzeUrl.cookieKey,
-        _getHeader(headers, 'cookie'),
-      );
-      if (merged.isNotEmpty) {
-        _setHeader(headers, 'Cookie', merged);
+    LegadoRequestMethod method,
+    Map<String, String> headers, {
+    String? methodName,
+  }) {
+    final effectiveMethod = methodName ?? _methodName(method);
+    final isPost = method == LegadoRequestMethod.post ||
+        effectiveMethod == 'POST' ||
+        effectiveMethod == 'PUT' ||
+        effectiveMethod == 'PATCH';
+    if (!isPost) return null;
+    final encodedForm = analyzeUrl.encodedForm;
+    final body = analyzeUrl.body;
+    if (effectiveMethod != 'POST' && (body == null || body.trim().isEmpty)) {
+      return null;
+    }
+    final useForm = (encodedForm != null && encodedForm.isNotEmpty) ||
+        body == null ||
+        body.trim().isEmpty;
+    if (useForm) {
+      if ((_getHeader(headers, 'content-type') ?? '').isEmpty) {
+        _setHeader(
+            headers, 'Content-Type', 'application/x-www-form-urlencoded');
       }
+      return utf8.encode(encodedForm ?? '');
     }
-    var html = '';
-    var url = analyzeUrl.requestUrl;
-    if (analyzeUrl.httpMethod == LegadoRequestMethod.post) {
-      // 与 Legado 保持一致：POST 先由 HTTP 客户端发送，再把响应 HTML 交给 WebView。
-      final postResponse = await _requestHttp(
-        analyzeUrl,
-        useCache: useCache,
-        reacquire: true,
+    final contentType = _getHeader(headers, 'content-type');
+    if (contentType != null && contentType.isNotEmpty) {
+      final charsetName =
+          LegadoCharsetDetector.charsetFromContentType(contentType);
+      return LegadoCharsetDetector.encode(body, charsetName);
+    }
+    _setHeader(headers, 'Content-Type', 'application/json');
+    return utf8.encode(body);
+  }
+
+  Future<LegadoResponse> _buildResponse(
+    AnalyzeUrl analyzeUrl,
+    Response<Object?> response,
+    int callTimeMs,
+  ) async {
+    final data = response.data;
+    final bytes = data is Uint8List
+        ? data.toList()
+        : (data is List<int>
+            ? data
+            : (data is String ? utf8.encode(data) : const <int>[]));
+
+    final headers = <String, List<String>>{};
+    response.headers.map.forEach((key, value) {
+      headers[key] = List<String>.from(value);
+    });
+    final contentType = _findResponseHeader(headers, 'content-type');
+
+    var body = LegadoCharsetDetector.decode(
+      bytes,
+      explicitCharset: analyzeUrl.charset,
+      contentType: contentType,
+    );
+
+    final bodyJs = analyzeUrl.bodyJs;
+    if (bodyJs != null && bodyJs.trim().isNotEmpty) {
+      final transformed = analyzeUrl.evalJS(bodyJs, body);
+      body = transformed?.toString() ?? '';
+    }
+    if (analyzeUrl.type != null && analyzeUrl.type!.trim().isNotEmpty) {
+      body = _hexEncode(bytes);
+    }
+
+    var finalUrl = analyzeUrl.requestUrl;
+    try {
+      finalUrl = response.realUri.toString();
+    } catch (_) {
+      // 保留请求 URL。
+    }
+
+    return LegadoResponse(
+      url: finalUrl,
+      statusCode: response.statusCode ?? 0,
+      body: body,
+      headers: headers,
+      callTimeMs: callTimeMs,
+      bytes: bytes,
+      charset: analyzeUrl.charset ??
+          LegadoCharsetDetector.charsetFromContentType(contentType),
+    );
+  }
+
+  Future<LegadoResponse?> _readCache(String key) async {
+    final now = DateTime.now();
+    final entry = _memoryCache[key];
+    if (entry != null) {
+      if (entry.isValid(cacheDuration, now)) return entry.response;
+      _memoryCache.remove(key);
+    }
+    final dir = cacheDirectory;
+    if (dir == null) return null;
+    final file = File(p.join(dir.path, 'legado_http', '$key.json'));
+    try {
+      if (!await file.exists()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return null;
+      final savedAt = DateTime.fromMillisecondsSinceEpoch(
+        (decoded['savedAt'] as num?)?.toInt() ?? 0,
       );
-      html = postResponse.body;
-      url = postResponse.url;
+      final cacheEntry = _CacheEntry(
+        savedAt: savedAt,
+        response: LegadoResponse(
+          url: decoded['url']?.toString() ?? '',
+          statusCode: (decoded['statusCode'] as num?)?.toInt() ?? 0,
+          body: decoded['body']?.toString() ?? '',
+          headers: _decodeHeaders(decoded['headers']),
+          callTimeMs: (decoded['callTimeMs'] as num?)?.toInt() ?? 0,
+          charset: decoded['charset']?.toString(),
+        ),
+      );
+      if (!cacheEntry.isValid(cacheDuration, now)) {
+        await file.delete();
+        return null;
+      }
+      _memoryCache[key] = cacheEntry;
+      return cacheEntry.response;
+    } catch (_) {
+      return null;
     }
-    final result = await runner.load(
-      LegadoWebViewRequest(
-        url: url,
-        html: html,
-        headers: headers,
-        javaScript: analyzeUrl.webJs,
-        sourceRegex: analyzeUrl.sourceRegex,
-        tag: analyzeUrl.sourceKey,
-        delayMs: analyzeUrl.webViewDelayTime,
-        timeoutMs: analyzeUrl.timeout?.inMilliseconds,
-      ),
-    );
-    final response = LegadoResponse(
-      url: result.url.isEmpty ? url : result.url,
-      statusCode: result.statusCode,
-      body: result.body,
-      headers: result.headers,
-      callTimeMs: result.callTimeMs,
-      bytes: utf8.encode(result.body),
-      charset: analyzeUrl.charset,
-    );
-    _saveResponseCookies(analyzeUrl, response);
-    return response;
   }
 
   Future<LegadoResponse> _requestHttp(
@@ -277,104 +309,57 @@ class LegadoHttpClient {
     throw LegadoHttpException('请求失败($url): $lastError', cause: lastError);
   }
 
-  static String _methodName(LegadoRequestMethod method) {
-    switch (method) {
-      case LegadoRequestMethod.post:
-        return 'POST';
-      case LegadoRequestMethod.head:
-        return 'HEAD';
-      case LegadoRequestMethod.get:
-        return 'GET';
-    }
-  }
-
-  List<int>? _buildBodyBytes(
+  Future<LegadoResponse> _requestWebView(
     AnalyzeUrl analyzeUrl,
-    LegadoRequestMethod method,
-    Map<String, String> headers, {
-    String? methodName,
-  }) {
-    final effectiveMethod = methodName ?? _methodName(method);
-    final isPost = method == LegadoRequestMethod.post ||
-        effectiveMethod == 'POST' ||
-        effectiveMethod == 'PUT' ||
-        effectiveMethod == 'PATCH';
-    if (!isPost) return null;
-    final encodedForm = analyzeUrl.encodedForm;
-    final body = analyzeUrl.body;
-    if (effectiveMethod != 'POST' && (body == null || body.trim().isEmpty)) {
-      return null;
-    }
-    final useForm = (encodedForm != null && encodedForm.isNotEmpty) ||
-        body == null ||
-        body.trim().isEmpty;
-    if (useForm) {
-      if ((_getHeader(headers, 'content-type') ?? '').isEmpty) {
-        _setHeader(
-            headers, 'Content-Type', 'application/x-www-form-urlencoded');
+    LegadoWebViewRunner runner, {
+    required bool useCache,
+    required bool reacquire,
+  }) async {
+    final headers = Map<String, String>.from(analyzeUrl.headerMap);
+    if (analyzeUrl.enabledCookieJar && cookieStore != null) {
+      final merged = cookieStore!.merge(
+        analyzeUrl.cookieKey,
+        _getHeader(headers, 'cookie'),
+      );
+      if (merged.isNotEmpty) {
+        _setHeader(headers, 'Cookie', merged);
       }
-      return utf8.encode(encodedForm ?? '');
     }
-    final contentType = _getHeader(headers, 'content-type');
-    if (contentType != null && contentType.isNotEmpty) {
-      final charsetName =
-          LegadoCharsetDetector.charsetFromContentType(contentType);
-      return LegadoCharsetDetector.encode(body, charsetName);
+    var html = '';
+    var url = analyzeUrl.requestUrl;
+    if (analyzeUrl.httpMethod == LegadoRequestMethod.post) {
+      // 与 Legado 保持一致：POST 先由 HTTP 客户端发送，再把响应 HTML 交给 WebView。
+      final postResponse = await _requestHttp(
+        analyzeUrl,
+        useCache: useCache,
+        reacquire: true,
+      );
+      html = postResponse.body;
+      url = postResponse.url;
     }
-    _setHeader(headers, 'Content-Type', 'application/json');
-    return utf8.encode(body);
-  }
-
-  Future<LegadoResponse> _buildResponse(
-    AnalyzeUrl analyzeUrl,
-    Response<Object?> response,
-    int callTimeMs,
-  ) async {
-    final data = response.data;
-    final bytes = data is Uint8List
-        ? data.toList()
-        : (data is List<int>
-            ? data
-            : (data is String ? utf8.encode(data) : const <int>[]));
-
-    final headers = <String, List<String>>{};
-    response.headers.map.forEach((key, value) {
-      headers[key] = List<String>.from(value);
-    });
-    final contentType = _findResponseHeader(headers, 'content-type');
-
-    var body = LegadoCharsetDetector.decode(
-      bytes,
-      explicitCharset: analyzeUrl.charset,
-      contentType: contentType,
+    final result = await runner.load(
+      LegadoWebViewRequest(
+        url: url,
+        html: html,
+        headers: headers,
+        javaScript: analyzeUrl.webJs,
+        sourceRegex: analyzeUrl.sourceRegex,
+        tag: analyzeUrl.sourceKey,
+        delayMs: analyzeUrl.webViewDelayTime,
+        timeoutMs: analyzeUrl.timeout?.inMilliseconds,
+      ),
     );
-
-    final bodyJs = analyzeUrl.bodyJs;
-    if (bodyJs != null && bodyJs.trim().isNotEmpty) {
-      final transformed = analyzeUrl.evalJS(bodyJs, body);
-      body = transformed?.toString() ?? '';
-    }
-    if (analyzeUrl.type != null && analyzeUrl.type!.trim().isNotEmpty) {
-      body = _hexEncode(bytes);
-    }
-
-    var finalUrl = analyzeUrl.requestUrl;
-    try {
-      finalUrl = response.realUri.toString();
-    } catch (_) {
-      // 保留请求 URL。
-    }
-
-    return LegadoResponse(
-      url: finalUrl,
-      statusCode: response.statusCode ?? 0,
-      body: body,
-      headers: headers,
-      callTimeMs: callTimeMs,
-      bytes: bytes,
-      charset: analyzeUrl.charset ??
-          LegadoCharsetDetector.charsetFromContentType(contentType),
+    final response = LegadoResponse(
+      url: result.url.isEmpty ? url : result.url,
+      statusCode: result.statusCode,
+      body: result.body,
+      headers: result.headers,
+      callTimeMs: result.callTimeMs,
+      bytes: utf8.encode(result.body),
+      charset: analyzeUrl.charset,
     );
+    _saveResponseCookies(analyzeUrl, response);
+    return response;
   }
 
   void _saveResponseCookies(AnalyzeUrl analyzeUrl, LegadoResponse response) {
@@ -387,81 +372,6 @@ class LegadoHttpClient {
     });
     if (setCookies.isNotEmpty) {
       cookieStore!.saveFromHeaders(analyzeUrl.cookieKey, setCookies);
-    }
-  }
-
-  static bool _isCacheable(
-    AnalyzeUrl analyzeUrl,
-    LegadoRequestMethod method,
-    Map<String, String> headers,
-  ) {
-    if (analyzeUrl.customMethod != null) return false;
-    if (method != LegadoRequestMethod.get) return false;
-    if (_getHeader(headers, 'cookie') != null) return false;
-    if (_getHeader(headers, 'authorization') != null) return false;
-    if (analyzeUrl.type != null && analyzeUrl.type!.trim().isNotEmpty) {
-      return false;
-    }
-    return true;
-  }
-
-  static String _buildCacheKey(
-    AnalyzeUrl analyzeUrl,
-    LegadoRequestMethod method,
-    String url,
-    Map<String, String> headers,
-    List<int>? bodyBytes,
-  ) {
-    final headerEntries = headers.entries
-        .map((e) => '${e.key.toLowerCase()}=${e.value}')
-        .toList()
-      ..sort();
-    final buffer = StringBuffer()
-      ..writeln(_methodName(method))
-      ..writeln(url)
-      ..writeln(analyzeUrl.cookieKey)
-      ..writeln(headerEntries.join('\n'))
-      ..writeln(bodyBytes == null ? '' : base64Encode(bodyBytes))
-      ..writeln(analyzeUrl.charset ?? '');
-    return md5.convert(utf8.encode(buffer.toString())).toString();
-  }
-
-  Future<LegadoResponse?> _readCache(String key) async {
-    final now = DateTime.now();
-    final entry = _memoryCache[key];
-    if (entry != null) {
-      if (entry.isValid(cacheDuration, now)) return entry.response;
-      _memoryCache.remove(key);
-    }
-    final dir = cacheDirectory;
-    if (dir == null) return null;
-    final file = File(p.join(dir.path, 'legado_http', '$key.json'));
-    try {
-      if (!await file.exists()) return null;
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map) return null;
-      final savedAt = DateTime.fromMillisecondsSinceEpoch(
-        (decoded['savedAt'] as num?)?.toInt() ?? 0,
-      );
-      final cacheEntry = _CacheEntry(
-        savedAt: savedAt,
-        response: LegadoResponse(
-          url: decoded['url']?.toString() ?? '',
-          statusCode: (decoded['statusCode'] as num?)?.toInt() ?? 0,
-          body: decoded['body']?.toString() ?? '',
-          headers: _decodeHeaders(decoded['headers']),
-          callTimeMs: (decoded['callTimeMs'] as num?)?.toInt() ?? 0,
-          charset: decoded['charset']?.toString(),
-        ),
-      );
-      if (!cacheEntry.isValid(cacheDuration, now)) {
-        await file.delete();
-        return null;
-      }
-      _memoryCache[key] = cacheEntry;
-      return cacheEntry.response;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -487,17 +397,25 @@ class LegadoHttpClient {
     }
   }
 
-  /// 清空缓存。
-  Future<void> clearCache() async {
-    _memoryCache.clear();
-    final dir = cacheDirectory;
-    if (dir == null) return;
-    try {
-      final cacheDir = Directory(p.join(dir.path, 'legado_http'));
-      if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
-    } catch (_) {
-      // 忽略清理失败。
-    }
+  static String _buildCacheKey(
+    AnalyzeUrl analyzeUrl,
+    LegadoRequestMethod method,
+    String url,
+    Map<String, String> headers,
+    List<int>? bodyBytes,
+  ) {
+    final headerEntries = headers.entries
+        .map((e) => '${e.key.toLowerCase()}=${e.value}')
+        .toList()
+      ..sort();
+    final buffer = StringBuffer()
+      ..writeln(_methodName(method))
+      ..writeln(url)
+      ..writeln(analyzeUrl.cookieKey)
+      ..writeln(headerEntries.join('\n'))
+      ..writeln(bodyBytes == null ? '' : base64Encode(bodyBytes))
+      ..writeln(analyzeUrl.charset ?? '');
+    return md5.convert(utf8.encode(buffer.toString())).toString();
   }
 
   static Map<String, List<String>> _decodeHeaders(Object? value) {
@@ -512,14 +430,6 @@ class LegadoHttpClient {
       });
     }
     return result;
-  }
-
-  static String _hexEncode(List<int> bytes) {
-    final buffer = StringBuffer();
-    for (final byte in bytes) {
-      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
-    }
-    return buffer.toString();
   }
 
   static String? _findResponseHeader(
@@ -543,6 +453,40 @@ class LegadoHttpClient {
     return null;
   }
 
+  static String _hexEncode(List<int> bytes) {
+    final buffer = StringBuffer();
+    for (final byte in bytes) {
+      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
+  }
+
+  static bool _isCacheable(
+    AnalyzeUrl analyzeUrl,
+    LegadoRequestMethod method,
+    Map<String, String> headers,
+  ) {
+    if (analyzeUrl.customMethod != null) return false;
+    if (method != LegadoRequestMethod.get) return false;
+    if (_getHeader(headers, 'cookie') != null) return false;
+    if (_getHeader(headers, 'authorization') != null) return false;
+    if (analyzeUrl.type != null && analyzeUrl.type!.trim().isNotEmpty) {
+      return false;
+    }
+    return true;
+  }
+
+  static String _methodName(LegadoRequestMethod method) {
+    switch (method) {
+      case LegadoRequestMethod.post:
+        return 'POST';
+      case LegadoRequestMethod.head:
+        return 'HEAD';
+      case LegadoRequestMethod.get:
+        return 'GET';
+    }
+  }
+
   static void _setHeader(
       Map<String, String> headers, String name, String value) {
     final lower = name.toLowerCase();
@@ -553,6 +497,61 @@ class LegadoHttpClient {
     }
     headers[name] = value;
   }
+}
+
+/// 请求异常（网络失败或重试耗尽）。
+class LegadoHttpException implements Exception {
+  final String message;
+  final Object? cause;
+
+  LegadoHttpException(this.message, {this.cause});
+
+  @override
+  String toString() => 'LegadoHttpException: $message';
+}
+
+/// Legado 请求的响应结果。
+class LegadoResponse {
+  /// 最终地址（跟随重定向之后）。
+  final String url;
+
+  final int statusCode;
+  final String body;
+  final Map<String, List<String>> headers;
+  final int callTimeMs;
+  final List<int>? bytes;
+  final String? charset;
+  LegadoResponse({
+    required this.url,
+    required this.statusCode,
+    required this.body,
+    required this.headers,
+    required this.callTimeMs,
+    this.bytes,
+    this.charset,
+  });
+
+  bool get isSuccessful => statusCode >= 200 && statusCode < 300;
+
+  String? header(String name) {
+    final lower = name.toLowerCase();
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == lower && entry.value.isNotEmpty) {
+        return entry.value.first;
+      }
+    }
+    return null;
+  }
+}
+
+/// 书源要求 `webView: true` 抓取，但当前未提供 WebView 实现。
+class LegadoWebViewUnsupportedException implements Exception {
+  final String url;
+
+  LegadoWebViewUnsupportedException(this.url);
+
+  @override
+  String toString() => '当前平台暂不支持 WebView 抓取: $url';
 }
 
 class _CacheEntry {

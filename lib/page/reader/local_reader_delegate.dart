@@ -30,23 +30,6 @@ class LocalReaderDelegate extends ReaderDelegate {
   int get totalChapterCount => chapters.length;
 
   @override
-  Future<ReaderInitialState> loadInitialState() async {
-    catalogueUrl = book.catalogueUrl;
-    chapters = await _initChapters();
-    availableSources = await _initAvailableSources();
-    source = await SourceService().getBookSource(book.sourceId);
-    return ReaderInitialState(
-      bookName: book.name,
-      totalChapterCount: chapters.length,
-      initialChapterIndex: book.chapterIndex,
-      initialPageIndex: book.pageIndex,
-    );
-  }
-
-  @override
-  String getChapterName(int index) => chapters.elementAt(index).name;
-
-  @override
   Future<String> fetchContent(int chapterIndex,
       {bool reacquire = false}) async {
     var chapterName = chapters.elementAt(chapterIndex).name;
@@ -100,29 +83,7 @@ class LocalReaderDelegate extends ReaderDelegate {
   }
 
   @override
-  Future<void> saveProgress({
-    required int chapterIndex,
-    required int pageIndex,
-  }) async {
-    var copiedBook = book.copyWith(
-      chapterIndex: chapterIndex,
-      pageIndex: pageIndex,
-      sourceId: source.id,
-    );
-    await BookService().updateBook(copiedBook);
-  }
-
-  @override
-  Future<void> onLeave() async {
-    GetIt.instance.get<BookshelfViewModel>().initSignals();
-  }
-
-  // --- 本地特有的辅助方法（供 ViewModel/Page 调用） ---
-
-  Future<List<AvailableSourceEntity>> reloadAvailableSources() async {
-    availableSources = await _initAvailableSources();
-    return availableSources;
-  }
+  String getChapterName(int index) => chapters.elementAt(index).name;
 
   Future<String> getRemoteCatalogueUrl(String url) async {
     var network = CachedNetwork(prefix: book.name);
@@ -159,6 +120,45 @@ class LocalReaderDelegate extends ReaderDelegate {
       result.add(chapter);
     }
     return result;
+  }
+
+  @override
+  Future<ReaderInitialState> loadInitialState() async {
+    catalogueUrl = book.catalogueUrl;
+    chapters = await _initChapters();
+    availableSources = await _initAvailableSources();
+    source = await SourceService().getBookSource(book.sourceId);
+    return ReaderInitialState(
+      bookName: book.name,
+      totalChapterCount: chapters.length,
+      initialChapterIndex: book.chapterIndex,
+      initialPageIndex: book.pageIndex,
+    );
+  }
+
+  @override
+  Future<void> onLeave() async {
+    GetIt.instance.get<BookshelfViewModel>().initSignals();
+  }
+
+  // --- 本地特有的辅助方法（供 ViewModel/Page 调用） ---
+
+  Future<List<AvailableSourceEntity>> reloadAvailableSources() async {
+    availableSources = await _initAvailableSources();
+    return availableSources;
+  }
+
+  @override
+  Future<void> saveProgress({
+    required int chapterIndex,
+    required int pageIndex,
+  }) async {
+    var copiedBook = book.copyWith(
+      chapterIndex: chapterIndex,
+      pageIndex: pageIndex,
+      sourceId: source.id,
+    );
+    await BookService().updateBook(copiedBook);
   }
 
   // --- Private helpers ---

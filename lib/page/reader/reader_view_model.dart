@@ -9,6 +9,7 @@ import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
+import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/page/reader/local_reader_delegate.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/util/cache_network.dart';
@@ -16,7 +17,6 @@ import 'package:source_parser/util/dialog_util.dart';
 import 'package:source_parser/util/semaphore.dart';
 import 'package:source_parser/util/shared_preference_util.dart';
 import 'package:source_parser/util/string_extension.dart';
-import 'package:source_parser/model/source_entity.dart';
 
 class ReaderViewModel {
   final BookEntity book;
@@ -41,16 +41,6 @@ class ReaderViewModel {
       initialPageIndex: book.pageIndex,
       progressDebounceDuration: const Duration(seconds: 1),
     );
-  }
-
-  // --- 生命周期 ---
-
-  Future<void> initSignals() async {
-    await controller.init();
-  }
-
-  Future<void> syncBookshelf() async {
-    await delegate.onLeave();
   }
 
   // --- 本地特有功能 ---
@@ -93,8 +83,10 @@ class ReaderViewModel {
     downloadFailed.value = 0;
   }
 
-  void navigateReplacementPage(BuildContext context) {
-    ReaderReplacementRoute(book: book).push(context);
+  // --- 生命周期 ---
+
+  Future<void> initSignals() async {
+    await controller.init();
   }
 
   Future<void> navigateAvailableSourcePage(BuildContext context) async {
@@ -151,6 +143,14 @@ class ReaderViewModel {
     ).push<int>(context);
     if (index == null) return;
     await controller.jumpToChapter(index);
+  }
+
+  void navigateReplacementPage(BuildContext context) {
+    ReaderReplacementRoute(book: book).push(context);
+  }
+
+  Future<void> syncBookshelf() async {
+    await delegate.onLeave();
   }
 
   // --- Private helpers ---

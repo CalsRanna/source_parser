@@ -9,120 +9,6 @@ import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/net/legado_http_client.dart';
 
-class _RecordedRequest {
-  final String method;
-  final String uri;
-  final Map<String, String> headers;
-  final List<int> body;
-
-  _RecordedRequest(this.method, this.uri, this.headers, this.body);
-}
-
-class _TestServer {
-  late HttpServer server;
-  final List<_RecordedRequest> requests = [];
-  int cacheHits = 0;
-  int retryCount = 0;
-
-  String get base => 'http://127.0.0.1:${server.port}';
-
-  Future<void> start() async {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen(_handle);
-  }
-
-  Future<void> stop() => server.close(force: true);
-
-  Future<void> _handle(HttpRequest request) async {
-    try {
-      final chunks = <int>[];
-      await for (final chunk in request) {
-        chunks.addAll(chunk);
-      }
-      final headers = <String, String>{};
-      request.headers.forEach((name, values) {
-        headers[name.toLowerCase()] = values.join(', ');
-      });
-      final uri = request.uri;
-      requests.add(_RecordedRequest(
-        request.method,
-        uri.toString(),
-        headers,
-        chunks,
-      ));
-      final response = request.response;
-      switch (uri.path) {
-        case '/echo':
-          response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'method': request.method,
-            'uri': uri.toString(),
-            'headers': headers,
-            'bodyBase64': base64Encode(chunks),
-          }));
-        case '/text':
-          response.write('hello');
-        case '/gbk-meta':
-          response.headers.set('content-type', 'text/html');
-          response.add(gbk.encode(
-            '<html><head><meta charset="gbk"></head><body>中文内容</body></html>',
-          ));
-        case '/gbk-header':
-          response.headers.set('content-type', 'text/html; charset=gbk');
-          response.add(gbk.encode('中文内容'));
-        case '/misleading':
-          response.headers.set('content-type', 'text/html');
-          response.add(gbk.encode('<meta charset="utf-8">中文'));
-        case '/cookie-set':
-          response.headers.add('Set-Cookie', 'sid=abc; Path=/');
-          response.headers.add('Set-Cookie', 'theme=dark; Max-Age=3600');
-          response.write('ok');
-        case '/cookie-clear':
-          response.headers.add('Set-Cookie', 'sid=; Max-Age=0');
-          response.write('cleared');
-        case '/cookie-check':
-          response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({'cookie': headers['cookie'] ?? ''}));
-        case '/redirect':
-          response.statusCode = 302;
-          response.headers.set('location', '/text');
-        case '/retry':
-          retryCount++;
-          if (retryCount < 3) {
-            response.statusCode = 500;
-            response.write('fail');
-          } else {
-            response.write('ok');
-          }
-        case '/post':
-          response.headers.set(
-            'content-type',
-            headers['content-type'] ?? 'application/octet-stream',
-          );
-          response.add(chunks);
-        case '/body-js':
-          response.write('abc');
-        case '/hex':
-          response.add([0x68, 0x69]);
-        case '/cache':
-          cacheHits++;
-          response.write('$cacheHits');
-        case '/slow':
-          await Future<void>.delayed(const Duration(milliseconds: 400));
-          response.write('slow');
-        default:
-          response.statusCode = 404;
-          response.write('not found');
-      }
-    } catch (_) {
-      // 连接可能已被超时测试关闭，忽略写入错误。
-    }
-    try {
-      await request.response.close();
-    } catch (_) {}
-  }
-}
-
 void main() {
   late _TestServer server;
 
@@ -498,4 +384,118 @@ void main() {
       expect(requestHeaders['user-agent'], 'EngineUA');
     });
   });
+}
+
+class _RecordedRequest {
+  final String method;
+  final String uri;
+  final Map<String, String> headers;
+  final List<int> body;
+
+  _RecordedRequest(this.method, this.uri, this.headers, this.body);
+}
+
+class _TestServer {
+  late HttpServer server;
+  final List<_RecordedRequest> requests = [];
+  int cacheHits = 0;
+  int retryCount = 0;
+
+  String get base => 'http://127.0.0.1:${server.port}';
+
+  Future<void> start() async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen(_handle);
+  }
+
+  Future<void> stop() => server.close(force: true);
+
+  Future<void> _handle(HttpRequest request) async {
+    try {
+      final chunks = <int>[];
+      await for (final chunk in request) {
+        chunks.addAll(chunk);
+      }
+      final headers = <String, String>{};
+      request.headers.forEach((name, values) {
+        headers[name.toLowerCase()] = values.join(', ');
+      });
+      final uri = request.uri;
+      requests.add(_RecordedRequest(
+        request.method,
+        uri.toString(),
+        headers,
+        chunks,
+      ));
+      final response = request.response;
+      switch (uri.path) {
+        case '/echo':
+          response.headers.contentType = ContentType.json;
+          response.write(jsonEncode({
+            'method': request.method,
+            'uri': uri.toString(),
+            'headers': headers,
+            'bodyBase64': base64Encode(chunks),
+          }));
+        case '/text':
+          response.write('hello');
+        case '/gbk-meta':
+          response.headers.set('content-type', 'text/html');
+          response.add(gbk.encode(
+            '<html><head><meta charset="gbk"></head><body>中文内容</body></html>',
+          ));
+        case '/gbk-header':
+          response.headers.set('content-type', 'text/html; charset=gbk');
+          response.add(gbk.encode('中文内容'));
+        case '/misleading':
+          response.headers.set('content-type', 'text/html');
+          response.add(gbk.encode('<meta charset="utf-8">中文'));
+        case '/cookie-set':
+          response.headers.add('Set-Cookie', 'sid=abc; Path=/');
+          response.headers.add('Set-Cookie', 'theme=dark; Max-Age=3600');
+          response.write('ok');
+        case '/cookie-clear':
+          response.headers.add('Set-Cookie', 'sid=; Max-Age=0');
+          response.write('cleared');
+        case '/cookie-check':
+          response.headers.contentType = ContentType.json;
+          response.write(jsonEncode({'cookie': headers['cookie'] ?? ''}));
+        case '/redirect':
+          response.statusCode = 302;
+          response.headers.set('location', '/text');
+        case '/retry':
+          retryCount++;
+          if (retryCount < 3) {
+            response.statusCode = 500;
+            response.write('fail');
+          } else {
+            response.write('ok');
+          }
+        case '/post':
+          response.headers.set(
+            'content-type',
+            headers['content-type'] ?? 'application/octet-stream',
+          );
+          response.add(chunks);
+        case '/body-js':
+          response.write('abc');
+        case '/hex':
+          response.add([0x68, 0x69]);
+        case '/cache':
+          cacheHits++;
+          response.write('$cacheHits');
+        case '/slow':
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          response.write('slow');
+        default:
+          response.statusCode = 404;
+          response.write('not found');
+      }
+    } catch (_) {
+      // 连接可能已被超时测试关闭，忽略写入错误。
+    }
+    try {
+      await request.response.close();
+    } catch (_) {}
+  }
 }

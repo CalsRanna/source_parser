@@ -35,6 +35,30 @@ class ReaderLayoutCacheKey {
     );
   }
 
+  @override
+  int get hashCode {
+    return Object.hash(
+      chapterIndex,
+      contentHash,
+      contentLength,
+      contentSize,
+      renderConfig.layout,
+      themeSignature,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ReaderLayoutCacheKey &&
+        other.chapterIndex == chapterIndex &&
+        other.contentHash == contentHash &&
+        other.contentLength == contentLength &&
+        other.contentSize == contentSize &&
+        other.renderConfig.layout == renderConfig.layout &&
+        other.themeSignature == themeSignature;
+  }
+
   static int _themeSignature(Theme theme) {
     return Object.hashAll([
       theme.chapterFontSize,
@@ -70,29 +94,5 @@ class ReaderLayoutCacheKey {
       theme.footerPaddingBottom,
       theme.footerPaddingLeft,
     ]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is ReaderLayoutCacheKey &&
-        other.chapterIndex == chapterIndex &&
-        other.contentHash == contentHash &&
-        other.contentLength == contentLength &&
-        other.contentSize == contentSize &&
-        other.renderConfig.layout == renderConfig.layout &&
-        other.themeSignature == themeSignature;
-  }
-
-  @override
-  int get hashCode {
-    return Object.hash(
-      chapterIndex,
-      contentHash,
-      contentLength,
-      contentSize,
-      renderConfig.layout,
-      themeSignature,
-    );
   }
 }

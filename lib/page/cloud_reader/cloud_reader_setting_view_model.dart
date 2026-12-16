@@ -18,12 +18,6 @@ class CloudReaderSettingViewModel {
     isLoggedIn.value = token.isNotEmpty;
   }
 
-  Future<void> saveServerUrl(String url) async {
-    serverUrl.value = url;
-    await SharedPreferenceUtil.setCloudReaderServerUrl(url);
-    CloudReaderApiClient().updateBaseUrl(url);
-  }
-
   Future<void> login() async {
     try {
       message.value = '';
@@ -44,6 +38,12 @@ class CloudReaderSettingViewModel {
     CloudReaderApiClient().updateAccessToken('');
     isLoggedIn.value = false;
     message.value = '已登出';
+  }
+
+  Future<void> saveServerUrl(String url) async {
+    serverUrl.value = url;
+    await SharedPreferenceUtil.setCloudReaderServerUrl(url);
+    CloudReaderApiClient().updateBaseUrl(url);
   }
 
   Future<void> testConnection() async {

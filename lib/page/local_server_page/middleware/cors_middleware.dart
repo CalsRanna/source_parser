@@ -1,12 +1,12 @@
 import 'package:shelf/shelf.dart';
 
 class LocalServerCorsMiddleware {
-  LocalServerCorsMiddleware._();
-
   static LocalServerCorsMiddleware? _instance;
 
   static LocalServerCorsMiddleware get instance =>
       _instance ??= LocalServerCorsMiddleware._();
+
+  LocalServerCorsMiddleware._();
   Middleware get middleware => _createMiddleware();
 
   Middleware _createMiddleware() {

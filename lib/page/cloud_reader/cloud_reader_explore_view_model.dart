@@ -10,30 +10,6 @@ class CloudReaderExploreViewModel {
   final isLoading = signal(false);
   final error = signal('');
 
-  Future<void> loadSources() async {
-    isLoading.value = true;
-    error.value = '';
-    try {
-      var result = await CloudReaderApiClient().getExploreSources();
-      sources.value = result;
-      if (result.isNotEmpty) {
-        selectedSource.value = result.first;
-        await loadAllCategories();
-      }
-    } catch (e) {
-      error.value = e.toString();
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<void> selectSource(CloudExploreSource source) async {
-    if (selectedSource.value?.bookSourceUrl == source.bookSourceUrl) return;
-    selectedSource.value = source;
-    results.value = [];
-    await loadAllCategories();
-  }
-
   Future<void> loadAllCategories() async {
     final source = selectedSource.value;
     if (source == null || source.exploreCategories.isEmpty) return;
@@ -73,6 +49,30 @@ class CloudReaderExploreViewModel {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  Future<void> loadSources() async {
+    isLoading.value = true;
+    error.value = '';
+    try {
+      var result = await CloudReaderApiClient().getExploreSources();
+      sources.value = result;
+      if (result.isNotEmpty) {
+        selectedSource.value = result.first;
+        await loadAllCategories();
+      }
+    } catch (e) {
+      error.value = e.toString();
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> selectSource(CloudExploreSource source) async {
+    if (selectedSource.value?.bookSourceUrl == source.bookSourceUrl) return;
+    selectedSource.value = source;
+    results.value = [];
+    await loadAllCategories();
   }
 
   CloudSearchBookEntity toSearchBook(CloudExploreBook book) {

@@ -13,6 +13,25 @@ class CloudReaderSourceViewModel {
 
   int _lastIndex = 0;
 
+  Future<void> loadMore(String bookUrl) async {
+    if (isLoadingMore.value || !hasMore.value) return;
+    isLoadingMore.value = true;
+    try {
+      var result = await CloudReaderApiClient().searchBookSource(
+        bookUrl,
+        lastIndex: _lastIndex,
+      );
+      sources.value = [...sources.value, ...result.list];
+      _lastIndex = result.lastIndex;
+      hasMore.value = result.list.isNotEmpty && result.lastIndex > 0;
+      await _persistSources(bookUrl);
+    } catch (e) {
+      error.value = e.toString();
+    } finally {
+      isLoadingMore.value = false;
+    }
+  }
+
   Future<void> searchSources(String bookUrl) async {
     isSearching.value = true;
     error.value = '';
@@ -40,25 +59,6 @@ class CloudReaderSourceViewModel {
       }
     } finally {
       isSearching.value = false;
-    }
-  }
-
-  Future<void> loadMore(String bookUrl) async {
-    if (isLoadingMore.value || !hasMore.value) return;
-    isLoadingMore.value = true;
-    try {
-      var result = await CloudReaderApiClient().searchBookSource(
-        bookUrl,
-        lastIndex: _lastIndex,
-      );
-      sources.value = [...sources.value, ...result.list];
-      _lastIndex = result.lastIndex;
-      hasMore.value = result.list.isNotEmpty && result.lastIndex > 0;
-      await _persistSources(bookUrl);
-    } catch (e) {
-      error.value = e.toString();
-    } finally {
-      isLoadingMore.value = false;
     }
   }
 

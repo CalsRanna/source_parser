@@ -73,109 +73,6 @@ class InformationListView extends StatelessWidget {
   }
 }
 
-class _InformationHeader extends StatelessWidget {
-  final String name;
-  final String author;
-  final String cover;
-  final String? category;
-  final String? status;
-  final void Function()? onAuthorTap;
-  final void Function()? onCoverLongPress;
-
-  const _InformationHeader({
-    required this.name,
-    required this.author,
-    required this.cover,
-    this.category,
-    this.status,
-    this.onAuthorTap,
-    this.onCoverLongPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    var metaData = _buildMetaData(context);
-    var children = [
-      _buildImageFilter(),
-      _buildColorFilter(context),
-      Positioned(bottom: 16, left: 16, right: 16, child: metaData),
-    ];
-    return Stack(children: children);
-  }
-
-  Widget _buildImageFilter() {
-    var bookCover = BookCover(
-      height: double.infinity,
-      url: cover,
-      width: double.infinity,
-    );
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
-      child: bookCover,
-    );
-  }
-
-  Widget _buildColorFilter(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final primary = colorScheme.primary;
-    return Container(color: primary.withValues(alpha: 0.25));
-  }
-
-  Widget _buildMetaData(BuildContext context) {
-    const nameTextStyle = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
-    const icon = Icon(
-      HugeIcons.strokeRoundedArrowRight01,
-      color: Colors.white,
-      size: 14,
-    );
-    var spanTextStyle = TextStyle(color: Colors.white.withValues(alpha: 0.85));
-    var authorRow = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(author), if (onAuthorTap != null) icon],
-    );
-    var gestureDetector = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onAuthorTap,
-      child: authorRow,
-    );
-    var columnChildren = [
-      Text(name, style: nameTextStyle),
-      gestureDetector,
-      Text(_buildSpan(), style: spanTextStyle),
-    ];
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: columnChildren,
-    );
-    var defaultTextStyle = DefaultTextStyle.merge(
-      style: const TextStyle(color: Colors.white, height: 1.6),
-      child: column,
-    );
-    var coverWidget = GestureDetector(
-      onLongPress: onCoverLongPress,
-      child: BookCover(height: 120, url: cover, width: 90),
-    );
-    var rowChildren = [
-      coverWidget,
-      const SizedBox(width: 16),
-      Expanded(child: defaultTextStyle),
-    ];
-    return Row(children: rowChildren);
-  }
-
-  String _buildSpan() {
-    final spans = <String>[];
-    if (category != null && category!.isNotEmpty) {
-      spans.add(category!);
-    }
-    if (status != null && status!.isNotEmpty) {
-      spans.add(status!);
-    }
-    return spans.join(' · ');
-  }
-}
-
 class _InformationDescription extends StatefulWidget {
   final String introduction;
 
@@ -264,5 +161,108 @@ class _InformationDescriptionState extends State<_InformationDescription> {
       if (!expanded) Positioned(bottom: 8, right: 0, child: expandIcon),
     ];
     return Stack(children: children);
+  }
+}
+
+class _InformationHeader extends StatelessWidget {
+  final String name;
+  final String author;
+  final String cover;
+  final String? category;
+  final String? status;
+  final void Function()? onAuthorTap;
+  final void Function()? onCoverLongPress;
+
+  const _InformationHeader({
+    required this.name,
+    required this.author,
+    required this.cover,
+    this.category,
+    this.status,
+    this.onAuthorTap,
+    this.onCoverLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    var metaData = _buildMetaData(context);
+    var children = [
+      _buildImageFilter(),
+      _buildColorFilter(context),
+      Positioned(bottom: 16, left: 16, right: 16, child: metaData),
+    ];
+    return Stack(children: children);
+  }
+
+  Widget _buildColorFilter(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final primary = colorScheme.primary;
+    return Container(color: primary.withValues(alpha: 0.25));
+  }
+
+  Widget _buildImageFilter() {
+    var bookCover = BookCover(
+      height: double.infinity,
+      url: cover,
+      width: double.infinity,
+    );
+    return ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
+      child: bookCover,
+    );
+  }
+
+  Widget _buildMetaData(BuildContext context) {
+    const nameTextStyle = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+    const icon = Icon(
+      HugeIcons.strokeRoundedArrowRight01,
+      color: Colors.white,
+      size: 14,
+    );
+    var spanTextStyle = TextStyle(color: Colors.white.withValues(alpha: 0.85));
+    var authorRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text(author), if (onAuthorTap != null) icon],
+    );
+    var gestureDetector = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onAuthorTap,
+      child: authorRow,
+    );
+    var columnChildren = [
+      Text(name, style: nameTextStyle),
+      gestureDetector,
+      Text(_buildSpan(), style: spanTextStyle),
+    ];
+    var column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: columnChildren,
+    );
+    var defaultTextStyle = DefaultTextStyle.merge(
+      style: const TextStyle(color: Colors.white, height: 1.6),
+      child: column,
+    );
+    var coverWidget = GestureDetector(
+      onLongPress: onCoverLongPress,
+      child: BookCover(height: 120, url: cover, width: 90),
+    );
+    var rowChildren = [
+      coverWidget,
+      const SizedBox(width: 16),
+      Expanded(child: defaultTextStyle),
+    ];
+    return Row(children: rowChildren);
+  }
+
+  String _buildSpan() {
+    final spans = <String>[];
+    if (category != null && category!.isNotEmpty) {
+      spans.add(category!);
+    }
+    if (status != null && status!.isNotEmpty) {
+      spans.add(status!);
+    }
+    return spans.join(' · ');
   }
 }

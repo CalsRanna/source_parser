@@ -28,15 +28,6 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
   final viewModel = GetIt.instance.get<AvailableSourceViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(
-      availableSources: widget.availableSources ?? [],
-      book: widget.book,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     var button = IconButton(
       onPressed: () => viewModel.navigateAvailableSourceFormPage(context),
@@ -49,6 +40,20 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(
+      availableSources: widget.availableSources ?? [],
+      book: widget.book,
+    );
+  }
+
+  void switchSource(BuildContext context, int index) async {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+    viewModel.updateAvailableSource(context, index);
+  }
+
   Widget _buildBody(BuildContext context) {
     var listView = ListView.builder(
       itemBuilder: (_, index) => _itemBuilder(index),
@@ -59,11 +64,6 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
       onRefresh: viewModel.refreshAvailableSources,
       child: listView,
     );
-  }
-
-  void switchSource(BuildContext context, int index) async {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    viewModel.updateAvailableSource(context, index);
   }
 
   Widget _buildSubtitle(int index) {

@@ -6,8 +6,8 @@ import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/login/legado_login_manager.dart';
 import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/source_form_page.dart/source_login_page.dart';
 import 'package:source_parser/page/source_form_page.dart/source_form_view_model.dart';
+import 'package:source_parser/page/source_form_page.dart/source_login_page.dart';
 import 'package:source_parser/page/source_page/component/rule_group_label.dart';
 import 'package:source_parser/page/source_page/component/rule_tile.dart';
 
@@ -23,12 +23,6 @@ class SourceFormPage extends StatefulWidget {
 
 class _SourceFormPageState extends State<SourceFormPage> {
   final viewModel = GetIt.instance.get<SourceFormViewModel>();
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.source);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,31 +56,10 @@ class _SourceFormPageState extends State<SourceFormPage> {
     );
   }
 
-  Widget _buildLegadoView() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text('该书源为阅读3（Legado）书源，以原始 JSON 保存，暂不支持在表单中编辑规则。'),
-        const SizedBox(height: 12),
-        SelectableText(viewModel.source.value.rawSource),
-        const SizedBox(height: 16),
-        _buildDestroyButton(),
-      ],
-    );
-  }
-
-  Widget _buildDestroyButton() {
-    if (viewModel.source.value.id == 0) return const SizedBox();
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final error = colorScheme.error;
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: ElevatedButton(
-        onPressed: () => viewModel.destroySource(context),
-        child: Text('删除', style: TextStyle(color: error)),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.source);
   }
 
   Widget _buildBasicGroup() {
@@ -106,6 +79,40 @@ class _SourceFormPageState extends State<SourceFormPage> {
           title: '网址',
           value: viewModel.source.value.url,
         )
+      ],
+    );
+  }
+
+  Widget _buildDebugButton() {
+    return IconButton(
+      onPressed: () => viewModel.navigateSourceFormDebugPage(context),
+      icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
+    );
+  }
+
+  Widget _buildDestroyButton() {
+    if (viewModel.source.value.id == 0) return const SizedBox();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final error = colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: ElevatedButton(
+        onPressed: () => viewModel.destroySource(context),
+        child: Text('删除', style: TextStyle(color: error)),
+      ),
+    );
+  }
+
+  Widget _buildLegadoView() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('该书源为阅读3（Legado）书源，以原始 JSON 保存，暂不支持在表单中编辑规则。'),
+        const SizedBox(height: 12),
+        SelectableText(viewModel.source.value.rawSource),
+        const SizedBox(height: 16),
+        _buildDestroyButton(),
       ],
     );
   }
@@ -131,13 +138,6 @@ class _SourceFormPageState extends State<SourceFormPage> {
         );
       },
       icon: const Icon(HugeIcons.strokeRoundedLogin03),
-    );
-  }
-
-  Widget _buildDebugButton() {
-    return IconButton(
-      onPressed: () => viewModel.navigateSourceFormDebugPage(context),
-      icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
     );
   }
 

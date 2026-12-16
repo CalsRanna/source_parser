@@ -7,12 +7,6 @@ import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/charset_detector.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 
-String _hexBytes(List<int> bytes) {
-  return bytes
-      .map((b) => '%${b.toRadixString(16).padLeft(2, '0').toUpperCase()}')
-      .join();
-}
-
 void main() {
   group('AnalyzeUrl', () {
     test('相对地址基于 baseUrl 补全', () {
@@ -392,4 +386,10 @@ void main() {
       );
     });
   });
+}
+
+String _hexBytes(List<int> bytes) {
+  return bytes
+      .map((b) => '%${b.toRadixString(16).padLeft(2, '0').toUpperCase()}')
+      .join();
 }

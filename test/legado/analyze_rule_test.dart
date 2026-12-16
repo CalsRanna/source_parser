@@ -4,78 +4,6 @@ import 'package:source_parser/legado/rule/expression_js_runtime.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 import 'package:source_parser/legado/rule/rule_analyzer.dart';
 
-const _html = '''
-<!DOCTYPE html>
-<html>
-<body>
-<div class="result-list">
-  <div class="result-item">
-    <h3 class="book-name"><a href="/book/1001">遮天 &amp; 后传</a></h3>
-    <p class="author">作者：辰东</p>
-    <span class="tag">玄幻</span>
-    <a class="latest" href="/book/1001/latest">最新章节：第一章</a>
-  </div>
-  <div class="result-item">
-    <h3 class="book-name"><a href="/book/1002">完美世界</a></h3>
-    <p class="author">作者：辰东</p>
-    <span class="tag">玄幻</span>
-    <a class="latest" href="/book/1002/latest">最新章节：第二章</a>
-  </div>
-</div>
-<ul id="toc">
-  <li><a href="/chapter/1">第一章 开端</a></li>
-  <li><a href="/chapter/2">第二章 发展</a></li>
-  <li><a href="/chapter/3">第三章 高潮</a></li>
-</ul>
-<div id="content">第一段<br>第二段&nbsp;内容<script>var a=1;</script><style>.x{}</style></div>
-<div class="inline">前<span>中</span>后</div>
-<p class="name">【最新章节】遮天</p>
-</body>
-</html>
-''';
-
-const _json = '''
-{
-  "code": 0,
-  "data": {
-    "title": "测试小说",
-    "tags": ["玄幻", "热血"],
-    "list": [
-      {"id": 1, "name": "书一", "author": "作者甲"},
-      {"id": 2, "name": "书二", "author": "作者乙"}
-    ]
-  }
-}
-''';
-
-class _FakeJsRuntime implements LegadoJsRuntime {
-  final List<String> calls = [];
-  final List<Map<String, Object?>> bindings = [];
-
-  @override
-  Object? evaluate(String script, Map<String, Object?> bindings) {
-    calls.add(script);
-    this.bindings.add(Map.of(bindings));
-    final result = bindings['result'];
-    switch (script.trim()) {
-      case 'prefix':
-        return '>>$result';
-      case 'length':
-        return result.toString().length;
-      case 'split':
-        if (result is List) return result;
-        return result.toString().split(',');
-      case 'items':
-        return [
-          {'name': 'A', 'url': '/a'},
-          {'name': 'B', 'url': '/b'},
-        ];
-      default:
-        return result;
-    }
-  }
-}
-
 void main() {
   group('RuleAnalyzer', () {
     test('按 && 切分且不切分选择器内的内容', () {
@@ -613,4 +541,76 @@ void main() {
           throwsA(isA<LegadoJsException>()));
     });
   });
+}
+
+const _html = '''
+<!DOCTYPE html>
+<html>
+<body>
+<div class="result-list">
+  <div class="result-item">
+    <h3 class="book-name"><a href="/book/1001">遮天 &amp; 后传</a></h3>
+    <p class="author">作者：辰东</p>
+    <span class="tag">玄幻</span>
+    <a class="latest" href="/book/1001/latest">最新章节：第一章</a>
+  </div>
+  <div class="result-item">
+    <h3 class="book-name"><a href="/book/1002">完美世界</a></h3>
+    <p class="author">作者：辰东</p>
+    <span class="tag">玄幻</span>
+    <a class="latest" href="/book/1002/latest">最新章节：第二章</a>
+  </div>
+</div>
+<ul id="toc">
+  <li><a href="/chapter/1">第一章 开端</a></li>
+  <li><a href="/chapter/2">第二章 发展</a></li>
+  <li><a href="/chapter/3">第三章 高潮</a></li>
+</ul>
+<div id="content">第一段<br>第二段&nbsp;内容<script>var a=1;</script><style>.x{}</style></div>
+<div class="inline">前<span>中</span>后</div>
+<p class="name">【最新章节】遮天</p>
+</body>
+</html>
+''';
+
+const _json = '''
+{
+  "code": 0,
+  "data": {
+    "title": "测试小说",
+    "tags": ["玄幻", "热血"],
+    "list": [
+      {"id": 1, "name": "书一", "author": "作者甲"},
+      {"id": 2, "name": "书二", "author": "作者乙"}
+    ]
+  }
+}
+''';
+
+class _FakeJsRuntime implements LegadoJsRuntime {
+  final List<String> calls = [];
+  final List<Map<String, Object?>> bindings = [];
+
+  @override
+  Object? evaluate(String script, Map<String, Object?> bindings) {
+    calls.add(script);
+    this.bindings.add(Map.of(bindings));
+    final result = bindings['result'];
+    switch (script.trim()) {
+      case 'prefix':
+        return '>>$result';
+      case 'length':
+        return result.toString().length;
+      case 'split':
+        if (result is List) return result;
+        return result.toString().split(',');
+      case 'items':
+        return [
+          {'name': 'A', 'url': '/a'},
+          {'name': 'B', 'url': '/b'},
+        ];
+      default:
+        return result;
+    }
+  }
 }

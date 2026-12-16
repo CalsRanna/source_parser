@@ -3,7 +3,47 @@ import 'dart:isolate';
 import 'package:source_parser/database/service.dart';
 import 'package:source_parser/model/cloud_chapter_entity.dart';
 
+Future<void> _deleteChaptersInIsolate(
+  String dbPath,
+  List<String> bookUrls,
+) async {
+  var laconic = openLaconic(dbPath);
+  await laconic.transaction(() async {
+    for (var bookUrl in bookUrls) {
+      await laconic.table('cloud_chapters').where('book_url', bookUrl).delete();
+    }
+  });
+}
+
+Future<void> _replaceChaptersInIsolate(
+  String dbPath,
+  Map<String, List<Map<String, dynamic>>> chaptersMap,
+) async {
+  var laconic = openLaconic(dbPath);
+  await laconic.transaction(() async {
+    for (var entry in chaptersMap.entries) {
+      await laconic
+          .table('cloud_chapters')
+          .where('book_url', entry.key)
+          .delete();
+      if (entry.value.isEmpty) continue;
+      await laconic.table('cloud_chapters').insert(entry.value);
+    }
+  });
+}
+
 class CloudChapterService {
+  Future<void> deleteChapters(String bookUrl) async {
+    var laconic = DatabaseService.instance.laconic;
+    await laconic.table('cloud_chapters').where('book_url', bookUrl).delete();
+  }
+
+  Future<void> deleteMultipleChapters(List<String> bookUrls) async {
+    if (bookUrls.isEmpty) return;
+    var dbPath = DatabaseService.instance.dbPath;
+    await Isolate.run(() => _deleteChaptersInIsolate(dbPath, bookUrls));
+  }
+
   Future<List<CloudChapterEntity>> getChapters(String bookUrl) async {
     var laconic = DatabaseService.instance.laconic;
     var rows =
@@ -35,44 +75,4 @@ class CloudChapterService {
     );
     await Isolate.run(() => _replaceChaptersInIsolate(dbPath, data));
   }
-
-  Future<void> deleteChapters(String bookUrl) async {
-    var laconic = DatabaseService.instance.laconic;
-    await laconic.table('cloud_chapters').where('book_url', bookUrl).delete();
-  }
-
-  Future<void> deleteMultipleChapters(List<String> bookUrls) async {
-    if (bookUrls.isEmpty) return;
-    var dbPath = DatabaseService.instance.dbPath;
-    await Isolate.run(() => _deleteChaptersInIsolate(dbPath, bookUrls));
-  }
-}
-
-Future<void> _replaceChaptersInIsolate(
-  String dbPath,
-  Map<String, List<Map<String, dynamic>>> chaptersMap,
-) async {
-  var laconic = openLaconic(dbPath);
-  await laconic.transaction(() async {
-    for (var entry in chaptersMap.entries) {
-      await laconic
-          .table('cloud_chapters')
-          .where('book_url', entry.key)
-          .delete();
-      if (entry.value.isEmpty) continue;
-      await laconic.table('cloud_chapters').insert(entry.value);
-    }
-  });
-}
-
-Future<void> _deleteChaptersInIsolate(
-  String dbPath,
-  List<String> bookUrls,
-) async {
-  var laconic = openLaconic(dbPath);
-  await laconic.transaction(() async {
-    for (var bookUrl in bookUrls) {
-      await laconic.table('cloud_chapters').where('book_url', bookUrl).delete();
-    }
-  });
 }

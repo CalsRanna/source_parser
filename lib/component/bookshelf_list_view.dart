@@ -36,21 +36,6 @@ class BookshelfListView extends StatelessWidget {
     };
   }
 
-  Widget _buildListView() {
-    return ListView.builder(
-      itemBuilder: (context, index) => _BookshelfListTile(
-        name: getName(index),
-        cover: getCover(index),
-        subtitle: getSubtitle(index),
-        trailing: getTrailing?.call(index),
-        onTap: () => onTap(index),
-        onLongPress: onLongPress != null ? () => onLongPress!(index) : null,
-      ),
-      itemCount: itemCount,
-      itemExtent: 72,
-    );
-  }
-
   Widget _buildGridView(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final coverWidth = (size.width - 96) / 3;
@@ -80,6 +65,76 @@ class BookshelfListView extends StatelessWidget {
       itemCount: itemCount,
       gridDelegate: delegate,
       padding: const EdgeInsets.symmetric(horizontal: 16),
+    );
+  }
+
+  Widget _buildListView() {
+    return ListView.builder(
+      itemBuilder: (context, index) => _BookshelfListTile(
+        name: getName(index),
+        cover: getCover(index),
+        subtitle: getSubtitle(index),
+        trailing: getTrailing?.call(index),
+        onTap: () => onTap(index),
+        onLongPress: onLongPress != null ? () => onLongPress!(index) : null,
+      ),
+      itemCount: itemCount,
+      itemExtent: 72,
+    );
+  }
+}
+
+class _BookshelfGridTile extends StatelessWidget {
+  final String name;
+  final String cover;
+  final String? subtitle;
+  final double coverHeight;
+  final double coverWidth;
+  final void Function()? onTap;
+  final void Function()? onLongPress;
+
+  const _BookshelfGridTile({
+    required this.name,
+    required this.cover,
+    this.subtitle,
+    required this.coverHeight,
+    required this.coverWidth,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final onSurface = colorScheme.onSurface;
+    const textStyle = TextStyle(fontSize: 14, height: 1.2);
+    var title = Text(
+      name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: textStyle,
+    );
+    var subtitleStyle = TextStyle(
+      fontSize: 12,
+      height: 1.2,
+      color: onSurface.withValues(alpha: 0.5),
+    );
+    var children = [
+      BookCover(url: cover, height: coverHeight, width: coverWidth),
+      const SizedBox(height: 8),
+      title,
+      Text(subtitle ?? '', style: subtitleStyle),
+    ];
+    var column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: onLongPress,
+      onTap: onTap,
+      child: column,
     );
   }
 }
@@ -143,61 +198,6 @@ class _BookshelfListTile extends StatelessWidget {
       onLongPress: onLongPress,
       onTap: onTap,
       child: padding,
-    );
-  }
-}
-
-class _BookshelfGridTile extends StatelessWidget {
-  final String name;
-  final String cover;
-  final String? subtitle;
-  final double coverHeight;
-  final double coverWidth;
-  final void Function()? onTap;
-  final void Function()? onLongPress;
-
-  const _BookshelfGridTile({
-    required this.name,
-    required this.cover,
-    this.subtitle,
-    required this.coverHeight,
-    required this.coverWidth,
-    this.onTap,
-    this.onLongPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
-    const textStyle = TextStyle(fontSize: 14, height: 1.2);
-    var title = Text(
-      name,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: textStyle,
-    );
-    var subtitleStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      color: onSurface.withValues(alpha: 0.5),
-    );
-    var children = [
-      BookCover(url: cover, height: coverHeight, width: coverWidth),
-      const SizedBox(height: 8),
-      title,
-      Text(subtitle ?? '', style: subtitleStyle),
-    ];
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: onLongPress,
-      onTap: onTap,
-      child: column,
     );
   }
 }

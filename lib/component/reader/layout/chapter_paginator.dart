@@ -92,6 +92,28 @@ class ChapterPaginator {
     );
   }
 
+  int _advanceContentIndex(String content, int contentOffset) {
+    if (contentOffset >= content.length) return content.length;
+    if (contentOffset + 1 >= content.length) return content.length;
+    final current = content.codeUnitAt(contentOffset);
+    final next = content.codeUnitAt(contentOffset + 1);
+    final isHighSurrogate = current >= 0xD800 && current <= 0xDBFF;
+    final isLowSurrogate = next >= 0xDC00 && next <= 0xDFFF;
+    return contentOffset + (isHighSurrogate && isLowSurrogate ? 2 : 1);
+  }
+
+  int _estimatePageLength({
+    required int previousPageLength,
+    required int remainingLength,
+    required bool isFirstPage,
+  }) {
+    if (previousPageLength > 0) {
+      return previousPageLength.clamp(1, remainingLength);
+    }
+    final seed = isFirstPage ? 240 : 300;
+    return seed.clamp(1, remainingLength);
+  }
+
   ({int end, _PageMeasurement measurement}) _findBestPageBreak(
     String content,
     int start,
@@ -185,16 +207,6 @@ class ChapterPaginator {
     return (end: bestEnd, measurement: bestMeasurement);
   }
 
-  int _advanceContentIndex(String content, int contentOffset) {
-    if (contentOffset >= content.length) return content.length;
-    if (contentOffset + 1 >= content.length) return content.length;
-    final current = content.codeUnitAt(contentOffset);
-    final next = content.codeUnitAt(contentOffset + 1);
-    final isHighSurrogate = current >= 0xD800 && current <= 0xDBFF;
-    final isLowSurrogate = next >= 0xDC00 && next <= 0xDFFF;
-    return contentOffset + (isHighSurrogate && isLowSurrogate ? 2 : 1);
-  }
-
   _PageMeasurement _measurePage(
     String text, {
     required bool isFirstPage,
@@ -207,18 +219,6 @@ class ChapterPaginator {
       lineCount: lines.length,
       lastLineHeight: lines.isEmpty ? 0 : lines.last.height,
     );
-  }
-
-  int _estimatePageLength({
-    required int previousPageLength,
-    required int remainingLength,
-    required bool isFirstPage,
-  }) {
-    if (previousPageLength > 0) {
-      return previousPageLength.clamp(1, remainingLength);
-    }
-    final seed = isFirstPage ? 240 : 300;
-    return seed.clamp(1, remainingLength);
   }
 
   int _nextStep(int estimatedLength) {

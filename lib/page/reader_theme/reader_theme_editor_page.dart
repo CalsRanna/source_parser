@@ -159,111 +159,6 @@ class _ListTile extends StatelessWidget {
   }
 }
 
-class _SheetLabel extends StatelessWidget {
-  final String label;
-  const _SheetLabel(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Text(label, style: Theme.of(context).textTheme.labelMedium),
-    );
-  }
-}
-
-class _SheetTitle extends StatelessWidget {
-  final String title;
-  const _SheetTitle(this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-    );
-  }
-}
-
-class _SliderTile extends StatefulWidget {
-  final String label;
-  final double value;
-  final void Function(double)? onChanged;
-  final double min;
-  final double max;
-  final int fractionDigits;
-  const _SliderTile({
-    required this.label,
-    required this.value,
-    this.onChanged,
-    this.min = 0.0,
-    this.max = 1.0,
-    this.fractionDigits = 2,
-  });
-
-  @override
-  State<_SliderTile> createState() => _SliderTileState();
-}
-
-class _SliderTileState extends State<_SliderTile> {
-  late double sliderValue;
-
-  @override
-  Widget build(BuildContext context) {
-    var leading = Text(widget.label);
-    var slider = Slider(
-      value: sliderValue,
-      onChanged: handleChanged,
-      onChangeEnd: handleChangeEnd,
-      max: widget.max,
-      min: widget.min,
-    );
-    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    var trailing = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: showFieldDialog,
-      child: Text(text),
-    );
-    var children = [
-      SizedBox(width: 64, child: leading),
-      Expanded(child: slider),
-      SizedBox(width: 48, child: trailing)
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(children: children),
-    );
-  }
-
-  void handleChanged(double value) {
-    setState(() {
-      sliderValue = value;
-    });
-  }
-
-  void handleChangeEnd(double value) {
-    widget.onChanged?.call(value);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    sliderValue = widget.value.clamp(widget.min, widget.max);
-  }
-
-  Future<void> showFieldDialog() async {
-    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    var fieldDialog = _FieldDialog(label: widget.label, value: text);
-    var value = await showDialog(context: context, builder: (_) => fieldDialog);
-    if (value == null) return;
-    var clampedValue = value.clamp(widget.min, widget.max);
-    setState(() {
-      sliderValue = clampedValue;
-    });
-    widget.onChanged?.call(clampedValue);
-  }
-}
-
 class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
   var text = '';
   var contentText = '';
@@ -699,5 +594,110 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     setState(() {
       contentText = pages.first;
     });
+  }
+}
+
+class _SheetLabel extends StatelessWidget {
+  final String label;
+  const _SheetLabel(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+    );
+  }
+}
+
+class _SheetTitle extends StatelessWidget {
+  final String title;
+  const _SheetTitle(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    );
+  }
+}
+
+class _SliderTile extends StatefulWidget {
+  final String label;
+  final double value;
+  final void Function(double)? onChanged;
+  final double min;
+  final double max;
+  final int fractionDigits;
+  const _SliderTile({
+    required this.label,
+    required this.value,
+    this.onChanged,
+    this.min = 0.0,
+    this.max = 1.0,
+    this.fractionDigits = 2,
+  });
+
+  @override
+  State<_SliderTile> createState() => _SliderTileState();
+}
+
+class _SliderTileState extends State<_SliderTile> {
+  late double sliderValue;
+
+  @override
+  Widget build(BuildContext context) {
+    var leading = Text(widget.label);
+    var slider = Slider(
+      value: sliderValue,
+      onChanged: handleChanged,
+      onChangeEnd: handleChangeEnd,
+      max: widget.max,
+      min: widget.min,
+    );
+    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
+    var trailing = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: showFieldDialog,
+      child: Text(text),
+    );
+    var children = [
+      SizedBox(width: 64, child: leading),
+      Expanded(child: slider),
+      SizedBox(width: 48, child: trailing)
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(children: children),
+    );
+  }
+
+  void handleChanged(double value) {
+    setState(() {
+      sliderValue = value;
+    });
+  }
+
+  void handleChangeEnd(double value) {
+    widget.onChanged?.call(value);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    sliderValue = widget.value.clamp(widget.min, widget.max);
+  }
+
+  Future<void> showFieldDialog() async {
+    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
+    var fieldDialog = _FieldDialog(label: widget.label, value: text);
+    var value = await showDialog(context: context, builder: (_) => fieldDialog);
+    if (value == null) return;
+    var clampedValue = value.clamp(widget.min, widget.max);
+    setState(() {
+      sliderValue = clampedValue;
+    });
+    widget.onChanged?.call(clampedValue);
   }
 }

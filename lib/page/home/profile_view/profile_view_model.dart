@@ -15,10 +15,6 @@ class ProfileViewModel {
   final analysis = signal('');
   final analyzed = signal(false);
 
-  Future<void> initSignals() async {
-    enableDeveloperMode.value = await SharedPreferenceUtil.getDeveloperMode();
-  }
-
   Future<void> analyze(BuildContext context) async {
     var sheet = Watch(
       (_) => AnalysisBottomSheet(
@@ -55,6 +51,10 @@ class ProfileViewModel {
       analyzing.value = false;
       analysis.value = e.toString();
     }
+  }
+
+  Future<void> initSignals() async {
+    enableDeveloperMode.value = await SharedPreferenceUtil.getDeveloperMode();
   }
 
   Future<void> navigateAboutPage(BuildContext context) async {

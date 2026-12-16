@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
@@ -12,28 +11,6 @@ import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 import 'package:source_parser/schema/source.dart' as schema;
 
 import 'quickjs_test_helper.dart';
-
-class _ReplayWebViewRunner implements LegadoWebViewRunner {
-  final List<LegadoWebViewRequest> requests = [];
-  LegadoWebViewResult Function(LegadoWebViewRequest request)? handler;
-
-  @override
-  Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
-    requests.add(request);
-    final callback = handler;
-    if (callback != null) return callback(request);
-    if (request.isRule) {
-      return LegadoWebViewResult(
-        url: request.url,
-        body: '由 WebView 脚本提取的正文。',
-      );
-    }
-    return LegadoWebViewResult(
-      url: request.url,
-      body: request.html.isNotEmpty ? request.html : '<html></html>',
-    );
-  }
-}
 
 void main() {
   setUpAll(ensureQuickJsLibrary);
@@ -580,4 +557,26 @@ void main() {
       expect(jsonSearch.single.name, '接口小说');
     });
   });
+}
+
+class _ReplayWebViewRunner implements LegadoWebViewRunner {
+  final List<LegadoWebViewRequest> requests = [];
+  LegadoWebViewResult Function(LegadoWebViewRequest request)? handler;
+
+  @override
+  Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
+    requests.add(request);
+    final callback = handler;
+    if (callback != null) return callback(request);
+    if (request.isRule) {
+      return LegadoWebViewResult(
+        url: request.url,
+        body: '由 WebView 脚本提取的正文。',
+      );
+    }
+    return LegadoWebViewResult(
+      url: request.url,
+      body: request.html.isNotEmpty ? request.html : '<html></html>',
+    );
+  }
 }

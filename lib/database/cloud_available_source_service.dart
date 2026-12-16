@@ -3,7 +3,36 @@ import 'dart:isolate';
 import 'package:source_parser/database/service.dart';
 import 'package:source_parser/model/cloud_available_source_entity.dart';
 
+Future<void> _deleteSourcesInIsolate(
+  String dbPath,
+  List<String> bookUrls,
+) async {
+  var laconic = openLaconic(dbPath);
+  await laconic.transaction(() async {
+    for (var bookUrl in bookUrls) {
+      await laconic
+          .table('cloud_available_sources')
+          .where('book_url', bookUrl)
+          .delete();
+    }
+  });
+}
+
 class CloudAvailableSourceService {
+  Future<void> deleteMultipleSources(List<String> bookUrls) async {
+    if (bookUrls.isEmpty) return;
+    var dbPath = DatabaseService.instance.dbPath;
+    await Isolate.run(() => _deleteSourcesInIsolate(dbPath, bookUrls));
+  }
+
+  Future<void> deleteSources(String bookUrl) async {
+    var laconic = DatabaseService.instance.laconic;
+    await laconic
+        .table('cloud_available_sources')
+        .where('book_url', bookUrl)
+        .delete();
+  }
+
   Future<List<CloudAvailableSourceEntity>> getSources(String bookUrl) async {
     var laconic = DatabaseService.instance.laconic;
     var rows = await laconic
@@ -32,33 +61,4 @@ class CloudAvailableSourceService {
     }).toList();
     await laconic.table('cloud_available_sources').insert(data);
   }
-
-  Future<void> deleteSources(String bookUrl) async {
-    var laconic = DatabaseService.instance.laconic;
-    await laconic
-        .table('cloud_available_sources')
-        .where('book_url', bookUrl)
-        .delete();
-  }
-
-  Future<void> deleteMultipleSources(List<String> bookUrls) async {
-    if (bookUrls.isEmpty) return;
-    var dbPath = DatabaseService.instance.dbPath;
-    await Isolate.run(() => _deleteSourcesInIsolate(dbPath, bookUrls));
-  }
-}
-
-Future<void> _deleteSourcesInIsolate(
-  String dbPath,
-  List<String> bookUrls,
-) async {
-  var laconic = openLaconic(dbPath);
-  await laconic.transaction(() async {
-    for (var bookUrl in bookUrls) {
-      await laconic
-          .table('cloud_available_sources')
-          .where('book_url', bookUrl)
-          .delete();
-    }
-  });
 }

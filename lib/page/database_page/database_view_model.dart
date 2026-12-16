@@ -10,22 +10,14 @@ class DatabaseViewModel {
   final columnData = signal('');
   final level = signal(1);
 
-  Future<void> initSignals() async {
-    var laconic = DatabaseService.instance.laconic;
-    var results = await laconic
-        .table('sqlite_master')
-        .where('type', 'table')
-        .select(['name']).get();
-    tables.value = results.map((e) => e['name'] as String).toList();
+  Future<void> back() async {
+    if (level.value > 1) level.value -= 1;
   }
 
-  Future<void> getTableData(int index) async {
-    var table = tables.value[index];
-    var laconic = DatabaseService.instance.laconic;
-    var results = await laconic.table(table).get();
-    tableData.value = results.map((e) => e.toMap()).toList();
-    level.value = 2;
-    currentTable.value = table;
+  Future<void> getColumnData(int index) async {
+    var keys = rowData.value.keys;
+    columnData.value = (rowData.value[keys.elementAt(index)]).toString();
+    level.value = 4;
   }
 
   Future<void> getRowData(int index) async {
@@ -43,13 +35,21 @@ class DatabaseViewModel {
     level.value = 3;
   }
 
-  Future<void> getColumnData(int index) async {
-    var keys = rowData.value.keys;
-    columnData.value = (rowData.value[keys.elementAt(index)]).toString();
-    level.value = 4;
+  Future<void> getTableData(int index) async {
+    var table = tables.value[index];
+    var laconic = DatabaseService.instance.laconic;
+    var results = await laconic.table(table).get();
+    tableData.value = results.map((e) => e.toMap()).toList();
+    level.value = 2;
+    currentTable.value = table;
   }
 
-  Future<void> back() async {
-    if (level.value > 1) level.value -= 1;
+  Future<void> initSignals() async {
+    var laconic = DatabaseService.instance.laconic;
+    var results = await laconic
+        .table('sqlite_master')
+        .where('type', 'table')
+        .select(['name']).get();
+    tables.value = results.map((e) => e['name'] as String).toList();
   }
 }

@@ -9,28 +9,34 @@ mixin PageTurnGestureMixin {
   Offset? _touchDownPosition;
   Offset? _dragPosition;
 
+  /// 子类提供当前索引
+  int get currentIndex;
+  Offset? get dragPosition => _dragPosition;
   bool get isDragging => _isDragging;
   bool get isForward => _isForward;
-  Offset? get touchDownPosition => _touchDownPosition;
-  Offset? get dragPosition => _dragPosition;
 
   /// 子类提供屏幕宽度
   double get screenWidth;
 
-  /// 子类提供当前索引
-  int get currentIndex;
-
   /// 子类提供总页数
   int get totalPageCount;
 
-  /// 拖拽进度回调
-  void onDragProgress(double progress);
+  Offset? get touchDownPosition => _touchDownPosition;
 
-  /// 拖拽确认翻页
-  void onDragCommit(bool isForward);
+  void handleDragEnd(DragEndDetails details) {
+    if (!_isDragging) return;
+    _isDragging = false;
 
-  /// 拖拽取消（回弹）
-  void onDragCancel(bool isForward);
+    final dragPercentage = _dragDistance.abs() / screenWidth;
+    final velocity = (details.primaryVelocity ?? 0).abs();
+    final shouldCommit = dragPercentage > 1 / 3 || velocity > 800;
+
+    if (shouldCommit) {
+      onDragCommit(_isForward);
+    } else {
+      onDragCancel(_isForward);
+    }
+  }
 
   void handleDragStart(DragStartDetails details) {
     _dragDistance = 0.0;
@@ -59,18 +65,12 @@ mixin PageTurnGestureMixin {
     onDragProgress(progress);
   }
 
-  void handleDragEnd(DragEndDetails details) {
-    if (!_isDragging) return;
-    _isDragging = false;
+  /// 拖拽取消（回弹）
+  void onDragCancel(bool isForward);
 
-    final dragPercentage = _dragDistance.abs() / screenWidth;
-    final velocity = (details.primaryVelocity ?? 0).abs();
-    final shouldCommit = dragPercentage > 1 / 3 || velocity > 800;
+  /// 拖拽确认翻页
+  void onDragCommit(bool isForward);
 
-    if (shouldCommit) {
-      onDragCommit(_isForward);
-    } else {
-      onDragCancel(_isForward);
-    }
-  }
+  /// 拖拽进度回调
+  void onDragProgress(double progress);
 }

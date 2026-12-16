@@ -6,33 +6,6 @@ import 'package:source_parser/legado/source_codec.dart';
 import 'package:source_parser/model/source_engine.dart';
 import 'package:source_parser/model/source_entity.dart';
 
-Map<String, dynamic> legadoSourceJson({
-  String url = 'https://example.com',
-  String name = '示例书源',
-}) {
-  return {
-    'bookSourceUrl': url,
-    'bookSourceName': name,
-    'bookSourceGroup': '测试',
-    'bookSourceType': 0,
-    'bookSourceComment': '备注',
-    'enabled': true,
-    'enabledExplore': true,
-    'header': '{"User-Agent":"Mozilla"}',
-    'searchUrl': '/search?key={{key}}',
-    'exploreUrl': '分类::/category',
-    'ruleSearch': {
-      'bookList': 'class.book@js:result',
-      'name': 'tag.a@text',
-      'author': 'tag.p@text',
-    },
-    'ruleBookInfo': {'init': '', 'name': 'h1@text'},
-    'ruleToc': {'chapterList': 'id.list@tag.li'},
-    'ruleContent': {'content': 'id.content@html'},
-    'unknownFutureField': {'nested': true},
-  };
-}
-
 void main() {
   group('SourceCodec.decode', () {
     test('识别并导入 Legado 书源数组', () {
@@ -230,4 +203,31 @@ void main() {
       expect(SourceCodec.fromLegado(source).type, 'image');
     });
   });
+}
+
+Map<String, dynamic> legadoSourceJson({
+  String url = 'https://example.com',
+  String name = '示例书源',
+}) {
+  return {
+    'bookSourceUrl': url,
+    'bookSourceName': name,
+    'bookSourceGroup': '测试',
+    'bookSourceType': 0,
+    'bookSourceComment': '备注',
+    'enabled': true,
+    'enabledExplore': true,
+    'header': '{"User-Agent":"Mozilla"}',
+    'searchUrl': '/search?key={{key}}',
+    'exploreUrl': '分类::/category',
+    'ruleSearch': {
+      'bookList': 'class.book@js:result',
+      'name': 'tag.a@text',
+      'author': 'tag.p@text',
+    },
+    'ruleBookInfo': {'init': '', 'name': 'h1@text'},
+    'ruleToc': {'chapterList': 'id.list@tag.li'},
+    'ruleContent': {'content': 'id.content@html'},
+    'unknownFutureField': {'nested': true},
+  };
 }

@@ -22,12 +22,6 @@ class _FileManagerPageState extends State<FileManagerPage> {
   List<String> paths = [];
 
   @override
-  void initState() {
-    super.initState();
-    fileViewModel = GetIt.instance.get<FileViewModel>();
-  }
-
-  @override
   Widget build(BuildContext context) {
     var body = Watch((context) {
       var files = directory == null
@@ -46,17 +40,6 @@ class _FileManagerPageState extends State<FileManagerPage> {
     );
   }
 
-  List<FileSystemEntity> _getRootFiles() {
-    try {
-      if (fileViewModel.selectedFilePath.value != null) {
-        return Directory(fileViewModel.selectedFilePath.value!).listSync();
-      }
-      return [];
-    } catch (e) {
-      return [];
-    }
-  }
-
   void enterDirectory(FileSystemEntity file) {
     if (file is Directory) {
       setState(() {
@@ -64,6 +47,24 @@ class _FileManagerPageState extends State<FileManagerPage> {
         paths.add(directory!);
       });
     }
+  }
+
+  void handleCancel() {
+    Navigator.of(context).pop();
+  }
+
+  void handleConfirm(FileSystemEntity file) {
+    file.deleteSync(recursive: true);
+    setState(() {
+      directory = null;
+    });
+    Navigator.of(context).pop();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fileViewModel = GetIt.instance.get<FileViewModel>();
   }
 
   void navigateUp() {
@@ -93,6 +94,28 @@ class _FileManagerPageState extends State<FileManagerPage> {
     showDialog(context: context, builder: (_) => alertDialog);
   }
 
+  Widget _buildData(List<FileSystemEntity> files) {
+    if (files.isEmpty) {
+      var child = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text('No files found'),
+      );
+      return Center(child: child);
+    }
+    const delegate = SliverGridDelegateWithFixedCrossAxisCount(
+      childAspectRatio: 2 / 3,
+      crossAxisCount: 3,
+      crossAxisSpacing: 16,
+      mainAxisSpacing: 16,
+    );
+    return GridView.builder(
+      gridDelegate: delegate,
+      itemBuilder: (_, index) => _itemBuilder(files[index]),
+      itemCount: files.length,
+      padding: EdgeInsets.symmetric(horizontal: 16),
+    );
+  }
+
   Widget _buildFloatingActionButton() {
     if (paths.isNotEmpty) {
       return FloatingActionButton(
@@ -115,38 +138,15 @@ class _FileManagerPageState extends State<FileManagerPage> {
     return string;
   }
 
-  void handleCancel() {
-    Navigator.of(context).pop();
-  }
-
-  void handleConfirm(FileSystemEntity file) {
-    file.deleteSync(recursive: true);
-    setState(() {
-      directory = null;
-    });
-    Navigator.of(context).pop();
-  }
-
-  Widget _buildData(List<FileSystemEntity> files) {
-    if (files.isEmpty) {
-      var child = Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('No files found'),
-      );
-      return Center(child: child);
+  List<FileSystemEntity> _getRootFiles() {
+    try {
+      if (fileViewModel.selectedFilePath.value != null) {
+        return Directory(fileViewModel.selectedFilePath.value!).listSync();
+      }
+      return [];
+    } catch (e) {
+      return [];
     }
-    const delegate = SliverGridDelegateWithFixedCrossAxisCount(
-      childAspectRatio: 2 / 3,
-      crossAxisCount: 3,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-    );
-    return GridView.builder(
-      gridDelegate: delegate,
-      itemBuilder: (_, index) => _itemBuilder(files[index]),
-      itemCount: files.length,
-      padding: EdgeInsets.symmetric(horizontal: 16),
-    );
   }
 
   Widget _itemBuilder(FileSystemEntity file) {

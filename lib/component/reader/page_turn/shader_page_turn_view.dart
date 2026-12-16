@@ -59,38 +59,24 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   double _maxPointerDisplacement = 0;
 
   @override
-  double get screenWidth => MediaQuery.of(context).size.width;
+  int get currentIndex => widget.controller.currentIndex;
 
   @override
-  int get currentIndex => widget.controller.currentIndex;
+  double get screenWidth => MediaQuery.of(context).size.width;
 
   @override
   int get totalPageCount => widget.controller.pageCount;
 
+  // --- Build ---
+
   @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _animationController.addListener(_onAnimationTick);
-    _animationController.addStatusListener(_onAnimationStatus);
-    _loadShader();
-    _bindController();
-  }
-
-  void _bindController() {
-    widget.controller.onAnimateRequest = _handleAnimateRequest;
-    widget.controller.onJumpRequest = _handleJumpRequest;
-  }
-
-  Future<void> _loadShader() async {
-    try {
-      final program = await ui.FragmentProgram.fromAsset(widget.shaderAsset);
-      _shader = program.fragmentShader();
-      if (mounted) setState(() {});
-    } catch (_) {}
+  Widget build(BuildContext context) {
+    final isAnim =
+        _isAnimating && _currentImage != null && _targetImage != null;
+    if (isAnim) {
+      return _buildAnimatingView();
+    }
+    return _buildStaticView();
   }
 
   @override
@@ -119,174 +105,51 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     super.dispose();
   }
 
-  // --- Controller callbacks ---
-
-  void _handleAnimateRequest(bool forward) {
-    if (_isAnimating) return;
-    final targetIndex = forward ? currentIndex + 1 : currentIndex - 1;
-    if (targetIndex < 0 || targetIndex >= widget.controller.pageCount) return;
-    if (widget.mode == PageTurnMode.curl) {
-      _startCurlAnimation(forward, targetIndex);
-    } else {
-      _startAnimation(forward, targetIndex);
-    }
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _animationController.addListener(_onAnimationTick);
+    _animationController.addStatusListener(_onAnimationStatus);
+    _loadShader();
+    _bindController();
   }
 
-  void _startCurlAnimation(bool forward, int targetIndex) {
-    _animatingForward = forward;
-    _targetIndex = targetIndex;
-    _isAnimating = true;
-
-    final size = MediaQuery.of(context).size;
-    if (forward) {
-      _curlTouchDown = Offset(size.width, size.height * 0.8);
-      _curlDragPos = Offset(size.width, size.height * 0.8);
-      _curlAnimStart = _curlDragPos;
-      _curlAnimEnd = Offset(-size.width * 0.3, size.height * 0.5);
-    } else {
-      _curlTouchDown = Offset(0, size.height * 0.8);
-      _curlDragPos = Offset(0, size.height * 0.8);
-      _curlAnimStart = _curlDragPos;
-      _curlAnimEnd = Offset(size.width * 1.3, size.height * 0.5);
-    }
-
-    setState(() {});
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _tryCaptureImagesSync();
-      if (_currentImage != null && _targetImage != null) {
-        _animationController.removeStatusListener(_onAnimationStatus);
-        _animationController.value = 0.0;
-        _animationController.addStatusListener(_onAnimationStatus);
-        _animationController.forward();
-        setState(() {});
-      } else {
-        final target = _targetIndex;
-        _cleanUpAnimation();
-        if (target != null) {
-          widget.controller.confirmPageChange(target);
-        }
-        setState(() {});
-      }
-    });
-  }
-
-  void _handleJumpRequest(int index) {
-    if (_isAnimating) {
-      _animationController.stop();
+  @override
+  void onDragCancel(bool isForward) {
+    if (_currentImage == null || _targetImage == null) {
       _cleanUpAnimation();
+      setState(() {});
+      return;
     }
-    widget.controller.confirmJump(index);
-    setState(() {});
-  }
-
-  void _startAnimation(bool forward, int targetIndex) {
-    _animatingForward = forward;
-    _targetIndex = targetIndex;
-    _isAnimating = true;
-    _progress = 0.0;
-
-    // 先 setState 渲染 target，下一帧同步捕获并启动动画
-    setState(() {});
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _tryCaptureImagesSync();
-      if (_currentImage != null && _targetImage != null) {
-        // 临时移除 status listener：直接设置 value=0.0 会使 status
-        // 从 completed 变为 dismissed，误触 _onAnimationStatus(dismissed)
-        // 导致 _cleanUpAnimation() 清理掉刚刚捕获的图片。
-        _animationController.removeStatusListener(_onAnimationStatus);
-        _animationController.value = 0.0;
-        _animationController.addStatusListener(_onAnimationStatus);
-        _animationController.forward();
-        setState(() {});
-      } else {
-        // shader 或截图不可用，直接跳转
-        final target = _targetIndex;
-        _cleanUpAnimation();
-        if (target != null) {
-          widget.controller.confirmPageChange(target);
-        }
-        setState(() {});
-      }
-    });
-  }
-
-  // --- 同步截图 ---
-
-  void _tryCaptureImagesSync() {
-    _currentImage?.dispose();
-    _targetImage?.dispose();
-    _currentImage = _captureBoundarySync(_currentPageKey);
-    _targetImage = _captureBoundarySync(_targetPageKey);
-  }
-
-  ui.Image? _captureBoundarySync(GlobalKey key) {
-    final boundary =
-        key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null || !boundary.hasSize) return null;
-    try {
-      final ratio = MediaQuery.of(context).devicePixelRatio;
-      return boundary.toImageSync(pixelRatio: ratio);
-    } catch (_) {
-      return null;
+    if (widget.mode == PageTurnMode.curl) {
+      _startCurlAnimFromDrag(commit: false);
+      return;
     }
+    _animationController.value = _progress;
+    _animationController.reverse();
   }
 
-  // --- Animation callbacks ---
-
-  void _onAnimationTick() {
-    if (widget.mode == PageTurnMode.curl &&
-        _curlAnimStart != null &&
-        _curlAnimEnd != null) {
-      final t = _animationController.value;
-      setState(() {
-        _curlDragPos = Offset.lerp(_curlAnimStart, _curlAnimEnd, t);
-        _progress = t;
-      });
-    } else {
-      setState(() {
-        _progress = _animationController.value;
-      });
-    }
-  }
-
-  void _onAnimationStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) {
+  @override
+  void onDragCommit(bool isForward) {
+    if (_currentImage == null || _targetImage == null) {
       final targetIndex = _targetIndex;
+      _cleanUpAnimation();
       if (targetIndex != null) {
         widget.controller.confirmPageChange(targetIndex);
       }
-      // 延迟清理：章节切换时 rotateTo*Chapter 会在 PostFrameCallback 中
-      // 调用 jumpToPage，如果在此处立即清理动画状态并 setState，会在
-      // jumpToPage 之前显示一帧中间状态（错误的 currentIndex），导致闪烁。
-      // 推迟到下一帧清理，让 jumpToPage 先执行。在此期间 shader 继续
-      // 显示动画最后一帧（progress=1.0），视觉上无影响。
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _cleanUpAnimation();
-        setState(() {});
-      });
-    } else if (status == AnimationStatus.dismissed) {
-      _cleanUpAnimation();
       setState(() {});
+      return;
     }
-  }
-
-  void _cleanUpAnimation() {
-    _isAnimating = false;
-    _targetIndex = null;
-    _progress = 0.0;
-    _curlTouchDown = null;
-    _curlDragPos = null;
-    _curlAnimStart = null;
-    _curlAnimEnd = null;
-    _currentImage?.dispose();
-    _targetImage?.dispose();
-    _currentImage = null;
-    _targetImage = null;
+    if (widget.mode == PageTurnMode.curl) {
+      _startCurlAnimFromDrag(commit: true);
+      return;
+    }
+    _animationController.value = _progress;
+    _animationController.forward();
   }
 
   // --- PageTurnGestureMixin callbacks ---
@@ -353,132 +216,9 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     });
   }
 
-  @override
-  void onDragCommit(bool isForward) {
-    if (_currentImage == null || _targetImage == null) {
-      final targetIndex = _targetIndex;
-      _cleanUpAnimation();
-      if (targetIndex != null) {
-        widget.controller.confirmPageChange(targetIndex);
-      }
-      setState(() {});
-      return;
-    }
-    if (widget.mode == PageTurnMode.curl) {
-      _startCurlAnimFromDrag(commit: true);
-      return;
-    }
-    _animationController.value = _progress;
-    _animationController.forward();
-  }
-
-  @override
-  void onDragCancel(bool isForward) {
-    if (_currentImage == null || _targetImage == null) {
-      _cleanUpAnimation();
-      setState(() {});
-      return;
-    }
-    if (widget.mode == PageTurnMode.curl) {
-      _startCurlAnimFromDrag(commit: false);
-      return;
-    }
-    _animationController.value = _progress;
-    _animationController.reverse();
-  }
-
-  void _startCurlAnimFromDrag({required bool commit}) {
-    final size = MediaQuery.of(context).size;
-    _curlAnimStart = _curlDragPos ?? _curlTouchDown;
-    if (commit) {
-      // Animate finger off-screen in the drag direction
-      if (isForward) {
-        _curlAnimEnd = Offset(-size.width * 0.3, _curlAnimStart!.dy);
-      } else {
-        _curlAnimEnd = Offset(size.width * 1.3, _curlAnimStart!.dy);
-      }
-    } else {
-      // Snap back to touch-down position
-      _curlAnimEnd = _curlTouchDown ?? _curlAnimStart;
-    }
-    _animationController.value = _progress;
-    _animationController.forward();
-  }
-
-  // --- Pointer-based tap detection ---
-
-  void _handlePointerDown(PointerDownEvent event) {
-    _pointerDownPosition = event.position;
-    _maxPointerDisplacement = 0;
-  }
-
-  void _handlePointerMove(PointerMoveEvent event) {
-    if (_pointerDownPosition != null) {
-      _maxPointerDisplacement = max(
-        _maxPointerDisplacement,
-        (event.position - _pointerDownPosition!).distance,
-      );
-    }
-  }
-
-  void _handlePointerUp(PointerUpEvent event) {
-    if (_pointerDownPosition != null && _maxPointerDisplacement < kTouchSlop) {
-      widget.onTapUp(TapUpDetails(
-        globalPosition: event.position,
-        localPosition: event.localPosition,
-        kind: PointerDeviceKind.touch,
-      ));
-    }
-    _pointerDownPosition = null;
-  }
-
-  // --- Build ---
-
-  @override
-  Widget build(BuildContext context) {
-    final isAnim =
-        _isAnimating && _currentImage != null && _targetImage != null;
-    if (isAnim) {
-      return _buildAnimatingView();
-    }
-    return _buildStaticView();
-  }
-
-  Widget _buildStaticView() {
-    if (!widget.gesturesEnabled) {
-      return widget.pageBuilder(widget.controller.currentIndex);
-    }
-    Widget current = RepaintBoundary(
-      key: _currentPageKey,
-      child: widget.pageBuilder(widget.controller.currentIndex),
-    );
-
-    List<Widget> children = [];
-    // 将 target 放在 current 下面，被 current 视觉遮盖，但仍会被绘制，
-    // 这样 RepaintBoundary.toImageSync() 才能正常捕获
-    if (_isAnimating && _targetIndex != null) {
-      children.add(
-        RepaintBoundary(
-          key: _targetPageKey,
-          child: widget.pageBuilder(_targetIndex!),
-        ),
-      );
-    }
-    children.add(current);
-
-    return Listener(
-      onPointerDown: _handlePointerDown,
-      onPointerMove: _handlePointerMove,
-      onPointerUp: _handlePointerUp,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onLongPress: widget.onLongPress,
-        onHorizontalDragStart: handleDragStart,
-        onHorizontalDragUpdate: handleDragUpdate,
-        onHorizontalDragEnd: handleDragEnd,
-        child: Stack(children: children),
-      ),
-    );
+  void _bindController() {
+    widget.controller.onAnimateRequest = _handleAnimateRequest;
+    widget.controller.onJumpRequest = _handleJumpRequest;
   }
 
   Widget _buildAnimatingView() {
@@ -528,6 +268,266 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
         ),
       ),
     );
+  }
+
+  Widget _buildStaticView() {
+    if (!widget.gesturesEnabled) {
+      return widget.pageBuilder(widget.controller.currentIndex);
+    }
+    Widget current = RepaintBoundary(
+      key: _currentPageKey,
+      child: widget.pageBuilder(widget.controller.currentIndex),
+    );
+
+    List<Widget> children = [];
+    // 将 target 放在 current 下面，被 current 视觉遮盖，但仍会被绘制，
+    // 这样 RepaintBoundary.toImageSync() 才能正常捕获
+    if (_isAnimating && _targetIndex != null) {
+      children.add(
+        RepaintBoundary(
+          key: _targetPageKey,
+          child: widget.pageBuilder(_targetIndex!),
+        ),
+      );
+    }
+    children.add(current);
+
+    return Listener(
+      onPointerDown: _handlePointerDown,
+      onPointerMove: _handlePointerMove,
+      onPointerUp: _handlePointerUp,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: widget.onLongPress,
+        onHorizontalDragStart: handleDragStart,
+        onHorizontalDragUpdate: handleDragUpdate,
+        onHorizontalDragEnd: handleDragEnd,
+        child: Stack(children: children),
+      ),
+    );
+  }
+
+  ui.Image? _captureBoundarySync(GlobalKey key) {
+    final boundary =
+        key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null || !boundary.hasSize) return null;
+    try {
+      final ratio = MediaQuery.of(context).devicePixelRatio;
+      return boundary.toImageSync(pixelRatio: ratio);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _cleanUpAnimation() {
+    _isAnimating = false;
+    _targetIndex = null;
+    _progress = 0.0;
+    _curlTouchDown = null;
+    _curlDragPos = null;
+    _curlAnimStart = null;
+    _curlAnimEnd = null;
+    _currentImage?.dispose();
+    _targetImage?.dispose();
+    _currentImage = null;
+    _targetImage = null;
+  }
+
+  // --- Controller callbacks ---
+
+  void _handleAnimateRequest(bool forward) {
+    if (_isAnimating) return;
+    final targetIndex = forward ? currentIndex + 1 : currentIndex - 1;
+    if (targetIndex < 0 || targetIndex >= widget.controller.pageCount) return;
+    if (widget.mode == PageTurnMode.curl) {
+      _startCurlAnimation(forward, targetIndex);
+    } else {
+      _startAnimation(forward, targetIndex);
+    }
+  }
+
+  void _handleJumpRequest(int index) {
+    if (_isAnimating) {
+      _animationController.stop();
+      _cleanUpAnimation();
+    }
+    widget.controller.confirmJump(index);
+    setState(() {});
+  }
+
+  // --- Pointer-based tap detection ---
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _pointerDownPosition = event.position;
+    _maxPointerDisplacement = 0;
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (_pointerDownPosition != null) {
+      _maxPointerDisplacement = max(
+        _maxPointerDisplacement,
+        (event.position - _pointerDownPosition!).distance,
+      );
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    if (_pointerDownPosition != null && _maxPointerDisplacement < kTouchSlop) {
+      widget.onTapUp(TapUpDetails(
+        globalPosition: event.position,
+        localPosition: event.localPosition,
+        kind: PointerDeviceKind.touch,
+      ));
+    }
+    _pointerDownPosition = null;
+  }
+
+  Future<void> _loadShader() async {
+    try {
+      final program = await ui.FragmentProgram.fromAsset(widget.shaderAsset);
+      _shader = program.fragmentShader();
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  void _onAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      final targetIndex = _targetIndex;
+      if (targetIndex != null) {
+        widget.controller.confirmPageChange(targetIndex);
+      }
+      // 延迟清理：章节切换时 rotateTo*Chapter 会在 PostFrameCallback 中
+      // 调用 jumpToPage，如果在此处立即清理动画状态并 setState，会在
+      // jumpToPage 之前显示一帧中间状态（错误的 currentIndex），导致闪烁。
+      // 推迟到下一帧清理，让 jumpToPage 先执行。在此期间 shader 继续
+      // 显示动画最后一帧（progress=1.0），视觉上无影响。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _cleanUpAnimation();
+        setState(() {});
+      });
+    } else if (status == AnimationStatus.dismissed) {
+      _cleanUpAnimation();
+      setState(() {});
+    }
+  }
+
+  // --- Animation callbacks ---
+
+  void _onAnimationTick() {
+    if (widget.mode == PageTurnMode.curl &&
+        _curlAnimStart != null &&
+        _curlAnimEnd != null) {
+      final t = _animationController.value;
+      setState(() {
+        _curlDragPos = Offset.lerp(_curlAnimStart, _curlAnimEnd, t);
+        _progress = t;
+      });
+    } else {
+      setState(() {
+        _progress = _animationController.value;
+      });
+    }
+  }
+
+  void _startAnimation(bool forward, int targetIndex) {
+    _animatingForward = forward;
+    _targetIndex = targetIndex;
+    _isAnimating = true;
+    _progress = 0.0;
+
+    // 先 setState 渲染 target，下一帧同步捕获并启动动画
+    setState(() {});
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tryCaptureImagesSync();
+      if (_currentImage != null && _targetImage != null) {
+        // 临时移除 status listener：直接设置 value=0.0 会使 status
+        // 从 completed 变为 dismissed，误触 _onAnimationStatus(dismissed)
+        // 导致 _cleanUpAnimation() 清理掉刚刚捕获的图片。
+        _animationController.removeStatusListener(_onAnimationStatus);
+        _animationController.value = 0.0;
+        _animationController.addStatusListener(_onAnimationStatus);
+        _animationController.forward();
+        setState(() {});
+      } else {
+        // shader 或截图不可用，直接跳转
+        final target = _targetIndex;
+        _cleanUpAnimation();
+        if (target != null) {
+          widget.controller.confirmPageChange(target);
+        }
+        setState(() {});
+      }
+    });
+  }
+
+  void _startCurlAnimation(bool forward, int targetIndex) {
+    _animatingForward = forward;
+    _targetIndex = targetIndex;
+    _isAnimating = true;
+
+    final size = MediaQuery.of(context).size;
+    if (forward) {
+      _curlTouchDown = Offset(size.width, size.height * 0.8);
+      _curlDragPos = Offset(size.width, size.height * 0.8);
+      _curlAnimStart = _curlDragPos;
+      _curlAnimEnd = Offset(-size.width * 0.3, size.height * 0.5);
+    } else {
+      _curlTouchDown = Offset(0, size.height * 0.8);
+      _curlDragPos = Offset(0, size.height * 0.8);
+      _curlAnimStart = _curlDragPos;
+      _curlAnimEnd = Offset(size.width * 1.3, size.height * 0.5);
+    }
+
+    setState(() {});
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tryCaptureImagesSync();
+      if (_currentImage != null && _targetImage != null) {
+        _animationController.removeStatusListener(_onAnimationStatus);
+        _animationController.value = 0.0;
+        _animationController.addStatusListener(_onAnimationStatus);
+        _animationController.forward();
+        setState(() {});
+      } else {
+        final target = _targetIndex;
+        _cleanUpAnimation();
+        if (target != null) {
+          widget.controller.confirmPageChange(target);
+        }
+        setState(() {});
+      }
+    });
+  }
+
+  void _startCurlAnimFromDrag({required bool commit}) {
+    final size = MediaQuery.of(context).size;
+    _curlAnimStart = _curlDragPos ?? _curlTouchDown;
+    if (commit) {
+      // Animate finger off-screen in the drag direction
+      if (isForward) {
+        _curlAnimEnd = Offset(-size.width * 0.3, _curlAnimStart!.dy);
+      } else {
+        _curlAnimEnd = Offset(size.width * 1.3, _curlAnimStart!.dy);
+      }
+    } else {
+      // Snap back to touch-down position
+      _curlAnimEnd = _curlTouchDown ?? _curlAnimStart;
+    }
+    _animationController.value = _progress;
+    _animationController.forward();
+  }
+
+  // --- 同步截图 ---
+
+  void _tryCaptureImagesSync() {
+    _currentImage?.dispose();
+    _targetImage?.dispose();
+    _currentImage = _captureBoundarySync(_currentPageKey);
+    _targetImage = _captureBoundarySync(_targetPageKey);
   }
 }
 

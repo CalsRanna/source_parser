@@ -1,3 +1,13 @@
+/// WebView 执行失败。
+class LegadoWebViewException implements Exception {
+  final String message;
+
+  const LegadoWebViewException(this.message);
+
+  @override
+  String toString() => 'LegadoWebViewException: $message';
+}
+
 /// 一次 WebView 加载/执行请求。
 ///
 /// 对应 Legado 的 `BackstageWebView` 参数：
@@ -6,6 +16,22 @@
 /// - [result] 为规则 `@webJs` 场景下暴露给页面脚本的 `window.result`（JSON 文本）；
 /// - [sourceRegex] / [overrideUrlRegex] 用于嗅探资源或跳转地址。
 class LegadoWebViewRequest {
+  final String url;
+
+  final String html;
+  final String method;
+  final Map<String, String> headers;
+  final List<int>? body;
+  final String? javaScript;
+  final String? result;
+  final Map<String, Object?>? source;
+  final String? tag;
+  final bool isRule;
+  final bool cacheFirst;
+  final String? sourceRegex;
+  final String? overrideUrlRegex;
+  final int delayMs;
+  final int? timeoutMs;
   const LegadoWebViewRequest({
     this.url = '',
     this.html = '',
@@ -23,26 +49,16 @@ class LegadoWebViewRequest {
     this.delayMs = 0,
     this.timeoutMs,
   });
-
-  final String url;
-  final String html;
-  final String method;
-  final Map<String, String> headers;
-  final List<int>? body;
-  final String? javaScript;
-  final String? result;
-  final Map<String, Object?>? source;
-  final String? tag;
-  final bool isRule;
-  final bool cacheFirst;
-  final String? sourceRegex;
-  final String? overrideUrlRegex;
-  final int delayMs;
-  final int? timeoutMs;
 }
 
 /// WebView 加载/脚本执行结果。
 class LegadoWebViewResult {
+  final String url;
+
+  final String body;
+  final int statusCode;
+  final Map<String, List<String>> headers;
+  final int callTimeMs;
   const LegadoWebViewResult({
     required this.url,
     required this.body,
@@ -50,22 +66,6 @@ class LegadoWebViewResult {
     this.headers = const <String, List<String>>{},
     this.callTimeMs = 0,
   });
-
-  final String url;
-  final String body;
-  final int statusCode;
-  final Map<String, List<String>> headers;
-  final int callTimeMs;
-}
-
-/// WebView 执行失败。
-class LegadoWebViewException implements Exception {
-  const LegadoWebViewException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'LegadoWebViewException: $message';
 }
 
 /// 可注入的 WebView 执行器抽象。

@@ -29,18 +29,6 @@ class ReaderContentView extends StatelessWidget {
   })  : isLoading = false,
         errorText = null;
 
-  const ReaderContentView.loading({
-    super.key,
-    required this.renderConfig,
-  })  : battery = null,
-        contentText = '',
-        headerText = StringConfig.loading,
-        pageProgressText = '',
-        isLoading = true,
-        isFirstPage = false,
-        selectionEnabled = false,
-        errorText = null;
-
   const ReaderContentView.error({
     super.key,
     required this.renderConfig,
@@ -52,6 +40,18 @@ class ReaderContentView extends StatelessWidget {
         isLoading = false,
         isFirstPage = false,
         selectionEnabled = false;
+
+  const ReaderContentView.loading({
+    super.key,
+    required this.renderConfig,
+  })  : battery = null,
+        contentText = '',
+        headerText = StringConfig.loading,
+        pageProgressText = '',
+        isLoading = true,
+        isFirstPage = false,
+        selectionEnabled = false,
+        errorText = null;
 
   @override
   Widget build(BuildContext context) {

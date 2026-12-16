@@ -22,21 +22,6 @@ class CloudReaderDelegate extends ReaderDelegate {
   int get totalChapterCount => chapters.length;
 
   @override
-  Future<ReaderInitialState> loadInitialState() async {
-    await _loadChapterList();
-    await _loadAvailableSources();
-    return ReaderInitialState(
-      bookName: book.name,
-      totalChapterCount: chapters.length,
-      initialChapterIndex: book.durChapterIndex,
-      initialPageIndex: book.durChapterPos,
-    );
-  }
-
-  @override
-  String getChapterName(int index) => chapters[index].title;
-
-  @override
   Future<String> fetchContent(int chapterIndex,
       {bool reacquire = false}) async {
     var chapterTitle =
@@ -58,6 +43,37 @@ class CloudReaderDelegate extends ReaderDelegate {
     }
     await network.cache(url, content);
     return '$chapterTitle\n\n$content';
+  }
+
+  @override
+  String getChapterName(int index) => chapters[index].title;
+
+  Future<void> loadAvailableSources() async {
+    await _loadAvailableSources();
+  }
+
+  // --- 云端特有的辅助方法（供 ViewModel/Page 调用） ---
+
+  Future<void> loadChapterList({bool forceRemote = false}) async {
+    await _loadChapterList(forceRemote: forceRemote);
+  }
+
+  @override
+  Future<ReaderInitialState> loadInitialState() async {
+    await _loadChapterList();
+    await _loadAvailableSources();
+    return ReaderInitialState(
+      bookName: book.name,
+      totalChapterCount: chapters.length,
+      initialChapterIndex: book.durChapterIndex,
+      initialPageIndex: book.durChapterPos,
+    );
+  }
+
+  @override
+  Future<void> onLeave() async {
+    // 云端的离场同步由宿主页面通过 syncProgress() 调用，
+    // onLeave 本身不需要额外操作。
   }
 
   @override
@@ -85,27 +101,6 @@ class CloudReaderDelegate extends ReaderDelegate {
     }
   }
 
-  @override
-  Future<void> onLeave() async {
-    // 云端的离场同步由宿主页面通过 syncProgress() 调用，
-    // onLeave 本身不需要额外操作。
-  }
-
-  /// 供宿主页面在 deactivate 时调用，传入当前阅读位置。
-  Future<void> syncProgress(int chapterIndex, int pageIndex) async {
-    await saveProgress(chapterIndex: chapterIndex, pageIndex: pageIndex);
-  }
-
-  // --- 云端特有的辅助方法（供 ViewModel/Page 调用） ---
-
-  Future<void> loadChapterList({bool forceRemote = false}) async {
-    await _loadChapterList(forceRemote: forceRemote);
-  }
-
-  Future<void> loadAvailableSources() async {
-    await _loadAvailableSources();
-  }
-
   Future<void> switchSource(String newBookUrl) async {
     var oldBookUrl = book.bookUrl;
     book.bookUrl = newBookUrl;
@@ -113,6 +108,18 @@ class CloudReaderDelegate extends ReaderDelegate {
     await CloudAvailableSourceService().deleteSources(oldBookUrl);
     await _loadChapterList(forceRemote: true);
     await _loadAvailableSources();
+  }
+
+  /// 供宿主页面在 deactivate 时调用，传入当前阅读位置。
+  Future<void> syncProgress(int chapterIndex, int pageIndex) async {
+    await saveProgress(chapterIndex: chapterIndex, pageIndex: pageIndex);
+  }
+
+  Future<void> _loadAvailableSources() async {
+    try {
+      availableSources =
+          await CloudAvailableSourceService().getSources(book.bookUrl);
+    } catch (_) {}
   }
 
   // --- Private helpers ---
@@ -128,12 +135,5 @@ class CloudReaderDelegate extends ReaderDelegate {
     var remote = await CloudReaderApiClient().getChapterList(book.bookUrl);
     chapters = remote;
     await CloudChapterService().replaceChapters(book.bookUrl, remote);
-  }
-
-  Future<void> _loadAvailableSources() async {
-    try {
-      availableSources =
-          await CloudAvailableSourceService().getSources(book.bookUrl);
-    } catch (_) {}
   }
 }

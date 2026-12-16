@@ -13,11 +13,27 @@ import 'package:source_parser/database/migration/migration_202602240100.dart';
 import 'package:source_parser/database/migration/migration_202612170000.dart';
 import 'package:source_parser/util/logger.dart';
 
+/// Open a short-lived Laconic connection for use inside an isolate.
+Laconic openLaconic(String dbPath) {
+  var driver = SqliteDriver(SqliteConfig(dbPath));
+  return Laconic(driver);
+}
+
 class DatabaseService {
   static final DatabaseService instance = DatabaseService._internal();
 
   late Laconic laconic;
   late String dbPath;
+
+  final migrationCreateSql = '''
+CREATE TABLE migrations(
+  name TEXT NOT NULL
+);
+''';
+
+  final checkMigrationExistSql = '''
+SELECT name FROM sqlite_master WHERE type='table' AND name='migrations';
+''';
 
   DatabaseService._internal();
 
@@ -51,19 +67,4 @@ class DatabaseService {
     await Migration202602240100().migrate();
     await Migration202612170000().migrate();
   }
-
-  final migrationCreateSql = '''
-CREATE TABLE migrations(
-  name TEXT NOT NULL
-);
-''';
-  final checkMigrationExistSql = '''
-SELECT name FROM sqlite_master WHERE type='table' AND name='migrations';
-''';
-}
-
-/// Open a short-lived Laconic connection for use inside an isolate.
-Laconic openLaconic(String dbPath) {
-  var driver = SqliteDriver(SqliteConfig(dbPath));
-  return Laconic(driver);
 }

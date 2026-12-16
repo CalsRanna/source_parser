@@ -5,14 +5,85 @@ import 'dart:io';
 ///
 /// 可选 [storageFile] 用于把 `put` 的字符串缓存持久化到 JSON 文件。
 class LegadoJsCache {
+  final File? storageFile;
+
+  final Map<String, _CacheEntry> _entries = {};
+  final Map<String, String> _files = {};
+  final Map<String, Object?> _memory = {};
   LegadoJsCache({this.storageFile}) {
     _loadFromDisk();
   }
 
-  final File? storageFile;
-  final Map<String, _CacheEntry> _entries = {};
-  final Map<String, String> _files = {};
-  final Map<String, Object?> _memory = {};
+  void clear() {
+    _entries.clear();
+    _files.clear();
+    _memory.clear();
+    _saveToDisk();
+  }
+
+  void delete(String key) {
+    _entries.remove(key);
+    _saveToDisk();
+  }
+
+  void deleteMemory(String key) {
+    _memory.remove(key);
+  }
+
+  String? get(String key, [Object? onlyDisk]) {
+    final entry = _entries[key];
+    if (entry == null) return null;
+    if (entry.deadline != 0 &&
+        entry.deadline < DateTime.now().millisecondsSinceEpoch) {
+      _entries.remove(key);
+      _saveToDisk();
+      return null;
+    }
+    return entry.value;
+  }
+
+  String? getFile(String key) {
+    return _files[key];
+  }
+
+  Object? getFromMemory(String key) {
+    return _memory[key];
+  }
+
+  /// `cache.put(key, value, saveTime)`：saveTime 单位为秒，0 表示永不过期。
+  void put(String key, Object? value, [Object? saveTime]) {
+    final text = value?.toString() ?? '';
+    final seconds = saveTime is num
+        ? saveTime.toInt()
+        : int.tryParse(saveTime?.toString() ?? '') ?? 0;
+    final deadline = seconds == 0
+        ? 0
+        : DateTime.now().millisecondsSinceEpoch + seconds * 1000;
+    _entries[key] = _CacheEntry(text, deadline);
+    if (deadline == 0) {
+      _memory[key] = text;
+    }
+    _saveToDisk();
+  }
+
+  void putFile(String key, Object? value, [Object? saveTime]) {
+    final seconds = saveTime is num
+        ? saveTime.toInt()
+        : int.tryParse(saveTime?.toString() ?? '') ?? 0;
+    final deadline = seconds == 0
+        ? 0
+        : DateTime.now().millisecondsSinceEpoch + seconds * 1000;
+    if (deadline != 0 && deadline < DateTime.now().millisecondsSinceEpoch) {
+      _files.remove(key);
+      return;
+    }
+    _files[key] = value?.toString() ?? '';
+  }
+
+  void putMemory(String key, Object? value) {
+    _memory.remove(key);
+    _memory[key] = value;
+  }
 
   void _loadFromDisk() {
     final file = storageFile;
@@ -55,82 +126,11 @@ class LegadoJsCache {
       // 持久化失败不影响 JS 执行。
     }
   }
-
-  /// `cache.put(key, value, saveTime)`：saveTime 单位为秒，0 表示永不过期。
-  void put(String key, Object? value, [Object? saveTime]) {
-    final text = value?.toString() ?? '';
-    final seconds = saveTime is num
-        ? saveTime.toInt()
-        : int.tryParse(saveTime?.toString() ?? '') ?? 0;
-    final deadline = seconds == 0
-        ? 0
-        : DateTime.now().millisecondsSinceEpoch + seconds * 1000;
-    _entries[key] = _CacheEntry(text, deadline);
-    if (deadline == 0) {
-      _memory[key] = text;
-    }
-    _saveToDisk();
-  }
-
-  String? get(String key, [Object? onlyDisk]) {
-    final entry = _entries[key];
-    if (entry == null) return null;
-    if (entry.deadline != 0 &&
-        entry.deadline < DateTime.now().millisecondsSinceEpoch) {
-      _entries.remove(key);
-      _saveToDisk();
-      return null;
-    }
-    return entry.value;
-  }
-
-  void delete(String key) {
-    _entries.remove(key);
-    _saveToDisk();
-  }
-
-  void putFile(String key, Object? value, [Object? saveTime]) {
-    final seconds = saveTime is num
-        ? saveTime.toInt()
-        : int.tryParse(saveTime?.toString() ?? '') ?? 0;
-    final deadline = seconds == 0
-        ? 0
-        : DateTime.now().millisecondsSinceEpoch + seconds * 1000;
-    if (deadline != 0 && deadline < DateTime.now().millisecondsSinceEpoch) {
-      _files.remove(key);
-      return;
-    }
-    _files[key] = value?.toString() ?? '';
-  }
-
-  String? getFile(String key) {
-    return _files[key];
-  }
-
-  void putMemory(String key, Object? value) {
-    _memory.remove(key);
-    _memory[key] = value;
-  }
-
-  Object? getFromMemory(String key) {
-    return _memory[key];
-  }
-
-  void deleteMemory(String key) {
-    _memory.remove(key);
-  }
-
-  void clear() {
-    _entries.clear();
-    _files.clear();
-    _memory.clear();
-    _saveToDisk();
-  }
 }
 
 class _CacheEntry {
-  _CacheEntry(this.value, this.deadline);
-
   final String value;
+
   final int deadline;
+  _CacheEntry(this.value, this.deadline);
 }

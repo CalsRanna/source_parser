@@ -24,6 +24,16 @@ class Splitter {
     required this.renderConfig,
   });
 
+  ChapterLayoutResult paginate(String content) {
+    try {
+      return ChapterPaginator(size: size, renderConfig: renderConfig).paginate(
+        content,
+      );
+    } catch (error) {
+      throw SplitterException('Failed to split content: ${error.toString()}');
+    }
+  }
+
   /// Splits the given [content] into pages.
   ///
   /// Returns a list of [String]s, where each string represents a page of content.
@@ -35,16 +45,6 @@ class Splitter {
   /// Throws a [SplitterException] if splitting fails.
   List<String> split(String content) {
     return paginate(content).asPageTexts();
-  }
-
-  ChapterLayoutResult paginate(String content) {
-    try {
-      return ChapterPaginator(size: size, renderConfig: renderConfig).paginate(
-        content,
-      );
-    } catch (error) {
-      throw SplitterException('Failed to split content: ${error.toString()}');
-    }
   }
 }
 

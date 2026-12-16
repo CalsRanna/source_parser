@@ -20,24 +20,24 @@ import 'package:source_parser/page/information/information_view_model.dart';
 import 'package:source_parser/page/reader/reader_view_model.dart';
 import 'package:source_parser/page/reader_replacement/reader_replacement_view_model.dart';
 import 'package:source_parser/page/reader_replacement_form_page/reader_replacement_form_view_model.dart';
+import 'package:source_parser/page/reader_theme/reader_theme_editor_view_model.dart';
+import 'package:source_parser/page/reader_theme/reader_theme_view_model.dart';
 import 'package:source_parser/page/search/search_view_model.dart';
 import 'package:source_parser/page/setting/setting_view_model.dart';
 import 'package:source_parser/page/source_form_page.dart/source_form_debug_view_model.dart';
 import 'package:source_parser/page/source_form_page.dart/source_form_view_model.dart';
 import 'package:source_parser/page/source_page/source_view_model.dart';
 import 'package:source_parser/page/source_parser/source_parser_view_model.dart';
-import 'package:source_parser/page/reader_theme/reader_theme_editor_view_model.dart';
-import 'package:source_parser/page/reader_theme/reader_theme_view_model.dart';
 import 'package:source_parser/view_model/app_setting_view_model.dart';
 import 'package:source_parser/view_model/app_sources_view_model.dart';
 import 'package:source_parser/view_model/app_theme_view_model.dart';
-import 'package:source_parser/view_model/layout_view_model.dart';
-import 'package:source_parser/view_model/explore_view_model.dart';
-import 'package:source_parser/view_model/cache_view_model.dart';
-import 'package:source_parser/view_model/reader_helper_view_model.dart';
-import 'package:source_parser/view_model/file_view_model.dart';
 import 'package:source_parser/view_model/battery_view_model.dart';
 import 'package:source_parser/view_model/books_view_model.dart';
+import 'package:source_parser/view_model/cache_view_model.dart';
+import 'package:source_parser/view_model/explore_view_model.dart';
+import 'package:source_parser/view_model/file_view_model.dart';
+import 'package:source_parser/view_model/layout_view_model.dart';
+import 'package:source_parser/view_model/reader_helper_view_model.dart';
 
 class DI {
   static void ensureInitialized() {

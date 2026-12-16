@@ -20,14 +20,104 @@ class CloudReaderExplorePage extends StatefulWidget {
   State<CloudReaderExplorePage> createState() => _CloudReaderExplorePageState();
 }
 
-class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
-  final viewModel = GetIt.instance.get<CloudReaderExploreViewModel>();
+class _Banner extends StatefulWidget {
+  final List<CloudExploreBook> books;
+
+  const _Banner({super.key, required this.books});
+
+  @override
+  State<_Banner> createState() => _BannerState();
+}
+
+class _BannerState extends State<_Banner> {
+  List<CloudExploreBook> books = [];
+  PageController controller = PageController();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 200,
+      child: PageView.builder(
+        controller: controller,
+        itemBuilder: (_, index) => _BannerTile(book: books[index]),
+        itemCount: books.length,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    viewModel.loadSources();
+    final itemCount = min(widget.books.length, 3);
+    if (itemCount == 0) return;
+    final limitedBooks = widget.books.sublist(0, itemCount);
+    books = [
+      widget.books[itemCount - 1],
+      ...limitedBooks,
+      widget.books[0],
+    ];
+    controller.addListener(() {
+      if (controller.page == 0) {
+        controller.jumpToPage(books.length - 2);
+      }
+      if (controller.page == books.length - 1) {
+        controller.jumpToPage(1);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.jumpToPage(1);
+    });
   }
+}
+
+class _BannerTile extends StatelessWidget {
+  final CloudExploreBook book;
+
+  const _BannerTile({required this.book});
+
+  @override
+  Widget build(BuildContext context) {
+    final coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
+    final placeholder = Image.asset(
+      'asset/image/default_cover.jpg',
+      fit: BoxFit.cover,
+    );
+    final child = coverUrl.isNotEmpty
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              coverUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => placeholder,
+            ),
+          )
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: placeholder,
+          );
+    return GestureDetector(
+      onTap: () => _openBookInfo(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: child,
+      ),
+    );
+  }
+
+  void _openBookInfo(BuildContext context) {
+    final searchBook = book.toSearchBook();
+    CloudReaderBookInfoRoute(book: searchBook).push(context);
+  }
+}
+
+class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
+  final viewModel = GetIt.instance.get<CloudReaderExploreViewModel>();
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +153,26 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.loadSources();
+  }
+
+  Widget _buildBody() {
+    final results = viewModel.results.value;
+    if (results.isEmpty) return const Center(child: Text('暂无书籍'));
+    final listView = ListView.separated(
+      itemBuilder: (context, index) => _itemBuilder(results[index]),
+      itemCount: results.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 16),
+    );
+    return EasyRefresh(
+      onRefresh: () => viewModel.loadAllCategories(),
+      child: listView,
+    );
+  }
+
   Widget _buildSourceSelector() {
     return Watch((context) {
       final sources = viewModel.sources.value;
@@ -72,6 +182,26 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
         icon: const Icon(HugeIcons.strokeRoundedFilter),
       );
     });
+  }
+
+  Widget _itemBuilder(CloudExploreResult result) {
+    return switch (result.layout) {
+      'banner' => _Banner(
+          key: ValueKey(result.title),
+          books: result.books,
+        ),
+      'card' => _List(
+          key: ValueKey(result.title),
+          books: result.books,
+          title: result.title,
+        ),
+      'grid' => _Grid(
+          key: ValueKey(result.title),
+          books: result.books,
+          title: result.title,
+        ),
+      _ => const SizedBox(),
+    };
   }
 
   void _showSourceBottomSheet(
@@ -120,260 +250,6 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
         );
       },
     );
-  }
-
-  Widget _buildBody() {
-    final results = viewModel.results.value;
-    if (results.isEmpty) return const Center(child: Text('暂无书籍'));
-    final listView = ListView.separated(
-      itemBuilder: (context, index) => _itemBuilder(results[index]),
-      itemCount: results.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 16),
-    );
-    return EasyRefresh(
-      onRefresh: () => viewModel.loadAllCategories(),
-      child: listView,
-    );
-  }
-
-  Widget _itemBuilder(CloudExploreResult result) {
-    return switch (result.layout) {
-      'banner' => _Banner(
-          key: ValueKey(result.title),
-          books: result.books,
-        ),
-      'card' => _List(
-          key: ValueKey(result.title),
-          books: result.books,
-          title: result.title,
-        ),
-      'grid' => _Grid(
-          key: ValueKey(result.title),
-          books: result.books,
-          title: result.title,
-        ),
-      _ => const SizedBox(),
-    };
-  }
-}
-
-class _Banner extends StatefulWidget {
-  final List<CloudExploreBook> books;
-
-  const _Banner({super.key, required this.books});
-
-  @override
-  State<_Banner> createState() => _BannerState();
-}
-
-class _BannerState extends State<_Banner> {
-  List<CloudExploreBook> books = [];
-  PageController controller = PageController();
-
-  @override
-  void initState() {
-    super.initState();
-    final itemCount = min(widget.books.length, 3);
-    if (itemCount == 0) return;
-    final limitedBooks = widget.books.sublist(0, itemCount);
-    books = [
-      widget.books[itemCount - 1],
-      ...limitedBooks,
-      widget.books[0],
-    ];
-    controller.addListener(() {
-      if (controller.page == 0) {
-        controller.jumpToPage(books.length - 2);
-      }
-      if (controller.page == books.length - 1) {
-        controller.jumpToPage(1);
-      }
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.jumpToPage(1);
-    });
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 200,
-      child: PageView.builder(
-        controller: controller,
-        itemBuilder: (_, index) => _BannerTile(book: books[index]),
-        itemCount: books.length,
-      ),
-    );
-  }
-}
-
-class _BannerTile extends StatelessWidget {
-  final CloudExploreBook book;
-
-  const _BannerTile({required this.book});
-
-  @override
-  Widget build(BuildContext context) {
-    final coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
-    final placeholder = Image.asset(
-      'asset/image/default_cover.jpg',
-      fit: BoxFit.cover,
-    );
-    final child = coverUrl.isNotEmpty
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              coverUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => placeholder,
-            ),
-          )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: placeholder,
-          );
-    return GestureDetector(
-      onTap: () => _openBookInfo(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: child,
-      ),
-    );
-  }
-
-  void _openBookInfo(BuildContext context) {
-    final searchBook = book.toSearchBook();
-    CloudReaderBookInfoRoute(book: searchBook).push(context);
-  }
-}
-
-class _List extends StatelessWidget {
-  final List<CloudExploreBook> books;
-  final String title;
-
-  const _List({super.key, required this.books, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final itemCount = min(books.length, 3);
-    List<Widget> tiles = [];
-    for (var i = 0; i < itemCount; i++) {
-      tiles.add(_ListTile(book: books[i]));
-      if (i < itemCount - 1) {
-        tiles.add(const SizedBox(height: 8));
-      }
-    }
-    final titleStyle = textTheme.titleLarge?.copyWith(
-      fontWeight: FontWeight.bold,
-    );
-    final boxShadow = BoxShadow(
-      blurRadius: 16,
-      color: colorScheme.shadow.withValues(alpha: 0.05),
-      offset: const Offset(8, 8),
-    );
-    final boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      boxShadow: [boxShadow],
-      color: colorScheme.surface,
-    );
-    return Container(
-      decoration: boxDecoration,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(children: [
-            Text(title, style: titleStyle),
-            const Spacer(),
-          ]),
-          const SizedBox(height: 8),
-          ...tiles,
-        ],
-      ),
-    );
-  }
-}
-
-class _ListTile extends StatelessWidget {
-  final CloudExploreBook book;
-
-  const _ListTile({required this.book});
-
-  @override
-  Widget build(BuildContext context) {
-    final coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
-    final title = Text(
-      book.name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-    );
-    final introduction = Text(
-      book.intro.replaceAll(RegExp(r'\s'), ''),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyMedium?.copyWith(
-        color: onSurface.withValues(alpha: 0.75),
-      ),
-    );
-    final subtitle = Text(
-      _buildSubtitle() ?? '',
-      style: textTheme.bodySmall?.copyWith(
-        color: onSurface.withValues(alpha: 0.5),
-      ),
-    );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openBookInfo(context),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BookCover(height: 80, url: coverUrl, width: 60),
-          const SizedBox(width: 16),
-          Expanded(
-            child: SizedBox(
-              height: 80,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  title,
-                  const Spacer(),
-                  introduction,
-                  const Spacer(),
-                  subtitle,
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openBookInfo(BuildContext context) {
-    final searchBook = book.toSearchBook();
-    CloudReaderBookInfoRoute(book: searchBook).push(context);
-  }
-
-  String? _buildSubtitle() {
-    final spans = <String>[];
-    if (book.author.isNotEmpty) spans.add(book.author);
-    if (book.kind.isNotEmpty) spans.add(book.kind);
-    if (book.wordCount.isNotEmpty) spans.add(book.wordCount);
-    return spans.isNotEmpty ? spans.join(' · ') : null;
   }
 }
 
@@ -509,9 +385,128 @@ class _GridTile extends StatelessWidget {
     );
   }
 
+  String? _buildSubtitle() {
+    final spans = <String>[];
+    if (book.author.isNotEmpty) spans.add(book.author);
+    if (book.kind.isNotEmpty) spans.add(book.kind);
+    if (book.wordCount.isNotEmpty) spans.add(book.wordCount);
+    return spans.isNotEmpty ? spans.join(' · ') : null;
+  }
+
   void _openBookInfo(BuildContext context) {
     final searchBook = book.toSearchBook();
     CloudReaderBookInfoRoute(book: searchBook).push(context);
+  }
+}
+
+class _List extends StatelessWidget {
+  final List<CloudExploreBook> books;
+  final String title;
+
+  const _List({super.key, required this.books, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final itemCount = min(books.length, 3);
+    List<Widget> tiles = [];
+    for (var i = 0; i < itemCount; i++) {
+      tiles.add(_ListTile(book: books[i]));
+      if (i < itemCount - 1) {
+        tiles.add(const SizedBox(height: 8));
+      }
+    }
+    final titleStyle = textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    final boxShadow = BoxShadow(
+      blurRadius: 16,
+      color: colorScheme.shadow.withValues(alpha: 0.05),
+      offset: const Offset(8, 8),
+    );
+    final boxDecoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(8),
+      boxShadow: [boxShadow],
+      color: colorScheme.surface,
+    );
+    return Container(
+      decoration: boxDecoration,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(children: [
+            Text(title, style: titleStyle),
+            const Spacer(),
+          ]),
+          const SizedBox(height: 8),
+          ...tiles,
+        ],
+      ),
+    );
+  }
+}
+
+class _ListTile extends StatelessWidget {
+  final CloudExploreBook book;
+
+  const _ListTile({required this.book});
+
+  @override
+  Widget build(BuildContext context) {
+    final coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final onSurface = colorScheme.onSurface;
+    final title = Text(
+      book.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+    );
+    final introduction = Text(
+      book.intro.replaceAll(RegExp(r'\s'), ''),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium?.copyWith(
+        color: onSurface.withValues(alpha: 0.75),
+      ),
+    );
+    final subtitle = Text(
+      _buildSubtitle() ?? '',
+      style: textTheme.bodySmall?.copyWith(
+        color: onSurface.withValues(alpha: 0.5),
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openBookInfo(context),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BookCover(height: 80, url: coverUrl, width: 60),
+          const SizedBox(width: 16),
+          Expanded(
+            child: SizedBox(
+              height: 80,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  title,
+                  const Spacer(),
+                  introduction,
+                  const Spacer(),
+                  subtitle,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   String? _buildSubtitle() {
@@ -520,5 +515,10 @@ class _GridTile extends StatelessWidget {
     if (book.kind.isNotEmpty) spans.add(book.kind);
     if (book.wordCount.isNotEmpty) spans.add(book.wordCount);
     return spans.isNotEmpty ? spans.join(' · ') : null;
+  }
+
+  void _openBookInfo(BuildContext context) {
+    final searchBook = book.toSearchBook();
+    CloudReaderBookInfoRoute(book: searchBook).push(context);
   }
 }

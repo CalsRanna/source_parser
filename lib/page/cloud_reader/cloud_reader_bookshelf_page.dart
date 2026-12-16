@@ -19,14 +19,74 @@ class CloudReaderBookshelfPage extends StatefulWidget {
       _CloudReaderBookshelfPageState();
 }
 
-class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
-  final viewModel = GetIt.instance.get<CloudReaderBookshelfViewModel>();
+class _CloudBookBottomSheet extends StatelessWidget {
+  final String name;
+  final String author;
+  final String coverUrl;
+  final void Function()? onDelete;
+
+  const _CloudBookBottomSheet({
+    required this.name,
+    required this.author,
+    required this.coverUrl,
+    this.onDelete,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final surface = colorScheme.surface;
+    final onSurface = colorScheme.onSurface;
+    var title = Text(
+      name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 14, height: 1.2),
+    );
+    var authorStyle = TextStyle(
+      fontSize: 12,
+      height: 1.2,
+      color: onSurface.withValues(alpha: 0.5),
+    );
+    var authorWidget = Text(author, style: authorStyle);
+    var column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [title, const SizedBox(height: 8), authorWidget],
+    );
+    var rowChildren = [
+      BookCover(height: 80, url: coverUrl, width: 60),
+      const SizedBox(width: 16),
+      Expanded(child: column),
+    ];
+    var deleteAction = _SheetAction(
+      icon: const Icon(HugeIcons.strokeRoundedDelete02),
+      text: '移出书架',
+      onTap: onDelete,
+    );
+    var actionChildren = [
+      deleteAction,
+      const Expanded(flex: 3, child: SizedBox()),
+    ];
+    var boxDecoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(8),
+      color: surface,
+    );
+    var container = Container(
+      decoration: boxDecoration,
+      child: Row(children: actionChildren),
+    );
+    var listChildren = [
+      Row(children: rowChildren),
+      const SizedBox(height: 16),
+      container,
+    ];
+    return ListView(padding: const EdgeInsets.all(16), children: listChildren);
   }
+}
+
+class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
+  final viewModel = GetIt.instance.get<CloudReaderBookshelfViewModel>();
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +176,12 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+  }
+
   void _openExplore(BuildContext context) async {
     await CloudReaderExploreRoute().push(context);
     await viewModel.refreshBooks();
@@ -161,115 +227,6 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
   }
 }
 
-class _ShelfModeSelector extends StatelessWidget {
-  final String mode;
-  final void Function(String)? onModeChanged;
-
-  const _ShelfModeSelector({
-    required this.mode,
-    this.onModeChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return MenuAnchor(
-      alignmentOffset: Offset(-132, 12),
-      builder: (_, controller, __) => _builder(controller),
-      menuChildren: _buildMenuChildren(),
-      style: MenuStyle(alignment: Alignment.bottomRight),
-    );
-  }
-
-  void _handleTap(MenuController controller) {
-    if (controller.isOpen) return controller.close();
-    controller.open();
-  }
-
-  Widget _builder(MenuController controller) {
-    return IconButton(
-      onPressed: () => _handleTap(controller),
-      icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
-    );
-  }
-
-  List<Widget> _buildMenuChildren() {
-    var modeIcon = Icon(HugeIcons.strokeRoundedMenuCircle);
-    if (mode == 'grid') modeIcon = Icon(HugeIcons.strokeRoundedMenu01);
-    var modeButton = MenuItemButton(
-      leadingIcon: modeIcon,
-      onPressed: () => onModeChanged?.call(mode == 'grid' ? 'list' : 'grid'),
-      child: Text(mode == 'grid' ? '列表模式' : '网格模式'),
-    );
-    return [modeButton];
-  }
-}
-
-class _CloudBookBottomSheet extends StatelessWidget {
-  final String name;
-  final String author;
-  final String coverUrl;
-  final void Function()? onDelete;
-
-  const _CloudBookBottomSheet({
-    required this.name,
-    required this.author,
-    required this.coverUrl,
-    this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surface = colorScheme.surface;
-    final onSurface = colorScheme.onSurface;
-    var title = Text(
-      name,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 14, height: 1.2),
-    );
-    var authorStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      color: onSurface.withValues(alpha: 0.5),
-    );
-    var authorWidget = Text(author, style: authorStyle);
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [title, const SizedBox(height: 8), authorWidget],
-    );
-    var rowChildren = [
-      BookCover(height: 80, url: coverUrl, width: 60),
-      const SizedBox(width: 16),
-      Expanded(child: column),
-    ];
-    var deleteAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedDelete02),
-      text: '移出书架',
-      onTap: onDelete,
-    );
-    var actionChildren = [
-      deleteAction,
-      const Expanded(flex: 3, child: SizedBox()),
-    ];
-    var boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      color: surface,
-    );
-    var container = Container(
-      decoration: boxDecoration,
-      child: Row(children: actionChildren),
-    );
-    var listChildren = [
-      Row(children: rowChildren),
-      const SizedBox(height: 16),
-      container,
-    ];
-    return ListView(padding: const EdgeInsets.all(16), children: listChildren);
-  }
-}
-
 class _SheetAction extends StatelessWidget {
   final Icon icon;
   final String text;
@@ -298,5 +255,48 @@ class _SheetAction extends StatelessWidget {
       child: padding,
     );
     return Expanded(child: gestureDetector);
+  }
+}
+
+class _ShelfModeSelector extends StatelessWidget {
+  final String mode;
+  final void Function(String)? onModeChanged;
+
+  const _ShelfModeSelector({
+    required this.mode,
+    this.onModeChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      alignmentOffset: Offset(-132, 12),
+      builder: (_, controller, __) => _builder(controller),
+      menuChildren: _buildMenuChildren(),
+      style: MenuStyle(alignment: Alignment.bottomRight),
+    );
+  }
+
+  Widget _builder(MenuController controller) {
+    return IconButton(
+      onPressed: () => _handleTap(controller),
+      icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
+    );
+  }
+
+  List<Widget> _buildMenuChildren() {
+    var modeIcon = Icon(HugeIcons.strokeRoundedMenuCircle);
+    if (mode == 'grid') modeIcon = Icon(HugeIcons.strokeRoundedMenu01);
+    var modeButton = MenuItemButton(
+      leadingIcon: modeIcon,
+      onPressed: () => onModeChanged?.call(mode == 'grid' ? 'list' : 'grid'),
+      child: Text(mode == 'grid' ? '列表模式' : '网格模式'),
+    );
+    return [modeButton];
+  }
+
+  void _handleTap(MenuController controller) {
+    if (controller.isOpen) return controller.close();
+    controller.open();
   }
 }

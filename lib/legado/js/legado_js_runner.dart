@@ -10,6 +10,15 @@ import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 /// 把 JS 挂起的网络请求（`java.ajax`、`java.connect`、`java.get` 等）
 /// 解析为 [LegadoResponse]，供重放器写入 [LegadoJsHost] 的响应记忆表。
 class LegadoJsNetworkResolver {
+  final LegadoHttpClient httpClient;
+
+  final String header;
+  final bool enabledCookieJar;
+  final String sourceKey;
+  final LegadoJsRuntime? jsRuntime;
+  final Map<String, Object?> jsBindings;
+  final String? userAgent;
+  final LegadoWebViewRunner? webViewRunner;
   LegadoJsNetworkResolver({
     required this.httpClient,
     this.header = '',
@@ -20,15 +29,6 @@ class LegadoJsNetworkResolver {
     this.userAgent,
     this.webViewRunner,
   });
-
-  final LegadoHttpClient httpClient;
-  final String header;
-  final bool enabledCookieJar;
-  final String sourceKey;
-  final LegadoJsRuntime? jsRuntime;
-  final Map<String, Object?> jsBindings;
-  final String? userAgent;
-  final LegadoWebViewRunner? webViewRunner;
 
   /// [host] 用于读取当前 `source` 绑定里的 headers / cookie 开关。
   Future<Map<String, Object?>> resolve(
@@ -180,50 +180,6 @@ class LegadoJsNetworkResolver {
     };
   }
 
-  Future<Map<String, Object?>> _webView(
-    LegadoJsPendingRequest request,
-    Map<String, Object?> sourceData,
-  ) async {
-    final params = request.params;
-    final url = params['url']?.toString() ?? '';
-    final runner = webViewRunner;
-    if (runner == null) {
-      throw LegadoWebViewUnsupportedException(url);
-    }
-    final sourceKey = sourceData['bookSourceUrl']?.toString() ?? '';
-    final isRule = params['isRule'] == true;
-    final result = await runner.load(
-      LegadoWebViewRequest(
-        url: url,
-        html: params['html']?.toString() ?? '',
-        headers: _effectiveHeaders(sourceData, sourceKey),
-        javaScript: params['javaScript']?.toString(),
-        result: isRule ? params['result']?.toString() : null,
-        source: isRule ? sourceData : null,
-        tag: sourceKey,
-        isRule: isRule,
-        cacheFirst: params['cacheFirst'] == true,
-        sourceRegex: params['sourceRegex']?.toString(),
-        overrideUrlRegex: params['overrideUrlRegex']?.toString(),
-        delayMs: _timeoutMs(params['delayMs']) ?? 0,
-        timeoutMs: _timeoutMs(params['timeout']),
-      ),
-    );
-    final headers = <String, Object?>{};
-    result.headers.forEach((key, value) {
-      headers[key] = List<String>.from(value);
-    });
-    return {
-      'url': result.url.isEmpty ? url : result.url,
-      'statusCode': result.statusCode,
-      'message': '',
-      'body': result.body,
-      'headers': headers,
-      'callTimeMs': result.callTimeMs,
-      'cookies': <String, String>{},
-    };
-  }
-
   Map<String, String> _effectiveHeaders(
     Map<String, Object?> sourceData,
     String sourceKey,
@@ -271,6 +227,18 @@ class LegadoJsNetworkResolver {
       if (merged.isNotEmpty) headers['Cookie'] = merged;
     }
     return headers;
+  }
+
+  Map<String, Object?> _errorData(String url, String message) {
+    return {
+      'url': url,
+      'statusCode': 0,
+      'message': message,
+      'body': message,
+      'headers': <String, Object?>{},
+      'callTimeMs': 0,
+      'cookies': <String, String>{},
+    };
   }
 
   Future<Map<String, Object?>> _request(
@@ -338,38 +306,53 @@ class LegadoJsNetworkResolver {
     };
   }
 
-  Map<String, Object?> _errorData(String url, String message) {
+  Future<Map<String, Object?>> _webView(
+    LegadoJsPendingRequest request,
+    Map<String, Object?> sourceData,
+  ) async {
+    final params = request.params;
+    final url = params['url']?.toString() ?? '';
+    final runner = webViewRunner;
+    if (runner == null) {
+      throw LegadoWebViewUnsupportedException(url);
+    }
+    final sourceKey = sourceData['bookSourceUrl']?.toString() ?? '';
+    final isRule = params['isRule'] == true;
+    final result = await runner.load(
+      LegadoWebViewRequest(
+        url: url,
+        html: params['html']?.toString() ?? '',
+        headers: _effectiveHeaders(sourceData, sourceKey),
+        javaScript: params['javaScript']?.toString(),
+        result: isRule ? params['result']?.toString() : null,
+        source: isRule ? sourceData : null,
+        tag: sourceKey,
+        isRule: isRule,
+        cacheFirst: params['cacheFirst'] == true,
+        sourceRegex: params['sourceRegex']?.toString(),
+        overrideUrlRegex: params['overrideUrlRegex']?.toString(),
+        delayMs: _timeoutMs(params['delayMs']) ?? 0,
+        timeoutMs: _timeoutMs(params['timeout']),
+      ),
+    );
+    final headers = <String, Object?>{};
+    result.headers.forEach((key, value) {
+      headers[key] = List<String>.from(value);
+    });
     return {
-      'url': url,
-      'statusCode': 0,
-      'message': message,
-      'body': message,
-      'headers': <String, Object?>{},
-      'callTimeMs': 0,
+      'url': result.url.isEmpty ? url : result.url,
+      'statusCode': result.statusCode,
+      'message': '',
+      'body': result.body,
+      'headers': headers,
+      'callTimeMs': result.callTimeMs,
       'cookies': <String, String>{},
     };
-  }
-
-  static int? _timeoutMs(Object? raw) {
-    if (raw is num) return raw.toInt();
-    if (raw is String) return int.tryParse(raw);
-    return null;
   }
 
   static bool _hasHeader(Map<String, String> headers, String name) {
     final lower = name.toLowerCase();
     return headers.keys.any((key) => key.toLowerCase() == lower);
-  }
-
-  static void _setHeader(
-      Map<String, String> headers, String name, String value) {
-    final lower = name.toLowerCase();
-    final existing =
-        headers.keys.where((key) => key.toLowerCase() == lower).toList();
-    for (final key in existing) {
-      if (key != name) headers.remove(key);
-    }
-    headers[name] = value;
   }
 
   static void _mergeHeaders(AnalyzeUrl analyzeUrl, Object? raw) {
@@ -412,5 +395,22 @@ class LegadoJsNetworkResolver {
       if (name.isNotEmpty) result[name] = value;
     }
     return result;
+  }
+
+  static void _setHeader(
+      Map<String, String> headers, String name, String value) {
+    final lower = name.toLowerCase();
+    final existing =
+        headers.keys.where((key) => key.toLowerCase() == lower).toList();
+    for (final key in existing) {
+      if (key != name) headers.remove(key);
+    }
+    headers[name] = value;
+  }
+
+  static int? _timeoutMs(Object? raw) {
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw);
+    return null;
   }
 }

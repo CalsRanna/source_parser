@@ -5,14 +5,14 @@ import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/database/book_service.dart';
 import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
 import 'package:source_parser/schema/source.dart' as schema;
-import 'package:source_parser/util/parser.dart' show Parser;
 import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
+import 'package:source_parser/util/parser.dart' show Parser;
 
 class CatalogueViewModel {
   final book = signal(BookEntity());

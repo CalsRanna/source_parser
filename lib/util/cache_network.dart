@@ -8,12 +8,41 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 class CachedNetwork {
-  CachedNetwork({this.prefix, this.cacheDirectory, this.timeout});
-
   String identifier = 'libCachedNetworkData';
+
   String? prefix;
   Directory? cacheDirectory;
   Duration? timeout;
+  CachedNetwork({this.prefix, this.cacheDirectory, this.timeout});
+
+  /// Write content to cache by key (for API-fetched content).
+  Future<void> cache(String key, String content) async {
+    final file = await _generate(key);
+    await file.create(recursive: true);
+    await file.writeAsString(content);
+  }
+
+  /// Check the given url is cached or not.
+  Future<bool> check(String url) async {
+    cacheDirectory ??= await getApplicationCacheDirectory();
+    final hash = md5.convert(utf8.encode(url)).toString();
+    String filePath;
+    if (prefix != null) {
+      filePath = path.join(cacheDirectory!.path, identifier, prefix, hash);
+    } else {
+      filePath = path.join(cacheDirectory!.path, identifier, hash);
+    }
+    final file = File(filePath);
+    return file.exists();
+  }
+
+  /// Read content from cache, return null if not cached or expired.
+  Future<String?> read(String key, {Duration? duration}) async {
+    final valid = await _valid(key, duration: duration);
+    if (!valid) return null;
+    final file = await _generate(key);
+    return file.readAsString();
+  }
 
   /// Use to acquire data from network or the cached file.
   ///
@@ -48,37 +77,13 @@ class CachedNetwork {
     }
   }
 
-  /// Check the given url is cached or not.
-  Future<bool> check(String url) async {
-    cacheDirectory ??= await getApplicationCacheDirectory();
-    final hash = md5.convert(utf8.encode(url)).toString();
-    String filePath;
-    if (prefix != null) {
-      filePath = path.join(cacheDirectory!.path, identifier, prefix, hash);
-    } else {
-      filePath = path.join(cacheDirectory!.path, identifier, hash);
-    }
-    final file = File(filePath);
-    return file.exists();
-  }
-
-  /// Validate the cached file.
+  /// Use to cache data.
   ///
-  /// If the file exists and size is greater than 0, and the file is not expired,
-  ///  return true.
-  Future<bool> _valid(String url, {Duration? duration}) async {
+  /// Write content to file
+  Future<void> _cache(String url, String content) async {
     final file = await _generate(url);
-    final exist = await file.exists();
-    final stat = await file.stat();
-    final size = stat.size;
-    final createdAt = stat.changed;
-    final now = DateTime.now();
-    final permanent = duration == null;
-    var expired = false;
-    if (!permanent) {
-      expired = now.difference(createdAt).compareTo(duration) > 0;
-    }
-    return exist && size > 0 && !expired;
+    await file.create(recursive: true);
+    await file.writeAsString(content);
   }
 
   /// Use to generate cache file.
@@ -119,28 +124,23 @@ class CachedNetwork {
     }
   }
 
-  /// Write content to cache by key (for API-fetched content).
-  Future<void> cache(String key, String content) async {
-    final file = await _generate(key);
-    await file.create(recursive: true);
-    await file.writeAsString(content);
-  }
-
-  /// Read content from cache, return null if not cached or expired.
-  Future<String?> read(String key, {Duration? duration}) async {
-    final valid = await _valid(key, duration: duration);
-    if (!valid) return null;
-    final file = await _generate(key);
-    return file.readAsString();
-  }
-
-  /// Use to cache data.
+  /// Validate the cached file.
   ///
-  /// Write content to file
-  Future<void> _cache(String url, String content) async {
+  /// If the file exists and size is greater than 0, and the file is not expired,
+  ///  return true.
+  Future<bool> _valid(String url, {Duration? duration}) async {
     final file = await _generate(url);
-    await file.create(recursive: true);
-    await file.writeAsString(content);
+    final exist = await file.exists();
+    final stat = await file.stat();
+    final size = stat.size;
+    final createdAt = stat.changed;
+    final now = DateTime.now();
+    final permanent = duration == null;
+    var expired = false;
+    if (!permanent) {
+      expired = now.difference(createdAt).compareTo(duration) > 0;
+    }
+    return exist && size > 0 && !expired;
   }
 }
 

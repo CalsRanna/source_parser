@@ -2,522 +2,6 @@ import 'dart:math' as math;
 
 import 'package:source_parser/legado/rule/js_runtime.dart';
 
-/// 纯 Dart 的 JS 表达式求值器。
-///
-/// P1 阶段用于处理 `{{}}` 中常见的表达式（变量、算术、三元、字符串拼接、
-/// 比较、`Math.*`、`parseInt`/`String` 等简单调用）。遇到语句、函数定义或
-/// 不支持的语法时抛出 [LegadoJsUnsupportedException]，由后续阶段的完整 JS
-/// 运行时接管。
-class LegadoExpressionJsRuntime implements LegadoJsRuntime {
-  const LegadoExpressionJsRuntime();
-
-  @override
-  Object? evaluate(String script, Map<String, Object?> bindings) {
-    final parser = _ExpressionParser(_Lexer(script).tokenize(), bindings);
-    final value = parser.parseExpression();
-    if (!parser.isAtEnd) {
-      throw LegadoJsUnsupportedException(
-        '仅支持 JS 表达式，不支持语句: $script',
-      );
-    }
-    return value;
-  }
-}
-
-enum _TokenType { number, string, ident, op, eof }
-
-class _Token {
-  final _TokenType type;
-  final String text;
-  final Object? value;
-
-  const _Token(this.type, this.text, [this.value]);
-}
-
-class _Lexer {
-  _Lexer(this.source);
-
-  final String source;
-  int _pos = 0;
-
-  List<_Token> tokenize() {
-    final tokens = <_Token>[];
-    while (true) {
-      _skipWhitespace();
-      if (_pos >= source.length) {
-        tokens.add(const _Token(_TokenType.eof, ''));
-        return tokens;
-      }
-      final c = source[_pos];
-      if (_isDigit(c) ||
-          (c == '.' &&
-              _pos + 1 < source.length &&
-              _isDigit(source[_pos + 1]))) {
-        tokens.add(_readNumber());
-      } else if (c == "'" || c == '"') {
-        tokens.add(_readString());
-      } else if (_isIdentStart(c)) {
-        tokens.add(_readIdent());
-      } else {
-        tokens.add(_readOperator());
-      }
-    }
-  }
-
-  void _skipWhitespace() {
-    while (_pos < source.length &&
-        (source[_pos] == ' ' ||
-            source[_pos] == '\t' ||
-            source[_pos] == '\n' ||
-            source[_pos] == '\r')) {
-      _pos++;
-    }
-  }
-
-  static bool _isDigit(String c) =>
-      c.codeUnitAt(0) >= 0x30 && c.codeUnitAt(0) <= 0x39;
-
-  static bool _isIdentStart(String c) {
-    final u = c.codeUnitAt(0);
-    return c == '_' ||
-        c == r'$' ||
-        (u >= 0x41 && u <= 0x5a) ||
-        (u >= 0x61 && u <= 0x7a);
-  }
-
-  static bool _isIdentPart(String c) => _isDigit(c) || _isIdentStart(c);
-
-  _Token _readNumber() {
-    final start = _pos;
-    while (_pos < source.length && _isDigit(source[_pos])) {
-      _pos++;
-    }
-    if (_pos < source.length && source[_pos] == '.') {
-      _pos++;
-      while (_pos < source.length && _isDigit(source[_pos])) {
-        _pos++;
-      }
-    }
-    if (_pos < source.length && (source[_pos] == 'e' || source[_pos] == 'E')) {
-      var look = _pos + 1;
-      if (look < source.length &&
-          (source[look] == '+' || source[look] == '-')) {
-        look++;
-      }
-      if (look < source.length && _isDigit(source[look])) {
-        _pos = look;
-        while (_pos < source.length && _isDigit(source[_pos])) {
-          _pos++;
-        }
-      }
-    }
-    final text = source.substring(start, _pos);
-    final num? value =
-        text.contains('.') || text.contains('e') || text.contains('E')
-            ? double.tryParse(text)
-            : int.tryParse(text) ?? double.tryParse(text);
-    return _Token(_TokenType.number, text, value ?? double.nan);
-  }
-
-  _Token _readString() {
-    final quote = source[_pos];
-    _pos++;
-    final buffer = StringBuffer();
-    while (_pos < source.length) {
-      final c = source[_pos];
-      _pos++;
-      if (c == quote) {
-        return _Token(_TokenType.string, buffer.toString(), buffer.toString());
-      }
-      if (c == '\\' && _pos < source.length) {
-        final esc = source[_pos];
-        _pos++;
-        if (esc == 'n') {
-          buffer.write('\n');
-        } else if (esc == 'r') {
-          buffer.write('\r');
-        } else if (esc == 't') {
-          buffer.write('\t');
-        } else if (esc == 'b') {
-          buffer.write('\b');
-        } else if (esc == 'f') {
-          buffer.write('\f');
-        } else if (esc == 'u') {
-          if (_pos + 4 <= source.length) {
-            final code = int.tryParse(
-              source.substring(_pos, _pos + 4),
-              radix: 16,
-            );
-            if (code != null) {
-              buffer.writeCharCode(code);
-              _pos += 4;
-            } else {
-              buffer.write('u');
-            }
-          } else {
-            buffer.write('u');
-          }
-        } else {
-          buffer.write(esc);
-        }
-      } else {
-        buffer.write(c);
-      }
-    }
-    throw LegadoJsUnsupportedException('字符串未闭合');
-  }
-
-  _Token _readIdent() {
-    final start = _pos;
-    while (_pos < source.length && _isIdentPart(source[_pos])) {
-      _pos++;
-    }
-    final text = source.substring(start, _pos);
-    return _Token(_TokenType.ident, text, text);
-  }
-
-  _Token _readOperator() {
-    const multi = [
-      '===',
-      '!==',
-      '==',
-      '!=',
-      '<=',
-      '>=',
-      '&&',
-      '||',
-      '??',
-    ];
-    for (final op in multi) {
-      if (source.startsWith(op, _pos)) {
-        _pos += op.length;
-        return _Token(_TokenType.op, op);
-      }
-    }
-    final c = source[_pos];
-    _pos++;
-    const singles = '+-*/%()?:!<>=.,[]';
-    if (!singles.contains(c)) {
-      throw LegadoJsUnsupportedException('不支持的字符: $c');
-    }
-    return _Token(_TokenType.op, c);
-  }
-}
-
-class _ExpressionParser {
-  _ExpressionParser(this.tokens, this.bindings);
-
-  final List<_Token> tokens;
-  final Map<String, Object?> bindings;
-  int _index = 0;
-
-  bool get isAtEnd => _peek.type == _TokenType.eof;
-
-  _Token get _peek => tokens[_index];
-
-  _Token _advance() => tokens[_index++];
-
-  bool _checkOp(String op) => _peek.type == _TokenType.op && _peek.text == op;
-
-  bool _matchOp(String op) {
-    if (_checkOp(op)) {
-      _index++;
-      return true;
-    }
-    return false;
-  }
-
-  void _expectOp(String op) {
-    if (!_matchOp(op)) {
-      throw LegadoJsUnsupportedException('期望 "$op"，实际是 "${_peek.text}"');
-    }
-  }
-
-  Object? parseExpression() => _parseConditional();
-
-  Object? _parseConditional() {
-    final condition = _parseLogicalOr();
-    if (_matchOp('?')) {
-      final whenTrue = _parseConditional();
-      _expectOp(':');
-      final whenFalse = _parseConditional();
-      return _jsTruthy(condition) ? whenTrue : whenFalse;
-    }
-    return condition;
-  }
-
-  Object? _parseLogicalOr() {
-    var left = _parseLogicalAnd();
-    while (_matchOp('||')) {
-      if (_jsTruthy(left)) {
-        _parseLogicalAnd();
-      } else {
-        left = _parseLogicalAnd();
-      }
-    }
-    return left;
-  }
-
-  Object? _parseLogicalAnd() {
-    var left = _parseEquality();
-    while (_matchOp('&&')) {
-      if (!_jsTruthy(left)) {
-        _parseEquality();
-      } else {
-        left = _parseEquality();
-      }
-    }
-    return left;
-  }
-
-  Object? _parseEquality() {
-    var left = _parseRelational();
-    while (true) {
-      if (_matchOp('===')) {
-        left = _strictEquals(left, _parseRelational());
-      } else if (_matchOp('!==')) {
-        left = !_strictEquals(left, _parseRelational());
-      } else if (_matchOp('==')) {
-        left = _looseEquals(left, _parseRelational());
-      } else if (_matchOp('!=')) {
-        left = !_looseEquals(left, _parseRelational());
-      } else {
-        return left;
-      }
-    }
-  }
-
-  Object? _parseRelational() {
-    var left = _parseAdditive();
-    while (true) {
-      if (_matchOp('<')) {
-        left = _relational(left, _parseAdditive(), (c) => c < 0);
-      } else if (_matchOp('<=')) {
-        left = _relational(left, _parseAdditive(), (c) => c <= 0);
-      } else if (_matchOp('>')) {
-        left = _relational(left, _parseAdditive(), (c) => c > 0);
-      } else if (_matchOp('>=')) {
-        left = _relational(left, _parseAdditive(), (c) => c >= 0);
-      } else {
-        return left;
-      }
-    }
-  }
-
-  bool _relational(Object? a, Object? b, bool Function(num) test) {
-    final result = _compare(a, b);
-    if (result is double && result.isNaN) return false;
-    return test(result);
-  }
-
-  Object? _parseAdditive() {
-    var left = _parseMultiplicative();
-    while (true) {
-      if (_matchOp('+')) {
-        final right = _parseMultiplicative();
-        if (left is String || right is String) {
-          left = _jsToString(left) + _jsToString(right);
-        } else {
-          left = _toNumber(left) + _toNumber(right);
-        }
-      } else if (_matchOp('-')) {
-        left = _toNumber(left) - _toNumber(_parseMultiplicative());
-      } else {
-        return left;
-      }
-    }
-  }
-
-  Object? _parseMultiplicative() {
-    var left = _parseUnary();
-    while (true) {
-      if (_matchOp('*')) {
-        left = _toNumber(left) * _toNumber(_parseUnary());
-      } else if (_matchOp('/')) {
-        left = _toNumber(left) / _toNumber(_parseUnary());
-      } else if (_matchOp('%')) {
-        left = _remainder(_toNumber(left), _toNumber(_parseUnary()));
-      } else {
-        return left;
-      }
-    }
-  }
-
-  Object? _parseUnary() {
-    if (_matchOp('!')) return !_jsTruthy(_parseUnary());
-    if (_matchOp('-')) return -_toNumber(_parseUnary());
-    if (_matchOp('+')) return _toNumber(_parseUnary());
-    return _parsePostfix();
-  }
-
-  Object? _parsePostfix() {
-    var value = _parsePrimary();
-    while (true) {
-      if (_matchOp('.')) {
-        final name = _advance();
-        if (name.type != _TokenType.ident) {
-          throw LegadoJsUnsupportedException('"." 后应为属性名');
-        }
-        if (value is _BuiltinRef) {
-          value = _getBuiltinMember(value.name, name.text);
-          if (_checkOp('(')) {
-            final args = _parseArguments();
-            if (value is _BuiltinFunction) {
-              value = _callBuiltin(value.name, args);
-            } else {
-              throw LegadoJsUnsupportedException('值不可调用');
-            }
-          }
-        } else if (_checkOp('(')) {
-          final args = _parseArguments();
-          if (value is _BuiltinFunction) {
-            value = _callBuiltin(value.name, args);
-          } else {
-            value = _callMethod(value, name.text, args);
-          }
-        } else if (value is _BuiltinFunction) {
-          throw LegadoJsUnsupportedException('不支持的属性访问: .$name');
-        } else {
-          value = _getProperty(value, name.text);
-        }
-      } else if (_matchOp('[')) {
-        final index = parseExpression();
-        _expectOp(']');
-        value = _getIndex(value, index);
-      } else if (_checkOp('(')) {
-        final args = _parseArguments();
-        if (value is _BuiltinFunction) {
-          value = _callBuiltin(value.name, args);
-        } else if (value is _BuiltinRef) {
-          throw LegadoJsUnsupportedException('${value.name} 不是函数');
-        } else {
-          throw LegadoJsUnsupportedException('值不可调用');
-        }
-      } else {
-        return value;
-      }
-    }
-  }
-
-  List<Object?> _parseArguments() {
-    _expectOp('(');
-    final args = <Object?>[];
-    if (!_matchOp(')')) {
-      do {
-        args.add(parseExpression());
-      } while (_matchOp(','));
-      _expectOp(')');
-    }
-    return args;
-  }
-
-  Object? _parsePrimary() {
-    final token = _advance();
-    switch (token.type) {
-      case _TokenType.number:
-      case _TokenType.string:
-        return token.value;
-      case _TokenType.ident:
-        return _resolveIdentifier(token.text);
-      case _TokenType.op:
-        if (token.text == '(') {
-          final value = parseExpression();
-          _expectOp(')');
-          return value;
-        }
-        if (token.text == '[') {
-          final list = <Object?>[];
-          if (!_matchOp(']')) {
-            do {
-              list.add(parseExpression());
-            } while (_matchOp(','));
-            _expectOp(']');
-          }
-          return list;
-        }
-        throw LegadoJsUnsupportedException('意外的符号: ${token.text}');
-      case _TokenType.eof:
-        throw LegadoJsUnsupportedException('表达式不完整');
-    }
-  }
-
-  Object? _resolveIdentifier(String name) {
-    switch (name) {
-      case 'true':
-        return true;
-      case 'false':
-        return false;
-      case 'null':
-      case 'undefined':
-        return null;
-      case 'NaN':
-        return double.nan;
-      case 'Infinity':
-        return double.infinity;
-      case 'Math':
-        return const _BuiltinRef('Math');
-      case 'String':
-      case 'Number':
-      case 'Boolean':
-      case 'parseInt':
-      case 'parseFloat':
-      case 'isNaN':
-        return _BuiltinFunction(name);
-    }
-    const statementKeywords = {
-      'var',
-      'let',
-      'const',
-      'function',
-      'return',
-      'if',
-      'else',
-      'for',
-      'while',
-      'switch',
-      'try',
-      'new',
-    };
-    if (statementKeywords.contains(name)) {
-      throw LegadoJsUnsupportedException('暂不支持 JS 语句关键字: $name');
-    }
-    if (bindings.containsKey(name)) {
-      return bindings[name];
-    }
-    throw LegadoJsException('未定义的变量: $name');
-  }
-}
-
-class _BuiltinRef {
-  final String name;
-  const _BuiltinRef(this.name);
-}
-
-class _BuiltinFunction {
-  final String name;
-  const _BuiltinFunction(this.name);
-}
-
-String _repeat(String value, int count) => List.filled(count, value).join();
-
-Object? _getBuiltinMember(String object, String member) {
-  if (object == 'Math') {
-    switch (member) {
-      case 'PI':
-        return math.pi;
-      case 'E':
-        return math.e;
-      case 'LN2':
-        return math.ln2;
-      case 'LN10':
-        return math.ln10;
-      case 'SQRT2':
-        return math.sqrt2;
-    }
-  }
-  return _BuiltinFunction('$object.$member');
-}
-
 Object? _callBuiltin(String name, List<Object?> args) {
   Object? arg(int i) => i < args.length ? args[i] : null;
   switch (name) {
@@ -590,13 +74,6 @@ Object? _callBuiltin(String name, List<Object?> args) {
       return math.Random().nextDouble();
   }
   throw LegadoJsUnsupportedException('不支持的函数: $name');
-}
-
-num _normalizeNum(num value) {
-  if (value is double && value.isFinite && value == value.truncateToDouble()) {
-    return value.toInt();
-  }
-  return value;
 }
 
 Object? _callMethod(Object? receiver, String name, List<Object?> args) {
@@ -705,21 +182,30 @@ Object? _callMethod(Object? receiver, String name, List<Object?> args) {
   throw LegadoJsUnsupportedException('不支持的方法: $name');
 }
 
-Object? _getProperty(Object? value, String name) {
-  if (value == null) {
-    throw LegadoJsException('无法读取 null 的属性: $name');
+num _compare(Object? a, Object? b) {
+  if (a is String && b is String) return a.compareTo(b).toDouble();
+  final na = _toNumber(a).toDouble();
+  final nb = _toNumber(b).toDouble();
+  if (na.isNaN || nb.isNaN) return double.nan;
+  return na.compareTo(nb);
+}
+
+Object? _getBuiltinMember(String object, String member) {
+  if (object == 'Math') {
+    switch (member) {
+      case 'PI':
+        return math.pi;
+      case 'E':
+        return math.e;
+      case 'LN2':
+        return math.ln2;
+      case 'LN10':
+        return math.ln10;
+      case 'SQRT2':
+        return math.sqrt2;
+    }
   }
-  if (value is Map) {
-    if (value.containsKey(name)) return value[name];
-    return null;
-  }
-  if (value is String) {
-    if (name == 'length') return value.length;
-  }
-  if (value is List) {
-    if (name == 'length') return value.length;
-  }
-  throw LegadoJsUnsupportedException('不支持的属性访问: .$name');
+  return _BuiltinFunction('$object.$member');
 }
 
 Object? _getIndex(Object? value, Object? index) {
@@ -742,15 +228,21 @@ Object? _getIndex(Object? value, Object? index) {
   return null;
 }
 
-bool _jsTruthy(Object? value) {
-  if (value == null) return false;
-  if (value is bool) return value;
-  if (value is num) {
-    if (value.isNaN) return false;
-    return value != 0;
+Object? _getProperty(Object? value, String name) {
+  if (value == null) {
+    throw LegadoJsException('无法读取 null 的属性: $name');
   }
-  if (value is String) return value.isNotEmpty;
-  return true;
+  if (value is Map) {
+    if (value.containsKey(name)) return value[name];
+    return null;
+  }
+  if (value is String) {
+    if (name == 'length') return value.length;
+  }
+  if (value is List) {
+    if (name == 'length') return value.length;
+  }
+  throw LegadoJsUnsupportedException('不支持的属性访问: .$name');
 }
 
 String _jsToString(Object? value) {
@@ -770,35 +262,15 @@ String _jsToString(Object? value) {
   return value.toString();
 }
 
-num _toNumber(Object? value) {
-  if (value == null) return 0;
-  if (value is num) return value;
-  if (value is bool) return value ? 1 : 0;
-  if (value is String) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return 0;
-    return num.tryParse(trimmed) ?? double.nan;
+bool _jsTruthy(Object? value) {
+  if (value == null) return false;
+  if (value is bool) return value;
+  if (value is num) {
+    if (value.isNaN) return false;
+    return value != 0;
   }
-  return double.nan;
-}
-
-num _remainder(num a, num b) {
-  if (a is int && b is int) return a.remainder(b);
-  final x = a.toDouble();
-  final y = b.toDouble();
-  if (y == 0 || x.isNaN || y.isNaN || x.isInfinite) return double.nan;
-  return x - y * (x / y).truncateToDouble();
-}
-
-bool _strictEquals(Object? a, Object? b) {
-  if (a == null || b == null) return a == null && b == null;
-  if (a is num && b is num) {
-    if (a.isNaN || b.isNaN) return false;
-    return a == b;
-  }
-  if (a is String && b is String) return a == b;
-  if (a is bool && b is bool) return a == b;
-  return identical(a, b);
+  if (value is String) return value.isNotEmpty;
+  return true;
 }
 
 bool _looseEquals(Object? a, Object? b) {
@@ -827,10 +299,538 @@ bool _looseEquals(Object? a, Object? b) {
   return identical(a, b);
 }
 
-num _compare(Object? a, Object? b) {
-  if (a is String && b is String) return a.compareTo(b).toDouble();
-  final na = _toNumber(a).toDouble();
-  final nb = _toNumber(b).toDouble();
-  if (na.isNaN || nb.isNaN) return double.nan;
-  return na.compareTo(nb);
+num _normalizeNum(num value) {
+  if (value is double && value.isFinite && value == value.truncateToDouble()) {
+    return value.toInt();
+  }
+  return value;
 }
+
+num _remainder(num a, num b) {
+  if (a is int && b is int) return a.remainder(b);
+  final x = a.toDouble();
+  final y = b.toDouble();
+  if (y == 0 || x.isNaN || y.isNaN || x.isInfinite) return double.nan;
+  return x - y * (x / y).truncateToDouble();
+}
+
+String _repeat(String value, int count) => List.filled(count, value).join();
+
+bool _strictEquals(Object? a, Object? b) {
+  if (a == null || b == null) return a == null && b == null;
+  if (a is num && b is num) {
+    if (a.isNaN || b.isNaN) return false;
+    return a == b;
+  }
+  if (a is String && b is String) return a == b;
+  if (a is bool && b is bool) return a == b;
+  return identical(a, b);
+}
+
+num _toNumber(Object? value) {
+  if (value == null) return 0;
+  if (value is num) return value;
+  if (value is bool) return value ? 1 : 0;
+  if (value is String) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return 0;
+    return num.tryParse(trimmed) ?? double.nan;
+  }
+  return double.nan;
+}
+
+/// 纯 Dart 的 JS 表达式求值器。
+///
+/// P1 阶段用于处理 `{{}}` 中常见的表达式（变量、算术、三元、字符串拼接、
+/// 比较、`Math.*`、`parseInt`/`String` 等简单调用）。遇到语句、函数定义或
+/// 不支持的语法时抛出 [LegadoJsUnsupportedException]，由后续阶段的完整 JS
+/// 运行时接管。
+class LegadoExpressionJsRuntime implements LegadoJsRuntime {
+  const LegadoExpressionJsRuntime();
+
+  @override
+  Object? evaluate(String script, Map<String, Object?> bindings) {
+    final parser = _ExpressionParser(_Lexer(script).tokenize(), bindings);
+    final value = parser.parseExpression();
+    if (!parser.isAtEnd) {
+      throw LegadoJsUnsupportedException(
+        '仅支持 JS 表达式，不支持语句: $script',
+      );
+    }
+    return value;
+  }
+}
+
+class _BuiltinFunction {
+  final String name;
+  const _BuiltinFunction(this.name);
+}
+
+class _BuiltinRef {
+  final String name;
+  const _BuiltinRef(this.name);
+}
+
+class _ExpressionParser {
+  final List<_Token> tokens;
+
+  final Map<String, Object?> bindings;
+  int _index = 0;
+  _ExpressionParser(this.tokens, this.bindings);
+
+  bool get isAtEnd => _peek.type == _TokenType.eof;
+
+  _Token get _peek => tokens[_index];
+
+  Object? parseExpression() => _parseConditional();
+
+  _Token _advance() => tokens[_index++];
+
+  bool _checkOp(String op) => _peek.type == _TokenType.op && _peek.text == op;
+
+  void _expectOp(String op) {
+    if (!_matchOp(op)) {
+      throw LegadoJsUnsupportedException('期望 "$op"，实际是 "${_peek.text}"');
+    }
+  }
+
+  bool _matchOp(String op) {
+    if (_checkOp(op)) {
+      _index++;
+      return true;
+    }
+    return false;
+  }
+
+  Object? _parseAdditive() {
+    var left = _parseMultiplicative();
+    while (true) {
+      if (_matchOp('+')) {
+        final right = _parseMultiplicative();
+        if (left is String || right is String) {
+          left = _jsToString(left) + _jsToString(right);
+        } else {
+          left = _toNumber(left) + _toNumber(right);
+        }
+      } else if (_matchOp('-')) {
+        left = _toNumber(left) - _toNumber(_parseMultiplicative());
+      } else {
+        return left;
+      }
+    }
+  }
+
+  List<Object?> _parseArguments() {
+    _expectOp('(');
+    final args = <Object?>[];
+    if (!_matchOp(')')) {
+      do {
+        args.add(parseExpression());
+      } while (_matchOp(','));
+      _expectOp(')');
+    }
+    return args;
+  }
+
+  Object? _parseConditional() {
+    final condition = _parseLogicalOr();
+    if (_matchOp('?')) {
+      final whenTrue = _parseConditional();
+      _expectOp(':');
+      final whenFalse = _parseConditional();
+      return _jsTruthy(condition) ? whenTrue : whenFalse;
+    }
+    return condition;
+  }
+
+  Object? _parseEquality() {
+    var left = _parseRelational();
+    while (true) {
+      if (_matchOp('===')) {
+        left = _strictEquals(left, _parseRelational());
+      } else if (_matchOp('!==')) {
+        left = !_strictEquals(left, _parseRelational());
+      } else if (_matchOp('==')) {
+        left = _looseEquals(left, _parseRelational());
+      } else if (_matchOp('!=')) {
+        left = !_looseEquals(left, _parseRelational());
+      } else {
+        return left;
+      }
+    }
+  }
+
+  Object? _parseLogicalAnd() {
+    var left = _parseEquality();
+    while (_matchOp('&&')) {
+      if (!_jsTruthy(left)) {
+        _parseEquality();
+      } else {
+        left = _parseEquality();
+      }
+    }
+    return left;
+  }
+
+  Object? _parseLogicalOr() {
+    var left = _parseLogicalAnd();
+    while (_matchOp('||')) {
+      if (_jsTruthy(left)) {
+        _parseLogicalAnd();
+      } else {
+        left = _parseLogicalAnd();
+      }
+    }
+    return left;
+  }
+
+  Object? _parseMultiplicative() {
+    var left = _parseUnary();
+    while (true) {
+      if (_matchOp('*')) {
+        left = _toNumber(left) * _toNumber(_parseUnary());
+      } else if (_matchOp('/')) {
+        left = _toNumber(left) / _toNumber(_parseUnary());
+      } else if (_matchOp('%')) {
+        left = _remainder(_toNumber(left), _toNumber(_parseUnary()));
+      } else {
+        return left;
+      }
+    }
+  }
+
+  Object? _parsePostfix() {
+    var value = _parsePrimary();
+    while (true) {
+      if (_matchOp('.')) {
+        final name = _advance();
+        if (name.type != _TokenType.ident) {
+          throw LegadoJsUnsupportedException('"." 后应为属性名');
+        }
+        if (value is _BuiltinRef) {
+          value = _getBuiltinMember(value.name, name.text);
+          if (_checkOp('(')) {
+            final args = _parseArguments();
+            if (value is _BuiltinFunction) {
+              value = _callBuiltin(value.name, args);
+            } else {
+              throw LegadoJsUnsupportedException('值不可调用');
+            }
+          }
+        } else if (_checkOp('(')) {
+          final args = _parseArguments();
+          if (value is _BuiltinFunction) {
+            value = _callBuiltin(value.name, args);
+          } else {
+            value = _callMethod(value, name.text, args);
+          }
+        } else if (value is _BuiltinFunction) {
+          throw LegadoJsUnsupportedException('不支持的属性访问: .$name');
+        } else {
+          value = _getProperty(value, name.text);
+        }
+      } else if (_matchOp('[')) {
+        final index = parseExpression();
+        _expectOp(']');
+        value = _getIndex(value, index);
+      } else if (_checkOp('(')) {
+        final args = _parseArguments();
+        if (value is _BuiltinFunction) {
+          value = _callBuiltin(value.name, args);
+        } else if (value is _BuiltinRef) {
+          throw LegadoJsUnsupportedException('${value.name} 不是函数');
+        } else {
+          throw LegadoJsUnsupportedException('值不可调用');
+        }
+      } else {
+        return value;
+      }
+    }
+  }
+
+  Object? _parsePrimary() {
+    final token = _advance();
+    switch (token.type) {
+      case _TokenType.number:
+      case _TokenType.string:
+        return token.value;
+      case _TokenType.ident:
+        return _resolveIdentifier(token.text);
+      case _TokenType.op:
+        if (token.text == '(') {
+          final value = parseExpression();
+          _expectOp(')');
+          return value;
+        }
+        if (token.text == '[') {
+          final list = <Object?>[];
+          if (!_matchOp(']')) {
+            do {
+              list.add(parseExpression());
+            } while (_matchOp(','));
+            _expectOp(']');
+          }
+          return list;
+        }
+        throw LegadoJsUnsupportedException('意外的符号: ${token.text}');
+      case _TokenType.eof:
+        throw LegadoJsUnsupportedException('表达式不完整');
+    }
+  }
+
+  Object? _parseRelational() {
+    var left = _parseAdditive();
+    while (true) {
+      if (_matchOp('<')) {
+        left = _relational(left, _parseAdditive(), (c) => c < 0);
+      } else if (_matchOp('<=')) {
+        left = _relational(left, _parseAdditive(), (c) => c <= 0);
+      } else if (_matchOp('>')) {
+        left = _relational(left, _parseAdditive(), (c) => c > 0);
+      } else if (_matchOp('>=')) {
+        left = _relational(left, _parseAdditive(), (c) => c >= 0);
+      } else {
+        return left;
+      }
+    }
+  }
+
+  Object? _parseUnary() {
+    if (_matchOp('!')) return !_jsTruthy(_parseUnary());
+    if (_matchOp('-')) return -_toNumber(_parseUnary());
+    if (_matchOp('+')) return _toNumber(_parseUnary());
+    return _parsePostfix();
+  }
+
+  bool _relational(Object? a, Object? b, bool Function(num) test) {
+    final result = _compare(a, b);
+    if (result is double && result.isNaN) return false;
+    return test(result);
+  }
+
+  Object? _resolveIdentifier(String name) {
+    switch (name) {
+      case 'true':
+        return true;
+      case 'false':
+        return false;
+      case 'null':
+      case 'undefined':
+        return null;
+      case 'NaN':
+        return double.nan;
+      case 'Infinity':
+        return double.infinity;
+      case 'Math':
+        return const _BuiltinRef('Math');
+      case 'String':
+      case 'Number':
+      case 'Boolean':
+      case 'parseInt':
+      case 'parseFloat':
+      case 'isNaN':
+        return _BuiltinFunction(name);
+    }
+    const statementKeywords = {
+      'var',
+      'let',
+      'const',
+      'function',
+      'return',
+      'if',
+      'else',
+      'for',
+      'while',
+      'switch',
+      'try',
+      'new',
+    };
+    if (statementKeywords.contains(name)) {
+      throw LegadoJsUnsupportedException('暂不支持 JS 语句关键字: $name');
+    }
+    if (bindings.containsKey(name)) {
+      return bindings[name];
+    }
+    throw LegadoJsException('未定义的变量: $name');
+  }
+}
+
+class _Lexer {
+  final String source;
+
+  int _pos = 0;
+  _Lexer(this.source);
+
+  List<_Token> tokenize() {
+    final tokens = <_Token>[];
+    while (true) {
+      _skipWhitespace();
+      if (_pos >= source.length) {
+        tokens.add(const _Token(_TokenType.eof, ''));
+        return tokens;
+      }
+      final c = source[_pos];
+      if (_isDigit(c) ||
+          (c == '.' &&
+              _pos + 1 < source.length &&
+              _isDigit(source[_pos + 1]))) {
+        tokens.add(_readNumber());
+      } else if (c == "'" || c == '"') {
+        tokens.add(_readString());
+      } else if (_isIdentStart(c)) {
+        tokens.add(_readIdent());
+      } else {
+        tokens.add(_readOperator());
+      }
+    }
+  }
+
+  _Token _readIdent() {
+    final start = _pos;
+    while (_pos < source.length && _isIdentPart(source[_pos])) {
+      _pos++;
+    }
+    final text = source.substring(start, _pos);
+    return _Token(_TokenType.ident, text, text);
+  }
+
+  _Token _readNumber() {
+    final start = _pos;
+    while (_pos < source.length && _isDigit(source[_pos])) {
+      _pos++;
+    }
+    if (_pos < source.length && source[_pos] == '.') {
+      _pos++;
+      while (_pos < source.length && _isDigit(source[_pos])) {
+        _pos++;
+      }
+    }
+    if (_pos < source.length && (source[_pos] == 'e' || source[_pos] == 'E')) {
+      var look = _pos + 1;
+      if (look < source.length &&
+          (source[look] == '+' || source[look] == '-')) {
+        look++;
+      }
+      if (look < source.length && _isDigit(source[look])) {
+        _pos = look;
+        while (_pos < source.length && _isDigit(source[_pos])) {
+          _pos++;
+        }
+      }
+    }
+    final text = source.substring(start, _pos);
+    final num? value =
+        text.contains('.') || text.contains('e') || text.contains('E')
+            ? double.tryParse(text)
+            : int.tryParse(text) ?? double.tryParse(text);
+    return _Token(_TokenType.number, text, value ?? double.nan);
+  }
+
+  _Token _readOperator() {
+    const multi = [
+      '===',
+      '!==',
+      '==',
+      '!=',
+      '<=',
+      '>=',
+      '&&',
+      '||',
+      '??',
+    ];
+    for (final op in multi) {
+      if (source.startsWith(op, _pos)) {
+        _pos += op.length;
+        return _Token(_TokenType.op, op);
+      }
+    }
+    final c = source[_pos];
+    _pos++;
+    const singles = '+-*/%()?:!<>=.,[]';
+    if (!singles.contains(c)) {
+      throw LegadoJsUnsupportedException('不支持的字符: $c');
+    }
+    return _Token(_TokenType.op, c);
+  }
+
+  _Token _readString() {
+    final quote = source[_pos];
+    _pos++;
+    final buffer = StringBuffer();
+    while (_pos < source.length) {
+      final c = source[_pos];
+      _pos++;
+      if (c == quote) {
+        return _Token(_TokenType.string, buffer.toString(), buffer.toString());
+      }
+      if (c == '\\' && _pos < source.length) {
+        final esc = source[_pos];
+        _pos++;
+        if (esc == 'n') {
+          buffer.write('\n');
+        } else if (esc == 'r') {
+          buffer.write('\r');
+        } else if (esc == 't') {
+          buffer.write('\t');
+        } else if (esc == 'b') {
+          buffer.write('\b');
+        } else if (esc == 'f') {
+          buffer.write('\f');
+        } else if (esc == 'u') {
+          if (_pos + 4 <= source.length) {
+            final code = int.tryParse(
+              source.substring(_pos, _pos + 4),
+              radix: 16,
+            );
+            if (code != null) {
+              buffer.writeCharCode(code);
+              _pos += 4;
+            } else {
+              buffer.write('u');
+            }
+          } else {
+            buffer.write('u');
+          }
+        } else {
+          buffer.write(esc);
+        }
+      } else {
+        buffer.write(c);
+      }
+    }
+    throw LegadoJsUnsupportedException('字符串未闭合');
+  }
+
+  void _skipWhitespace() {
+    while (_pos < source.length &&
+        (source[_pos] == ' ' ||
+            source[_pos] == '\t' ||
+            source[_pos] == '\n' ||
+            source[_pos] == '\r')) {
+      _pos++;
+    }
+  }
+
+  static bool _isDigit(String c) =>
+      c.codeUnitAt(0) >= 0x30 && c.codeUnitAt(0) <= 0x39;
+
+  static bool _isIdentPart(String c) => _isDigit(c) || _isIdentStart(c);
+
+  static bool _isIdentStart(String c) {
+    final u = c.codeUnitAt(0);
+    return c == '_' ||
+        c == r'$' ||
+        (u >= 0x41 && u <= 0x5a) ||
+        (u >= 0x61 && u <= 0x7a);
+  }
+}
+
+class _Token {
+  final _TokenType type;
+  final String text;
+  final Object? value;
+
+  const _Token(this.type, this.text, [this.value]);
+}
+
+enum _TokenType { number, string, ident, op, eof }

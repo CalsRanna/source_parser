@@ -19,6 +19,10 @@ class ExploreViewModel {
     loading.value = false;
   }
 
+  Future<void> refresh() async {
+    await _loadExploreBooks();
+  }
+
   Future<void> _loadExploreBooks() async {
     await settingViewModel.initSignals();
     final sourceId = settingViewModel.setting.value?.exploreSource ?? 0;
@@ -66,9 +70,5 @@ class ExploreViewModel {
     }
 
     exploreBooks.value = results;
-  }
-
-  Future<void> refresh() async {
-    await _loadExploreBooks();
   }
 }

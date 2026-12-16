@@ -42,6 +42,10 @@ class SourceFormViewModel {
     SourceSearchConfigurationRoute().push(context);
   }
 
+  void navigateSourceFormDebugPage(BuildContext context) {
+    SourceFormDebugRoute(source: source.value).push(context);
+  }
+
   Future<void> storeSource() async {
     var service = SourceService();
     if (source.value.id == 0) {
@@ -56,22 +60,6 @@ class SourceFormViewModel {
     }
   }
 
-  void updateExploreJson(String exploreJson) {
-    source.value = source.value.copyWith(exploreJson: exploreJson);
-  }
-
-  void updateName(String name) {
-    source.value = source.value.copyWith(name: name);
-  }
-
-  void updateUrl(String url) {
-    source.value = source.value.copyWith(url: url);
-  }
-
-  void navigateSourceFormDebugPage(BuildContext context) {
-    SourceFormDebugRoute(source: source.value).push(context);
-  }
-
   void toggleEnabled() {
     source.value = source.value.copyWith(enabled: !source.value.enabled);
   }
@@ -81,64 +69,68 @@ class SourceFormViewModel {
         source.value.copyWith(exploreEnabled: !source.value.exploreEnabled);
   }
 
-  void updateComment(String comment) {
-    source.value = source.value.copyWith(comment: comment);
+  void updateCatalogueChapters(String value) {
+    source.value = source.value.copyWith(catalogueChapters: value);
   }
 
-  void updateHeader(String header) {
-    source.value = source.value.copyWith(header: header);
+  void updateCatalogueMethod(String value) {
+    source.value = source.value.copyWith(catalogueMethod: value);
+  }
+
+  void updateCatalogueName(String value) {
+    source.value = source.value.copyWith(catalogueName: value);
+  }
+
+  void updateCataloguePagination(String value) {
+    source.value = source.value.copyWith(cataloguePagination: value);
+  }
+
+  void updateCataloguePaginationValidation(String value) {
+    source.value = source.value.copyWith(cataloguePaginationValidation: value);
+  }
+
+  void updateCataloguePreset(String value) {
+    source.value = source.value.copyWith(cataloguePreset: value);
+  }
+
+  void updateCatalogueUpdatedAt(String value) {
+    source.value = source.value.copyWith(catalogueUpdatedAt: value);
+  }
+
+  void updateCatalogueUrl(String value) {
+    source.value = source.value.copyWith(catalogueUrl: value);
   }
 
   void updateCharset(String charset) {
     source.value = source.value.copyWith(charset: charset);
   }
 
-  void updateSearchUrl(String value) {
-    source.value = source.value.copyWith(searchUrl: value);
+  void updateComment(String comment) {
+    source.value = source.value.copyWith(comment: comment);
   }
 
-  void updateSearchMethod(String value) {
-    source.value = source.value.copyWith(searchMethod: value);
+  void updateContentContent(String value) {
+    source.value = source.value.copyWith(contentContent: value);
   }
 
-  void updateSearchBooks(String value) {
-    source.value = source.value.copyWith(searchBooks: value);
+  void updateContentMethod(String value) {
+    source.value = source.value.copyWith(contentMethod: value);
   }
 
-  void updateSearchAuthor(String value) {
-    source.value = source.value.copyWith(searchAuthor: value);
+  void updateContentPagination(String value) {
+    source.value = source.value.copyWith(contentPagination: value);
   }
 
-  void updateSearchCategory(String value) {
-    source.value = source.value.copyWith(searchCategory: value);
+  void updateContentPaginationValidation(String value) {
+    source.value = source.value.copyWith(contentPaginationValidation: value);
   }
 
-  void updateSearchCover(String value) {
-    source.value = source.value.copyWith(searchCover: value);
+  void updateExploreJson(String exploreJson) {
+    source.value = source.value.copyWith(exploreJson: exploreJson);
   }
 
-  void updateSearchIntroduction(String value) {
-    source.value = source.value.copyWith(searchIntroduction: value);
-  }
-
-  void updateSearchLatestChapter(String value) {
-    source.value = source.value.copyWith(searchLatestChapter: value);
-  }
-
-  void updateSearchName(String value) {
-    source.value = source.value.copyWith(searchName: value);
-  }
-
-  void updateSearchInformationUrl(String value) {
-    source.value = source.value.copyWith(searchInformationUrl: value);
-  }
-
-  void updateSearchWordCount(String value) {
-    source.value = source.value.copyWith(searchWordCount: value);
-  }
-
-  void updateInformationMethod(String value) {
-    source.value = source.value.copyWith(informationMethod: value);
+  void updateHeader(String header) {
+    source.value = source.value.copyWith(header: header);
   }
 
   void updateInformationAuthor(String value) {
@@ -165,6 +157,10 @@ class SourceFormViewModel {
     source.value = source.value.copyWith(informationLatestChapter: value);
   }
 
+  void updateInformationMethod(String value) {
+    source.value = source.value.copyWith(informationMethod: value);
+  }
+
   void updateInformationName(String value) {
     source.value = source.value.copyWith(informationName: value);
   }
@@ -173,51 +169,55 @@ class SourceFormViewModel {
     source.value = source.value.copyWith(informationWordCount: value);
   }
 
-  void updateContentMethod(String value) {
-    source.value = source.value.copyWith(contentMethod: value);
+  void updateName(String name) {
+    source.value = source.value.copyWith(name: name);
   }
 
-  void updateContentContent(String value) {
-    source.value = source.value.copyWith(contentContent: value);
+  void updateSearchAuthor(String value) {
+    source.value = source.value.copyWith(searchAuthor: value);
   }
 
-  void updateContentPagination(String value) {
-    source.value = source.value.copyWith(contentPagination: value);
+  void updateSearchBooks(String value) {
+    source.value = source.value.copyWith(searchBooks: value);
   }
 
-  void updateContentPaginationValidation(String value) {
-    source.value = source.value.copyWith(contentPaginationValidation: value);
+  void updateSearchCategory(String value) {
+    source.value = source.value.copyWith(searchCategory: value);
   }
 
-  void updateCatalogueMethod(String value) {
-    source.value = source.value.copyWith(catalogueMethod: value);
+  void updateSearchCover(String value) {
+    source.value = source.value.copyWith(searchCover: value);
   }
 
-  void updateCataloguePreset(String value) {
-    source.value = source.value.copyWith(cataloguePreset: value);
+  void updateSearchInformationUrl(String value) {
+    source.value = source.value.copyWith(searchInformationUrl: value);
   }
 
-  void updateCatalogueChapters(String value) {
-    source.value = source.value.copyWith(catalogueChapters: value);
+  void updateSearchIntroduction(String value) {
+    source.value = source.value.copyWith(searchIntroduction: value);
   }
 
-  void updateCatalogueName(String value) {
-    source.value = source.value.copyWith(catalogueName: value);
+  void updateSearchLatestChapter(String value) {
+    source.value = source.value.copyWith(searchLatestChapter: value);
   }
 
-  void updateCatalogueUpdatedAt(String value) {
-    source.value = source.value.copyWith(catalogueUpdatedAt: value);
+  void updateSearchMethod(String value) {
+    source.value = source.value.copyWith(searchMethod: value);
   }
 
-  void updateCatalogueUrl(String value) {
-    source.value = source.value.copyWith(catalogueUrl: value);
+  void updateSearchName(String value) {
+    source.value = source.value.copyWith(searchName: value);
   }
 
-  void updateCataloguePagination(String value) {
-    source.value = source.value.copyWith(cataloguePagination: value);
+  void updateSearchUrl(String value) {
+    source.value = source.value.copyWith(searchUrl: value);
   }
 
-  void updateCataloguePaginationValidation(String value) {
-    source.value = source.value.copyWith(cataloguePaginationValidation: value);
+  void updateSearchWordCount(String value) {
+    source.value = source.value.copyWith(searchWordCount: value);
+  }
+
+  void updateUrl(String url) {
+    source.value = source.value.copyWith(url: url);
   }
 }

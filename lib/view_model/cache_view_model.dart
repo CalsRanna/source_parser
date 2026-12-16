@@ -17,9 +17,7 @@ class CacheViewModel {
     _controller = StreamController<int>();
   }
 
-  Future<void> initSignals() async {
-    // Initialize signals if needed
-  }
+  Stream<int> get progressStream => _controller.stream;
 
   Future<void> cacheChapters({
     required Book book,
@@ -67,10 +65,12 @@ class CacheViewModel {
     await _controller.close();
   }
 
-  Stream<int> get progressStream => _controller.stream;
-
   Future<void> dispose() async {
     await _controller.close();
+  }
+
+  Future<void> initSignals() async {
+    // Initialize signals if needed
   }
 
   Future<void> resetStats() async {

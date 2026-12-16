@@ -13,6 +13,21 @@ class LayoutViewModel {
     loading.value = false;
   }
 
+  Future<void> updateSlot(LayoutSlot slot, {int index = 0}) async {
+    final currentLayout = layout.value;
+
+    if (index == 0) currentLayout.slot0 = slot.name;
+    if (index == 1) currentLayout.slot1 = slot.name;
+    if (index == 2) currentLayout.slot2 = slot.name;
+    if (index == 3) currentLayout.slot3 = slot.name;
+    if (index == 4) currentLayout.slot4 = slot.name;
+    if (index == 5) currentLayout.slot5 = slot.name;
+    if (index == 6) currentLayout.slot6 = slot.name;
+
+    await _layoutService.updateLayout(currentLayout);
+    layout.value = currentLayout;
+  }
+
   Future<void> _loadLayout() async {
     var currentLayout = await _layoutService.getLayout();
     if (currentLayout == null) {
@@ -27,21 +42,6 @@ class LayoutViewModel {
 
       await _layoutService.createLayout(currentLayout);
     }
-    layout.value = currentLayout;
-  }
-
-  Future<void> updateSlot(LayoutSlot slot, {int index = 0}) async {
-    final currentLayout = layout.value;
-
-    if (index == 0) currentLayout.slot0 = slot.name;
-    if (index == 1) currentLayout.slot1 = slot.name;
-    if (index == 2) currentLayout.slot2 = slot.name;
-    if (index == 3) currentLayout.slot3 = slot.name;
-    if (index == 4) currentLayout.slot4 = slot.name;
-    if (index == 5) currentLayout.slot5 = slot.name;
-    if (index == 6) currentLayout.slot6 = slot.name;
-
-    await _layoutService.updateLayout(currentLayout);
     layout.value = currentLayout;
   }
 }

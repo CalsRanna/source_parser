@@ -11,6 +11,19 @@ class AppThemeViewModel {
 
   bool _initialized = false;
 
+  Future<void> deleteTheme(Theme theme) async {
+    if (themes.value.length <= 1) {
+      throw Exception('不能删除最后一个主题');
+    }
+    await _themeService.destroyTheme(theme.id ?? 0);
+    final updatedThemes = themes.value.where((t) => t.id != theme.id).toList();
+    themes.value = updatedThemes;
+    if (currentTheme.value.id == theme.id) {
+      currentTheme.value = themes.value.first;
+      await SharedPreferenceUtil.setThemeId(currentTheme.value.id ?? 0);
+    }
+  }
+
   Future<void> initSignals() async {
     if (_initialized) return;
     loading.value = true;
@@ -25,22 +38,10 @@ class AppThemeViewModel {
     await initSignals();
   }
 
-  Future<void> _loadThemes() async {
-    final loadedThemes = await _themeService.getThemes();
-    if (loadedThemes.isNotEmpty) {
-      themes.value = loadedThemes;
-    } else {
-      final theme = Theme();
-      await _themeService.addTheme(theme);
-      themes.value = await _themeService.getThemes();
-    }
-  }
-
-  Future<void> _loadCurrentTheme() async {
-    final themeId = await SharedPreferenceUtil.getThemeId();
-    final theme =
-        themes.value.where((theme) => theme.id == themeId).firstOrNull;
-    currentTheme.value = theme ?? Theme();
+  Future<void> selectTheme(Theme theme) async {
+    if (currentTheme.value.id == theme.id) return;
+    await SharedPreferenceUtil.setThemeId(theme.id ?? 0);
+    currentTheme.value = theme;
   }
 
   Future<void> updateTheme(Theme theme) async {
@@ -56,22 +57,21 @@ class AppThemeViewModel {
     }
   }
 
-  Future<void> deleteTheme(Theme theme) async {
-    if (themes.value.length <= 1) {
-      throw Exception('不能删除最后一个主题');
-    }
-    await _themeService.destroyTheme(theme.id ?? 0);
-    final updatedThemes = themes.value.where((t) => t.id != theme.id).toList();
-    themes.value = updatedThemes;
-    if (currentTheme.value.id == theme.id) {
-      currentTheme.value = themes.value.first;
-      await SharedPreferenceUtil.setThemeId(currentTheme.value.id ?? 0);
-    }
+  Future<void> _loadCurrentTheme() async {
+    final themeId = await SharedPreferenceUtil.getThemeId();
+    final theme =
+        themes.value.where((theme) => theme.id == themeId).firstOrNull;
+    currentTheme.value = theme ?? Theme();
   }
 
-  Future<void> selectTheme(Theme theme) async {
-    if (currentTheme.value.id == theme.id) return;
-    await SharedPreferenceUtil.setThemeId(theme.id ?? 0);
-    currentTheme.value = theme;
+  Future<void> _loadThemes() async {
+    final loadedThemes = await _themeService.getThemes();
+    if (loadedThemes.isNotEmpty) {
+      themes.value = loadedThemes;
+    } else {
+      final theme = Theme();
+      await _themeService.addTheme(theme);
+      themes.value = await _themeService.getThemes();
+    }
   }
 }

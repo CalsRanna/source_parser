@@ -2,9 +2,38 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
+/// 从 WebView 当前页面读取 `document.cookie`。
+///
+/// 注意：受平台 API 限制，仅能读取非 HttpOnly Cookie；登录页面若使用
+/// HttpOnly Cookie，建议通过请求头或 JS 登录逻辑补充。
+Future<Map<String, String>> readWebViewCookies(
+  WebViewController controller,
+) async {
+  try {
+    final raw =
+        await controller.runJavaScriptReturningResult('document.cookie');
+    final text = WebViewFlutterLegadoRunner._normalizeJsResult(raw);
+    if (text.trim().isEmpty) return const {};
+    return _parseCookieHeader(text);
+  } catch (_) {
+    return const {};
+  }
+}
+
+Map<String, String> _parseCookieHeader(String cookie) {
+  final result = <String, String>{};
+  for (final pair in cookie.split(';')) {
+    final index = pair.indexOf('=');
+    if (index <= 0) continue;
+    final name = pair.substring(0, index).trim();
+    final value = pair.substring(index + 1).trim();
+    if (name.isNotEmpty) result[name] = value;
+  }
+  return result;
+}
 
 /// 基于 `webview_flutter` 的后台 WebView 执行器（Android / iOS / macOS）。
 ///
@@ -14,9 +43,9 @@ import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 /// - 支持 `overrideUrlRegex` 拦截跳转地址、`sourceRegex` 从资源记录中嗅探地址；
 /// - 规则 `@webJs` 场景会注入 `window.result` 与 `window.source`。
 class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
-  WebViewFlutterLegadoRunner({this.userAgent});
-
   final String? userAgent;
+
+  WebViewFlutterLegadoRunner({this.userAgent});
 
   @override
   Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
@@ -204,43 +233,13 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
 }
 
 class _LoadedPage {
+  final String url;
+
+  final Map<String, String> cookies;
+  final String? overrideBody;
   const _LoadedPage({
     required this.url,
     required this.cookies,
     this.overrideBody,
   });
-
-  final String url;
-  final Map<String, String> cookies;
-  final String? overrideBody;
-}
-
-/// 从 WebView 当前页面读取 `document.cookie`。
-///
-/// 注意：受平台 API 限制，仅能读取非 HttpOnly Cookie；登录页面若使用
-/// HttpOnly Cookie，建议通过请求头或 JS 登录逻辑补充。
-Future<Map<String, String>> readWebViewCookies(
-  WebViewController controller,
-) async {
-  try {
-    final raw =
-        await controller.runJavaScriptReturningResult('document.cookie');
-    final text = WebViewFlutterLegadoRunner._normalizeJsResult(raw);
-    if (text.trim().isEmpty) return const {};
-    return _parseCookieHeader(text);
-  } catch (_) {
-    return const {};
-  }
-}
-
-Map<String, String> _parseCookieHeader(String cookie) {
-  final result = <String, String>{};
-  for (final pair in cookie.split(';')) {
-    final index = pair.indexOf('=');
-    if (index <= 0) continue;
-    final name = pair.substring(0, index).trim();
-    final value = pair.substring(index + 1).trim();
-    if (name.isNotEmpty) result[name] = value;
-  }
-  return result;
 }

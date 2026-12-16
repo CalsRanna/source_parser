@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:html/dom.dart' as dom;
-
 import 'package:source_parser/legado/rule/analyze_by_json_path.dart';
 import 'package:source_parser/legado/rule/analyze_by_jsoup.dart';
 import 'package:source_parser/legado/rule/analyze_by_regex.dart';
@@ -11,24 +10,6 @@ import 'package:source_parser/legado/rule/js_runtime.dart';
 
 /// Legado 规则支持的模式（对应 `AnalyzeRule.Mode`）。
 enum AnalyzeMode { xpath, json, defaultMode, js, regex, webJs }
-
-/// 规则执行过程中 `@put` / `@get` 等变量与书源/书籍级别变量共用的存储。
-class LegadoVariableStore {
-  final Map<String, String> _values = {};
-
-  String get(String key) => _values[key] ?? '';
-
-  String put(String key, String value) {
-    _values[key] = value;
-    return value;
-  }
-
-  bool containsKey(String key) => _values.containsKey(key);
-
-  Map<String, String> get values => Map.unmodifiable(_values);
-
-  void clear() => _values.clear();
-}
 
 /// Legado `AnalyzeRule` 的 Dart 移植。
 ///
@@ -40,6 +21,43 @@ class LegadoVariableStore {
 /// - `&&` / `||` / `%%` 组合规则
 /// - `getString` / `getStringList` / `getElements`
 class AnalyzeRule implements LegadoJsRuleBridge {
+  static const _namedEntities = {
+    'amp': '&',
+    'lt': '<',
+    'gt': '>',
+    'quot': '"',
+    'apos': "'",
+    'nbsp': ' ',
+    'ensp': ' ',
+    'emsp': ' ',
+    'thinsp': ' ',
+    'copy': '©',
+    'reg': '®',
+    'hellip': '…',
+    'mdash': '—',
+    'ndash': '–',
+    'lsquo': '‘',
+    'rsquo': '’',
+    'ldquo': '“',
+    'rdquo': '”',
+    'middot': '·',
+    'bull': '•',
+    'times': '×',
+    'divide': '÷',
+  };
+
+  Object? _content;
+  String _baseUrl;
+  bool _isJson = false;
+  bool _isRegex = false;
+
+  final LegadoVariableStore variables;
+  final LegadoJsRuntime _jsRuntime;
+  final Map<String, Object?> _jsBindings;
+  final Map<String, String> _context;
+  final String _jsLib;
+  final Map<String, String> _localBindings = {};
+
   AnalyzeRule({
     Object? content,
     String baseUrl = '',
@@ -58,71 +76,11 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     _isJson = _detectJson(_content);
   }
 
-  Object? _content;
-  String _baseUrl;
-  bool _isJson = false;
-  bool _isRegex = false;
-
-  final LegadoVariableStore variables;
-  final LegadoJsRuntime _jsRuntime;
-  final Map<String, Object?> _jsBindings;
-  final Map<String, String> _context;
-  final String _jsLib;
-  final Map<String, String> _localBindings = {};
-
-  static bool _detectJson(Object? content) {
-    if (content is! String) return false;
-    final str = content.trim();
-    return (str.startsWith('{') && str.endsWith('}')) ||
-        (str.startsWith('[') && str.endsWith(']'));
-  }
-
-  @override
-  Object? get content => _content;
-
   @override
   String get baseUrl => _baseUrl;
 
   @override
-  AnalyzeRule setContent(Object? content, {String? baseUrl}) {
-    _content = content ?? '';
-    _isJson = _detectJson(_content);
-    if (baseUrl != null) _baseUrl = baseUrl;
-    return this;
-  }
-
-  AnalyzeRule setBaseUrl(String baseUrl) {
-    _baseUrl = baseUrl;
-    return this;
-  }
-
-  AnalyzeRule setLocal(String key, String value) {
-    _localBindings[key] = value;
-    return this;
-  }
-
-  /// 增加一个暴露给 JS 的变量（如 `book`、`chapter`、`source`）。
-  void putJsBinding(String key, Object? value) {
-    _jsBindings[key] = value;
-  }
-
-  // ---------------------------------------------------------------------------
-  // 变量存取
-  // ---------------------------------------------------------------------------
-
-  @override
-  String put(String key, String value) {
-    return variables.put(key, value);
-  }
-
-  @override
-  String get(String key) {
-    final local = _localBindings[key];
-    if (local != null) return local;
-    final context = _context[key];
-    if (context != null) return context;
-    return variables.get(key);
-  }
+  Object? get content => _content;
 
   // ---------------------------------------------------------------------------
   // JS 执行
@@ -158,295 +116,14 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // getString / getStringList
-  // ---------------------------------------------------------------------------
-
-  /// 获取文本结果。
   @override
-  String getString(
-    String? ruleStr, {
-    Object? content,
-    bool isUrl = false,
-    bool unescape = true,
-  }) {
-    if (ruleStr == null || ruleStr.isEmpty) return '';
-    final ruleList = _splitSourceRule(ruleStr);
-    return _getStringByRules(
-      ruleList,
-      mContent: content,
-      isUrl: isUrl,
-      unescape: unescape,
-    );
+  String get(String key) {
+    final local = _localBindings[key];
+    if (local != null) return local;
+    final context = _context[key];
+    if (context != null) return context;
+    return variables.get(key);
   }
-
-  String _getStringByRules(
-    List<_SourceRule> ruleList, {
-    Object? mContent,
-    bool isUrl = false,
-    bool unescape = true,
-  }) {
-    var result = _getStringResult(ruleList, mContent: mContent, isUrl: isUrl);
-    var str = result ?? '';
-    if (unescape && str.contains('&')) {
-      str = _unescapeHtml4(str);
-    }
-    if (isUrl) {
-      if (str.trim().isEmpty) return _baseUrl;
-      return _absoluteUrl(str);
-    }
-    return str;
-  }
-
-  String? _getStringResult(
-    List<_SourceRule> ruleList, {
-    Object? mContent,
-    bool isUrl = false,
-  }) {
-    Object? result;
-    final content = mContent ?? _content;
-
-    if (content is Map && ruleList.isNotEmpty) {
-      final sourceRule = ruleList.first;
-      _putRule(sourceRule.putMap);
-      sourceRule.makeUpRule(content, this);
-      Object? value;
-      if (sourceRule.mode == AnalyzeMode.js) {
-        value = evalJS(sourceRule.rule, content);
-      } else if (sourceRule.rule.startsWith(r'$') ||
-          sourceRule.rule.toLowerCase().startsWith('@json:')) {
-        value = AnalyzeByJsonPath(content).getString(sourceRule.rule);
-      } else {
-        value = content[sourceRule.rule] ?? content[sourceRule.rule.trim()];
-      }
-      var text = value?.toString() ?? '';
-      if (sourceRule.replaceRegex.isNotEmpty) {
-        text = _replaceRegex(text, sourceRule);
-      }
-      return text;
-    }
-
-    result = content;
-    for (final sourceRule in ruleList) {
-      _putRule(sourceRule.putMap);
-      sourceRule.makeUpRule(result, this);
-      if (result == null) continue;
-      final rule = sourceRule.rule;
-      if (rule.trim().isNotEmpty || sourceRule.replaceRegex.isEmpty) {
-        switch (sourceRule.mode) {
-          case AnalyzeMode.webJs:
-            result = _webJsResult(rule, result);
-          case AnalyzeMode.js:
-            result = evalJS(rule, result);
-          case AnalyzeMode.json:
-            result = AnalyzeByJsonPath(result).getString(rule);
-          case AnalyzeMode.xpath:
-            result = AnalyzeByXPath(result).getString(rule);
-          case AnalyzeMode.defaultMode:
-            if (isUrl) {
-              result = AnalyzeByJsoup(result).getString0(rule);
-            } else {
-              result = AnalyzeByJsoup(result).getString(rule);
-            }
-          case AnalyzeMode.regex:
-            result = rule;
-        }
-      }
-      if (result != null && sourceRule.replaceRegex.isNotEmpty) {
-        result = _replaceRegex(result.toString(), sourceRule);
-      }
-    }
-    if (result == null) return null;
-    return result.toString();
-  }
-
-  /// 获取文本列表。
-  @override
-  List<String>? getStringList(
-    String? ruleStr, {
-    Object? content,
-    bool isUrl = false,
-  }) {
-    if (ruleStr == null || ruleStr.isEmpty) return null;
-    final ruleList = _splitSourceRule(ruleStr);
-    return _getStringListByRules(ruleList, mContent: content, isUrl: isUrl);
-  }
-
-  List<String>? _getStringListByRules(
-    List<_SourceRule> ruleList, {
-    Object? mContent,
-    bool isUrl = false,
-  }) {
-    Object? result;
-    final content = mContent ?? _content;
-
-    if (content is Map && ruleList.isNotEmpty) {
-      final sourceRule = ruleList.first;
-      _putRule(sourceRule.putMap);
-      sourceRule.makeUpRule(content, this);
-      Object? value;
-      if (sourceRule.mode == AnalyzeMode.js) {
-        value = evalJS(sourceRule.rule, content);
-      } else if (sourceRule.rule.startsWith(r'$') ||
-          sourceRule.rule.toLowerCase().startsWith('@json:')) {
-        value = AnalyzeByJsonPath(content).getStringList(sourceRule.rule);
-      } else {
-        value = content[sourceRule.rule] ?? content[sourceRule.rule.trim()];
-      }
-      if (sourceRule.replaceRegex.isNotEmpty) {
-        if (value is List) {
-          value = value
-              .map((e) => _replaceRegex(e.toString(), sourceRule))
-              .toList();
-        } else if (value != null) {
-          value = _replaceRegex(value.toString(), sourceRule);
-        }
-      }
-      return _normalizeStringList(value, isUrl: isUrl);
-    }
-
-    result = content;
-    for (final sourceRule in ruleList) {
-      _putRule(sourceRule.putMap);
-      sourceRule.makeUpRule(result, this);
-      if (result == null) continue;
-      final rule = sourceRule.rule;
-      if (rule.trim().isNotEmpty) {
-        switch (sourceRule.mode) {
-          case AnalyzeMode.webJs:
-            result = _webJsResult(rule, result);
-          case AnalyzeMode.js:
-            result = evalJS(rule, result);
-          case AnalyzeMode.json:
-            result = AnalyzeByJsonPath(result).getStringList(rule);
-          case AnalyzeMode.xpath:
-            result = AnalyzeByXPath(result).getStringList(rule);
-          case AnalyzeMode.defaultMode:
-            result = AnalyzeByJsoup(result).getStringList(rule);
-          case AnalyzeMode.regex:
-            result = rule;
-        }
-      }
-      if (sourceRule.replaceRegex.isNotEmpty && result != null) {
-        if (result is List) {
-          result = result
-              .map((item) => _replaceRegex(item.toString(), sourceRule))
-              .toList();
-        } else {
-          result = _replaceRegex(result.toString(), sourceRule);
-        }
-      }
-    }
-
-    return _normalizeStringList(result, isUrl: isUrl);
-  }
-
-  List<String>? _normalizeStringList(Object? result, {bool isUrl = false}) {
-    if (result == null) return null;
-    List<String> list;
-    if (result is String) {
-      list = result.split('\n');
-    } else if (result is List) {
-      list = result.map((item) => item?.toString() ?? '').toList();
-    } else {
-      list = [result.toString()];
-    }
-    if (isUrl) {
-      final urlList = <String>[];
-      for (final url in list) {
-        final absolute = _absoluteUrl(url);
-        if (absolute.isNotEmpty && !urlList.contains(absolute)) {
-          urlList.add(absolute);
-        }
-      }
-      return urlList;
-    }
-    return list;
-  }
-
-  // ---------------------------------------------------------------------------
-  // @webJs 规则支持
-  // ---------------------------------------------------------------------------
-
-  /// 执行 `@webJs` 规则：通过重放机制让外层 [LegadoWebViewRunner] 在 WebView 中
-  /// 载入 HTML 并运行页面脚本。
-  String _webJsResult(String jsStr, Object? result) {
-    final runtime = _jsRuntime;
-    if (runtime is! LegadoJsReplayMemo) {
-      throw const LegadoJsUnsupportedException(
-        '当前 JS 运行时暂不支持 @webJs 规则',
-      );
-    }
-    final replay = runtime as LegadoJsReplayMemo;
-    final params = <String, Object?>{
-      'url': _baseUrl,
-      'html': _contentToHtml(_content),
-      'javaScript': jsStr,
-      'result': _encodeWebJsResult(result),
-      'isRule': true,
-    };
-    final request = LegadoJsPendingRequest(
-      id: LegadoJsPendingRequest.buildId('webView', params),
-      kind: 'webView',
-      params: params,
-    );
-    final memo = replay.readReplayMemo(request.id);
-    if (memo == null) {
-      replay.suspendForReplay(request);
-    }
-    return memo['body']?.toString() ?? '';
-  }
-
-  static String _contentToHtml(Object? content) {
-    if (content == null) return '';
-    if (content is String) return content;
-    if (content is dom.Element) return content.outerHtml;
-    if (content is dom.Document)
-      return content.documentElement?.outerHtml ?? '';
-    return content.toString();
-  }
-
-  static String _encodeWebJsResult(Object? result) {
-    if (result == null) return 'null';
-    if (result is String) return jsonEncode(result);
-    if (result is dom.Element) return jsonEncode(result.outerHtml);
-    if (result is dom.Document) {
-      return jsonEncode(result.documentElement?.outerHtml ?? '');
-    }
-    if (result is num || result is bool || result is List || result is Map) {
-      return jsonEncode(result);
-    }
-    return jsonEncode(result.toString());
-  }
-
-  static Object? _parseWebJsObject(String body) {
-    final text = body.trim();
-    if (text.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is Map) return Map<String, dynamic>.from(decoded);
-      return decoded;
-    } catch (_) {
-      return text;
-    }
-  }
-
-  static List<Object> _parseWebJsArray(String body) {
-    final text = body.trim();
-    if (text.isEmpty) return [];
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is List) return decoded.cast<Object>().toList();
-      if (decoded is Map) return [Map<String, dynamic>.from(decoded)];
-    } catch (_) {
-      // 非 JSON 时按单行文本处理。
-    }
-    return [text];
-  }
-
-  // ---------------------------------------------------------------------------
-  // getElements
-  // ---------------------------------------------------------------------------
 
   /// 获取单个元素/对象（对应 Legado `AnalyzeRule.getElement`）。
   Object? getElement(String? ruleStr, {Object? content}) {
@@ -520,6 +197,269 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     return [result];
   }
 
+  /// 获取文本结果。
+  @override
+  String getString(
+    String? ruleStr, {
+    Object? content,
+    bool isUrl = false,
+    bool unescape = true,
+  }) {
+    if (ruleStr == null || ruleStr.isEmpty) return '';
+    final ruleList = _splitSourceRule(ruleStr);
+    return _getStringByRules(
+      ruleList,
+      mContent: content,
+      isUrl: isUrl,
+      unescape: unescape,
+    );
+  }
+
+  /// 获取文本列表。
+  @override
+  List<String>? getStringList(
+    String? ruleStr, {
+    Object? content,
+    bool isUrl = false,
+  }) {
+    if (ruleStr == null || ruleStr.isEmpty) return null;
+    final ruleList = _splitSourceRule(ruleStr);
+    return _getStringListByRules(ruleList, mContent: content, isUrl: isUrl);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 变量存取
+  // ---------------------------------------------------------------------------
+
+  @override
+  String put(String key, String value) {
+    return variables.put(key, value);
+  }
+
+  // ---------------------------------------------------------------------------
+  // getString / getStringList
+  // ---------------------------------------------------------------------------
+
+  /// 增加一个暴露给 JS 的变量（如 `book`、`chapter`、`source`）。
+  void putJsBinding(String key, Object? value) {
+    _jsBindings[key] = value;
+  }
+
+  AnalyzeRule setBaseUrl(String baseUrl) {
+    _baseUrl = baseUrl;
+    return this;
+  }
+
+  @override
+  AnalyzeRule setContent(Object? content, {String? baseUrl}) {
+    _content = content ?? '';
+    _isJson = _detectJson(_content);
+    if (baseUrl != null) _baseUrl = baseUrl;
+    return this;
+  }
+
+  AnalyzeRule setLocal(String key, String value) {
+    _localBindings[key] = value;
+    return this;
+  }
+
+  // ---------------------------------------------------------------------------
+  // URL 与 HTML 实体
+  // ---------------------------------------------------------------------------
+
+  String _absoluteUrl(String url) {
+    final value = url.trim();
+    if (value.isEmpty) return '';
+    if (value.startsWith('data:')) return value;
+    final lower = value.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return value;
+    }
+    if (_baseUrl.isEmpty) return value;
+    try {
+      final base = Uri.parse(_baseUrl);
+      return base.resolve(value).toString();
+    } catch (_) {
+      return value;
+    }
+  }
+
+  String _getStringByRules(
+    List<_SourceRule> ruleList, {
+    Object? mContent,
+    bool isUrl = false,
+    bool unescape = true,
+  }) {
+    var result = _getStringResult(ruleList, mContent: mContent, isUrl: isUrl);
+    var str = result ?? '';
+    if (unescape && str.contains('&')) {
+      str = _unescapeHtml4(str);
+    }
+    if (isUrl) {
+      if (str.trim().isEmpty) return _baseUrl;
+      return _absoluteUrl(str);
+    }
+    return str;
+  }
+
+  // ---------------------------------------------------------------------------
+  // @webJs 规则支持
+  // ---------------------------------------------------------------------------
+
+  List<String>? _getStringListByRules(
+    List<_SourceRule> ruleList, {
+    Object? mContent,
+    bool isUrl = false,
+  }) {
+    Object? result;
+    final content = mContent ?? _content;
+
+    if (content is Map && ruleList.isNotEmpty) {
+      final sourceRule = ruleList.first;
+      _putRule(sourceRule.putMap);
+      sourceRule.makeUpRule(content, this);
+      Object? value;
+      if (sourceRule.mode == AnalyzeMode.js) {
+        value = evalJS(sourceRule.rule, content);
+      } else if (sourceRule.rule.startsWith(r'$') ||
+          sourceRule.rule.toLowerCase().startsWith('@json:')) {
+        value = AnalyzeByJsonPath(content).getStringList(sourceRule.rule);
+      } else {
+        value = content[sourceRule.rule] ?? content[sourceRule.rule.trim()];
+      }
+      if (sourceRule.replaceRegex.isNotEmpty) {
+        if (value is List) {
+          value = value
+              .map((e) => _replaceRegex(e.toString(), sourceRule))
+              .toList();
+        } else if (value != null) {
+          value = _replaceRegex(value.toString(), sourceRule);
+        }
+      }
+      return _normalizeStringList(value, isUrl: isUrl);
+    }
+
+    result = content;
+    for (final sourceRule in ruleList) {
+      _putRule(sourceRule.putMap);
+      sourceRule.makeUpRule(result, this);
+      if (result == null) continue;
+      final rule = sourceRule.rule;
+      if (rule.trim().isNotEmpty) {
+        switch (sourceRule.mode) {
+          case AnalyzeMode.webJs:
+            result = _webJsResult(rule, result);
+          case AnalyzeMode.js:
+            result = evalJS(rule, result);
+          case AnalyzeMode.json:
+            result = AnalyzeByJsonPath(result).getStringList(rule);
+          case AnalyzeMode.xpath:
+            result = AnalyzeByXPath(result).getStringList(rule);
+          case AnalyzeMode.defaultMode:
+            result = AnalyzeByJsoup(result).getStringList(rule);
+          case AnalyzeMode.regex:
+            result = rule;
+        }
+      }
+      if (sourceRule.replaceRegex.isNotEmpty && result != null) {
+        if (result is List) {
+          result = result
+              .map((item) => _replaceRegex(item.toString(), sourceRule))
+              .toList();
+        } else {
+          result = _replaceRegex(result.toString(), sourceRule);
+        }
+      }
+    }
+
+    return _normalizeStringList(result, isUrl: isUrl);
+  }
+
+  String? _getStringResult(
+    List<_SourceRule> ruleList, {
+    Object? mContent,
+    bool isUrl = false,
+  }) {
+    Object? result;
+    final content = mContent ?? _content;
+
+    if (content is Map && ruleList.isNotEmpty) {
+      final sourceRule = ruleList.first;
+      _putRule(sourceRule.putMap);
+      sourceRule.makeUpRule(content, this);
+      Object? value;
+      if (sourceRule.mode == AnalyzeMode.js) {
+        value = evalJS(sourceRule.rule, content);
+      } else if (sourceRule.rule.startsWith(r'$') ||
+          sourceRule.rule.toLowerCase().startsWith('@json:')) {
+        value = AnalyzeByJsonPath(content).getString(sourceRule.rule);
+      } else {
+        value = content[sourceRule.rule] ?? content[sourceRule.rule.trim()];
+      }
+      var text = value?.toString() ?? '';
+      if (sourceRule.replaceRegex.isNotEmpty) {
+        text = _replaceRegex(text, sourceRule);
+      }
+      return text;
+    }
+
+    result = content;
+    for (final sourceRule in ruleList) {
+      _putRule(sourceRule.putMap);
+      sourceRule.makeUpRule(result, this);
+      if (result == null) continue;
+      final rule = sourceRule.rule;
+      if (rule.trim().isNotEmpty || sourceRule.replaceRegex.isEmpty) {
+        switch (sourceRule.mode) {
+          case AnalyzeMode.webJs:
+            result = _webJsResult(rule, result);
+          case AnalyzeMode.js:
+            result = evalJS(rule, result);
+          case AnalyzeMode.json:
+            result = AnalyzeByJsonPath(result).getString(rule);
+          case AnalyzeMode.xpath:
+            result = AnalyzeByXPath(result).getString(rule);
+          case AnalyzeMode.defaultMode:
+            if (isUrl) {
+              result = AnalyzeByJsoup(result).getString0(rule);
+            } else {
+              result = AnalyzeByJsoup(result).getString(rule);
+            }
+          case AnalyzeMode.regex:
+            result = rule;
+        }
+      }
+      if (result != null && sourceRule.replaceRegex.isNotEmpty) {
+        result = _replaceRegex(result.toString(), sourceRule);
+      }
+    }
+    if (result == null) return null;
+    return result.toString();
+  }
+
+  List<String>? _normalizeStringList(Object? result, {bool isUrl = false}) {
+    if (result == null) return null;
+    List<String> list;
+    if (result is String) {
+      list = result.split('\n');
+    } else if (result is List) {
+      list = result.map((item) => item?.toString() ?? '').toList();
+    } else {
+      list = [result.toString()];
+    }
+    if (isUrl) {
+      final urlList = <String>[];
+      for (final url in list) {
+        final absolute = _absoluteUrl(url);
+        if (absolute.isNotEmpty && !urlList.contains(absolute)) {
+          urlList.add(absolute);
+        }
+      }
+      return urlList;
+    }
+    return list;
+  }
+
   // ---------------------------------------------------------------------------
   // put / 规则拆分
   // ---------------------------------------------------------------------------
@@ -529,6 +469,39 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       put(entry.key, getString(entry.value));
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // 正则替换
+  // ---------------------------------------------------------------------------
+
+  String _replaceRegex(String result, _SourceRule rule) {
+    if (rule.replaceRegex.isEmpty) return result;
+    final regex = _compileRegex(rule.replaceRegex);
+    if (rule.replaceFirst) {
+      if (regex == null) return rule.replacement;
+      try {
+        final match = regex.firstMatch(result);
+        if (match == null) return '';
+        final matched = match.group(0) ?? '';
+        return _replaceFirstWith(regex, matched, rule.replacement);
+      } catch (_) {
+        return rule.replacement;
+      }
+    } else {
+      if (regex != null) {
+        try {
+          return _replaceAllWith(regex, result, rule.replacement);
+        } catch (_) {
+          return result;
+        }
+      }
+      return result.replaceAll(rule.replaceRegex, rule.replacement);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // getElements
+  // ---------------------------------------------------------------------------
 
   /// 拆分包含 JS 片段（`@js:`、`<js></js>`、`@webjs:`）的规则字符串。
   List<_SourceRule> _splitSourceRule(String? ruleStr, {bool allInOne = false}) {
@@ -584,34 +557,37 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     return ruleList;
   }
 
-  // ---------------------------------------------------------------------------
-  // 正则替换
-  // ---------------------------------------------------------------------------
-
-  String _replaceRegex(String result, _SourceRule rule) {
-    if (rule.replaceRegex.isEmpty) return result;
-    final regex = _compileRegex(rule.replaceRegex);
-    if (rule.replaceFirst) {
-      if (regex == null) return rule.replacement;
-      try {
-        final match = regex.firstMatch(result);
-        if (match == null) return '';
-        final matched = match.group(0) ?? '';
-        return _replaceFirstWith(regex, matched, rule.replacement);
-      } catch (_) {
-        return rule.replacement;
-      }
-    } else {
-      if (regex != null) {
-        try {
-          return _replaceAllWith(regex, result, rule.replacement);
-        } catch (_) {
-          return result;
-        }
-      }
-      return result.replaceAll(rule.replaceRegex, rule.replacement);
+  /// 执行 `@webJs` 规则：通过重放机制让外层 [LegadoWebViewRunner] 在 WebView 中
+  /// 载入 HTML 并运行页面脚本。
+  String _webJsResult(String jsStr, Object? result) {
+    final runtime = _jsRuntime;
+    if (runtime is! LegadoJsReplayMemo) {
+      throw const LegadoJsUnsupportedException(
+        '当前 JS 运行时暂不支持 @webJs 规则',
+      );
     }
+    final replay = runtime as LegadoJsReplayMemo;
+    final params = <String, Object?>{
+      'url': _baseUrl,
+      'html': _contentToHtml(_content),
+      'javaScript': jsStr,
+      'result': _encodeWebJsResult(result),
+      'isRule': true,
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('webView', params),
+      kind: 'webView',
+      params: params,
+    );
+    final memo = replay.readReplayMemo(request.id);
+    if (memo == null) {
+      replay.suspendForReplay(request);
+    }
+    return memo['body']?.toString() ?? '';
   }
+
+  /// 将 HTML 实体转义还原为文本（对应 `StringEscapeUtils.unescapeHtml4`）。
+  static String unescapeHtml4(String input) => _unescapeHtml4(input);
 
   static RegExp? _compileRegex(String regex) {
     try {
@@ -621,25 +597,33 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     }
   }
 
-  static String _replaceAllWith(
-      RegExp regex, String input, String replacement) {
-    return input.replaceAllMapped(
-      regex,
-      (match) => _expandReplacement(match, replacement),
-    );
+  static String _contentToHtml(Object? content) {
+    if (content == null) return '';
+    if (content is String) return content;
+    if (content is dom.Element) return content.outerHtml;
+    if (content is dom.Document)
+      return content.documentElement?.outerHtml ?? '';
+    return content.toString();
   }
 
-  static String _replaceFirstWith(
-    RegExp regex,
-    String input,
-    String replacement,
-  ) {
-    var done = false;
-    return input.replaceAllMapped(regex, (match) {
-      if (done) return match.group(0) ?? '';
-      done = true;
-      return _expandReplacement(match, replacement);
-    });
+  static bool _detectJson(Object? content) {
+    if (content is! String) return false;
+    final str = content.trim();
+    return (str.startsWith('{') && str.endsWith('}')) ||
+        (str.startsWith('[') && str.endsWith(']'));
+  }
+
+  static String _encodeWebJsResult(Object? result) {
+    if (result == null) return 'null';
+    if (result is String) return jsonEncode(result);
+    if (result is dom.Element) return jsonEncode(result.outerHtml);
+    if (result is dom.Document) {
+      return jsonEncode(result.documentElement?.outerHtml ?? '');
+    }
+    if (result is num || result is bool || result is List || result is Map) {
+      return jsonEncode(result);
+    }
+    return jsonEncode(result.toString());
   }
 
   static String _expandReplacement(Match match, String replacement) {
@@ -691,29 +675,59 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     return unit >= 0x30 && unit <= 0x39;
   }
 
-  // ---------------------------------------------------------------------------
-  // URL 与 HTML 实体
-  // ---------------------------------------------------------------------------
-
-  String _absoluteUrl(String url) {
-    final value = url.trim();
-    if (value.isEmpty) return '';
-    if (value.startsWith('data:')) return value;
-    final lower = value.toLowerCase();
-    if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      return value;
-    }
-    if (_baseUrl.isEmpty) return value;
+  static List<Object> _parseWebJsArray(String body) {
+    final text = body.trim();
+    if (text.isEmpty) return [];
     try {
-      final base = Uri.parse(_baseUrl);
-      return base.resolve(value).toString();
+      final decoded = jsonDecode(text);
+      if (decoded is List) return decoded.cast<Object>().toList();
+      if (decoded is Map) return [Map<String, dynamic>.from(decoded)];
     } catch (_) {
-      return value;
+      // 非 JSON 时按单行文本处理。
+    }
+    return [text];
+  }
+
+  static Object? _parseWebJsObject(String body) {
+    final text = body.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      return decoded;
+    } catch (_) {
+      return text;
     }
   }
 
-  /// 将 HTML 实体转义还原为文本（对应 `StringEscapeUtils.unescapeHtml4`）。
-  static String unescapeHtml4(String input) => _unescapeHtml4(input);
+  static String _replaceAllWith(
+      RegExp regex, String input, String replacement) {
+    return input.replaceAllMapped(
+      regex,
+      (match) => _expandReplacement(match, replacement),
+    );
+  }
+
+  static String _replaceFirstWith(
+    RegExp regex,
+    String input,
+    String replacement,
+  ) {
+    var done = false;
+    return input.replaceAllMapped(regex, (match) {
+      if (done) return match.group(0) ?? '';
+      done = true;
+      return _expandReplacement(match, replacement);
+    });
+  }
+
+  static List<String> _splitNotBlank(String rule, String delimiter) {
+    return rule
+        .split(delimiter)
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+  }
 
   static String _unescapeHtml4(String input) {
     final buffer = StringBuffer();
@@ -752,42 +766,40 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     }
     return buffer.toString();
   }
+}
 
-  static const _namedEntities = {
-    'amp': '&',
-    'lt': '<',
-    'gt': '>',
-    'quot': '"',
-    'apos': "'",
-    'nbsp': ' ',
-    'ensp': ' ',
-    'emsp': ' ',
-    'thinsp': ' ',
-    'copy': '©',
-    'reg': '®',
-    'hellip': '…',
-    'mdash': '—',
-    'ndash': '–',
-    'lsquo': '‘',
-    'rsquo': '’',
-    'ldquo': '“',
-    'rdquo': '”',
-    'middot': '·',
-    'bull': '•',
-    'times': '×',
-    'divide': '÷',
-  };
+/// 规则执行过程中 `@put` / `@get` 等变量与书源/书籍级别变量共用的存储。
+class LegadoVariableStore {
+  final Map<String, String> _values = {};
 
-  static List<String> _splitNotBlank(String rule, String delimiter) {
-    return rule
-        .split(delimiter)
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
+  Map<String, String> get values => Map.unmodifiable(_values);
+
+  void clear() => _values.clear();
+
+  bool containsKey(String key) => _values.containsKey(key);
+
+  String get(String key) => _values[key] ?? '';
+
+  String put(String key, String value) {
+    _values[key] = value;
+    return value;
   }
 }
 
 class _SourceRule {
+  static const _getRuleType = -2;
+
+  static const _jsRuleType = -1;
+  static const _defaultRuleType = 0;
+  late AnalyzeMode mode;
+
+  String rule = '';
+  String replaceRegex = '';
+  String replacement = '';
+  bool replaceFirst = false;
+  final Map<String, String> putMap = {};
+  final List<String> ruleParam = [];
+  final List<int> ruleType = [];
   _SourceRule(String ruleStr,
       [AnalyzeMode mode = AnalyzeMode.defaultMode, bool isJson = false]) {
     var currentMode = mode;
@@ -861,20 +873,52 @@ class _SourceRule {
     this.rule = rule;
   }
 
-  static const _getRuleType = -2;
-  static const _jsRuleType = -1;
-  static const _defaultRuleType = 0;
-
-  late AnalyzeMode mode;
-  String rule = '';
-  String replaceRegex = '';
-  String replacement = '';
-  bool replaceFirst = false;
-  final Map<String, String> putMap = {};
-  final List<String> ruleParam = [];
-  final List<int> ruleType = [];
-
   int getParamSize() => ruleParam.length;
+
+  /// 替换 `@get`、`{{}}`、`$1` 等占位内容，并分离 `##` 正则替换。
+  void makeUpRule(Object? result, AnalyzeRule analyzeRule) {
+    if (ruleParam.isNotEmpty) {
+      final pieces = <String>[];
+      for (var index = 0; index < ruleParam.length; index++) {
+        final regType = ruleType[index];
+        if (regType > _defaultRuleType) {
+          if (result is List && result.length > regType) {
+            pieces.add(result[regType]?.toString() ?? '');
+          } else {
+            pieces.add(ruleParam[index]);
+          }
+        } else if (regType == _jsRuleType) {
+          final param = ruleParam[index];
+          if (_isRule(param)) {
+            final ruleList = [
+              _SourceRule(param, AnalyzeMode.defaultMode, analyzeRule._isJson)
+            ];
+            pieces.add(analyzeRule._getStringByRules(ruleList));
+          } else {
+            final jsEval = analyzeRule.evalJS(param, result);
+            pieces.add(_jsResultToString(jsEval));
+          }
+        } else if (regType == _getRuleType) {
+          pieces.add(analyzeRule.get(ruleParam[index]));
+        } else {
+          pieces.add(ruleParam[index]);
+        }
+      }
+      rule = pieces.join();
+    }
+
+    final ruleStrS = rule.split('##');
+    rule = ruleStrS[0].trim();
+    if (ruleStrS.length > 1) {
+      replaceRegex = ruleStrS[1];
+    }
+    if (ruleStrS.length > 2) {
+      replacement = ruleStrS[2];
+    }
+    if (ruleStrS.length > 3) {
+      replaceFirst = true;
+    }
+  }
 
   String _splitPutRule(String ruleStr, Map<String, String> putMap) {
     final putPattern = RegExp(r'@put:(\{[^}]+?\})', caseSensitive: false);
@@ -920,51 +964,6 @@ class _SourceRule {
     if (ruleStr.length > start) {
       ruleType.add(_defaultRuleType);
       ruleParam.add(ruleStr.substring(start));
-    }
-  }
-
-  /// 替换 `@get`、`{{}}`、`$1` 等占位内容，并分离 `##` 正则替换。
-  void makeUpRule(Object? result, AnalyzeRule analyzeRule) {
-    if (ruleParam.isNotEmpty) {
-      final pieces = <String>[];
-      for (var index = 0; index < ruleParam.length; index++) {
-        final regType = ruleType[index];
-        if (regType > _defaultRuleType) {
-          if (result is List && result.length > regType) {
-            pieces.add(result[regType]?.toString() ?? '');
-          } else {
-            pieces.add(ruleParam[index]);
-          }
-        } else if (regType == _jsRuleType) {
-          final param = ruleParam[index];
-          if (_isRule(param)) {
-            final ruleList = [
-              _SourceRule(param, AnalyzeMode.defaultMode, analyzeRule._isJson)
-            ];
-            pieces.add(analyzeRule._getStringByRules(ruleList));
-          } else {
-            final jsEval = analyzeRule.evalJS(param, result);
-            pieces.add(_jsResultToString(jsEval));
-          }
-        } else if (regType == _getRuleType) {
-          pieces.add(analyzeRule.get(ruleParam[index]));
-        } else {
-          pieces.add(ruleParam[index]);
-        }
-      }
-      rule = pieces.join();
-    }
-
-    final ruleStrS = rule.split('##');
-    rule = ruleStrS[0].trim();
-    if (ruleStrS.length > 1) {
-      replaceRegex = ruleStrS[1];
-    }
-    if (ruleStrS.length > 2) {
-      replacement = ruleStrS[2];
-    }
-    if (ruleStrS.length > 3) {
-      replaceFirst = true;
     }
   }
 

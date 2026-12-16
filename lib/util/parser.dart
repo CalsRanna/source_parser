@@ -409,30 +409,6 @@ class Parser {
     return controller.stream;
   }
 
-  static Future<bool> _validateLegado(Source source, String credential) async {
-    try {
-      final entity = SourceEntity.fromJson(source.toJson());
-      var valid = false;
-      await for (final result in LegadoSourceEngine.instance.debug(
-        entity,
-        credential: credential,
-      )) {
-        if (result.title != '正文') continue;
-        try {
-          final decoded = jsonDecode(result.json);
-          if (decoded is Map && decoded.containsKey('error')) continue;
-        } catch (_) {
-          // 非法 JSON 按失败处理。
-          continue;
-        }
-        valid = true;
-      }
-      return valid;
-    } catch (_) {
-      return false;
-    }
-  }
-
   static void _debugInIsolate(SendPort message) {
     final port = ReceivePort();
     message.send(port.sendPort);
@@ -860,6 +836,30 @@ class Parser {
         sender.send('terminated');
       }
     });
+  }
+
+  static Future<bool> _validateLegado(Source source, String credential) async {
+    try {
+      final entity = SourceEntity.fromJson(source.toJson());
+      var valid = false;
+      await for (final result in LegadoSourceEngine.instance.debug(
+        entity,
+        credential: credential,
+      )) {
+        if (result.title != '正文') continue;
+        try {
+          final decoded = jsonDecode(result.json);
+          if (decoded is Map && decoded.containsKey('error')) continue;
+        } catch (_) {
+          // 非法 JSON 按失败处理。
+          continue;
+        }
+        valid = true;
+      }
+      return valid;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

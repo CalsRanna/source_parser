@@ -46,8 +46,6 @@ class Source {
   String engine = 'native';
   String rawSource = '';
 
-  bool get isLegado => engine == SourceEngine.legado.value;
-
   Source();
 
   factory Source.fromJson(Map<String, dynamic> json) {
@@ -99,6 +97,8 @@ class Source {
       ..engine = SourceEngine.fromValue(json['engine']).value
       ..rawSource = json['raw_source'] ?? '';
   }
+
+  bool get isLegado => engine == SourceEngine.legado.value;
 
   Source copyWith({
     int? id,

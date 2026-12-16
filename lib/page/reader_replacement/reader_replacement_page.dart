@@ -19,12 +19,6 @@ class _ReaderReplacementPageState extends State<ReaderReplacementPage> {
   final viewModel = GetIt.instance.get<ReaderReplacementViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.book.id);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('替换')),
@@ -43,5 +37,11 @@ class _ReaderReplacementPageState extends State<ReaderReplacementPage> {
         child: const Icon(HugeIcons.strokeRoundedAdd01),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.book.id);
   }
 }

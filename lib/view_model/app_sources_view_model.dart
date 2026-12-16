@@ -12,48 +12,6 @@ class AppSourcesViewModel {
   final validSourceIds = signal<List<int>>([]);
   final _sourceService = SourceService();
 
-  Future<void> initSignals() async {
-    loading.value = true;
-    await _loadSources();
-    loading.value = false;
-  }
-
-  Future<void> _loadSources() async {
-    final loadedSources = await _sourceService.getAllSources();
-    loadedSources.sort((a, b) {
-      final aWeight = a.enabled ? -9999 : 9999;
-      final bWeight = b.enabled ? -9999 : 9999;
-      return aWeight.compareTo(bWeight);
-    });
-    sources.value = loadedSources;
-  }
-
-  Future<int> storeSource(SourceEntity source) async {
-    var id = source.id;
-    if (id == 0) {
-      // New source, need to get the ID after insert
-      var existing = await _sourceService.countSourceByNameAndUrl(
-        source.name,
-        source.url,
-      );
-      if (existing > 0) {
-        var existingSource = await _sourceService.getSourceByNameAndUrl(
-          source.name,
-          source.url,
-        );
-        id = existingSource.id;
-      }
-    }
-    await _sourceService.updateSource(source);
-    await _loadSources();
-    return id;
-  }
-
-  Future<void> deleteSource(int id) async {
-    await _sourceService.destroySource(id);
-    await _loadSources();
-  }
-
   Future<void> confirmImport(
     List<SourceEntity> newSources,
     List<SourceEntity> oldSources, {
@@ -77,6 +35,69 @@ class AppSourcesViewModel {
     }
     await _sourceService.addSources(newSources);
     await _loadSources();
+  }
+
+  Stream<String> debugSource(SourceEntity source) {
+    return Parser.debug(source).map((result) {
+      if (result.title == '正文') {
+        return '${result.title}\n${result.json}';
+      }
+      return '${result.title}\n${result.html}\n${result.json}';
+    });
+  }
+
+  Future<void> deleteSource(int id) async {
+    await _sourceService.destroySource(id);
+    await _loadSources();
+  }
+
+  List<SourceEntity> getEnabledSources() {
+    return sources.value.where((source) => source.enabled).toList();
+  }
+
+  List<SourceEntity> getExploreSources() {
+    return sources.value.where((source) => source.exploreEnabled).toList();
+  }
+
+  SourceEntity? getSource(int id) {
+    return sources.value.where((source) => source.id == id).firstOrNull;
+  }
+
+  SourceEntity? getSourceByName(String name) {
+    return sources.value.where((source) => source.name == name).firstOrNull;
+  }
+
+  SourceEntity? getSourceByNameAndUrl(String name, String url) {
+    return sources.value
+        .where((source) => source.name == name && source.url == url)
+        .firstOrNull;
+  }
+
+  Future<void> initSignals() async {
+    loading.value = true;
+    await _loadSources();
+    loading.value = false;
+  }
+
+  Future<int> storeSource(SourceEntity source) async {
+    var id = source.id;
+    if (id == 0) {
+      // New source, need to get the ID after insert
+      var existing = await _sourceService.countSourceByNameAndUrl(
+        source.name,
+        source.url,
+      );
+      if (existing > 0) {
+        var existingSource = await _sourceService.getSourceByNameAndUrl(
+          source.name,
+          source.url,
+        );
+        id = existingSource.id;
+      }
+    }
+    await _sourceService.updateSource(source);
+    await _loadSources();
+    return id;
   }
 
   Future<Stream<int>> validate() async {
@@ -129,34 +150,13 @@ class AppSourcesViewModel {
     return controller.stream;
   }
 
-  SourceEntity? getSourceByNameAndUrl(String name, String url) {
-    return sources.value
-        .where((source) => source.name == name && source.url == url)
-        .firstOrNull;
-  }
-
-  SourceEntity? getSourceByName(String name) {
-    return sources.value.where((source) => source.name == name).firstOrNull;
-  }
-
-  SourceEntity? getSource(int id) {
-    return sources.value.where((source) => source.id == id).firstOrNull;
-  }
-
-  List<SourceEntity> getEnabledSources() {
-    return sources.value.where((source) => source.enabled).toList();
-  }
-
-  List<SourceEntity> getExploreSources() {
-    return sources.value.where((source) => source.exploreEnabled).toList();
-  }
-
-  Stream<String> debugSource(SourceEntity source) {
-    return Parser.debug(source).map((result) {
-      if (result.title == '正文') {
-        return '${result.title}\n${result.json}';
-      }
-      return '${result.title}\n${result.html}\n${result.json}';
+  Future<void> _loadSources() async {
+    final loadedSources = await _sourceService.getAllSources();
+    loadedSources.sort((a, b) {
+      final aWeight = a.enabled ? -9999 : 9999;
+      final bWeight = b.enabled ? -9999 : 9999;
+      return aWeight.compareTo(bWeight);
     });
+    sources.value = loadedSources;
   }
 }

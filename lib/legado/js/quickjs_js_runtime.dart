@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:quickjs_engine/quickjs_engine.dart';
-
 import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 
@@ -20,295 +19,6 @@ class LegadoQuickJsRuntime
         LegadoJsRuleBindable,
         LegadoJsReplayMemo,
         LegadoJsLibraryBindable {
-  LegadoQuickJsRuntime({
-    LegadoJsHost? host,
-    this.resolver,
-    this.fallback,
-    this.maxReplay = 8,
-  }) : host = host ?? LegadoJsHost();
-
-  final LegadoJsHost host;
-  final LegadoJsRequestResolver? resolver;
-  final LegadoJsRuntime? fallback;
-  final int maxReplay;
-
-  JavascriptRuntime? _engine;
-  JSInvokable? _setGlobal;
-  JSInvokable? _bindObject;
-  Object? _engineError;
-  bool _engineFailed = false;
-  final Set<String> _boundKeys = {};
-  final List<LegadoJsRuleBridge> _ruleStack = [];
-
-  bool get isEngineAvailable => _engine != null && !_engineFailed;
-
-  @override
-  void pushRule(LegadoJsRuleBridge bridge) {
-    _ruleStack.add(bridge);
-    host.ruleBridge = bridge;
-  }
-
-  @override
-  void popRule() {
-    if (_ruleStack.isNotEmpty) _ruleStack.removeLast();
-    host.ruleBridge = _ruleStack.isEmpty ? null : _ruleStack.last;
-  }
-
-  JavascriptRuntime? _ensureRuntime() {
-    if (_engine != null) return _engine;
-    if (_engineFailed) return null;
-    try {
-      final runtime = getJavascriptRuntime(xhr: false);
-      final rawSetGlobal = runtime
-          .evaluate('(k, v) => { globalThis[k] = v; return true; }')
-          .rawResult as JSInvokable;
-      rawSetGlobal.invoke([
-        '__legado_host_call__',
-        (String name, dynamic args) {
-          final list = args is List
-              ? args
-              : (args == null ? <Object?>[] : <Object?>[args]);
-          return host.call(name, list);
-        },
-      ]);
-      final init = runtime.evaluate(_preamble);
-      if (init.isError) {
-        throw LegadoJsException('初始化 JS 运行环境失败: ${init.stringResult}');
-      }
-      final setGlobal =
-          runtime.evaluate('globalThis.__legado_set_global__').rawResult;
-      if (setGlobal is! JSInvokable) {
-        throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
-      }
-      final bindObject =
-          runtime.evaluate('globalThis.__legado_bind_object__').rawResult;
-      if (bindObject is! JSInvokable) {
-        throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
-      }
-      _engine = runtime;
-      _setGlobal = setGlobal;
-      _bindObject = bindObject;
-      return runtime;
-    } catch (error) {
-      _engineError = error;
-      _engineFailed = true;
-      if (fallback == null) rethrow;
-      return null;
-    }
-  }
-
-  @override
-  Object? evaluate(String script, Map<String, Object?> bindings) {
-    final runtime = _ensureRuntime();
-    if (runtime == null) {
-      final fallbackRuntime = fallback;
-      if (fallbackRuntime == null) {
-        throw LegadoJsException('QuickJS 运行时不可用: $_engineError');
-      }
-      return fallbackRuntime.evaluate(script, bindings);
-    }
-    _resetStaleBindings(bindings);
-    final pushedScopes = <String>[];
-    try {
-      for (final kind in const ['source', 'book', 'chapter']) {
-        final value = bindings[kind];
-        if (value is Map) {
-          final map = _asScopeMap(value);
-          host.pushScope(kind, map);
-          pushedScopes.add(kind);
-          _bindObject!.invoke([kind, _jsSafe(map)]);
-        } else {
-          _bindObject!.invoke([kind, <String, Object?>{}]);
-        }
-      }
-      for (final entry in bindings.entries) {
-        final key = entry.key;
-        if (key == 'source' || key == 'book' || key == 'chapter') continue;
-        _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
-        _boundKeys.add(key);
-      }
-      final result = runtime.evaluate(script);
-      if (result.isError) {
-        throw _convertError(result);
-      }
-      return host.jsoup.resolveValue(result.rawResult);
-    } finally {
-      for (final kind in pushedScopes) {
-        host.popScope(kind);
-      }
-    }
-  }
-
-  void _resetStaleBindings(Map<String, Object?> bindings) {
-    final stale =
-        _boundKeys.where((key) => !bindings.containsKey(key)).toList();
-    for (final key in stale) {
-      _setGlobal!.invoke([key, null]);
-      _boundKeys.remove(key);
-    }
-  }
-
-  Object _convertError(JsEvalResult result) {
-    final raw = result.rawResult;
-    final message = raw is JSError ? raw.message : result.stringResult;
-    const suspendMarker = '__LEGADO_SUSPEND__';
-    final suspendIndex = message.indexOf(suspendMarker);
-    if (suspendIndex >= 0) {
-      var payload = message.substring(suspendIndex + suspendMarker.length);
-      final newline = payload.indexOf('\n');
-      if (newline >= 0) payload = payload.substring(0, newline);
-      try {
-        final decoded = jsonDecode(payload);
-        if (decoded is List) {
-          final requests = decoded
-              .map(LegadoJsPendingRequest.fromJson)
-              .whereType<LegadoJsPendingRequest>()
-              .toList();
-          if (requests.isNotEmpty) {
-            return LegadoJsSuspendException(requests);
-          }
-        }
-      } catch (_) {
-        // 解析失败时按普通 JS 错误处理。
-      }
-      return LegadoJsException(message);
-    }
-    const unsupportedMarker = '__LEGADO_UNSUPPORTED__';
-    final unsupportedIndex = message.indexOf(unsupportedMarker);
-    if (unsupportedIndex >= 0) {
-      return LegadoJsUnsupportedException(
-        message.substring(unsupportedIndex + unsupportedMarker.length).trim(),
-      );
-    }
-    return LegadoJsException(message);
-  }
-
-  final Set<String> _loadedLibraries = {};
-
-  @override
-  void ensureJsLibrary(String script, Map<String, Object?> bindings) {
-    final trimmed = script.trim();
-    if (trimmed.isEmpty || _loadedLibraries.contains(trimmed)) return;
-    _loadedLibraries.add(trimmed);
-    try {
-      evaluate(trimmed, bindings);
-    } catch (_) {
-      _loadedLibraries.remove(trimmed);
-      rethrow;
-    }
-  }
-
-  @override
-  Map<String, Object?>? readReplayMemo(String id) => host.getMemo(id);
-
-  @override
-  Never suspendForReplay(LegadoJsPendingRequest request) {
-    throw LegadoJsSuspendException([request]);
-  }
-
-  @override
-  Future<Object?> evaluateAsync(
-    String script,
-    Map<String, Object?> bindings,
-  ) {
-    return runWithReplay(() => evaluate(script, bindings));
-  }
-
-  @override
-  Future<T> runWithReplay<T>(T Function() action) async {
-    final requestResolver = resolver;
-    if (requestResolver == null) return action();
-    host.clearMemo();
-    try {
-      for (var attempt = 0; attempt <= maxReplay; attempt++) {
-        try {
-          return action();
-        } on LegadoJsSuspendException catch (e) {
-          var resolvedAny = false;
-          for (final request in e.requests) {
-            if (host.hasMemo(request.id)) continue;
-            final data = await requestResolver(request, host);
-            host.putMemo(request.id, data);
-            resolvedAny = true;
-          }
-          if (!resolvedAny) rethrow;
-        }
-      }
-      throw const LegadoJsException('JS 脚本网络请求重放次数超过上限');
-    } finally {
-      host.clearMemo();
-    }
-  }
-
-  void dispose() {
-    final engine = _engine;
-    _engine = null;
-    _setGlobal = null;
-    _bindObject = null;
-    _boundKeys.clear();
-    _ruleStack.clear();
-    host.ruleBridge = null;
-    if (engine != null) {
-      try {
-        engine.dispose();
-      } catch (_) {
-        // 释放失败忽略。
-      }
-    }
-  }
-
-  static Map<String, Object?> _asScopeMap(Map<dynamic, dynamic> value) {
-    if (value is Map<String, Object?>) return value;
-    try {
-      return value.cast<String, Object?>();
-    } catch (_) {
-      return _toStringKeyedMap(value);
-    }
-  }
-
-  static Map<String, Object?> _toStringKeyedMap(Map<dynamic, dynamic> value) {
-    final result = <String, Object?>{};
-    value.forEach((key, item) {
-      result[key.toString()] = item is Map
-          ? _toStringKeyedMap(item)
-          : item is List
-              ? item.map(_jsSafe).toList()
-              : item;
-    });
-    return result;
-  }
-
-  Object? _jsSafeBinding(Object? value) {
-    if (value == null || value is bool || value is num || value is String) {
-      return value;
-    }
-    final nodeId = host.jsoup.tryRegisterNode(value);
-    if (nodeId != null) {
-      return {
-        '__legado_jsoup_kind__': 'node',
-        '__legado_jsoup_id__': nodeId,
-      };
-    }
-    if (value is List) return value.map(_jsSafeBinding).toList();
-    if (value is Map) {
-      return value.map(
-        (key, item) => MapEntry(key.toString(), _jsSafeBinding(item)),
-      );
-    }
-    return value.toString();
-  }
-
-  static Object? _jsSafe(Object? value) {
-    if (value == null || value is bool || value is num || value is String) {
-      return value;
-    }
-    if (value is List) return value.map(_jsSafe).toList();
-    if (value is Map) {
-      return value.map((key, item) => MapEntry(key.toString(), _jsSafe(item)));
-    }
-    return value.toString();
-  }
-
   static const String _preamble = r'''
 (function () {
   const hostCall = globalThis.__legado_host_call__;
@@ -847,4 +557,293 @@ class LegadoQuickJsRuntime
   };
 })();
 ''';
+
+  final LegadoJsHost host;
+  final LegadoJsRequestResolver? resolver;
+  final LegadoJsRuntime? fallback;
+  final int maxReplay;
+
+  JavascriptRuntime? _engine;
+  JSInvokable? _setGlobal;
+  JSInvokable? _bindObject;
+  Object? _engineError;
+  bool _engineFailed = false;
+  final Set<String> _boundKeys = {};
+  final List<LegadoJsRuleBridge> _ruleStack = [];
+
+  final Set<String> _loadedLibraries = {};
+
+  LegadoQuickJsRuntime({
+    LegadoJsHost? host,
+    this.resolver,
+    this.fallback,
+    this.maxReplay = 8,
+  }) : host = host ?? LegadoJsHost();
+
+  bool get isEngineAvailable => _engine != null && !_engineFailed;
+
+  void dispose() {
+    final engine = _engine;
+    _engine = null;
+    _setGlobal = null;
+    _bindObject = null;
+    _boundKeys.clear();
+    _ruleStack.clear();
+    host.ruleBridge = null;
+    if (engine != null) {
+      try {
+        engine.dispose();
+      } catch (_) {
+        // 释放失败忽略。
+      }
+    }
+  }
+
+  @override
+  void ensureJsLibrary(String script, Map<String, Object?> bindings) {
+    final trimmed = script.trim();
+    if (trimmed.isEmpty || _loadedLibraries.contains(trimmed)) return;
+    _loadedLibraries.add(trimmed);
+    try {
+      evaluate(trimmed, bindings);
+    } catch (_) {
+      _loadedLibraries.remove(trimmed);
+      rethrow;
+    }
+  }
+
+  @override
+  Object? evaluate(String script, Map<String, Object?> bindings) {
+    final runtime = _ensureRuntime();
+    if (runtime == null) {
+      final fallbackRuntime = fallback;
+      if (fallbackRuntime == null) {
+        throw LegadoJsException('QuickJS 运行时不可用: $_engineError');
+      }
+      return fallbackRuntime.evaluate(script, bindings);
+    }
+    _resetStaleBindings(bindings);
+    final pushedScopes = <String>[];
+    try {
+      for (final kind in const ['source', 'book', 'chapter']) {
+        final value = bindings[kind];
+        if (value is Map) {
+          final map = _asScopeMap(value);
+          host.pushScope(kind, map);
+          pushedScopes.add(kind);
+          _bindObject!.invoke([kind, _jsSafe(map)]);
+        } else {
+          _bindObject!.invoke([kind, <String, Object?>{}]);
+        }
+      }
+      for (final entry in bindings.entries) {
+        final key = entry.key;
+        if (key == 'source' || key == 'book' || key == 'chapter') continue;
+        _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
+        _boundKeys.add(key);
+      }
+      final result = runtime.evaluate(script);
+      if (result.isError) {
+        throw _convertError(result);
+      }
+      return host.jsoup.resolveValue(result.rawResult);
+    } finally {
+      for (final kind in pushedScopes) {
+        host.popScope(kind);
+      }
+    }
+  }
+
+  @override
+  Future<Object?> evaluateAsync(
+    String script,
+    Map<String, Object?> bindings,
+  ) {
+    return runWithReplay(() => evaluate(script, bindings));
+  }
+
+  @override
+  void popRule() {
+    if (_ruleStack.isNotEmpty) _ruleStack.removeLast();
+    host.ruleBridge = _ruleStack.isEmpty ? null : _ruleStack.last;
+  }
+
+  @override
+  void pushRule(LegadoJsRuleBridge bridge) {
+    _ruleStack.add(bridge);
+    host.ruleBridge = bridge;
+  }
+
+  @override
+  Map<String, Object?>? readReplayMemo(String id) => host.getMemo(id);
+
+  @override
+  Future<T> runWithReplay<T>(T Function() action) async {
+    final requestResolver = resolver;
+    if (requestResolver == null) return action();
+    host.clearMemo();
+    try {
+      for (var attempt = 0; attempt <= maxReplay; attempt++) {
+        try {
+          return action();
+        } on LegadoJsSuspendException catch (e) {
+          var resolvedAny = false;
+          for (final request in e.requests) {
+            if (host.hasMemo(request.id)) continue;
+            final data = await requestResolver(request, host);
+            host.putMemo(request.id, data);
+            resolvedAny = true;
+          }
+          if (!resolvedAny) rethrow;
+        }
+      }
+      throw const LegadoJsException('JS 脚本网络请求重放次数超过上限');
+    } finally {
+      host.clearMemo();
+    }
+  }
+
+  @override
+  Never suspendForReplay(LegadoJsPendingRequest request) {
+    throw LegadoJsSuspendException([request]);
+  }
+
+  Object _convertError(JsEvalResult result) {
+    final raw = result.rawResult;
+    final message = raw is JSError ? raw.message : result.stringResult;
+    const suspendMarker = '__LEGADO_SUSPEND__';
+    final suspendIndex = message.indexOf(suspendMarker);
+    if (suspendIndex >= 0) {
+      var payload = message.substring(suspendIndex + suspendMarker.length);
+      final newline = payload.indexOf('\n');
+      if (newline >= 0) payload = payload.substring(0, newline);
+      try {
+        final decoded = jsonDecode(payload);
+        if (decoded is List) {
+          final requests = decoded
+              .map(LegadoJsPendingRequest.fromJson)
+              .whereType<LegadoJsPendingRequest>()
+              .toList();
+          if (requests.isNotEmpty) {
+            return LegadoJsSuspendException(requests);
+          }
+        }
+      } catch (_) {
+        // 解析失败时按普通 JS 错误处理。
+      }
+      return LegadoJsException(message);
+    }
+    const unsupportedMarker = '__LEGADO_UNSUPPORTED__';
+    final unsupportedIndex = message.indexOf(unsupportedMarker);
+    if (unsupportedIndex >= 0) {
+      return LegadoJsUnsupportedException(
+        message.substring(unsupportedIndex + unsupportedMarker.length).trim(),
+      );
+    }
+    return LegadoJsException(message);
+  }
+
+  JavascriptRuntime? _ensureRuntime() {
+    if (_engine != null) return _engine;
+    if (_engineFailed) return null;
+    try {
+      final runtime = getJavascriptRuntime(xhr: false);
+      final rawSetGlobal = runtime
+          .evaluate('(k, v) => { globalThis[k] = v; return true; }')
+          .rawResult as JSInvokable;
+      rawSetGlobal.invoke([
+        '__legado_host_call__',
+        (String name, dynamic args) {
+          final list = args is List
+              ? args
+              : (args == null ? <Object?>[] : <Object?>[args]);
+          return host.call(name, list);
+        },
+      ]);
+      final init = runtime.evaluate(_preamble);
+      if (init.isError) {
+        throw LegadoJsException('初始化 JS 运行环境失败: ${init.stringResult}');
+      }
+      final setGlobal =
+          runtime.evaluate('globalThis.__legado_set_global__').rawResult;
+      if (setGlobal is! JSInvokable) {
+        throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
+      }
+      final bindObject =
+          runtime.evaluate('globalThis.__legado_bind_object__').rawResult;
+      if (bindObject is! JSInvokable) {
+        throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
+      }
+      _engine = runtime;
+      _setGlobal = setGlobal;
+      _bindObject = bindObject;
+      return runtime;
+    } catch (error) {
+      _engineError = error;
+      _engineFailed = true;
+      if (fallback == null) rethrow;
+      return null;
+    }
+  }
+
+  Object? _jsSafeBinding(Object? value) {
+    if (value == null || value is bool || value is num || value is String) {
+      return value;
+    }
+    final nodeId = host.jsoup.tryRegisterNode(value);
+    if (nodeId != null) {
+      return {
+        '__legado_jsoup_kind__': 'node',
+        '__legado_jsoup_id__': nodeId,
+      };
+    }
+    if (value is List) return value.map(_jsSafeBinding).toList();
+    if (value is Map) {
+      return value.map(
+        (key, item) => MapEntry(key.toString(), _jsSafeBinding(item)),
+      );
+    }
+    return value.toString();
+  }
+
+  void _resetStaleBindings(Map<String, Object?> bindings) {
+    final stale =
+        _boundKeys.where((key) => !bindings.containsKey(key)).toList();
+    for (final key in stale) {
+      _setGlobal!.invoke([key, null]);
+      _boundKeys.remove(key);
+    }
+  }
+
+  static Map<String, Object?> _asScopeMap(Map<dynamic, dynamic> value) {
+    if (value is Map<String, Object?>) return value;
+    try {
+      return value.cast<String, Object?>();
+    } catch (_) {
+      return _toStringKeyedMap(value);
+    }
+  }
+
+  static Object? _jsSafe(Object? value) {
+    if (value == null || value is bool || value is num || value is String) {
+      return value;
+    }
+    if (value is List) return value.map(_jsSafe).toList();
+    if (value is Map) {
+      return value.map((key, item) => MapEntry(key.toString(), _jsSafe(item)));
+    }
+    return value.toString();
+  }
+
+  static Map<String, Object?> _toStringKeyedMap(Map<dynamic, dynamic> value) {
+    final result = <String, Object?>{};
+    value.forEach((key, item) {
+      result[key.toString()] = item is Map
+          ? _toStringKeyedMap(item)
+          : item is List
+              ? item.map(_jsSafe).toList()
+              : item;
+    });
+    return result;
+  }
 }

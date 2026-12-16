@@ -57,37 +57,6 @@ class CloudBookEntity {
     isInShelf = (map['is_in_shelf'] ?? 0) == 1;
   }
 
-  Map<String, dynamic> toDb() {
-    return {
-      'book_url': bookUrl,
-      'toc_url': tocUrl,
-      'origin': origin,
-      'origin_name': originName,
-      'name': name,
-      'author': author,
-      'kind': kind,
-      'cover_url': coverUrl,
-      'intro': intro,
-      'type': type,
-      'group_id': group,
-      'latest_chapter_title': latestChapterTitle,
-      'latest_chapter_time': latestChapterTime,
-      'last_check_time': lastCheckTime,
-      'last_check_count': lastCheckCount,
-      'total_chapter_num': totalChapterNum,
-      'dur_chapter_title': durChapterTitle,
-      'dur_chapter_index': durChapterIndex,
-      'dur_chapter_pos': durChapterPos,
-      'dur_chapter_time': durChapterTime,
-      'word_count': wordCount,
-      'can_update': canUpdate ? 1 : 0,
-      'sort_order': order,
-      'origin_order': originOrder,
-      'use_replace_rule': useReplaceRule ? 1 : 0,
-      'is_in_shelf': isInShelf ? 1 : 0,
-    };
-  }
-
   CloudBookEntity.fromJson(Map<String, dynamic> json) {
     bookUrl = json['bookUrl'] ?? '';
     tocUrl = json['tocUrl'] ?? '';
@@ -172,6 +141,37 @@ class CloudBookEntity {
       ..originOrder = originOrder ?? this.originOrder
       ..useReplaceRule = useReplaceRule ?? this.useReplaceRule
       ..isInShelf = isInShelf ?? this.isInShelf;
+  }
+
+  Map<String, dynamic> toDb() {
+    return {
+      'book_url': bookUrl,
+      'toc_url': tocUrl,
+      'origin': origin,
+      'origin_name': originName,
+      'name': name,
+      'author': author,
+      'kind': kind,
+      'cover_url': coverUrl,
+      'intro': intro,
+      'type': type,
+      'group_id': group,
+      'latest_chapter_title': latestChapterTitle,
+      'latest_chapter_time': latestChapterTime,
+      'last_check_time': lastCheckTime,
+      'last_check_count': lastCheckCount,
+      'total_chapter_num': totalChapterNum,
+      'dur_chapter_title': durChapterTitle,
+      'dur_chapter_index': durChapterIndex,
+      'dur_chapter_pos': durChapterPos,
+      'dur_chapter_time': durChapterTime,
+      'word_count': wordCount,
+      'can_update': canUpdate ? 1 : 0,
+      'sort_order': order,
+      'origin_order': originOrder,
+      'use_replace_rule': useReplaceRule ? 1 : 0,
+      'is_in_shelf': isInShelf ? 1 : 0,
+    };
   }
 
   Map<String, dynamic> toJson() {

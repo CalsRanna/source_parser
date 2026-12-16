@@ -28,18 +28,12 @@ import 'package:source_parser/view_model/app_theme_view_model.dart';
 ///
 /// 不直接依赖本地数据库或云 API，通过 [ReaderDelegate] 获取数据。
 class ReaderController {
+  static const _maxLayoutCacheEntries = 12;
+
   final ReaderDelegate delegate;
 
   /// 进度保存防抖时长，本地默认 1 秒，云端可设为 3 秒。
   final Duration progressDebounceDuration;
-
-  ReaderController({
-    required this.delegate,
-    required int initialPageIndex,
-    this.progressDebounceDuration = const Duration(seconds: 1),
-  }) {
-    pageTurnController = PageTurnController(initialIndex: initialPageIndex);
-  }
 
   // --- Signals ---
   final previousChapterContent = signal('');
@@ -88,41 +82,28 @@ class ReaderController {
   bool isRotating = false;
   Size _pageSize = Size.zero;
   final _layoutCache = <ReaderLayoutCacheKey, ChapterLayoutResult>{};
-  static const _maxLayoutCacheEntries = 12;
   Timer? _progressDebounce;
-
   String _bookName = '';
-  String get bookName => _bookName;
 
-  int get totalChapterCount => delegate.totalChapterCount;
+  ReaderController({
+    required this.delegate,
+    required int initialPageIndex,
+    this.progressDebounceDuration = const Duration(seconds: 1),
+  }) {
+    pageTurnController = PageTurnController(initialIndex: initialPageIndex);
+  }
+  String get bookName => _bookName;
 
   ReaderRenderConfig get renderConfig {
     return ReaderRenderConfig(theme: theme.value, layout: layoutConfig.value);
   }
 
-  // --- 统一初始化编排 ---
+  int get totalChapterCount => delegate.totalChapterCount;
 
-  Future<void> init() async {
-    await GetIt.instance.get<AppThemeViewModel>().initSignals();
-    theme.value = _initTheme();
-    size.value = _initSize(theme.value);
-    var initialState = await delegate.loadInitialState();
-    _bookName = initialState.bookName;
-    chapterIndex.value = initialState.initialChapterIndex;
-    pageIndex.value = initialState.initialPageIndex;
-    eInkMode.value = await SharedPreferenceUtil.getEInkMode();
-    var modeStr = await SharedPreferenceUtil.getPageTurnMode();
-    pageTurnMode.value = PageTurnMode.fromString(modeStr);
-    pageTurnController.onPageChanged = handlePageChanged;
-    await getBattery();
-    if (initialState.totalChapterCount == 0) {
-      error.value = StringConfig.chapterNotFound;
-      return;
-    }
-    await Future.delayed(const Duration(milliseconds: 300));
-    await loadCurrentChapter();
-    preloadPreviousChapter();
-    preloadNextChapter();
+  // --- 缓冲区与跳转 ---
+
+  void clearLayoutCache() {
+    _layoutCache.clear();
   }
 
   void dispose() {
@@ -130,73 +111,32 @@ class ReaderController {
     _volumeSubscription.cancel();
   }
 
-  // --- 翻页与章节轮转 ---
-
-  void handlePageChanged(int flatIndex) {
-    if (isRotating) return;
-    var offset = currentChapterOffset.value;
-    var currLen = currentChapterLayout.value.pageCount;
-
-    if (flatIndex < offset) {
-      if (previousChapterLayout.value.isNotEmpty) {
-        rotateToPreviousChapter();
-      }
-    } else if (flatIndex >= offset + currLen) {
-      if (nextChapterLayout.value.isNotEmpty) {
-        rotateToNextChapter();
-      }
-    } else {
-      _updatePageIndex(flatIndex - offset);
-    }
+  void enterSelectionMode() {
+    if (isSelectionMode.value) return;
+    isSelectionMode.value = true;
+    showOverlay.value = false;
   }
 
-  void rotateToNextChapter({int? targetPage}) {
+  void exitSelectionMode() {
+    if (!isSelectionMode.value) return;
+    isSelectionMode.value = false;
+  }
+
+  Future<void> forceRefresh() async {
     isRotating = true;
-    chapterIndex.value++;
-    previousChapterContent.value = currentChapterContent.value;
-    previousChapterLayout.value = currentChapterLayout.value;
-    previousChapterLoading.value = false;
-    currentChapterContent.value = nextChapterContent.value;
-    currentChapterLayout.value = nextChapterLayout.value;
-    nextChapterContent.value = '';
-    nextChapterLayout.value = ChapterLayoutResult.empty();
-    nextChapterLoading.value = false;
-    var page = targetPage ?? 0;
-    _updatePageIndex(page);
-    if (currentChapterLayout.value.isEmpty) {
-      loadCurrentChapter();
-    } else {
-      pageTurnController.updatePageCount(pageCount.value);
-      pageTurnController.confirmJump(currentChapterOffset.value + page);
-      isRotating = false;
-    }
+    currentChapterLayout.value = ChapterLayoutResult.empty();
+    _updatePageIndex(0);
+    await loadCurrentChapter(reacquire: true);
+    preloadPreviousChapter();
     preloadNextChapter();
   }
 
-  void rotateToPreviousChapter({int? targetPage}) {
-    isRotating = true;
-    chapterIndex.value--;
-    nextChapterContent.value = currentChapterContent.value;
-    nextChapterLayout.value = currentChapterLayout.value;
-    nextChapterLoading.value = false;
-    currentChapterContent.value = previousChapterContent.value;
-    currentChapterLayout.value = previousChapterLayout.value;
-    previousChapterContent.value = '';
-    previousChapterLayout.value = ChapterLayoutResult.empty();
-    previousChapterLoading.value = false;
-    var page = targetPage ??
-        (currentChapterLayout.value.isNotEmpty
-            ? currentChapterLayout.value.pageCount - 1
-            : 0);
-    _updatePageIndex(page);
-    if (currentChapterLayout.value.isEmpty) {
-      loadCurrentChapter();
-    } else {
-      pageTurnController.updatePageCount(pageCount.value);
-      pageTurnController.confirmJump(currentChapterOffset.value + page);
-      isRotating = false;
+  Future<void> getBattery() async {
+    try {
+      battery.value = await Battery().batteryLevel;
+    } on Exception catch (e) {
+      logger.e(e);
     }
-    preloadPreviousChapter();
   }
 
   // --- 页面数据 ---
@@ -272,74 +212,23 @@ class ReaderController {
     );
   }
 
-  // --- 用户交互 ---
+  // --- 翻页与章节轮转 ---
 
-  void turnPage(TapUpDetails details) {
-    if (isSelectionMode.value) return;
-    final screenSize =
-        GetIt.instance.get<SourceParserViewModel>().screenSize.value;
-    final horizontalTapArea = details.globalPosition.dx / screenSize.width;
-    final verticalTapArea = details.globalPosition.dy / screenSize.height;
-    if (horizontalTapArea < 1 / 3) {
-      previousPage();
-    } else if (horizontalTapArea > 2 / 3) {
-      nextPage();
-    } else if (horizontalTapArea >= 1 / 3 && horizontalTapArea <= 2 / 3) {
-      if (verticalTapArea > 2 / 3) {
-        nextPage();
-      } else if (verticalTapArea < 1 / 3) {
-        previousPage();
-      } else {
-        showUiOverlays();
+  void handlePageChanged(int flatIndex) {
+    if (isRotating) return;
+    var offset = currentChapterOffset.value;
+    var currLen = currentChapterLayout.value.pageCount;
+
+    if (flatIndex < offset) {
+      if (previousChapterLayout.value.isNotEmpty) {
+        rotateToPreviousChapter();
       }
-    }
-  }
-
-  void nextChapter() {
-    if (totalChapterCount == 0) return;
-    if (chapterIndex.value + 1 >= totalChapterCount) {
-      DialogUtil.snackBar(StringConfig.noMoreChapter);
-      return;
-    }
-    if (nextChapterLayout.value.isNotEmpty) {
-      rotateToNextChapter();
+    } else if (flatIndex >= offset + currLen) {
+      if (nextChapterLayout.value.isNotEmpty) {
+        rotateToNextChapter();
+      }
     } else {
-      var nextPlaceholderIndex =
-          currentChapterOffset.value + currentChapterLayout.value.pageCount;
-      pageTurnController.jumpToPage(nextPlaceholderIndex);
-    }
-  }
-
-  Future<void> nextPage() async {
-    if (totalChapterCount == 0) return;
-    await getBattery();
-    if (pageTurnController.currentIndex + 1 < pageCount.value) {
-      pageTurnController.animateToNext();
-    } else {
-      DialogUtil.snackBar(StringConfig.noMoreChapter);
-    }
-  }
-
-  void previousChapter() {
-    if (totalChapterCount == 0) return;
-    if (chapterIndex.value - 1 < 0) {
-      DialogUtil.snackBar(StringConfig.noChapterBefore);
-      return;
-    }
-    if (previousChapterLayout.value.isNotEmpty) {
-      rotateToPreviousChapter(targetPage: 0);
-    } else {
-      pageTurnController.jumpToPage(0);
-    }
-  }
-
-  Future<void> previousPage() async {
-    if (totalChapterCount == 0) return;
-    await getBattery();
-    if (pageTurnController.currentIndex > 0) {
-      pageTurnController.animateToPrevious();
-    } else {
-      DialogUtil.snackBar(StringConfig.noChapterBefore);
+      _updatePageIndex(flatIndex - offset);
     }
   }
 
@@ -350,30 +239,39 @@ class ReaderController {
     showOverlay.value = false;
   }
 
-  void showUiOverlays() {
-    exitSelectionMode();
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
-    showOverlay.value = true;
-  }
+  // --- 统一初始化编排 ---
 
-  void toggleDarkMode() {
-    GetIt.instance.get<SourceParserViewModel>().toggleDarkMode();
+  Future<void> init() async {
+    await GetIt.instance.get<AppThemeViewModel>().initSignals();
     theme.value = _initTheme();
-    _recomputeViewport();
+    size.value = _initSize(theme.value);
+    var initialState = await delegate.loadInitialState();
+    _bookName = initialState.bookName;
+    chapterIndex.value = initialState.initialChapterIndex;
+    pageIndex.value = initialState.initialPageIndex;
+    eInkMode.value = await SharedPreferenceUtil.getEInkMode();
+    var modeStr = await SharedPreferenceUtil.getPageTurnMode();
+    pageTurnMode.value = PageTurnMode.fromString(modeStr);
+    pageTurnController.onPageChanged = handlePageChanged;
+    await getBattery();
+    if (initialState.totalChapterCount == 0) {
+      error.value = StringConfig.chapterNotFound;
+      return;
+    }
+    await Future.delayed(const Duration(milliseconds: 300));
+    await loadCurrentChapter();
+    preloadPreviousChapter();
+    preloadNextChapter();
   }
 
-  void enterSelectionMode() {
-    if (isSelectionMode.value) return;
-    isSelectionMode.value = true;
-    showOverlay.value = false;
-  }
-
-  void exitSelectionMode() {
-    if (!isSelectionMode.value) return;
-    isSelectionMode.value = false;
+  Future<void> jumpToChapter(int index, {int page = 0}) async {
+    isRotating = true;
+    chapterIndex.value = index;
+    _updatePageIndex(page);
+    resetChapterBuffer();
+    await loadCurrentChapter();
+    preloadPreviousChapter();
+    preloadNextChapter();
   }
 
   // --- 章节加载 ---
@@ -399,6 +297,31 @@ class ReaderController {
       currentChapterOffset.value + pageIndex.value,
     );
     isRotating = false;
+  }
+
+  void nextChapter() {
+    if (totalChapterCount == 0) return;
+    if (chapterIndex.value + 1 >= totalChapterCount) {
+      DialogUtil.snackBar(StringConfig.noMoreChapter);
+      return;
+    }
+    if (nextChapterLayout.value.isNotEmpty) {
+      rotateToNextChapter();
+    } else {
+      var nextPlaceholderIndex =
+          currentChapterOffset.value + currentChapterLayout.value.pageCount;
+      pageTurnController.jumpToPage(nextPlaceholderIndex);
+    }
+  }
+
+  Future<void> nextPage() async {
+    if (totalChapterCount == 0) return;
+    await getBattery();
+    if (pageTurnController.currentIndex + 1 < pageCount.value) {
+      pageTurnController.animateToNext();
+    } else {
+      DialogUtil.snackBar(StringConfig.noMoreChapter);
+    }
   }
 
   Future<void> preloadNextChapter() async {
@@ -449,19 +372,27 @@ class ReaderController {
     }
   }
 
-  Future<void> forceRefresh() async {
-    isRotating = true;
-    currentChapterLayout.value = ChapterLayoutResult.empty();
-    _updatePageIndex(0);
-    await loadCurrentChapter(reacquire: true);
-    preloadPreviousChapter();
-    preloadNextChapter();
+  void previousChapter() {
+    if (totalChapterCount == 0) return;
+    if (chapterIndex.value - 1 < 0) {
+      DialogUtil.snackBar(StringConfig.noChapterBefore);
+      return;
+    }
+    if (previousChapterLayout.value.isNotEmpty) {
+      rotateToPreviousChapter(targetPage: 0);
+    } else {
+      pageTurnController.jumpToPage(0);
+    }
   }
 
-  // --- 缓冲区与跳转 ---
-
-  void clearLayoutCache() {
-    _layoutCache.clear();
+  Future<void> previousPage() async {
+    if (totalChapterCount == 0) return;
+    await getBattery();
+    if (pageTurnController.currentIndex > 0) {
+      pageTurnController.animateToPrevious();
+    } else {
+      DialogUtil.snackBar(StringConfig.noChapterBefore);
+    }
   }
 
   void resetChapterBuffer() {
@@ -474,22 +405,91 @@ class ReaderController {
     nextChapterLoading.value = false;
   }
 
-  Future<void> jumpToChapter(int index, {int page = 0}) async {
+  void rotateToNextChapter({int? targetPage}) {
     isRotating = true;
-    chapterIndex.value = index;
+    chapterIndex.value++;
+    previousChapterContent.value = currentChapterContent.value;
+    previousChapterLayout.value = currentChapterLayout.value;
+    previousChapterLoading.value = false;
+    currentChapterContent.value = nextChapterContent.value;
+    currentChapterLayout.value = nextChapterLayout.value;
+    nextChapterContent.value = '';
+    nextChapterLayout.value = ChapterLayoutResult.empty();
+    nextChapterLoading.value = false;
+    var page = targetPage ?? 0;
     _updatePageIndex(page);
-    resetChapterBuffer();
-    await loadCurrentChapter();
-    preloadPreviousChapter();
+    if (currentChapterLayout.value.isEmpty) {
+      loadCurrentChapter();
+    } else {
+      pageTurnController.updatePageCount(pageCount.value);
+      pageTurnController.confirmJump(currentChapterOffset.value + page);
+      isRotating = false;
+    }
     preloadNextChapter();
   }
 
-  // --- 视口与主题 ---
+  void rotateToPreviousChapter({int? targetPage}) {
+    isRotating = true;
+    chapterIndex.value--;
+    nextChapterContent.value = currentChapterContent.value;
+    nextChapterLayout.value = currentChapterLayout.value;
+    nextChapterLoading.value = false;
+    currentChapterContent.value = previousChapterContent.value;
+    currentChapterLayout.value = previousChapterLayout.value;
+    previousChapterContent.value = '';
+    previousChapterLayout.value = ChapterLayoutResult.empty();
+    previousChapterLoading.value = false;
+    var page = targetPage ??
+        (currentChapterLayout.value.isNotEmpty
+            ? currentChapterLayout.value.pageCount - 1
+            : 0);
+    _updatePageIndex(page);
+    if (currentChapterLayout.value.isEmpty) {
+      loadCurrentChapter();
+    } else {
+      pageTurnController.updatePageCount(pageCount.value);
+      pageTurnController.confirmJump(currentChapterOffset.value + page);
+      isRotating = false;
+    }
+    preloadPreviousChapter();
+  }
 
-  void updateViewportSize(Size pageSize) {
-    if (_sameSize(_pageSize, pageSize)) return;
-    _pageSize = pageSize;
+  void showUiOverlays() {
+    exitSelectionMode();
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+    showOverlay.value = true;
+  }
+
+  void toggleDarkMode() {
+    GetIt.instance.get<SourceParserViewModel>().toggleDarkMode();
+    theme.value = _initTheme();
     _recomputeViewport();
+  }
+
+  // --- 用户交互 ---
+
+  void turnPage(TapUpDetails details) {
+    if (isSelectionMode.value) return;
+    final screenSize =
+        GetIt.instance.get<SourceParserViewModel>().screenSize.value;
+    final horizontalTapArea = details.globalPosition.dx / screenSize.width;
+    final verticalTapArea = details.globalPosition.dy / screenSize.height;
+    if (horizontalTapArea < 1 / 3) {
+      previousPage();
+    } else if (horizontalTapArea > 2 / 3) {
+      nextPage();
+    } else if (horizontalTapArea >= 1 / 3 && horizontalTapArea <= 2 / 3) {
+      if (verticalTapArea > 2 / 3) {
+        nextPage();
+      } else if (verticalTapArea < 1 / 3) {
+        previousPage();
+      } else {
+        showUiOverlays();
+      }
+    }
   }
 
   void updateLayoutConfig(ReaderLayoutConfig value) {
@@ -498,80 +498,12 @@ class ReaderController {
     _recomputeViewport();
   }
 
-  Future<void> getBattery() async {
-    try {
-      battery.value = await Battery().batteryLevel;
-    } on Exception catch (e) {
-      logger.e(e);
-    }
-  }
+  // --- 视口与主题 ---
 
-  // --- Private helpers ---
-
-  void _updatePageIndex(int index) {
-    pageIndex.value = index;
-    _debounceSaveProgress();
-  }
-
-  void _debounceSaveProgress() {
-    _progressDebounce?.cancel();
-    _progressDebounce = Timer(progressDebounceDuration, () {
-      delegate.saveProgress(
-        chapterIndex: chapterIndex.value,
-        pageIndex: pageIndex.value,
-      );
-    });
-  }
-
-  int _computePageCount() {
-    var prev = chapterIndex.value > 0 ? 1 : 0;
-    var hasChapters = totalChapterCount > 0;
-    var next =
-        hasChapters && chapterIndex.value < totalChapterCount - 1 ? 1 : 0;
-    return prev + currentChapterLayout.value.pageCount + next;
-  }
-
-  String _getHeaderText(int index) {
-    if (index == 0) return _bookName;
-    if (chapterIndex.value < totalChapterCount) {
-      return delegate.getChapterName(chapterIndex.value);
-    }
-    return _bookName;
-  }
-
-  String _getFooterText(int index) {
-    var totalPagesInChapter = currentChapterLayout.value.pageCount;
-    var totalChapters = totalChapterCount;
-    if (totalChapters == 0 || totalPagesInChapter == 0) {
-      return '${index + 1}/$totalPagesInChapter 0.00%';
-    }
-    var pageProgress = '${index + 1}/$totalPagesInChapter';
-    var progressInChapter = (index + 1) / totalPagesInChapter;
-    var progress = (chapterIndex.value + progressInChapter) / totalChapters;
-    var percent = (progress.clamp(0.0, 1.0) * 100).toStringAsFixed(2);
-    return '$pageProgress $percent%';
-  }
-
-  String _getHeaderForChapter(int chapterIdx, int localIndex) {
-    if (chapterIdx < 0 || chapterIdx >= totalChapterCount) return '';
-    if (localIndex == 0) return _bookName;
-    return delegate.getChapterName(chapterIdx);
-  }
-
-  String _getFooterForChapter(
-    int chapterIdx,
-    int localIndex,
-    int totalPagesInChapter,
-  ) {
-    var totalChapters = totalChapterCount;
-    if (totalChapters == 0 || totalPagesInChapter == 0) {
-      return '${localIndex + 1}/$totalPagesInChapter 0.00%';
-    }
-    var pageProgress = '${localIndex + 1}/$totalPagesInChapter';
-    var progressInChapter = (localIndex + 1) / totalPagesInChapter;
-    var progress = (chapterIdx + progressInChapter) / totalChapters;
-    var percent = (progress.clamp(0.0, 1.0) * 100).toStringAsFixed(2);
-    return '$pageProgress $percent%';
+  void updateViewportSize(Size pageSize) {
+    if (_sameSize(_pageSize, pageSize)) return;
+    _pageSize = pageSize;
+    _recomputeViewport();
   }
 
   Theme _assembleTheme(Theme theme) {
@@ -595,10 +527,65 @@ class ReaderController {
     );
   }
 
-  Theme _initTheme() {
-    var appThemeViewModel = GetIt.instance.get<AppThemeViewModel>();
-    var savedTheme = appThemeViewModel.currentTheme.value;
-    return _assembleTheme(savedTheme);
+  int _computePageCount() {
+    var prev = chapterIndex.value > 0 ? 1 : 0;
+    var hasChapters = totalChapterCount > 0;
+    var next =
+        hasChapters && chapterIndex.value < totalChapterCount - 1 ? 1 : 0;
+    return prev + currentChapterLayout.value.pageCount + next;
+  }
+
+  void _debounceSaveProgress() {
+    _progressDebounce?.cancel();
+    _progressDebounce = Timer(progressDebounceDuration, () {
+      delegate.saveProgress(
+        chapterIndex: chapterIndex.value,
+        pageIndex: pageIndex.value,
+      );
+    });
+  }
+
+  String _getFooterForChapter(
+    int chapterIdx,
+    int localIndex,
+    int totalPagesInChapter,
+  ) {
+    var totalChapters = totalChapterCount;
+    if (totalChapters == 0 || totalPagesInChapter == 0) {
+      return '${localIndex + 1}/$totalPagesInChapter 0.00%';
+    }
+    var pageProgress = '${localIndex + 1}/$totalPagesInChapter';
+    var progressInChapter = (localIndex + 1) / totalPagesInChapter;
+    var progress = (chapterIdx + progressInChapter) / totalChapters;
+    var percent = (progress.clamp(0.0, 1.0) * 100).toStringAsFixed(2);
+    return '$pageProgress $percent%';
+  }
+
+  String _getFooterText(int index) {
+    var totalPagesInChapter = currentChapterLayout.value.pageCount;
+    var totalChapters = totalChapterCount;
+    if (totalChapters == 0 || totalPagesInChapter == 0) {
+      return '${index + 1}/$totalPagesInChapter 0.00%';
+    }
+    var pageProgress = '${index + 1}/$totalPagesInChapter';
+    var progressInChapter = (index + 1) / totalPagesInChapter;
+    var progress = (chapterIndex.value + progressInChapter) / totalChapters;
+    var percent = (progress.clamp(0.0, 1.0) * 100).toStringAsFixed(2);
+    return '$pageProgress $percent%';
+  }
+
+  String _getHeaderForChapter(int chapterIdx, int localIndex) {
+    if (chapterIdx < 0 || chapterIdx >= totalChapterCount) return '';
+    if (localIndex == 0) return _bookName;
+    return delegate.getChapterName(chapterIdx);
+  }
+
+  String _getHeaderText(int index) {
+    if (index == 0) return _bookName;
+    if (chapterIndex.value < totalChapterCount) {
+      return delegate.getChapterName(chapterIndex.value);
+    }
+    return _bookName;
   }
 
   Size _initSize(Theme theme) {
@@ -609,6 +596,12 @@ class ReaderController {
       pageSize: screenSize,
       renderConfig: renderConfig,
     ).contentSize;
+  }
+
+  Theme _initTheme() {
+    var appThemeViewModel = GetIt.instance.get<AppThemeViewModel>();
+    var savedTheme = appThemeViewModel.currentTheme.value;
+    return _assembleTheme(savedTheme);
   }
 
   ChapterLayoutResult _paginateContent(int chapterIdx, String content) {
@@ -691,5 +684,12 @@ class ReaderController {
 
   bool _sameSize(Size a, Size b) {
     return (a.width - b.width).abs() < 0.5 && (a.height - b.height).abs() < 0.5;
+  }
+
+  // --- Private helpers ---
+
+  void _updatePageIndex(int index) {
+    pageIndex.value = index;
+    _debounceSaveProgress();
   }
 }

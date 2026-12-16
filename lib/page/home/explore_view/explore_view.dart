@@ -8,14 +8,14 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/information_entity.dart';
 import 'package:source_parser/model/explore.dart';
+import 'package:source_parser/model/information_entity.dart';
 import 'package:source_parser/page/home/search_button.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/schema/book.dart';
 import 'package:source_parser/schema/source.dart';
-import 'package:source_parser/view_model/explore_view_model.dart';
 import 'package:source_parser/view_model/app_setting_view_model.dart';
+import 'package:source_parser/view_model/explore_view_model.dart';
 import 'package:source_parser/widget/book_cover.dart';
 import 'package:source_parser/widget/loading.dart';
 
@@ -131,13 +131,6 @@ class _ExploreViewState extends State<ExploreView>
   late ExploreViewModel exploreViewModel;
 
   @override
-  void initState() {
-    super.initState();
-    exploreViewModel = GetIt.instance.get<ExploreViewModel>();
-    exploreViewModel.initSignals();
-  }
-
-  @override
   bool get wantKeepAlive => true;
 
   @override
@@ -167,6 +160,13 @@ class _ExploreViewState extends State<ExploreView>
 
   Future<void> handleRefresh() async {
     await exploreViewModel.refresh();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    exploreViewModel = GetIt.instance.get<ExploreViewModel>();
+    exploreViewModel.initSignals();
   }
 
   Widget _buildData(List<ExploreResult> results) {

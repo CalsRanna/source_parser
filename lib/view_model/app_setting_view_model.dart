@@ -30,94 +30,6 @@ class AppSettingViewModel {
     sources.value = loadedSources;
   }
 
-  Future<void> toggleDarkMode() async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting =
-        currentSetting.copyWith(darkMode: !currentSetting.darkMode);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateEInkMode(bool value) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(eInkMode: value);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateTurningMode(int value) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    int newMode;
-    if (currentSetting.turningMode & value != 0) {
-      newMode = currentSetting.turningMode - value;
-    } else {
-      newMode = currentSetting.turningMode + value;
-    }
-    final updatedSetting = currentSetting.copyWith(turningMode: newMode);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateTimeout(int value) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(timeout: value);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateShelfMode(String mode) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(shelfMode: mode);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateExploreSource(int source) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(exploreSource: source);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateMaxConcurrent(double concurrent) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(maxConcurrent: concurrent);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateCacheDuration(double duration) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(cacheDuration: duration);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> updateSearchFilter(bool value) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    final updatedSetting = currentSetting.copyWith(searchFilter: value);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
-  Future<void> selectTheme(Theme theme) async {
-    final currentSetting = setting.value;
-    if (currentSetting == null) return;
-    if (currentSetting.themeId == (theme.id ?? 0)) return;
-    final updatedSetting = currentSetting.copyWith(themeId: theme.id ?? 0);
-    await _settingService.updateSetting(updatedSetting);
-    setting.value = updatedSetting;
-  }
-
   Future<void> migrate(SettingEntity currentSetting) async {
     var needsUpdate = false;
     var updatedSetting = currentSetting;
@@ -146,5 +58,93 @@ class AppSettingViewModel {
     if (needsUpdate) {
       await _settingService.updateSetting(updatedSetting);
     }
+  }
+
+  Future<void> selectTheme(Theme theme) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    if (currentSetting.themeId == (theme.id ?? 0)) return;
+    final updatedSetting = currentSetting.copyWith(themeId: theme.id ?? 0);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> toggleDarkMode() async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting =
+        currentSetting.copyWith(darkMode: !currentSetting.darkMode);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateCacheDuration(double duration) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(cacheDuration: duration);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateEInkMode(bool value) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(eInkMode: value);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateExploreSource(int source) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(exploreSource: source);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateMaxConcurrent(double concurrent) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(maxConcurrent: concurrent);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateSearchFilter(bool value) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(searchFilter: value);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateShelfMode(String mode) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(shelfMode: mode);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateTimeout(int value) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    final updatedSetting = currentSetting.copyWith(timeout: value);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
+  }
+
+  Future<void> updateTurningMode(int value) async {
+    final currentSetting = setting.value;
+    if (currentSetting == null) return;
+    int newMode;
+    if (currentSetting.turningMode & value != 0) {
+      newMode = currentSetting.turningMode - value;
+    } else {
+      newMode = currentSetting.turningMode + value;
+    }
+    final updatedSetting = currentSetting.copyWith(turningMode: newMode);
+    await _settingService.updateSetting(updatedSetting);
+    setting.value = updatedSetting;
   }
 }

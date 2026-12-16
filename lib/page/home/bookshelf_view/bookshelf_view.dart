@@ -49,6 +49,18 @@ class _BookshelfViewState extends State<BookshelfView>
     viewModel.initSignals();
   }
 
+  String? _buildSubtitle(BookEntity book) {
+    final chapters = book.chapterCount - (book.chapterIndex + 1);
+    if (chapters > 0) return '$chapters章未读';
+    if (chapters == 0) return '已读完';
+    return '未找到章节';
+  }
+
+  String? _buildTrailing(BookEntity book) {
+    if (book.updatedAt.isNotEmpty) return book.updatedAt;
+    return null;
+  }
+
   Widget _buildView() {
     final books = viewModel.books.value;
     return BookshelfListView(
@@ -61,18 +73,6 @@ class _BookshelfViewState extends State<BookshelfView>
       onTap: (i) => viewModel.navigateReaderPage(context, books[i]),
       onLongPress: (i) => viewModel.openBookBottomSheet(context, books[i]),
     );
-  }
-
-  String? _buildSubtitle(BookEntity book) {
-    final chapters = book.chapterCount - (book.chapterIndex + 1);
-    if (chapters > 0) return '$chapters章未读';
-    if (chapters == 0) return '已读完';
-    return '未找到章节';
-  }
-
-  String? _buildTrailing(BookEntity book) {
-    if (book.updatedAt.isNotEmpty) return book.updatedAt;
-    return null;
   }
 }
 

@@ -6,11 +6,11 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/page/reader_theme/reader_theme_bottom_sheet.dart';
 import 'package:source_parser/page/reader_theme/reader_theme_view_model.dart';
-import 'package:source_parser/view_model/app_setting_view_model.dart';
-import 'package:source_parser/view_model/app_theme_view_model.dart';
 import 'package:source_parser/schema/theme.dart';
 import 'package:source_parser/util/dialog_util.dart';
 import 'package:source_parser/util/string_extension.dart';
+import 'package:source_parser/view_model/app_setting_view_model.dart';
+import 'package:source_parser/view_model/app_theme_view_model.dart';
 
 @RoutePage()
 class ReaderThemePage extends StatefulWidget {

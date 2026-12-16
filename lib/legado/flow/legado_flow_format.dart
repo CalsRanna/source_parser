@@ -2,16 +2,15 @@ import 'package:source_parser/legado/net/url_utils.dart';
 
 /// Legado 流程编排中的字段格式化辅助函数。
 class LegadoFlowFormat {
-  LegadoFlowFormat._();
-
   static final _namePattern = RegExp(r'\s+作\s*者.*|\s+\S+\s+著');
+
   static final _authorPattern = RegExp(r'^\s*作\s*者[:：\s]+|\s+著');
   static final _falsePattern = RegExp(
     r'^(?:false|no|not|0|0\.0)$',
     caseSensitive: false,
   );
-
   static final _nbspPattern = RegExp(r'(&nbsp;)+');
+
   static final _espPattern = RegExp(r'(&ensp;|&emsp;)');
   static final _noPrintPattern = RegExp(r'(&thinsp;|&zwnj;|&zwj;| |‌|‍)');
   static final _wrapHtmlPattern =
@@ -21,10 +20,11 @@ class LegadoFlowFormat {
   static final _indent1Pattern = RegExp(r'\s*\n+\s*');
   static final _indent2Pattern = RegExp(r'^[\n\s]+');
   static final _lastWhitespacePattern = RegExp(r'[\n\s]+$');
+  LegadoFlowFormat._();
 
-  /// 对应 Legado `BookHelp.formatBookName`。
-  static String formatBookName(String name) {
-    return name.replaceAll(_namePattern, '').trim();
+  /// 解析相对地址为绝对地址。
+  static String absoluteUrl(String baseUrl, String url) {
+    return LegadoUrlUtils.absoluteUrl(baseUrl, url);
   }
 
   /// 对应 Legado `BookHelp.formatBookAuthor`。
@@ -32,21 +32,9 @@ class LegadoFlowFormat {
     return author.replaceAll(_authorPattern, '').trim();
   }
 
-  /// 对应 Legado `StringUtils.wordCountFormat`。
-  static String wordCountFormat(String value) {
-    final text = value.trim();
-    if (text.isEmpty) return '';
-    final count = int.tryParse(text);
-    if (count == null) return text;
-    if (count <= 0) return '';
-    if (count > 10000) {
-      final formatted = (count / 10000).toStringAsFixed(1);
-      final trimmed = formatted.endsWith('.0')
-          ? formatted.substring(0, formatted.length - 2)
-          : formatted;
-      return '$trimmed万字';
-    }
-    return '$count字';
+  /// 对应 Legado `BookHelp.formatBookName`。
+  static String formatBookName(String name) {
+    return name.replaceAll(_namePattern, '').trim();
   }
 
   /// 对应 Legado `HtmlFormatter.formatIntro`（清理 HTML 并保留段落换行）。
@@ -76,11 +64,6 @@ class LegadoFlowFormat {
     return !_falsePattern.hasMatch(trimmed);
   }
 
-  /// 解析相对地址为绝对地址。
-  static String absoluteUrl(String baseUrl, String url) {
-    return LegadoUrlUtils.absoluteUrl(baseUrl, url);
-  }
-
   /// 解析章节链接：对 `,{...}` 选项前的地址部分补全为绝对地址。
   static String resolveChapterUrl({
     required String url,
@@ -97,5 +80,22 @@ class LegadoFlowFormat {
     final absolute = absoluteUrl(baseUrl, urlBefore);
     if (optionMatch == null) return absolute;
     return '$absolute,${url.substring(optionMatch.end)}';
+  }
+
+  /// 对应 Legado `StringUtils.wordCountFormat`。
+  static String wordCountFormat(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return '';
+    final count = int.tryParse(text);
+    if (count == null) return text;
+    if (count <= 0) return '';
+    if (count > 10000) {
+      final formatted = (count / 10000).toStringAsFixed(1);
+      final trimmed = formatted.endsWith('.0')
+          ? formatted.substring(0, formatted.length - 2)
+          : formatted;
+      return '$trimmed万字';
+    }
+    return '$count字';
   }
 }

@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:pointycastle/export.dart';
-
 import 'package:source_parser/legado/net/charset_detector.dart';
 import 'package:source_parser/legado/net/url_utils.dart';
 
@@ -12,9 +11,8 @@ import 'package:source_parser/legado/net/url_utils.dart';
 ///
 /// 对应 Legado 的 `JsEncodeUtils` / `JsExtensions` 中与平台无关的部分。
 class LegadoJsCrypto {
-  LegadoJsCrypto._();
-
   static final _hexPattern = RegExp(r'^[0-9a-fA-F]+$');
+
   static final _paramPattern = RegExp(r'\s*,\s*(?=\{)');
   static final _nbspPattern = RegExp(r'(&nbsp;)+');
   static final _espPattern = RegExp(r'(&ensp;|&emsp;)');
@@ -31,14 +29,14 @@ class LegadoJsCrypto {
     r'''<img[^>]*\ssrc\s*=\s*['"]([^'"{>]*\{(?:[^{}]|\{[^}>]+\})+\})['"][^>]*>|<img[^>]*\sdata-(?:src|original|srcset)\s*=\s*['"]([^'">]+)['"][^>]*>|<img[^>]*\ssrc\s*=\s*"([^">]+)"[^>]*>|<img[^>]*\s(?:data-[^=>]*|src)=\s*['"]([^'">]*)['"][^>]*>''',
     caseSensitive: false,
   );
+  LegadoJsCrypto._();
 
-  static String md5Encode(String input) {
-    return crypto.md5.convert(utf8.encode(input)).toString();
-  }
-
-  static String md5Encode16(String input) {
-    final hash = md5Encode(input);
-    return hash.length >= 24 ? hash.substring(8, 24) : hash;
+  static String base64Decode(String input, {String? charset}) {
+    final bytes = decodeBase64(input);
+    if (charset != null && charset.trim().isNotEmpty) {
+      return LegadoCharsetDetector.decode(bytes, explicitCharset: charset);
+    }
+    return utf8.decode(bytes, allowMalformed: true);
   }
 
   static String base64Encode(String input, {int flags = 2}) {
@@ -51,12 +49,23 @@ class LegadoJsCrypto {
     return encoded;
   }
 
-  static String base64Decode(String input, {String? charset}) {
-    final bytes = decodeBase64(input);
+  static String bytesToStr(Object? bytes, {String? charset}) {
+    final data = toBytes(bytes);
     if (charset != null && charset.trim().isNotEmpty) {
-      return LegadoCharsetDetector.decode(bytes, explicitCharset: charset);
+      return LegadoCharsetDetector.decode(data, explicitCharset: charset);
     }
-    return utf8.decode(bytes, allowMalformed: true);
+    return utf8.decode(data, allowMalformed: true);
+  }
+
+  /// 自动识别 Hex / Base64 输入并解码（对应 `SecureUtil.decode`）。
+  static List<int> decodeAuto(Object? data) {
+    if (data is List) return toBytes(data);
+    final input = (data ?? '').toString().trim();
+    if (input.isEmpty) return const [];
+    if (input.length % 2 == 0 && _hexPattern.hasMatch(input)) {
+      return hexDecodeToBytes(input);
+    }
+    return decodeBase64(input);
   }
 
   static List<int> decodeBase64(String input) {
@@ -75,26 +84,15 @@ class LegadoJsCrypto {
     return decodeBase64(input);
   }
 
-  static String hexEncode(String input) {
-    final bytes = utf8.encode(input);
-    final buffer = StringBuffer();
-    for (final byte in bytes) {
-      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
-    }
-    return buffer.toString();
+  static String digestBase64(String data, String algorithm) {
+    final spec = _digestAlgorithm(algorithm);
+    final digest = spec.hash.convert(utf8.encode(data));
+    return base64.encode(digest.bytes);
   }
 
-  static List<int> hexDecodeToBytes(String hex) {
-    final clean = hex.replaceAll(RegExp(r'\s+'), '');
-    final result = <int>[];
-    for (var i = 0; i + 1 < clean.length; i += 2) {
-      result.add(int.parse(clean.substring(i, i + 2), radix: 16));
-    }
-    return result;
-  }
-
-  static String hexDecodeToString(String hex) {
-    return utf8.decode(hexDecodeToBytes(hex), allowMalformed: true);
+  static String digestHex(String data, String algorithm) {
+    final spec = _digestAlgorithm(algorithm);
+    return spec.hash.convert(utf8.encode(data)).toString();
   }
 
   /// 等价于 Java `URLEncoder.encode(str, enc)`：空格编码为 `+`。
@@ -118,11 +116,21 @@ class LegadoJsCrypto {
     return buffer.toString();
   }
 
-  static List<int> strToBytes(String input, {String? charset}) {
-    return LegadoCharsetDetector.encode(input, charset);
+  static List<int> hexDecodeToBytes(String hex) {
+    final clean = hex.replaceAll(RegExp(r'\s+'), '');
+    final result = <int>[];
+    for (var i = 0; i + 1 < clean.length; i += 2) {
+      result.add(int.parse(clean.substring(i, i + 2), radix: 16));
+    }
+    return result;
   }
 
-  static String _bytesToHex(List<int> bytes) {
+  static String hexDecodeToString(String hex) {
+    return utf8.decode(hexDecodeToBytes(hex), allowMalformed: true);
+  }
+
+  static String hexEncode(String input) {
+    final bytes = utf8.encode(input);
     final buffer = StringBuffer();
     for (final byte in bytes) {
       buffer.write(byte.toRadixString(16).padLeft(2, '0'));
@@ -130,24 +138,16 @@ class LegadoJsCrypto {
     return buffer.toString();
   }
 
-  static String bytesToStr(Object? bytes, {String? charset}) {
-    final data = toBytes(bytes);
-    if (charset != null && charset.trim().isNotEmpty) {
-      return LegadoCharsetDetector.decode(data, explicitCharset: charset);
-    }
-    return utf8.decode(data, allowMalformed: true);
+  static String hmacBase64(String data, String algorithm, String key) {
+    final spec = _digestAlgorithm(algorithm);
+    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
+    return base64.encode(mac.convert(utf8.encode(data)).bytes);
   }
 
-  /// 将 JS 传入的字符串（UTF-8）或字节数组转换为字节列表。
-  static List<int> toBytes(Object? value) {
-    if (value == null) return const [];
-    if (value is List) {
-      return value.map((e) => (e as num).toInt() & 0xFF).toList();
-    }
-    if (value is String) {
-      return utf8.encode(value);
-    }
-    return utf8.encode(value.toString());
+  static String hmacHex(String data, String algorithm, String key) {
+    final spec = _digestAlgorithm(algorithm);
+    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
+    return mac.convert(utf8.encode(data)).toString();
   }
 
   static String htmlFormat(String html, {String? redirectUrl}) {
@@ -193,44 +193,13 @@ class LegadoJsCrypto {
     return buffer.toString();
   }
 
-  static String timeFormat(int time) {
-    return timeFormatUTC(time, 'yyyy-MM-dd HH:mm:ss', null);
+  static String md5Encode(String input) {
+    return crypto.md5.convert(utf8.encode(input)).toString();
   }
 
-  static String timeFormatUTC(int time, String format, int? offsetHours) {
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      time,
-      isUtc: true,
-    ).add(Duration(hours: offsetHours ?? 0));
-    final year = date.year.toString().padLeft(4, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    final second = date.second.toString().padLeft(2, '0');
-    final millisecond = date.millisecond.toString().padLeft(3, '0');
-    return format.replaceAllMapped(
-      RegExp(r'yyyy|MM|dd|HH|mm|ss|SSS'),
-      (match) {
-        switch (match.group(0)) {
-          case 'yyyy':
-            return year;
-          case 'MM':
-            return month;
-          case 'dd':
-            return day;
-          case 'HH':
-            return hour;
-          case 'mm':
-            return minute;
-          case 'ss':
-            return second;
-          case 'SSS':
-            return millisecond;
-        }
-        return match.group(0) ?? '';
-      },
-    );
+  static String md5Encode16(String input) {
+    final hash = md5Encode(input);
+    return hash.length >= 24 ? hash.substring(8, 24) : hash;
   }
 
   static String randomUUID() {
@@ -244,63 +213,89 @@ class LegadoJsCrypto {
         '${hex.substring(20)}';
   }
 
-  static _DigestAlgorithm _digestAlgorithm(String algorithm) {
-    var normalized = algorithm.toUpperCase().replaceAll('-', '');
-    if (normalized.startsWith('HMAC')) {
-      normalized = normalized.substring(4);
-    }
-    switch (normalized) {
-      case 'MD5':
-        return _DigestAlgorithm('MD5', crypto.md5);
-      case 'SHA1':
-        return _DigestAlgorithm('SHA-1', crypto.sha1);
-      case 'SHA256':
-        return _DigestAlgorithm('SHA-256', crypto.sha256);
-      case 'SHA384':
-        return _DigestAlgorithm('SHA-384', crypto.sha384);
-      case 'SHA512':
-        return _DigestAlgorithm('SHA-512', crypto.sha512);
-      default:
-        throw ArgumentError('不支持的摘要算法: $algorithm');
-    }
+  static List<int> strToBytes(String input, {String? charset}) {
+    return LegadoCharsetDetector.encode(input, charset);
   }
 
-  static String digestHex(String data, String algorithm) {
-    final spec = _digestAlgorithm(algorithm);
-    return spec.hash.convert(utf8.encode(data)).toString();
+  static List<int> symmetricDecryptBytes({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required Object? data,
+  }) {
+    return symmetricTransform(
+      encrypt: false,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: decodeAuto(data),
+    );
   }
 
-  static String digestBase64(String data, String algorithm) {
-    final spec = _digestAlgorithm(algorithm);
-    final digest = spec.hash.convert(utf8.encode(data));
-    return base64.encode(digest.bytes);
+  static String symmetricDecryptString({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required Object? data,
+  }) {
+    final bytes = symmetricDecryptBytes(
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      data: data,
+    );
+    return utf8.decode(bytes, allowMalformed: true);
   }
 
-  static String hmacHex(String data, String algorithm, String key) {
-    final spec = _digestAlgorithm(algorithm);
-    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
-    return mac.convert(utf8.encode(data)).toString();
+  static String symmetricEncryptBase64({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    final bytes = symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
+    return base64.encode(bytes);
   }
 
-  static String hmacBase64(String data, String algorithm, String key) {
-    final spec = _digestAlgorithm(algorithm);
-    final mac = crypto.Hmac(spec.hash, utf8.encode(key));
-    return base64.encode(mac.convert(utf8.encode(data)).bytes);
+  static List<int> symmetricEncryptBytes({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    return symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
   }
 
   // ---------------------------------------------------------------------------
   // 对称加密（AES / DES / 3DES），对应 Hutool SymmetricCrypto
   // ---------------------------------------------------------------------------
 
-  /// 自动识别 Hex / Base64 输入并解码（对应 `SecureUtil.decode`）。
-  static List<int> decodeAuto(Object? data) {
-    if (data is List) return toBytes(data);
-    final input = (data ?? '').toString().trim();
-    if (input.isEmpty) return const [];
-    if (input.length % 2 == 0 && _hexPattern.hasMatch(input)) {
-      return hexDecodeToBytes(input);
-    }
-    return decodeBase64(input);
+  static String symmetricEncryptHex({
+    required String transformation,
+    required Object? key,
+    Object? iv,
+    required String data,
+  }) {
+    final bytes = symmetricTransform(
+      encrypt: true,
+      transformation: transformation,
+      key: key,
+      iv: iv,
+      input: utf8.encode(data),
+    );
+    return _bytesToHex(bytes);
   }
 
   static Uint8List symmetricTransform({
@@ -368,10 +363,56 @@ class LegadoJsCrypto {
     return output;
   }
 
-  static List<int> _normalizeDesedeKey(List<int> key) {
-    if (key.length == 8) return [...key, ...key, ...key];
-    if (key.length == 16) return [...key, ...key.sublist(0, 8)];
-    return key;
+  static String timeFormat(int time) {
+    return timeFormatUTC(time, 'yyyy-MM-dd HH:mm:ss', null);
+  }
+
+  static String timeFormatUTC(int time, String format, int? offsetHours) {
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      time,
+      isUtc: true,
+    ).add(Duration(hours: offsetHours ?? 0));
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    final second = date.second.toString().padLeft(2, '0');
+    final millisecond = date.millisecond.toString().padLeft(3, '0');
+    return format.replaceAllMapped(
+      RegExp(r'yyyy|MM|dd|HH|mm|ss|SSS'),
+      (match) {
+        switch (match.group(0)) {
+          case 'yyyy':
+            return year;
+          case 'MM':
+            return month;
+          case 'dd':
+            return day;
+          case 'HH':
+            return hour;
+          case 'mm':
+            return minute;
+          case 'ss':
+            return second;
+          case 'SSS':
+            return millisecond;
+        }
+        return match.group(0) ?? '';
+      },
+    );
+  }
+
+  /// 将 JS 传入的字符串（UTF-8）或字节数组转换为字节列表。
+  static List<int> toBytes(Object? value) {
+    if (value == null) return const [];
+    if (value is List) {
+      return value.map((e) => (e as num).toInt() & 0xFF).toList();
+    }
+    if (value is String) {
+      return utf8.encode(value);
+    }
+    return utf8.encode(value.toString());
   }
 
   static BlockCipher _blockEngine(String algorithm) {
@@ -388,87 +429,45 @@ class LegadoJsCrypto {
     }
   }
 
-  static String symmetricEncryptBase64({
-    required String transformation,
-    required Object? key,
-    Object? iv,
-    required String data,
-  }) {
-    final bytes = symmetricTransform(
-      encrypt: true,
-      transformation: transformation,
-      key: key,
-      iv: iv,
-      input: utf8.encode(data),
-    );
-    return base64.encode(bytes);
+  static String _bytesToHex(List<int> bytes) {
+    final buffer = StringBuffer();
+    for (final byte in bytes) {
+      buffer.write(byte.toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
   }
 
-  static String symmetricEncryptHex({
-    required String transformation,
-    required Object? key,
-    Object? iv,
-    required String data,
-  }) {
-    final bytes = symmetricTransform(
-      encrypt: true,
-      transformation: transformation,
-      key: key,
-      iv: iv,
-      input: utf8.encode(data),
-    );
-    return _bytesToHex(bytes);
+  static _DigestAlgorithm _digestAlgorithm(String algorithm) {
+    var normalized = algorithm.toUpperCase().replaceAll('-', '');
+    if (normalized.startsWith('HMAC')) {
+      normalized = normalized.substring(4);
+    }
+    switch (normalized) {
+      case 'MD5':
+        return _DigestAlgorithm('MD5', crypto.md5);
+      case 'SHA1':
+        return _DigestAlgorithm('SHA-1', crypto.sha1);
+      case 'SHA256':
+        return _DigestAlgorithm('SHA-256', crypto.sha256);
+      case 'SHA384':
+        return _DigestAlgorithm('SHA-384', crypto.sha384);
+      case 'SHA512':
+        return _DigestAlgorithm('SHA-512', crypto.sha512);
+      default:
+        throw ArgumentError('不支持的摘要算法: $algorithm');
+    }
   }
 
-  static List<int> symmetricEncryptBytes({
-    required String transformation,
-    required Object? key,
-    Object? iv,
-    required String data,
-  }) {
-    return symmetricTransform(
-      encrypt: true,
-      transformation: transformation,
-      key: key,
-      iv: iv,
-      input: utf8.encode(data),
-    );
-  }
-
-  static List<int> symmetricDecryptBytes({
-    required String transformation,
-    required Object? key,
-    Object? iv,
-    required Object? data,
-  }) {
-    return symmetricTransform(
-      encrypt: false,
-      transformation: transformation,
-      key: key,
-      iv: iv,
-      input: decodeAuto(data),
-    );
-  }
-
-  static String symmetricDecryptString({
-    required String transformation,
-    required Object? key,
-    Object? iv,
-    required Object? data,
-  }) {
-    final bytes = symmetricDecryptBytes(
-      transformation: transformation,
-      key: key,
-      iv: iv,
-      data: data,
-    );
-    return utf8.decode(bytes, allowMalformed: true);
+  static List<int> _normalizeDesedeKey(List<int> key) {
+    if (key.length == 8) return [...key, ...key, ...key];
+    if (key.length == 16) return [...key, ...key.sublist(0, 8)];
+    return key;
   }
 }
 
 class _DigestAlgorithm {
-  const _DigestAlgorithm(this.name, this.hash);
-
   final String name;
+
   final crypto.Hash hash;
+  const _DigestAlgorithm(this.name, this.hash);
 }

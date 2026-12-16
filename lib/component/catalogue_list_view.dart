@@ -3,8 +3,6 @@ import 'dart:math';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 
-enum CatalogueScrollPosition { top, center }
-
 class CatalogueListView extends StatefulWidget {
   final int itemCount;
   final int initialIndex;
@@ -34,21 +32,21 @@ class CatalogueListView extends StatefulWidget {
 }
 
 class CatalogueListViewState extends State<CatalogueListView> {
-  final controller = ScrollController();
   static const double itemExtent = 56;
+  final controller = ScrollController();
 
-  void scrollToPosition(CatalogueScrollPosition position) {
-    if (!controller.hasClients) return;
-    final maxScrollExtent = controller.position.maxScrollExtent;
-    final minScrollExtent = controller.position.minScrollExtent;
-    var offset = position == CatalogueScrollPosition.top
-        ? minScrollExtent
-        : maxScrollExtent;
-    controller.animateTo(
-      offset,
-      curve: Curves.linear,
-      duration: const Duration(milliseconds: 200),
+  @override
+  Widget build(BuildContext context) {
+    final listView = ListView.builder(
+      controller: controller,
+      itemBuilder: (_, index) => _buildItem(index),
+      itemCount: widget.itemCount,
+      itemExtent: itemExtent,
     );
+    final child = widget.onRefresh != null
+        ? EasyRefresh(onRefresh: widget.onRefresh, child: listView)
+        : listView;
+    return Scrollbar(controller: controller, child: child);
   }
 
   @override
@@ -64,34 +62,18 @@ class CatalogueListViewState extends State<CatalogueListView> {
         .addPostFrameCallback((_) => _scrollToInitialIndex());
   }
 
-  void _scrollToInitialIndex() {
-    if (widget.itemCount == 0) return;
+  void scrollToPosition(CatalogueScrollPosition position) {
     if (!controller.hasClients) return;
     final maxScrollExtent = controller.position.maxScrollExtent;
-    var offset = widget.initialIndex * itemExtent;
-    if (widget.scrollPosition == CatalogueScrollPosition.center) {
-      final height = MediaQuery.of(context).size.height;
-      final padding = MediaQuery.of(context).padding;
-      final listViewHeight = height - padding.vertical - kToolbarHeight;
-      final halfHeight = listViewHeight / 2;
-      offset = max(0, (offset - halfHeight));
-    }
-    offset = offset.clamp(0, maxScrollExtent);
-    controller.jumpTo(offset);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final listView = ListView.builder(
-      controller: controller,
-      itemBuilder: (_, index) => _buildItem(index),
-      itemCount: widget.itemCount,
-      itemExtent: itemExtent,
+    final minScrollExtent = controller.position.minScrollExtent;
+    var offset = position == CatalogueScrollPosition.top
+        ? minScrollExtent
+        : maxScrollExtent;
+    controller.animateTo(
+      offset,
+      curve: Curves.linear,
+      duration: const Duration(milliseconds: 200),
     );
-    final child = widget.onRefresh != null
-        ? EasyRefresh(onRefresh: widget.onRefresh, child: listView)
-        : listView;
-    return Scrollbar(controller: controller, child: child);
   }
 
   Widget _buildItem(int index) {
@@ -115,7 +97,25 @@ class CatalogueListViewState extends State<CatalogueListView> {
       onTap: () => widget.onTap(displayIndex),
     );
   }
+
+  void _scrollToInitialIndex() {
+    if (widget.itemCount == 0) return;
+    if (!controller.hasClients) return;
+    final maxScrollExtent = controller.position.maxScrollExtent;
+    var offset = widget.initialIndex * itemExtent;
+    if (widget.scrollPosition == CatalogueScrollPosition.center) {
+      final height = MediaQuery.of(context).size.height;
+      final padding = MediaQuery.of(context).padding;
+      final listViewHeight = height - padding.vertical - kToolbarHeight;
+      final halfHeight = listViewHeight / 2;
+      offset = max(0, (offset - halfHeight));
+    }
+    offset = offset.clamp(0, maxScrollExtent);
+    controller.jumpTo(offset);
+  }
 }
+
+enum CatalogueScrollPosition { top, center }
 
 class _CatalogueTile extends StatelessWidget {
   final String title;

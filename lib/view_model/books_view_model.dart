@@ -10,25 +10,13 @@ class AppBooksViewModel {
   BookEntity? currentBook;
   final _bookService = BookService();
 
-  Future<void> initSignals() async {
-    loading.value = true;
-    await _loadBooks();
-    loading.value = false;
-  }
-
-  Future<void> _loadBooks() async {
-    final loadedBooks = await _bookService.getBooks();
-    loadedBooks.sort((a, b) {
-      final first = PinyinHelper.getPinyin(a.name);
-      final second = PinyinHelper.getPinyin(b.name);
-      return first.compareTo(second);
-    });
-    books.value = loadedBooks;
-  }
-
   Future<void> addBook(BookEntity book) async {
     await _bookService.addBook(book);
     await _loadBooks();
+  }
+
+  Future<bool> checkIsInShelf(int id) async {
+    return await _bookService.checkIsInShelf(id);
   }
 
   Future<void> deleteBook(BookEntity book) async {
@@ -37,13 +25,11 @@ class AppBooksViewModel {
     await _loadBooks();
   }
 
-  Future<void> updateBook(BookEntity book) async {
-    await _bookService.updateBook(book);
-    final index = books.value.indexWhere((b) => b.id == book.id);
-    if (index != -1) {
-      final updatedBooks = [...books.value];
-      updatedBooks[index] = book;
-      books.value = updatedBooks;
+  Future<BookEntity?> getBook(int id) async {
+    try {
+      return await _bookService.getBook(id);
+    } catch (e) {
+      return null;
     }
   }
 
@@ -55,20 +41,16 @@ class AppBooksViewModel {
     }
   }
 
-  Future<BookEntity?> getBook(int id) async {
-    try {
-      return await _bookService.getBook(id);
-    } catch (e) {
-      return null;
-    }
+  Future<String> getContent(int index) async {
+    if (currentBook == null) return '';
+    // TODO: Implement content fetching using chapter service
+    return '';
   }
 
-  Future<bool> checkIsInShelf(int id) async {
-    return await _bookService.checkIsInShelf(id);
-  }
-
-  void setCurrentBook(BookEntity book) {
-    currentBook = book;
+  Future<void> initSignals() async {
+    loading.value = true;
+    await _loadBooks();
+    loading.value = false;
   }
 
   Future<void> refreshCursor(int cursor) async {
@@ -83,6 +65,10 @@ class AppBooksViewModel {
     await updateBook(currentBook!);
   }
 
+  void setCurrentBook(BookEntity book) {
+    currentBook = book;
+  }
+
   Future<void> toggleArchive() async {
     if (currentBook == null) return;
     currentBook = currentBook!.copyWith(archive: !currentBook!.archive);
@@ -90,9 +76,23 @@ class AppBooksViewModel {
     await _loadBooks();
   }
 
-  Future<String> getContent(int index) async {
-    if (currentBook == null) return '';
-    // TODO: Implement content fetching using chapter service
-    return '';
+  Future<void> updateBook(BookEntity book) async {
+    await _bookService.updateBook(book);
+    final index = books.value.indexWhere((b) => b.id == book.id);
+    if (index != -1) {
+      final updatedBooks = [...books.value];
+      updatedBooks[index] = book;
+      books.value = updatedBooks;
+    }
+  }
+
+  Future<void> _loadBooks() async {
+    final loadedBooks = await _bookService.getBooks();
+    loadedBooks.sort((a, b) {
+      final first = PinyinHelper.getPinyin(a.name);
+      final second = PinyinHelper.getPinyin(b.name);
+      return first.compareTo(second);
+    });
+    books.value = loadedBooks;
   }
 }

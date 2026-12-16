@@ -8,21 +8,6 @@ import 'package:source_parser/model/source_entity.dart';
 class SourceCodec {
   SourceCodec._();
 
-  /// 判断一个 JSON 对象是否为 Legado 书源。
-  static bool isLegadoSource(Map<String, dynamic> map) {
-    const legadoKeys = [
-      'bookSourceUrl',
-      'bookSourceName',
-      'ruleSearch',
-      'ruleExplore',
-      'ruleBookInfo',
-      'ruleToc',
-      'ruleContent',
-      'exploreUrl',
-    ];
-    return legadoKeys.any(map.containsKey);
-  }
-
   /// 解析 JSON 文本（单个对象或数组，允许两种格式混排）。
   static List<SourceEntity> decode(String text) {
     final json = jsonDecode(text);
@@ -40,6 +25,20 @@ class SourceCodec {
     return sources;
   }
 
+  /// 导出整个书源列表，每条按各自的格式输出。
+  static List<Map<String, dynamic>> encode(List<SourceEntity> sources) {
+    return sources.map((source) {
+      if (source.isLegado) {
+        return toLegadoJson(source);
+      }
+      final map = source.toJson();
+      map.remove('id');
+      map.remove('engine');
+      map.remove('raw_source');
+      return map;
+    }).toList();
+  }
+
   /// Legado 书源转换为应用内部书源实体，原始 JSON 保存在 `rawSource`。
   static SourceEntity fromLegado(LegadoBookSource source) {
     return SourceEntity()
@@ -52,6 +51,30 @@ class SourceCodec {
       ..header = source.header
       ..engine = SourceEngine.legado.value
       ..rawSource = jsonEncode(source.toJson());
+  }
+
+  /// 判断一个 JSON 对象是否为 Legado 书源。
+  static bool isLegadoSource(Map<String, dynamic> map) {
+    const legadoKeys = [
+      'bookSourceUrl',
+      'bookSourceName',
+      'ruleSearch',
+      'ruleExplore',
+      'ruleBookInfo',
+      'ruleToc',
+      'ruleContent',
+      'exploreUrl',
+    ];
+    return legadoKeys.any(map.containsKey);
+  }
+
+  /// 判断两个书源是否为同一书源：
+  /// Legado 书源以 `bookSourceUrl` 为唯一键，自有书源沿用名称 + 网址。
+  static bool isSameSource(SourceEntity a, SourceEntity b) {
+    if (a.isLegado || b.isLegado) {
+      return a.isLegado && b.isLegado && a.url == b.url;
+    }
+    return a.name == b.name && a.url == b.url;
   }
 
   /// 导出书源时，Legado 书源还原为原始 JSON 对象，并同步基本字段。
@@ -82,27 +105,13 @@ class SourceCodec {
     return raw;
   }
 
-  /// 导出整个书源列表，每条按各自的格式输出。
-  static List<Map<String, dynamic>> encode(List<SourceEntity> sources) {
-    return sources.map((source) {
-      if (source.isLegado) {
-        return toLegadoJson(source);
-      }
-      final map = source.toJson();
-      map.remove('id');
-      map.remove('engine');
-      map.remove('raw_source');
-      return map;
-    }).toList();
-  }
-
-  /// 判断两个书源是否为同一书源：
-  /// Legado 书源以 `bookSourceUrl` 为唯一键，自有书源沿用名称 + 网址。
-  static bool isSameSource(SourceEntity a, SourceEntity b) {
-    if (a.isLegado || b.isLegado) {
-      return a.isLegado && b.isLegado && a.url == b.url;
-    }
-    return a.name == b.name && a.url == b.url;
+  static int _legadoTypeFromString(String type) {
+    return switch (type) {
+      'audio' => 1,
+      'image' => 2,
+      'file' => 3,
+      _ => 0,
+    };
   }
 
   static String _typeFromLegado(int type) {
@@ -111,15 +120,6 @@ class SourceCodec {
       2 => 'image',
       3 => 'file',
       _ => 'book',
-    };
-  }
-
-  static int _legadoTypeFromString(String type) {
-    return switch (type) {
-      'audio' => 1,
-      'image' => 2,
-      'file' => 3,
-      _ => 0,
     };
   }
 }

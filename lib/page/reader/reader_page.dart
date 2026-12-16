@@ -126,24 +126,6 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  Widget _buildSelectionOverlay() {
-    final c = viewModel.controller;
-    if (!c.isSelectionMode.value) return const SizedBox();
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.tonalIcon(
-            onPressed: c.exitSelectionMode,
-            icon: const Icon(Icons.check),
-            label: const Text(StringConfig.exitSelection),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildSelectionEntryOverlay() {
     final c = viewModel.controller;
     if (c.isSelectionMode.value || !c.showOverlay.value) {
@@ -158,6 +140,24 @@ class _ReaderPageState extends State<ReaderPage> {
             onPressed: c.enterSelectionMode,
             icon: const Icon(Icons.select_all),
             label: const Text(StringConfig.enterSelection),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectionOverlay() {
+    final c = viewModel.controller;
+    if (!c.isSelectionMode.value) return const SizedBox();
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: FilledButton.tonalIcon(
+            onPressed: c.exitSelectionMode,
+            icon: const Icon(Icons.check),
+            label: const Text(StringConfig.exitSelection),
           ),
         ),
       ),

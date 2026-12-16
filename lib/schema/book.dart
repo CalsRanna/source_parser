@@ -50,30 +50,6 @@ class Book {
       ..availableSourceId = json['available_source_id'] ?? 0;
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'author': author,
-      'archive': archive,
-      'catalogue_url': catalogueUrl,
-      'category': category,
-      'chapters': chapters.map((chapter) => chapter.toJson()).toList(),
-      'cover': cover,
-      'covers': covers,
-      'cursor': cursor,
-      'index': index,
-      'introduction': introduction,
-      'latest_chapter': latestChapter,
-      'name': name,
-      'source_id': sourceId,
-      'status': status,
-      'updated_at': updatedAt,
-      'url': url,
-      'words': words,
-      'available_source_id': availableSourceId
-    };
-  }
-
   Book copyWith({
     int? id,
     String? author,
@@ -115,6 +91,30 @@ class Book {
       ..url = url ?? this.url
       ..words = words ?? this.words
       ..availableSourceId = availableSourceId ?? this.availableSourceId;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'author': author,
+      'archive': archive,
+      'catalogue_url': catalogueUrl,
+      'category': category,
+      'chapters': chapters.map((chapter) => chapter.toJson()).toList(),
+      'cover': cover,
+      'covers': covers,
+      'cursor': cursor,
+      'index': index,
+      'introduction': introduction,
+      'latest_chapter': latestChapter,
+      'name': name,
+      'source_id': sourceId,
+      'status': status,
+      'updated_at': updatedAt,
+      'url': url,
+      'words': words,
+      'available_source_id': availableSourceId
+    };
   }
 
   @override

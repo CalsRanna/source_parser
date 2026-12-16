@@ -18,17 +18,6 @@ class AvailableSourceEntity {
       ..sourceId = json['source_id'] ?? 0;
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'latest_chapter': latestChapter,
-      'name': name,
-      'url': url,
-      'book_id': bookId,
-      'source_id': sourceId,
-    };
-  }
-
   AvailableSourceEntity copyWith({
     int? id,
     String? latestChapter,
@@ -44,5 +33,16 @@ class AvailableSourceEntity {
       ..url = url ?? this.url
       ..bookId = bookId ?? this.bookId
       ..sourceId = sourceId ?? this.sourceId;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'latest_chapter': latestChapter,
+      'name': name,
+      'url': url,
+      'book_id': bookId,
+      'source_id': sourceId,
+    };
   }
 }

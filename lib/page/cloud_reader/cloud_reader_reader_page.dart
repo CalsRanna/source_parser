@@ -22,142 +22,6 @@ class CloudReaderReaderPage extends StatefulWidget {
   State<CloudReaderReaderPage> createState() => _CloudReaderReaderPageState();
 }
 
-class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
-  late final viewModel = GetIt.instance.get<CloudReaderReaderViewModel>(
-    param1: widget.book,
-  );
-  final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
-
-  @override
-  Widget build(BuildContext context) {
-    return Watch((context) {
-      var children = [
-        _buildReaderView(),
-        _buildOverlay(),
-        _buildSelectionEntryOverlay(),
-        _buildSelectionOverlay(),
-      ];
-      return Stack(children: children);
-    });
-  }
-
-  @override
-  void deactivate() {
-    viewModel.syncProgress();
-    viewModel.controller.showUiOverlays();
-    super.deactivate();
-  }
-
-  @override
-  void dispose() {
-    viewModel.controller.pageTurnController.dispose();
-    viewModel.controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      layoutViewModel.initSignals();
-      viewModel.initSignals();
-      viewModel.controller.hideUiOverlays();
-    });
-  }
-
-  Widget _buildOverlay() {
-    final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
-      return const SizedBox();
-    }
-    return _CloudReaderOverlayView(
-      book: widget.book,
-      isDarkMode: c.isDarkMode.value,
-      onBarrierTap: c.hideUiOverlays,
-      onCatalogue: () => viewModel.navigateCataloguePage(context),
-      onDarkMode: () => c.toggleDarkMode(),
-      onNext: c.nextChapter,
-      onPrevious: c.previousChapter,
-      onSource: () => viewModel.navigateSourcePage(context),
-      onRefresh: c.forceRefresh,
-    );
-  }
-
-  Widget _buildReaderView() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final c = viewModel.controller;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          c.updateLayoutConfig(
-            ReaderLayoutConfig(
-              locale: Localizations.maybeLocaleOf(context),
-              textDirection: Directionality.of(context),
-              textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
-              textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-            ),
-          );
-          c.updateViewportSize(constraints.biggest);
-        });
-        return Watch((context) {
-          var error = c.error.value;
-          return ReaderView(
-            errorText: error.isNotEmpty ? error : null,
-            isLoading: c.currentChapterLayout.value.isEmpty,
-            battery: c.battery.value,
-            eInkMode: c.eInkMode.value,
-            renderConfig: c.renderConfig,
-            selectionEnabled: c.isSelectionMode.value,
-            pageTurnMode: c.pageTurnMode.value,
-            pageCount: c.pageCount.value,
-            controller: c.pageTurnController,
-            onLongPress: c.enterSelectionMode,
-            onTapUp: c.turnPage,
-            getPageData: c.getPageData,
-          );
-        });
-      },
-    );
-  }
-
-  Widget _buildSelectionOverlay() {
-    final c = viewModel.controller;
-    if (!c.isSelectionMode.value) return const SizedBox();
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.tonalIcon(
-            onPressed: c.exitSelectionMode,
-            icon: const Icon(Icons.check),
-            label: const Text(StringConfig.exitSelection),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSelectionEntryOverlay() {
-    final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
-      return const SizedBox();
-    }
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.tonalIcon(
-            onPressed: c.enterSelectionMode,
-            icon: const Icon(Icons.select_all),
-            label: const Text(StringConfig.enterSelection),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _CloudReaderOverlayView extends StatelessWidget {
   final CloudBookEntity book;
   final bool isDarkMode;
@@ -285,5 +149,141 @@ class _CloudReaderOverlayView extends StatelessWidget {
       LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
       LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
     };
+  }
+}
+
+class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
+  late final viewModel = GetIt.instance.get<CloudReaderReaderViewModel>(
+    param1: widget.book,
+  );
+  final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Watch((context) {
+      var children = [
+        _buildReaderView(),
+        _buildOverlay(),
+        _buildSelectionEntryOverlay(),
+        _buildSelectionOverlay(),
+      ];
+      return Stack(children: children);
+    });
+  }
+
+  @override
+  void deactivate() {
+    viewModel.syncProgress();
+    viewModel.controller.showUiOverlays();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    viewModel.controller.pageTurnController.dispose();
+    viewModel.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      layoutViewModel.initSignals();
+      viewModel.initSignals();
+      viewModel.controller.hideUiOverlays();
+    });
+  }
+
+  Widget _buildOverlay() {
+    final c = viewModel.controller;
+    if (c.isSelectionMode.value || !c.showOverlay.value) {
+      return const SizedBox();
+    }
+    return _CloudReaderOverlayView(
+      book: widget.book,
+      isDarkMode: c.isDarkMode.value,
+      onBarrierTap: c.hideUiOverlays,
+      onCatalogue: () => viewModel.navigateCataloguePage(context),
+      onDarkMode: () => c.toggleDarkMode(),
+      onNext: c.nextChapter,
+      onPrevious: c.previousChapter,
+      onSource: () => viewModel.navigateSourcePage(context),
+      onRefresh: c.forceRefresh,
+    );
+  }
+
+  Widget _buildReaderView() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final c = viewModel.controller;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          c.updateLayoutConfig(
+            ReaderLayoutConfig(
+              locale: Localizations.maybeLocaleOf(context),
+              textDirection: Directionality.of(context),
+              textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+              textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+            ),
+          );
+          c.updateViewportSize(constraints.biggest);
+        });
+        return Watch((context) {
+          var error = c.error.value;
+          return ReaderView(
+            errorText: error.isNotEmpty ? error : null,
+            isLoading: c.currentChapterLayout.value.isEmpty,
+            battery: c.battery.value,
+            eInkMode: c.eInkMode.value,
+            renderConfig: c.renderConfig,
+            selectionEnabled: c.isSelectionMode.value,
+            pageTurnMode: c.pageTurnMode.value,
+            pageCount: c.pageCount.value,
+            controller: c.pageTurnController,
+            onLongPress: c.enterSelectionMode,
+            onTapUp: c.turnPage,
+            getPageData: c.getPageData,
+          );
+        });
+      },
+    );
+  }
+
+  Widget _buildSelectionEntryOverlay() {
+    final c = viewModel.controller;
+    if (c.isSelectionMode.value || !c.showOverlay.value) {
+      return const SizedBox();
+    }
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: FilledButton.tonalIcon(
+            onPressed: c.enterSelectionMode,
+            icon: const Icon(Icons.select_all),
+            label: const Text(StringConfig.enterSelection),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectionOverlay() {
+    final c = viewModel.controller;
+    if (!c.isSelectionMode.value) return const SizedBox();
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: FilledButton.tonalIcon(
+            onPressed: c.exitSelectionMode,
+            icon: const Icon(Icons.check),
+            label: const Text(StringConfig.exitSelection),
+          ),
+        ),
+      ),
+    );
   }
 }

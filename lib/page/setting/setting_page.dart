@@ -33,6 +33,14 @@ class _SettingPageState extends State<SettingPage> {
     viewModel.initSignals();
   }
 
+  Widget _buildAiSetting() {
+    return ListTile(
+      onTap: () => const AiSettingRoute().push(context),
+      title: const Text('AI 设置'),
+      subtitle: const Text('配置 AI 服务的接口地址、密钥和模型'),
+    );
+  }
+
   Widget _buildBody() {
     final children = [
       _buildTurningMode(),
@@ -63,6 +71,14 @@ class _SettingPageState extends State<SettingPage> {
       onTap: () => viewModel.openClearCacheDialog(context),
       title: const Text('清理缓存'),
       trailing: Text(viewModel.cacheSize.value),
+    );
+  }
+
+  Widget _buildCloudReaderSetting() {
+    return ListTile(
+      onTap: () => const CloudReaderSettingRoute().push(context),
+      title: const Text('云阅读'),
+      subtitle: const Text('服务器地址、账号管理'),
     );
   }
 
@@ -115,22 +131,6 @@ class _SettingPageState extends State<SettingPage> {
       title: const Text('翻页方式'),
       subtitle: const Text('阅读器的翻页方式'),
       trailing: Text(modeName),
-    );
-  }
-
-  Widget _buildCloudReaderSetting() {
-    return ListTile(
-      onTap: () => const CloudReaderSettingRoute().push(context),
-      title: const Text('云阅读'),
-      subtitle: const Text('服务器地址、账号管理'),
-    );
-  }
-
-  Widget _buildAiSetting() {
-    return ListTile(
-      onTap: () => const AiSettingRoute().push(context),
-      title: const Text('AI 设置'),
-      subtitle: const Text('配置 AI 服务的接口地址、密钥和模型'),
     );
   }
 }

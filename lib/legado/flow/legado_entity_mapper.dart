@@ -9,6 +9,24 @@ import 'package:source_parser/schema/book.dart';
 class LegadoEntityMapper {
   LegadoEntityMapper._();
 
+  static List<ChapterEntity> bindChapters(
+    List<ChapterEntity> chapters,
+    int bookId,
+  ) {
+    return chapters.map((chapter) => chapter.copyWith(bookId: bookId)).toList();
+  }
+
+  static AvailableSourceEntity toAvailableSource(
+    Book book,
+    SourceEntity source,
+  ) {
+    return AvailableSourceEntity()
+      ..name = source.name
+      ..url = book.url
+      ..latestChapter = book.latestChapter
+      ..sourceId = source.id;
+  }
+
   static BookEntity toBookEntity(Book book, {int? sourceId}) {
     return BookEntity()
       ..author = book.author
@@ -27,25 +45,7 @@ class LegadoEntityMapper {
       ..sourceId = sourceId ?? book.sourceId;
   }
 
-  static AvailableSourceEntity toAvailableSource(
-    Book book,
-    SourceEntity source,
-  ) {
-    return AvailableSourceEntity()
-      ..name = source.name
-      ..url = book.url
-      ..latestChapter = book.latestChapter
-      ..sourceId = source.id;
-  }
-
   static CoverEntity toCover(Book book) {
     return CoverEntity()..url = book.cover;
-  }
-
-  static List<ChapterEntity> bindChapters(
-    List<ChapterEntity> chapters,
-    int bookId,
-  ) {
-    return chapters.map((chapter) => chapter.copyWith(bookId: bookId)).toList();
   }
 }

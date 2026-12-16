@@ -1,7 +1,5 @@
 /// Legado 网络层的 URL 与编码辅助函数。
 class LegadoUrlUtils {
-  LegadoUrlUtils._();
-
   static final _ipPattern = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
 
   static const _multiPartTlds = {
@@ -14,6 +12,8 @@ class LegadoUrlUtils {
     'ac',
     'mil',
   };
+
+  LegadoUrlUtils._();
 
   /// 补全相对地址为绝对地址，对应 `NetworkUtils.getAbsoluteURL`。
   static String absoluteUrl(String baseUrl, String relativePath) {
@@ -51,6 +51,17 @@ class LegadoUrlUtils {
     }
   }
 
+  static bool isJsonString(String value) {
+    final str = value.trim();
+    return (str.startsWith('{') && str.endsWith('}')) ||
+        (str.startsWith('[') && str.endsWith(']'));
+  }
+
+  static bool isXmlString(String value) {
+    final str = value.trim();
+    return str.startsWith('<') && str.endsWith('>');
+  }
+
   /// 获取用于 Cookie 隔离的二级域名，失败时返回 host 或原 URL。
   static String subDomain(String url) {
     final base = baseUrlOf(url);
@@ -70,16 +81,5 @@ class LegadoUrlUtils {
     } catch (_) {
       return base;
     }
-  }
-
-  static bool isJsonString(String value) {
-    final str = value.trim();
-    return (str.startsWith('{') && str.endsWith('}')) ||
-        (str.startsWith('[') && str.endsWith(']'));
-  }
-
-  static bool isXmlString(String value) {
-    final str = value.trim();
-    return str.startsWith('<') && str.endsWith('>');
   }
 }
