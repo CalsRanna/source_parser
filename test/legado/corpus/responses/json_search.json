@@ -1,0 +1,20 @@
+{
+  "data": {
+    "books": [
+      {
+        "name": "接口小说",
+        "author": "接口作者",
+        "tags": [
+          "玄幻",
+          "热血"
+        ],
+        "wordCount": 88000,
+        "lastChapter": "第三章 接口",
+        "intro": "这是接口返回的简介。",
+        "cover": "/cover/201.jpg",
+        "url": "/book/201",
+        "updateTime": "2024-07-01"
+      }
+    ]
+  }
+}

@@ -47,12 +47,14 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     LegadoJsRuntime? jsRuntime,
     Map<String, Object?> jsBindings = const {},
     Map<String, String> context = const {},
+    String jsLib = '',
   })  : _content = content ?? '',
         _baseUrl = baseUrl,
         variables = variables ?? LegadoVariableStore(),
         _jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
         _jsBindings = Map<String, Object?>.from(jsBindings),
-        _context = Map<String, String>.from(context) {
+        _context = Map<String, String>.from(context),
+        _jsLib = jsLib {
     _isJson = _detectJson(_content);
   }
 
@@ -65,6 +67,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   final LegadoJsRuntime _jsRuntime;
   final Map<String, Object?> _jsBindings;
   final Map<String, String> _context;
+  final String _jsLib;
   final Map<String, String> _localBindings = {};
 
   static bool _detectJson(Object? content) {
@@ -126,6 +129,12 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   // ---------------------------------------------------------------------------
 
   Object? evalJS(String jsStr, [Object? result]) {
+    final runtime = _jsRuntime;
+    if (_jsLib.trim().isNotEmpty && runtime is LegadoJsLibraryBindable) {
+      (runtime as LegadoJsLibraryBindable).ensureJsLibrary(_jsLib, {
+        if (_jsBindings['source'] != null) 'source': _jsBindings['source'],
+      });
+    }
     final bindings = <String, Object?>{
       'baseUrl': _baseUrl,
       'src': _content,
@@ -138,7 +147,6 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       bindings['page'] = int.tryParse(page) ?? page;
     }
     bindings['result'] = result;
-    final runtime = _jsRuntime;
     final LegadoJsRuleBindable? bindable =
         runtime is LegadoJsRuleBindable ? runtime as LegadoJsRuleBindable : null;
     bindable?.pushRule(this);

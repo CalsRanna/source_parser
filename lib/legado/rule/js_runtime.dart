@@ -118,6 +118,12 @@ abstract class LegadoJsRuleBindable {
   void popRule();
 }
 
+/// 支持加载并缓存书源 `jsLib` 公共脚本的 JS 运行时。
+abstract class LegadoJsLibraryBindable {
+  /// 首次执行 [script] 并把其中定义的函数/变量保留在全局作用域。
+  void ensureJsLibrary(String script, Map<String, Object?> bindings);
+}
+
 /// 允许同步解析代码（如 `@webJs` 规则）读写重放记忆表并主动挂起。
 abstract class LegadoJsReplayMemo {
   /// 读取重放记忆表中的响应数据，不存在时返回 null。

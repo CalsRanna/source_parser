@@ -133,6 +133,7 @@ class AnalyzeUrl {
     Map<String, Object?> jsBindings = const {},
     Map<String, String> extraParams = const {},
     this.userAgent = defaultUserAgent,
+    this.jsLib = '',
   })  : baseUrl = _stripUrlOptions(baseUrl),
         jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
         jsBindings = Map<String, Object?>.from(jsBindings),
@@ -156,6 +157,7 @@ class AnalyzeUrl {
   final Map<String, Object?> jsBindings;
   final Map<String, String> extraParams;
   final String userAgent;
+  final String jsLib;
 
   String baseUrl;
   String ruleUrl = '';
@@ -167,6 +169,7 @@ class AnalyzeUrl {
   String? charset;
   String? type;
   String? webJs;
+  String? sourceRegex;
   String? bodyJs;
   String? dnsIp;
   int retry = 0;
@@ -265,6 +268,11 @@ class AnalyzeUrl {
   Object? evalJS(String script, [Object? result]) => _evalJS(script, result);
 
   Object? _evalJS(String script, [Object? result]) {
+    if (jsLib.trim().isNotEmpty && jsRuntime is LegadoJsLibraryBindable) {
+      (jsRuntime as LegadoJsLibraryBindable).ensureJsLibrary(jsLib, {
+        if (jsBindings['source'] != null) 'source': jsBindings['source'],
+      });
+    }
     final bindings = <String, Object?>{
       'baseUrl': baseUrl,
       'key': key,

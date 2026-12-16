@@ -1,0 +1,35 @@
+{
+  "bookSourceComment": "语料：XPath 规则 + inline jsLib + formatJs/preUpdateJs",
+  "bookSourceGroup": "回归语料",
+  "bookSourceName": "XPath 与 JS 库语料",
+  "bookSourceType": 0,
+  "bookSourceUrl": "{{BASE_URL}}",
+  "customOrder": 3,
+  "enabled": true,
+  "jsLib": "function cleanTitle(t) { return String(t).trim().replace(/^《|》$/g, ''); }\nfunction chapterHref(href) { return href.indexOf('/') === 0 ? href : '/xchapter/' + href; }",
+  "ruleBookInfo": {
+    "init": "//div[@id=\"info\"]",
+    "name": "//h1[@class=\"name\"]/text()@js:cleanTitle(result)",
+    "author": "//span[@class=\"author\"]/text()##作者：",
+    "intro": "//div[@class=\"intro\"]/text()",
+    "coverUrl": "//img[@class=\"cover\"]/@src",
+    "tocUrl": "//a[@class=\"toc\"]/@href"
+  },
+  "ruleContent": {
+    "content": "//div[@id=\"content\"]"
+  },
+  "ruleSearch": {
+    "bookList": "//div[@class=\"item\"]",
+    "name": "//h3/a/text()@js:cleanTitle(result)",
+    "author": "//span[@class=\"author\"]/text()##作者：",
+    "bookUrl": "//h3/a/@href"
+  },
+  "ruleToc": {
+    "preUpdateJs": "book.putVariable('loaded', '1')",
+    "chapterList": "//ul[@id=\"chapters\"]/li",
+    "chapterName": "//a/text()@js:book.getVariable('loaded') === '1' ? result.trim() : result",
+    "chapterUrl": "//a/@href@js:chapterHref(result)",
+    "formatJs": "\"[\" + index + \"]\" + cleanTitle(title)"
+  },
+  "searchUrl": "/xsearch?kw={{key}}&p={{page}}"
+}

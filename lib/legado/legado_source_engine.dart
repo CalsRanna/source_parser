@@ -83,6 +83,9 @@ class LegadoSourceEngine {
   /// 全局 JS `cache` 对象存储。
   final LegadoJsCache jsCache = LegadoJsCache();
 
+  final Map<String, String> _resolvedJsLibScripts = {};
+  final Map<String, String> _jsLibUrlCache = {};
+
   final Map<String, Map<String, Object?>> _sourceBindingCache = {};
 
   /// 获取书源在 JS 中的 `source` 绑定对象（按书源 URL 复用，保留书源变量与登录信息）。
@@ -193,18 +196,123 @@ class LegadoSourceEngine {
     return jsonEncode(merged);
   }
 
+  /// 解析并缓存书源 `jsLib`：支持直接 JS 文本，或 `{"name":"url"}` 形式的远程脚本。
+  Future<String> prepareJsLib(LegadoBookSource source) async {
+    final raw = source.jsLib.trim();
+    if (raw.isEmpty) return '';
+    return _resolveJsLib(
+      raw,
+      sourceKey: source.bookSourceUrl,
+      header: headerFor(source),
+      enabledCookieJar: source.enabledCookieJar,
+    );
+  }
+
+  Future<String> _resolveJsLib(
+    String raw, {
+    required String sourceKey,
+    required String header,
+    required bool enabledCookieJar,
+  }) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final key = '$sourceKey\n$trimmed';
+    final cached = _resolvedJsLibScripts[key];
+    if (cached != null) return cached;
+    if (!trimmed.startsWith('{')) {
+      _resolvedJsLibScripts[key] = trimmed;
+      return trimmed;
+    }
+    Map<String, dynamic>? libMap;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map) {
+        libMap = Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      libMap = null;
+    }
+    if (libMap == null) {
+      _resolvedJsLibScripts[key] = trimmed;
+      return trimmed;
+    }
+    final parts = <String>[];
+    for (final value in libMap.values) {
+      final text = value?.toString().trim() ?? '';
+      if (text.isEmpty) continue;
+      final lower = text.toLowerCase();
+      if (lower.startsWith('http://') || lower.startsWith('https://')) {
+        var script = _jsLibUrlCache[text];
+        if (script == null) {
+          final analyzeUrl = AnalyzeUrl(
+            text,
+            baseUrl: sourceKey,
+            header: header,
+            enabledCookieJar: enabledCookieJar,
+            sourceKey: sourceKey,
+            jsRuntime: defaultJsRuntime,
+          );
+          final response = await httpClient.request(analyzeUrl);
+          script = response.body;
+          _jsLibUrlCache[text] = script;
+        }
+        if (script.isNotEmpty) parts.add(script);
+      } else {
+        parts.add(text);
+      }
+    }
+    final result = parts.join('\n');
+    _resolvedJsLibScripts[key] = result;
+    return result;
+  }
+
+  /// 同步获取已解析（或直接文本）的 jsLib 文本，供同步构造解析器使用。
+  String jsLibFor(LegadoBookSource source) {
+    final raw = source.jsLib.trim();
+    if (raw.isEmpty) return '';
+    final cached = _resolvedJsLibScripts['${source.bookSourceUrl}\n$raw'];
+    if (cached != null) return cached;
+    if (!raw.startsWith('{')) return raw;
+    return '';
+  }
+
+  Future<void> _ensureJsLibForBindings(
+    LegadoJsRuntime runtime,
+    Map<String, Object?> bindings,
+  ) async {
+    if (runtime is! LegadoJsLibraryBindable) return;
+    final sourceData = bindings['source'];
+    if (sourceData is! Map) return;
+    final raw = sourceData['jsLib']?.toString().trim() ?? '';
+    if (raw.isEmpty) return;
+    final script = await _resolveJsLib(
+      raw,
+      sourceKey: sourceData['bookSourceUrl']?.toString() ?? '',
+      header: sourceData['header']?.toString() ?? '',
+      enabledCookieJar: sourceData['enabledCookieJar'] is bool
+          ? sourceData['enabledCookieJar'] as bool
+          : true,
+    );
+    if (script.trim().isNotEmpty) {
+      (runtime as LegadoJsLibraryBindable).ensureJsLibrary(script, {
+        'source': sourceData,
+      });
+    }
+  }
+
   /// 使用默认（或指定）JS 运行时异步执行脚本，自动完成 `java.ajax` 等
   /// 网络请求的中断-重放。
   Future<Object?> evaluateJs(
     String script, {
     Map<String, Object?> bindings = const {},
     LegadoJsRuntime? jsRuntime,
-  }) {
+  }) async {
     final runtime = jsRuntime ?? defaultJsRuntime;
+    await _ensureJsLibForBindings(runtime, bindings);
     if (runtime is LegadoAsyncJsRuntime) {
       return runtime.evaluateAsync(script, bindings);
     }
-    return Future.value(runtime.evaluate(script, bindings));
+    return runtime.evaluate(script, bindings);
   }
 
   /// 在 [action] 执行过程中遇到 [LegadoJsSuspendException] 时，解析缺失的
@@ -245,6 +353,7 @@ class LegadoSourceEngine {
         ...jsBindings,
       },
       extraParams: extraParams,
+      jsLib: jsLibFor(source),
     );
   }
 
@@ -333,6 +442,7 @@ class LegadoSourceEngine {
         ...jsBindings,
       },
       context: context,
+      jsLib: source == null ? '' : jsLibFor(source),
     );
   }
 

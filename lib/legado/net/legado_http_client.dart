@@ -163,6 +163,7 @@ class LegadoHttpClient {
         html: html,
         headers: headers,
         javaScript: analyzeUrl.webJs,
+        sourceRegex: analyzeUrl.sourceRegex,
         tag: analyzeUrl.sourceKey,
         delayMs: analyzeUrl.webViewDelayTime,
         timeoutMs: analyzeUrl.timeout?.inMilliseconds,

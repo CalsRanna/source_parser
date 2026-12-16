@@ -1,0 +1,30 @@
+{
+  "bookSourceComment": "语料：@webJs 规则解析正文",
+  "bookSourceGroup": "回归语料",
+  "bookSourceName": "WebView 规则语料",
+  "bookSourceType": 0,
+  "bookSourceUrl": "{{BASE_URL}}",
+  "customOrder": 4,
+  "enabled": true,
+  "ruleBookInfo": {
+    "init": "id.info",
+    "name": "class.name@text",
+    "author": "class.author@text",
+    "tocUrl": "class.toc@href"
+  },
+  "ruleContent": {
+    "content": "@webJs:return document.querySelector('#content').innerText"
+  },
+  "ruleSearch": {
+    "bookList": "class.item",
+    "name": "class.name@text",
+    "author": "class.author@text",
+    "bookUrl": "class.link@href"
+  },
+  "ruleToc": {
+    "chapterList": "class.chapter",
+    "chapterName": "class.name@text",
+    "chapterUrl": "tag.a@href"
+  },
+  "searchUrl": "/wsearch?k={{key}}"
+}

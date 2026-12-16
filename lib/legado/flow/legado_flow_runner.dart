@@ -63,6 +63,7 @@ class LegadoFlowRunner {
     int page = 1,
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     final searchUrl = source.searchUrl.trim();
     if (searchUrl.isEmpty) {
       throw StateError('搜索url不能为空');
@@ -105,6 +106,7 @@ class LegadoFlowRunner {
     int page = 1,
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     final categories = await parseExploreCategories(trace: trace);
     final results = <ExploreResult>[];
     for (final category in categories) {
@@ -130,6 +132,7 @@ class LegadoFlowRunner {
   Future<List<LegadoExploreCategory>> parseExploreCategories({
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     final raw = source.exploreUrl.trim();
     if (raw.isEmpty) return const [];
     String ruleStr = raw;
@@ -419,6 +422,7 @@ class LegadoFlowRunner {
     String url, {
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     _bookBindings = _newBookMap(bookUrl: url, tocUrl: '');
     final response = await _fetch(
       urlRule: url,
@@ -535,6 +539,7 @@ class LegadoFlowRunner {
     String? bookUrl,
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     _bookBindings = _newBookMap(bookUrl: bookUrl ?? url, tocUrl: url);
     final tocRule = source.ruleToc;
     final preUpdateJs = tocRule.preUpdateJs.trim();
@@ -719,6 +724,7 @@ class LegadoFlowRunner {
     String? bookUrl,
     LegadoFlowTrace? trace,
   }) async {
+    await engine.prepareJsLib(source);
     final contentRule = source.ruleContent;
     final contentRuleStr = contentRule.content.trim();
     if (contentRuleStr.isEmpty) {
@@ -742,6 +748,8 @@ class LegadoFlowRunner {
       },
       stage: 'content',
       trace: trace,
+      fallbackWebJs: contentRule.webJs,
+      fallbackSourceRegex: contentRule.sourceRegex,
     );
     final firstBase = response.url.isNotEmpty ? response.url : url;
     final firstRule = _contentRule(response.body, firstBase, title);
@@ -768,6 +776,8 @@ class LegadoFlowRunner {
           },
           stage: 'content',
           trace: trace,
+          fallbackWebJs: contentRule.webJs,
+          fallbackSourceRegex: contentRule.sourceRegex,
         );
         final pageBase = pageResponse.url.isNotEmpty
             ? pageResponse.url
@@ -796,6 +806,8 @@ class LegadoFlowRunner {
             },
             stage: 'content',
             trace: trace,
+            fallbackWebJs: contentRule.webJs,
+            fallbackSourceRegex: contentRule.sourceRegex,
           );
           final pageBase = pageResponse.url.isNotEmpty
               ? pageResponse.url
@@ -915,6 +927,8 @@ class LegadoFlowRunner {
     Map<String, Object?> jsBindings = const {},
     String? stage,
     LegadoFlowTrace? trace,
+    String? fallbackWebJs,
+    String? fallbackSourceRegex,
   }) async {
     final analyzeUrl = await engine.runWithJsReplay(
       () => engine.buildRequest(
@@ -933,6 +947,19 @@ class LegadoFlowRunner {
         extraParams: extraParams,
       ),
     );
+    if (analyzeUrl.useWebView) {
+      if ((analyzeUrl.webJs == null || analyzeUrl.webJs!.trim().isEmpty) &&
+          fallbackWebJs != null &&
+          fallbackWebJs.trim().isNotEmpty) {
+        analyzeUrl.webJs = fallbackWebJs;
+      }
+      if ((analyzeUrl.sourceRegex == null ||
+              analyzeUrl.sourceRegex!.trim().isEmpty) &&
+          fallbackSourceRegex != null &&
+          fallbackSourceRegex.trim().isNotEmpty) {
+        analyzeUrl.sourceRegex = fallbackSourceRegex;
+      }
+    }
     final response = await engine.httpClient.request(analyzeUrl);
     if (stage != null && trace != null) {
       trace.setStage(stage, response.body);

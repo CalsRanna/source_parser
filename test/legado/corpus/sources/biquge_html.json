@@ -1,0 +1,55 @@
+{
+  "bookSourceComment": "语料：HTML 列表 + JSOUP 规则（笔趣阁风格）",
+  "bookSourceGroup": "回归语料",
+  "bookSourceName": "笔趣阁语料",
+  "bookSourceType": 0,
+  "bookSourceUrl": "{{BASE_URL}}",
+  "customOrder": 1,
+  "enabled": true,
+  "enabledExplore": true,
+  "exploreUrl": "[{\"title\":\"玄幻\",\"url\":\"/sort/xuanhuan?page={{page}}\",\"style\":{\"layout_flexGrow\":1}},{\"title\":\"排行\",\"url\":\"/top\"}]",
+  "header": "{\"User-Agent\":\"Mozilla/5.0 Corpus\"}",
+  "ruleBookInfo": {
+    "init": "id.info",
+    "name": "class.name@text",
+    "author": "class.author@text##作者：",
+    "kind": "class.kind@text",
+    "wordCount": "class.words@text",
+    "lastChapter": "class.latest@text",
+    "intro": "class.intro@html",
+    "coverUrl": "class.cover@src",
+    "tocUrl": "class.toc@tag.a@href"
+  },
+  "ruleContent": {
+    "content": "id.content@html",
+    "nextContentUrl": "id.next@href",
+    "replaceRegex": "##笔趣阁.*\\n##"
+  },
+  "ruleExplore": {
+    "bookList": "class.result-item",
+    "name": "class.book-name@tag.a@text",
+    "author": "class.author@text##作者：",
+    "kind": "class.kind@text",
+    "bookUrl": "class.book-name@tag.a@href",
+    "coverUrl": "class.cover@src"
+  },
+  "ruleSearch": {
+    "bookList": "class.result-item",
+    "name": "class.book-name@tag.a@text",
+    "author": "class.author@text##作者：",
+    "kind": "class.kind@text",
+    "wordCount": "class.words@text",
+    "lastChapter": "class.latest@tag.a@text",
+    "intro": "class.intro@text",
+    "coverUrl": "class.cover@src",
+    "bookUrl": "class.book-name@tag.a@href",
+    "updateTime": "class.update@text"
+  },
+  "ruleToc": {
+    "chapterList": "id.list@tag.dd",
+    "chapterName": "tag.a@text",
+    "chapterUrl": "tag.a@href",
+    "nextTocUrl": "class.pages@tag.a@href"
+  },
+  "searchUrl": "/search.php?q={{key}}&page={{page}}"
+}

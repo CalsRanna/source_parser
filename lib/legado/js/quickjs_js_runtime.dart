@@ -18,7 +18,8 @@ class LegadoQuickJsRuntime
     implements
         LegadoAsyncJsRuntime,
         LegadoJsRuleBindable,
-        LegadoJsReplayMemo {
+        LegadoJsReplayMemo,
+        LegadoJsLibraryBindable {
   LegadoQuickJsRuntime({
     LegadoJsHost? host,
     this.resolver,
@@ -175,6 +176,21 @@ class LegadoQuickJsRuntime
       );
     }
     return LegadoJsException(message);
+  }
+
+  final Set<String> _loadedLibraries = {};
+
+  @override
+  void ensureJsLibrary(String script, Map<String, Object?> bindings) {
+    final trimmed = script.trim();
+    if (trimmed.isEmpty || _loadedLibraries.contains(trimmed)) return;
+    _loadedLibraries.add(trimmed);
+    try {
+      evaluate(trimmed, bindings);
+    } catch (_) {
+      _loadedLibraries.remove(trimmed);
+      rethrow;
+    }
   }
 
   @override

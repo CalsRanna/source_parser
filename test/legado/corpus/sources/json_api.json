@@ -1,0 +1,51 @@
+{
+  "bookSourceComment": "语料：JSON 接口 + POST 搜索 + JS 发现",
+  "bookSourceGroup": "回归语料",
+  "bookSourceName": "JSON 接口语料",
+  "bookSourceType": 0,
+  "bookSourceUrl": "{{BASE_URL}}",
+  "customOrder": 2,
+  "enabled": true,
+  "enabledExplore": true,
+  "exploreUrl": "@js: JSON.stringify([{title:'分类A',url:source.getKey()+'/api/list?channel=a&page={{page}}'}])",
+  "header": "{\"X-Api\":\"v1\"}",
+  "ruleBookInfo": {
+    "name": "$.data.name",
+    "author": "$.data.author",
+    "kind": "$.data.tags",
+    "wordCount": "$.data.wordCount",
+    "lastChapter": "$.data.lastChapter",
+    "intro": "$.data.intro",
+    "coverUrl": "$.data.cover",
+    "tocUrl": "$.data.tocUrl",
+    "updateTime": "$.data.updateTime"
+  },
+  "ruleContent": {
+    "content": "$.data.content",
+    "nextContentUrl": "$.data.nextUrl"
+  },
+  "ruleExplore": {
+    "bookList": "$.data.items[*]",
+    "name": "$.title",
+    "author": "$.writer",
+    "bookUrl": "$.link"
+  },
+  "ruleSearch": {
+    "bookList": "$.data.books[*]",
+    "name": "$.name",
+    "author": "$.author",
+    "kind": "$.tags",
+    "wordCount": "$.wordCount",
+    "lastChapter": "$.lastChapter",
+    "intro": "$.intro",
+    "coverUrl": "$.cover",
+    "bookUrl": "$.url",
+    "updateTime": "$.updateTime"
+  },
+  "ruleToc": {
+    "chapterList": "$.data.chapters[*]",
+    "chapterName": "$.title",
+    "chapterUrl": "$.url"
+  },
+  "searchUrl": "/api/search, {\"method\":\"POST\",\"body\":\"{\\\"keyword\\\":\\\"{{key}}\\\",\\\"page\\\":{{page}}}\",\"headers\":{\"Content-Type\":\"application/json\"}}"
+}
