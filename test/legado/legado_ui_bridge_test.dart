@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
@@ -67,5 +68,26 @@ void main() {
     );
     await bridge.handle('openUrl', {'url': 'https://example.com/book/1'});
     expect(opened, ['https://example.com/book/1']);
+  });
+
+  testWidgets('promptVerificationCode 弹出输入框并返回输入内容', (tester) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    final bridge = LegadoUiBridge(
+      navigatorKey: navigatorKey,
+      engine: engine,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        home: const Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    final future = bridge.promptVerificationCode('', LegadoJsHost());
+    await tester.pumpAndSettle();
+    expect(find.text('请输入验证码'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '  1234  ');
+    await tester.tap(find.text('确定'));
+    await tester.pumpAndSettle();
+    expect(await future, '1234');
   });
 }

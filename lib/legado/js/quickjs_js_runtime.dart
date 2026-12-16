@@ -34,7 +34,27 @@ class LegadoQuickJsRuntime
     }
     if (env && env.error) throw new Error(env.error);
     if (!env) return undefined;
-    return env.value;
+    return __maybeWrapHostValue(env.value);
+  }
+  function __maybeWrapHostValue(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (__jsoupIsMarker(value)) {
+      return __wrapJsoupNode(value.__legado_jsoup_id__);
+    }
+    if (Array.isArray(value)) {
+      let hasSource = false;
+      for (let i = 0; i < value.length; i++) {
+        const item = value[i];
+        if (item !== null && typeof item === 'object' &&
+            (__jsoupIsMarker(item) || Array.isArray(item))) {
+          hasSource = true;
+          break;
+        }
+      }
+      if (!hasSource) return value;
+      return value.map(__maybeWrapHostValue);
+    }
+    return value;
   }
   globalThis.__legado_call__ = __call;
   function __wrapHeaderAccessor(headers) {
@@ -171,7 +191,12 @@ class LegadoQuickJsRuntime
     return new Proxy({}, {
       get: function (target, prop) {
         if (prop === 'toString' || prop === 'valueOf') {
-          return function () { return '[' + prefix + ']'; };
+          return function (...args) {
+            if (prefix === 'java' && args.length > 0) {
+              return __call('java.' + String(prop), args);
+            }
+            return '[' + prefix + ']';
+          };
         }
         if (typeof prop === 'symbol') return undefined;
         if (prop === 'then') return undefined;

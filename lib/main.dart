@@ -28,6 +28,8 @@ void main() async {
   final uiBridge = LegadoUiBridge(navigatorKey: globalKey);
   LegadoUiBridge.instance = uiBridge;
   LegadoSourceEngine.instance.uiHandler = uiBridge.dispatch;
+  LegadoSourceEngine.instance.verificationCodeHandler =
+      uiBridge.promptVerificationCode;
   DI.ensureInitialized();
   await DatabaseService.instance.ensureInitialized();
   // await Config.load();

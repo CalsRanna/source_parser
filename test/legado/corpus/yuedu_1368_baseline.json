@@ -1,0 +1,21 @@
+{
+  "name": "yuedu_1368",
+  "description": "264 个真实阅读3书源的兼容性回归基线（数据取自 /tmp/yuedu_corpus_dl/1368.json，语料不随仓库提交）",
+  "sourceCount": 264,
+  "parseSuccess": 264,
+  "roundTripSuccess": 264,
+  "knownIgnoredProbeClasses": [
+    "io.legado.kazusa.utils.TimeoutCancellationException",
+    "io.legato.kazusa.utils.TimeoutCancellationException"
+  ],
+  "knownUnsupportedClasses": [
+    "android.graphics.Bitmap",
+    "android.graphics.Bitmap.CompressFormat",
+    "android.graphics.Bitmap.Config",
+    "android.graphics.BitmapFactory",
+    "android.graphics.Canvas",
+    "android.graphics.Paint",
+    "android.graphics.Rect"
+  ],
+  "knownUnsupportedJavaMethods": []
+}

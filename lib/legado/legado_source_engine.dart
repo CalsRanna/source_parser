@@ -73,6 +73,9 @@ class LegadoSourceEngine {
         onSourceChanged: _onSourceChanged,
       );
 
+  /// 应用层交互式验证码回调（`java.getVerificationCode`）。
+  LegadoVerificationCodeHandler? verificationCodeHandler;
+
   /// 应用层 UI 动作回调（搜索、打开浏览器、刷新页面等）。
   LegadoJsUiActionHandler? get uiHandler => jsHost.uiHandler;
 
@@ -746,6 +749,7 @@ class LegadoSourceEngine {
       httpClient: httpClient,
       jsRuntime: defaultJsRuntime,
       webViewRunner: _webViewRunner,
+      verificationCodeHandler: verificationCodeHandler,
     );
     return resolver.resolve(request, host);
   }

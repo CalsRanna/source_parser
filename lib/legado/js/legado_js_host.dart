@@ -10,6 +10,7 @@ import 'package:source_parser/legado/js/legado_jsoup.dart';
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/net/url_utils.dart';
+import 'package:source_parser/legado/rule/analyze_by_json_path.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 
 /// 解析一次挂起请求并返回响应数据（写入响应记忆表）。
@@ -250,8 +251,18 @@ class LegadoJsHost {
         const <String, Object?>{};
   }
 
-  static Object? _normalizeHostResult(Object? value) {
+  Object? _normalizeHostResult(Object? value) {
     if (value is Uint8List) return value.toList(growable: false);
+    final nodeId = jsoup.tryRegisterNode(value);
+    if (nodeId != null) {
+      return {
+        '__legado_jsoup_kind__': 'node',
+        '__legado_jsoup_id__': nodeId,
+      };
+    }
+    if (value is List) {
+      return value.map(_normalizeHostResult).toList();
+    }
     return value;
   }
 
@@ -685,7 +696,16 @@ class LegadoJsHost {
         _notifyUi('searchBook', {'keyword': keyword, 'scope': scope});
         return true;
       case 'getVerificationCode':
-        return '';
+        final url = _str(args, 0);
+        final params = <String, Object?>{'url': url};
+        final request = LegadoJsPendingRequest(
+          id: LegadoJsPendingRequest.buildId('verificationCode', params),
+          kind: 'verificationCode',
+          params: params,
+        );
+        final data = _memo[request.id];
+        if (data == null) throw _SuspendResult([request]);
+        return data['code']?.toString() ?? '';
       case 'open':
         _notifyUi('open', {
           'route': _str(args, 0),
@@ -783,7 +803,10 @@ class LegadoJsHost {
         );
       case 'getElement':
         final bridge = _requireBridge('java.getElement');
-        final elements = bridge.getElements(_arg(args, 0)?.toString());
+        final elements = bridge.getElements(
+          _arg(args, 0)?.toString(),
+          content: _arg(args, 1),
+        );
         return elements.isEmpty ? null : elements.first;
       case 'getElements':
         final bridge = _requireBridge('java.getElements');
@@ -798,10 +821,46 @@ class LegadoJsHost {
           baseUrl: _arg(args, 1)?.toString(),
         );
         return null;
+      case 'jsonPath':
+        final source = _arg(args, 0);
+        final rule = _str(args, 1).trim();
+        if (rule.isEmpty) return null;
+        return AnalyzeByJsonPath(source).getObject(rule);
+      case 'toString':
+        final value = _arg(args, 0);
+        return value == null ? 'null' : value.toString();
+      case 'socketConnect':
+        final host = _str(args, 0).trim();
+        final port = _int(args, 1) ?? 0;
+        final timeout = _int(args, 2) ?? 0;
+        final params = <String, Object?>{
+          'host': host,
+          'port': port,
+          if (timeout > 0) 'timeout': timeout,
+        };
+        final request = LegadoJsPendingRequest(
+          id: LegadoJsPendingRequest.buildId('socketConnect', params),
+          kind: 'socketConnect',
+          params: params,
+        );
+        final data = _memo[request.id];
+        if (data == null) throw _SuspendResult([request]);
+        if (data['ok'] != true) {
+          throw StateError(data['error']?.toString() ?? 'Socket 连接失败');
+        }
+        return true;
       case 'tick':
         return 0;
       case 'toNumChapter':
-        return null;
+        final text = _str(args, 0);
+        return text.replaceAllMapped(
+          RegExp(r'第([零〇一二两三四五六七八九十百千万]+)章'),
+          (match) {
+            final number = _parseChineseNumber(match.group(1)!);
+            if (number == null) return match.group(0)!;
+            return '第$number章';
+          },
+        );
       default:
         throw _UnsupportedError('java.$method 暂不支持');
     }
@@ -810,6 +869,52 @@ class LegadoJsHost {
   // ---------------------------------------------------------------------------
   // 网络请求（挂起或读取记忆表）
   // ---------------------------------------------------------------------------
+
+  static int? _parseChineseNumber(String text) {
+    const digits = {
+      '零': 0,
+      '〇': 0,
+      '一': 1,
+      '二': 2,
+      '两': 2,
+      '三': 3,
+      '四': 4,
+      '五': 5,
+      '六': 6,
+      '七': 7,
+      '八': 8,
+      '九': 9,
+    };
+    const units = {'十': 10, '百': 100, '千': 1000, '万': 10000};
+    if (text.isEmpty) return null;
+    var total = 0;
+    var section = 0;
+    var number = 0;
+    var hasDigit = false;
+    for (final char in text.split('')) {
+      final digit = digits[char];
+      if (digit != null) {
+        number = digit;
+        hasDigit = true;
+        continue;
+      }
+      final unit = units[char];
+      if (unit == null) return null;
+      hasDigit = true;
+      if (unit == 10000) {
+        section = (section + number) * unit;
+        total += section;
+        section = 0;
+        number = 0;
+      } else {
+        if (number == 0) number = 1;
+        section += number * unit;
+        number = 0;
+      }
+    }
+    if (!hasDigit) return null;
+    return total + section + number;
+  }
 
   Object? _javaAjax(List<Object?> args) {
     final rawUrl = _arg(args, 0);

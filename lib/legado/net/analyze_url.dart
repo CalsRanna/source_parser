@@ -164,13 +164,17 @@ class AnalyzeUrl {
         option = parsedOption;
         final optionMethod = parsedOption.method;
         if (optionMethod != null) {
-          switch (optionMethod.toUpperCase()) {
+          final upperMethod = optionMethod.trim().toUpperCase();
+          switch (upperMethod) {
             case 'POST':
               method = LegadoRequestMethod.post;
             case 'HEAD':
               method = LegadoRequestMethod.head;
             default:
               method = LegadoRequestMethod.get;
+              if (upperMethod.isNotEmpty && upperMethod != 'GET') {
+                customMethod = upperMethod;
+              }
           }
         }
         parsedOption.headers?.forEach((k, v) => _setHeader(k, v));

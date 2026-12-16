@@ -494,4 +494,131 @@ result;
       expect(result, '200:DELETE:abc');
     });
   });
+
+  group('URLConnection / OkHttp3 / 验证码 / Socket 兼容', () {
+    test('okhttp3 读取二进制字节并发送 PUT/DELETE JSON', () async {
+      final result = await runJs(r'''
+(function () {
+  var cli = new Packages.okhttp3.OkHttpClient();
+  var req = new Packages.okhttp3.Request.Builder()
+    .url(base + '/bytes').build();
+  var bytes = cli.newCall(req).execute().body().bytes();
+  var mt = Packages.okhttp3.MediaType.parse('application/json');
+  var rb = Packages.okhttp3.RequestBody.create(mt, '{"a":1}');
+  var builder = new Packages.okhttp3.Request.Builder()
+    .url(base + '/echo')
+    .addHeader('X-Test', 'ok')
+    .put(rb);
+  var resp = cli.newCall(builder.build()).execute();
+  var echo = JSON.parse(resp.body().string());
+  var del = new Packages.okhttp3.Request.Builder()
+    .url(base + '/echo')
+    .delete(Packages.okhttp3.RequestBody.create(mt, '{"b":2}'))
+    .build();
+  var echo2 = JSON.parse(cli.newCall(del).execute().body().string());
+  var url = Packages.okhttp3.HttpUrl.parse('https://www.example.com/a');
+  return [
+    bytes.length, bytes[0], bytes[3], resp.code(), echo.method,
+    echo.body, echo.contentType, echo.xTest, echo2.method, echo2.body,
+    url.topPrivateDomain()
+  ].join('|');
+})()
+''', bindings: {'base': baseUrl});
+      expect(
+        result,
+        '4|0|255|200|PUT|{"a":1}|application/json|ok|DELETE|{"b":2}|'
+        'example.com',
+      );
+    });
+
+    test('java.net.URL.openConnection 支持 GET 与 POST', () async {
+      final result = await runJs(r'''
+(function () {
+  var conn = new Packages.java.net.URL(base + '/echo').openConnection();
+  conn.setRequestMethod('POST');
+  conn.setDoOutput(true);
+  conn.setRequestProperty('X-Test', 'urlconn');
+  var out = conn.getOutputStream();
+  out.write(new Packages.java.lang.String('{"k":"v"}').getBytes('UTF-8'));
+  out.flush();
+  out.close();
+  var code = conn.getResponseCode();
+  var stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+  var reader = new Packages.java.io.BufferedReader(
+    new Packages.java.io.InputStreamReader(stream, 'UTF-8'));
+  var line = reader.readLine();
+  reader.close();
+  conn.disconnect();
+  var data = JSON.parse(String(line));
+  var getConn = new Packages.java.net.URL(base + '/head').openConnection();
+  var getCode = getConn.getResponseCode();
+  var getBody = new Packages.java.io.BufferedReader(
+    new Packages.java.io.InputStreamReader(getConn.getInputStream(), 'UTF-8')
+  ).readLine();
+  return [
+    code, data.method, data.body, data.xTest, getCode,
+    getConn.getHeaderField('x-head'), String(getBody)
+  ].join('|');
+})()
+''', bindings: {'base': baseUrl});
+      expect(
+        result,
+        '200|POST|{"k":"v"}|urlconn|200|yes|get-body',
+      );
+    });
+
+    test('java.getVerificationCode 经挂起重放调用交互处理器', () async {
+      final visited = <String>[];
+      final host = LegadoJsHost();
+      final client = LegadoHttpClient(cookieStore: host.cookieStore);
+      final runtime = LegadoQuickJsRuntime(
+        host: host,
+        resolver: LegadoJsNetworkResolver(
+          httpClient: client,
+          verificationCodeHandler: (url, _) async {
+            visited.add(url);
+            return url.endsWith('empty') ? '42' : 'ABCD';
+          },
+        ).resolve,
+      );
+      addTearDown(runtime.dispose);
+      final result = await runtime.evaluateAsync(
+        r'''
+java.getVerificationCode(base + '/captcha.png') + '|' +
+  java.getVerificationCode(base + '/empty')
+''',
+        {'base': baseUrl},
+      );
+      expect(result, 'ABCD|42');
+      expect(
+        visited,
+        ['$baseUrl/captcha.png', '$baseUrl/empty'],
+      );
+    });
+
+    test('java.toNumChapter 转换中文章节号', () async {
+      final result = await runJs(
+        "java.toNumChapter('第十二章 测试') + '|' +"
+        " java.toNumChapter('第一百零二章') + '|' + java.toString(123)",
+      );
+      expect(result, '第12章 测试|第102章|123');
+    });
+
+    test('java.net.Socket 经挂起重放连接本机端口', () async {
+      final port = Uri.parse(baseUrl).port;
+      final script = r'''
+(function () {
+  var socket = new Packages.java.net.Socket();
+  var addr = new Packages.java.net.InetSocketAddress('127.0.0.1', PORT);
+  socket.connect(addr, 2000);
+  var ok = socket.isConnected();
+  socket.close();
+  return String(ok);
+})()
+'''
+          .replaceAll('PORT', '$port');
+      final result = await runJs(script);
+      expect(result, 'true');
+    });
+  });
 }

@@ -1469,7 +1469,7 @@ const String legadoJavaCompatPreamble = r'''
   __JavaURL.prototype.toString = function () { return this._url; };
   __JavaURL.prototype.toExternalForm = function () { return this._url; };
   __JavaURL.prototype.openConnection = function () {
-    throw new Error('java.net.URL.openConnection 暂不支持');
+    return new __JavaURLConnection(this._url);
   };
 
   // ---------------------------------------------------------------------------
@@ -1854,6 +1854,897 @@ const String legadoJavaCompatPreamble = r'''
   }
 
   // ---------------------------------------------------------------------------
+  // java.nio.ByteBuffer
+  // ---------------------------------------------------------------------------
+
+  function __JavaByteBuffer(capacity) {
+    if (!(this instanceof __JavaByteBuffer)) {
+      return new __JavaByteBuffer(capacity);
+    }
+    const size = Math.max(0, Number(capacity) || 0);
+    this._bytes = new Array(size);
+    for (let i = 0; i < size; i++) this._bytes[i] = 0;
+    this._pos = 0;
+  }
+  __JavaByteBuffer.allocate = function (capacity) {
+    return new __JavaByteBuffer(capacity);
+  };
+  __JavaByteBuffer.allocateDirect = function (capacity) {
+    return new __JavaByteBuffer(capacity);
+  };
+  __JavaByteBuffer.wrap = function (data, offset, length) {
+    const bytes = __javaBytes(data);
+    const start = offset === undefined ? 0 : Number(offset);
+    const count = length === undefined ? bytes.length - start : Number(length);
+    const buffer = new __JavaByteBuffer(0);
+    buffer._bytes = bytes.slice(start, start + count);
+    buffer._pos = 0;
+    return buffer;
+  };
+  __JavaByteBuffer.prototype._ensure = function (needed) {
+    while (this._bytes.length < needed) this._bytes.push(0);
+  };
+  __JavaByteBuffer.prototype.put = function (value, offset, length) {
+    if (value && typeof value === 'object' &&
+        typeof value.length === 'number') {
+      const bytes = __javaBytes(value);
+      const start = offset === undefined ? 0 : Number(offset);
+      const count = length === undefined ? bytes.length - start : Number(length);
+      this._ensure(this._pos + count);
+      for (let i = 0; i < count; i++) {
+        this._bytes[this._pos++] = bytes[start + i] & 255;
+      }
+      return this;
+    }
+    this._ensure(this._pos + 1);
+    this._bytes[this._pos++] = Number(value) & 255;
+    return this;
+  };
+  __JavaByteBuffer.prototype.putInt = function (value) {
+    const v = Number(value) >>> 0;
+    this._ensure(this._pos + 4);
+    this._bytes[this._pos++] = (v >>> 24) & 255;
+    this._bytes[this._pos++] = (v >>> 16) & 255;
+    this._bytes[this._pos++] = (v >>> 8) & 255;
+    this._bytes[this._pos++] = v & 255;
+    return this;
+  };
+  __JavaByteBuffer.prototype.putIntAt = function (index, value) {
+    const v = Number(value) >>> 0;
+    const at = Number(index);
+    this._ensure(at + 4);
+    this._bytes[at] = (v >>> 24) & 255;
+    this._bytes[at + 1] = (v >>> 16) & 255;
+    this._bytes[at + 2] = (v >>> 8) & 255;
+    this._bytes[at + 3] = v & 255;
+    return this;
+  };
+  __JavaByteBuffer.prototype.putShort = function (value) {
+    const v = Number(value) & 0xffff;
+    this._ensure(this._pos + 2);
+    this._bytes[this._pos++] = (v >>> 8) & 255;
+    this._bytes[this._pos++] = v & 255;
+    return this;
+  };
+  __JavaByteBuffer.prototype.putLong = function (value) {
+    let v = BigInt(value);
+    const bytes = new Array(8);
+    for (let i = 7; i >= 0; i--) {
+      bytes[i] = Number(v & 255n);
+      v >>= 8n;
+    }
+    this._ensure(this._pos + 8);
+    for (let i = 0; i < 8; i++) this._bytes[this._pos++] = bytes[i];
+    return this;
+  };
+  __JavaByteBuffer.prototype.putDouble = function (value) {
+    return this.putLong(BigInt(Math.trunc(Number(value))));
+  };
+  __JavaByteBuffer.prototype.get = function (index) {
+    const at = index === undefined ? this._pos++ : Number(index);
+    return this._bytes[at] === undefined ? 0 : this._bytes[at] & 255;
+  };
+  __JavaByteBuffer.prototype.getInt = function (index) {
+    const at = index === undefined ? this._pos : Number(index);
+    if (index === undefined) this._pos += 4;
+    const b = this._bytes;
+    const v = (((b[at] || 0) & 255) << 24) |
+      (((b[at + 1] || 0) & 255) << 16) |
+      (((b[at + 2] || 0) & 255) << 8) |
+      ((b[at + 3] || 0) & 255);
+    return v | 0;
+  };
+  __JavaByteBuffer.prototype.array = function () {
+    return this._bytes.slice();
+  };
+  __JavaByteBuffer.prototype.arrayOffset = function () { return 0; };
+  __JavaByteBuffer.prototype.capacity = function () { return this._bytes.length; };
+  __JavaByteBuffer.prototype.limit = function () { return this._bytes.length; };
+  __JavaByteBuffer.prototype.position = function (value) {
+    if (value === undefined) return this._pos;
+    this._pos = Number(value) || 0;
+    return this;
+  };
+  __JavaByteBuffer.prototype.rewind = function () { this._pos = 0; return this; };
+  __JavaByteBuffer.prototype.flip = function () { this._pos = 0; return this; };
+  __JavaByteBuffer.prototype.clear = function () { this._pos = 0; return this; };
+  __JavaByteBuffer.prototype.remaining = function () {
+    return Math.max(0, this._bytes.length - this._pos);
+  };
+  __JavaByteBuffer.prototype.hasRemaining = function () {
+    return this._pos < this._bytes.length;
+  };
+  __JavaByteBuffer.prototype.getBytes = function (target, offset, length) {
+    const out = __javaBytes(target);
+    const start = offset === undefined ? this._pos : Number(offset);
+    const count = length === undefined ? out.length - start : Number(length);
+    for (let i = 0; i < count && this._pos + i < this._bytes.length; i++) {
+      out[start + i] = this._bytes[this._pos + i] & 255;
+    }
+    this._pos += count;
+  };
+  __JavaByteBuffer.prototype.order = function () { return this; };
+
+  // ---------------------------------------------------------------------------
+  // Hutool HexUtil / DigestUtil / concurrent LockSupport
+  // ---------------------------------------------------------------------------
+
+  function __hutoolBytes(value) {
+    if (typeof value === 'string' ||
+        (value && value.__legado_javastring__)) {
+      return __rawStrToBytes(value, 'UTF-8');
+    }
+    return __javaBytes(value);
+  }
+
+  const __HutoolHexUtil = {
+    encodeHex: function (value) {
+      return __jsBytesToHex(__hutoolBytes(value));
+    },
+    encodeHexStr: function (value, lowercase) {
+      const hex = __jsBytesToHex(__hutoolBytes(value));
+      return lowercase === false ? hex.toUpperCase() : hex;
+    },
+    encodeHexStrLower: function (value) {
+      return __jsBytesToHex(__hutoolBytes(value));
+    },
+    encodeHexStrUpper: function (value) {
+      return __jsBytesToHex(__hutoolBytes(value)).toUpperCase();
+    },
+    decodeHex: function (value) {
+      return __hexToJsBytes(JString(value));
+    },
+    decodeHexStr: function (value, charset) {
+      const bytes = __hexToJsBytes(JString(value));
+      return JString(__call('java.bytesToStr', [
+        bytes,
+        charset === undefined || charset === null
+          ? 'UTF-8' : __charsetName(charset)
+      ]) || '');
+    },
+    isHexNumber: function (value) {
+      const text = JString(value).replace(/\s+/g, '');
+      return text.length > 0 && text.length % 2 === 0 &&
+        /^[0-9a-fA-F]+$/.test(text);
+    }
+  };
+
+  function __hutoolDigestBytes(algorithm, value) {
+    const result = __callBytes('java.digestBytes', [
+      algorithm,
+      __hutoolBytes(value)
+    ]) || [];
+    return __jsBytesToHex(result);
+  }
+
+  const __HutoolDigestUtil = {
+    md5Hex: function (value) {
+      return __hutoolDigestBytes('MD5', value);
+    },
+    md5Hex16: function (value) {
+      return __hutoolDigestBytes('MD5', value).substring(8, 24);
+    },
+    sha1Hex: function (value) {
+      return __hutoolDigestBytes('SHA-1', value);
+    },
+    sha256Hex: function (value) {
+      return __hutoolDigestBytes('SHA-256', value);
+    },
+    sha384Hex: function (value) {
+      return __hutoolDigestBytes('SHA-384', value);
+    },
+    sha512Hex: function (value) {
+      return __hutoolDigestBytes('SHA-512', value);
+    }
+  };
+
+  const __JavaLockSupport = {
+    park: function () { return null; },
+    parkNanos: function () { return null; },
+    parkUntil: function () { return null; },
+    parkBlockNanos: function () { return null; },
+    unpark: function () { return null; }
+  };
+
+  // ---------------------------------------------------------------------------
+  // com.jayway.jsonpath.JsonPath
+  // ---------------------------------------------------------------------------
+
+  const __JaywayJsonPath = {
+    read: function (json, path) {
+      let input = json;
+      if (input && input.__legado_javastring__) input = input._value;
+      if (typeof input !== 'string') {
+        try {
+          input = JSON.stringify(input);
+        } catch (_) {
+          input = JString(input);
+        }
+      }
+      return __call('java.jsonPath', [input, JString(path)]);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // io.legado.app.model.analyzeRule.AnalyzeRule
+  // ---------------------------------------------------------------------------
+
+  function __LegadoAnalyzeRule(content) {
+    if (!(this instanceof __LegadoAnalyzeRule)) {
+      return new __LegadoAnalyzeRule(content);
+    }
+    this._hasContent = arguments.length > 0 && content !== undefined;
+    this._content = content;
+    this._baseUrl = '';
+  }
+  __LegadoAnalyzeRule.prototype.setContent = function (content, baseUrl) {
+    this._content = content;
+    this._hasContent = true;
+    if (baseUrl !== undefined && baseUrl !== null) {
+      this._baseUrl = JString(baseUrl);
+    }
+    return this;
+  };
+  __LegadoAnalyzeRule.prototype.setBaseUrl = function (baseUrl) {
+    this._baseUrl = JString(baseUrl);
+    return this;
+  };
+  __LegadoAnalyzeRule.prototype.setJsBinding = function () { return this; };
+  __LegadoAnalyzeRule.prototype._contentArg = function (argumentCount, content) {
+    if (argumentCount >= 2 && content !== undefined) return content;
+    if (this._hasContent) return this._content;
+    return undefined;
+  };
+  __LegadoAnalyzeRule.prototype.getString = function (rule, content) {
+    const value = this._contentArg(arguments.length, content);
+    const args = value === undefined ? [JString(rule)] : [JString(rule), value];
+    return JString(__call('java.getString', args) || '');
+  };
+  __LegadoAnalyzeRule.prototype.getStringList = function (rule, content) {
+    const value = this._contentArg(arguments.length, content);
+    const args = value === undefined ? [JString(rule)] : [JString(rule), value];
+    return __call('java.getStringList', args);
+  };
+  __LegadoAnalyzeRule.prototype.getElement = function (rule, content) {
+    const value = this._contentArg(arguments.length, content);
+    const args = value === undefined ? [JString(rule)] : [JString(rule), value];
+    return __call('java.getElement', args);
+  };
+  __LegadoAnalyzeRule.prototype.getElements = function (rule, content) {
+    const value = this._contentArg(arguments.length, content);
+    const args = value === undefined ? [JString(rule)] : [JString(rule), value];
+    return __call('java.getElements', args);
+  };
+  __LegadoAnalyzeRule.prototype.get = function (rule, content) {
+    return this.getString(rule, content);
+  };
+
+  // ---------------------------------------------------------------------------
+  // java.net.URLConnection / okhttp3 最小兼容（走宿主请求重放）
+  // ---------------------------------------------------------------------------
+
+  function __headerValueList(rawHeaders, name) {
+    const lower = JString(name).toLowerCase();
+    if (lower === 'content-encoding') return [];
+    const values = [];
+    if (rawHeaders && typeof rawHeaders === 'object') {
+      for (const key in rawHeaders) {
+        if (!Object.prototype.hasOwnProperty.call(rawHeaders, key)) continue;
+        if (JString(key).toLowerCase() !== lower) continue;
+        const value = rawHeaders[key];
+        if (Array.isArray(value)) {
+          for (let i = 0; i < value.length; i++) {
+            if (value[i] !== null && value[i] !== undefined) {
+              values.push(JString(value[i]));
+            }
+          }
+        } else if (value !== null && value !== undefined) {
+          values.push(JString(value));
+        }
+      }
+    }
+    return values;
+  }
+
+  function __firstHeader(rawHeaders, name) {
+    const values = __headerValueList(rawHeaders, name);
+    return values.length ? values[0] : null;
+  }
+
+  function __makeCaseInsensitiveHeaderObject(headers) {
+    const result = {};
+    if (headers && typeof headers === 'object') {
+      for (const key in headers) {
+        if (Object.prototype.hasOwnProperty.call(headers, key) &&
+            headers[key] !== null && headers[key] !== undefined) {
+          result[JString(key)] = JString(headers[key]);
+        }
+      }
+    }
+    return result;
+  }
+
+  function __setCaseInsensitiveHeader(headers, name, value, append) {
+    const key = JString(name);
+    const lower = key.toLowerCase();
+    if (append) {
+      for (const existing in headers) {
+        if (Object.prototype.hasOwnProperty.call(headers, existing) &&
+            existing.toLowerCase() === lower) {
+          headers[existing] = JString(headers[existing]) + ', ' + JString(value);
+          return;
+        }
+      }
+      headers[key] = JString(value);
+      return;
+    }
+    for (const existing in headers) {
+      if (Object.prototype.hasOwnProperty.call(headers, existing) &&
+          existing.toLowerCase() === lower) {
+        delete headers[existing];
+      }
+    }
+    if (value !== null && value !== undefined) headers[key] = JString(value);
+  }
+
+  function __performLegadoHttp(url, options) {
+    const opts = options || {};
+    const headers = __makeCaseInsensitiveHeaderObject(opts.headers);
+    const method = opts.method
+      ? JString(opts.method).toUpperCase() : 'GET';
+    const option = {};
+    if (method !== 'GET') option.method = method;
+    if (Object.keys(headers).length > 0) option.headers = headers;
+    if (opts.body !== undefined && opts.body !== null) {
+      option.body = JString(opts.body);
+    }
+    if (opts.hex) option.type = 'hex';
+    let target = JString(url);
+    if (Object.keys(option).length > 0) {
+      target = target + ',' + JSON.stringify(option);
+    }
+    const args = [target];
+    const timeout = Number(opts.timeout) || 0;
+    if (timeout > 0) {
+      args.push(null);
+      args.push(timeout);
+    }
+    const data = __call('java.getStrResponse', args);
+    if (!data || typeof data !== 'object') {
+      return { url: target, statusCode: 0, body: '', headers: {} };
+    }
+    return data;
+  }
+
+  function __responseBytes(data, asHex) {
+    const text = data && data.body !== null && data.body !== undefined
+      ? JString(data.body) : '';
+    if (!text.length) return [];
+    if (asHex && text.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(text)) {
+      return __hexToJsBytes(text);
+    }
+    return __rawStrToBytes(text, 'UTF-8');
+  }
+
+  function __responseTextBytes(data) {
+    const text = data && data.body !== null && data.body !== undefined
+      ? JString(data.body) : '';
+    return __rawStrToBytes(text, 'UTF-8');
+  }
+
+  function __decodeResponseBytes(bytes, headers) {
+    let charset = 'UTF-8';
+    const contentType = __firstHeader(headers, 'content-type') || '';
+    const match = /charset\s*=\s*["']?([^;"'\s]+)/i.exec(contentType);
+    if (match) charset = match[1].toUpperCase();
+    try {
+      return JString(__call('java.bytesToStr', [bytes, charset]) || '');
+    } catch (_) {
+      return JString(__call('java.bytesToStr', [bytes, 'UTF-8']) || '');
+    }
+  }
+
+  function __makeHeaderFieldsMap(rawHeaders) {
+    return {
+      get: function (name) {
+        return new Packages.java.util.ArrayList(__headerValueList(rawHeaders, name));
+      },
+      containsKey: function (name) {
+        return __headerValueList(rawHeaders, name).length > 0;
+      },
+      isEmpty: function () {
+        return !rawHeaders || Object.keys(rawHeaders).length === 0;
+      },
+      size: function () {
+        return rawHeaders ? Object.keys(rawHeaders).length : 0;
+      },
+      keySet: function () {
+        return new Packages.java.util.ArrayList(
+          rawHeaders ? Object.keys(rawHeaders) : []);
+      }
+    };
+  }
+
+  function __JavaInputStream() {}
+  function __JavaInetSocketAddress(host, port) {
+    if (!(this instanceof __JavaInetSocketAddress)) {
+      return new __JavaInetSocketAddress(host, port);
+    }
+    this._host = host && host.__legado_javastring__ ? host._value : JString(host);
+    this._port = Number(port) || 0;
+  }
+  __JavaInetSocketAddress.prototype.getHostName = function () { return this._host; };
+  __JavaInetSocketAddress.prototype.getHostString = function () { return this._host; };
+  __JavaInetSocketAddress.prototype.getPort = function () { return this._port; };
+  __JavaInetSocketAddress.prototype.toString = function () {
+    return this._host + ':' + this._port;
+  };
+  function __JavaSocket() {}
+  __JavaSocket.prototype.connect = function (address, timeout) {
+    let host = '';
+    let port = 0;
+    if (address && typeof address === 'object' &&
+        typeof address.getHostName === 'function') {
+      host = address.getHostName();
+      port = Number(address.getPort()) || 0;
+    } else if (address && typeof address === 'object') {
+      host = JString(address.host || address.hostname || address._host || '');
+      port = Number(address.port || address._port) || 0;
+    } else {
+      host = JString(address);
+      port = Number(timeout) || 0;
+      timeout = arguments.length > 2 ? arguments[2] : undefined;
+    }
+    const timeoutMs = Number(timeout) || 0;
+    __call('java.socketConnect', [host, port, timeoutMs]);
+    return undefined;
+  };
+  __JavaSocket.prototype.close = function () { return undefined; };
+  __JavaSocket.prototype.isConnected = function () { return true; };
+  __JavaSocket.prototype.isClosed = function () { return false; };
+  __JavaSocket.prototype.setSoTimeout = function () { return undefined; };
+  __JavaSocket.prototype.setTcpNoDelay = function () { return undefined; };
+
+  function __JavaURLConnection(url) {
+    if (!(this instanceof __JavaURLConnection)) {
+      return new __JavaURLConnection(url);
+    }
+    this._url = JString(url);
+    this._method = 'GET';
+    this._headers = {};
+    this._output = [];
+    this._connectTimeout = 0;
+    this._readTimeout = 0;
+    this._data = null;
+    this._bytes = null;
+    this._responseHeaders = {};
+  }
+  __JavaURLConnection.prototype.setRequestMethod = function (method) {
+    this._method = JString(method).toUpperCase();
+  };
+  __JavaURLConnection.prototype.getRequestMethod = function () {
+    return this._method;
+  };
+  __JavaURLConnection.prototype.setDoOutput = function () { return undefined; };
+  __JavaURLConnection.prototype.setDoInput = function () { return undefined; };
+  __JavaURLConnection.prototype.setRequestProperty = function (name, value) {
+    __setCaseInsensitiveHeader(this._headers, name, value, false);
+  };
+  __JavaURLConnection.prototype.addRequestProperty = function (name, value) {
+    __setCaseInsensitiveHeader(this._headers, name, value, true);
+  };
+  __JavaURLConnection.prototype.setConnectTimeout = function (value) {
+    this._connectTimeout = Number(value) || 0;
+  };
+  __JavaURLConnection.prototype.setReadTimeout = function (value) {
+    this._readTimeout = Number(value) || 0;
+  };
+  __JavaURLConnection.prototype.setInstanceFollowRedirects = function () {
+    return undefined;
+  };
+  __JavaURLConnection.prototype.setHostnameVerifier = function () {
+    return undefined;
+  };
+  __JavaURLConnection.prototype.setUseCaches = function () { return undefined; };
+  __JavaURLConnection.prototype.getOutputStream = function () {
+    const self = this;
+    const stream = {
+      write: function (data, offset, length) {
+        if (typeof data === 'number') {
+          self._output.push(Number(data) & 255);
+          return;
+        }
+        const bytes = __javaBytes(data);
+        const start = offset === undefined ? 0 : Number(offset);
+        const count = length === undefined
+          ? bytes.length - start : Number(length);
+        for (let i = 0; i < count; i++) {
+          self._output.push(bytes[start + i] & 255);
+        }
+      },
+      flush: function () { return undefined; },
+      close: function () { return undefined; }
+    };
+    return stream;
+  };
+  __JavaURLConnection.prototype._load = function () {
+    if (this._data) return;
+    let body;
+    if (this._output.length > 0) {
+      try {
+        body = JString(__call('java.bytesToStr', [this._output, 'UTF-8']) || '');
+      } catch (_) {
+        body = '';
+      }
+    }
+    const timeout = Math.max(this._connectTimeout || 0, this._readTimeout || 0);
+    const data = __performLegadoHttp(this._url, {
+      method: this._method,
+      headers: this._headers,
+      body: body,
+      hex: false,
+      timeout: timeout
+    });
+    this._data = data;
+    this._responseHeaders = data.headers || {};
+    this._bytes = __responseTextBytes(data);
+  };
+  __JavaURLConnection.prototype.connect = function () {
+    this._load();
+  };
+  __JavaURLConnection.prototype.getResponseCode = function () {
+    this._load();
+    return Number(this._data.statusCode) || 0;
+  };
+  __JavaURLConnection.prototype.getResponseMessage = function () {
+    this._load();
+    return this._data.message ? JString(this._data.message) : '';
+  };
+  __JavaURLConnection.prototype.getInputStream = function () {
+    this._load();
+    return new __JavaByteArrayInputStream(this._bytes);
+  };
+  __JavaURLConnection.prototype.getErrorStream = function () {
+    this._load();
+    if ((Number(this._data.statusCode) || 0) < 400) return null;
+    return new __JavaByteArrayInputStream(this._bytes);
+  };
+  __JavaURLConnection.prototype.getHeaderField = function (name) {
+    this._load();
+    return __firstHeader(this._responseHeaders, name);
+  };
+  __JavaURLConnection.prototype.getHeaderFields = function () {
+    this._load();
+    return __makeHeaderFieldsMap(this._responseHeaders);
+  };
+  __JavaURLConnection.prototype.getContentEncoding = function () {
+    this._load();
+    const values = __headerValueList(this._responseHeaders, 'content-encoding');
+    return values.length ? values[0] : null;
+  };
+  __JavaURLConnection.prototype.getContentType = function () {
+    this._load();
+    return __firstHeader(this._responseHeaders, 'content-type');
+  };
+  __JavaURLConnection.prototype.getContentLength = function () {
+    this._load();
+    return this._bytes ? this._bytes.length : 0;
+  };
+  __JavaURLConnection.prototype.getURL = function () {
+    return new __JavaURL(this._url);
+  };
+  __JavaURLConnection.prototype.disconnect = function () {
+    return undefined;
+  };
+
+  function __OkHttpMediaType(value) {
+    if (!(this instanceof __OkHttpMediaType)) {
+      return new __OkHttpMediaType(value);
+    }
+    this.__okhttp_media_type__ = true;
+    this._value = value === null || value === undefined
+      ? '' : JString(value);
+  }
+  __OkHttpMediaType.prototype.toString = function () { return this._value; };
+  __OkHttpMediaType.prototype.valueOf = function () { return this._value; };
+  __OkHttpMediaType.parse = function (value) {
+    if (value === null || value === undefined) return null;
+    return new __OkHttpMediaType(value);
+  };
+  __OkHttpMediaType.get = function (value) {
+    return __OkHttpMediaType.parse(value);
+  };
+
+  function __OkHttpRequestBody(mediaType, bytes) {
+    this.__okhttp_body__ = true;
+    this._mediaType = mediaType && mediaType.__okhttp_media_type__
+      ? mediaType : (mediaType ? new __OkHttpMediaType(mediaType) : null);
+    this._bytes = bytes ? bytes.slice() : [];
+  }
+  __OkHttpRequestBody.prototype.contentType = function () {
+    return this._mediaType;
+  };
+  __OkHttpRequestBody.prototype.length = function () {
+    return this._bytes.length;
+  };
+  __OkHttpRequestBody.prototype.toString = function () {
+    return JString(__call('java.bytesToStr', [this._bytes, 'UTF-8']) || '');
+  };
+  __OkHttpRequestBody.prototype.writeTo = function (buffer) {
+    if (buffer && typeof buffer.write === 'function') {
+      buffer.write(this._bytes);
+    }
+  };
+  __OkHttpRequestBody.create = function (a, b, c) {
+    let mediaType = null;
+    let content = b;
+    if (a && typeof a === 'object' && a.__okhttp_media_type__) {
+      mediaType = a;
+      content = b;
+    } else if (typeof a === 'string' ||
+        (a && a.__legado_javastring__)) {
+      mediaType = new __OkHttpMediaType(a);
+      content = b;
+    } else {
+      content = a;
+    }
+    if (content === undefined && c !== undefined) content = c;
+    let bytes;
+    if (content === null || content === undefined) {
+      bytes = [];
+    } else if (typeof content === 'string' ||
+        (content && content.__legado_javastring__)) {
+      bytes = __rawStrToBytes(content, 'UTF-8');
+    } else if (Array.isArray(content) || __isByteBuffer(content) ||
+        (content && content.__legado_javalist__) ||
+        (content && content.__legado_javabytearray__)) {
+      bytes = __javaBytes(content);
+    } else {
+      bytes = __rawStrToBytes(JString(content), 'UTF-8');
+    }
+    return new __OkHttpRequestBody(mediaType, bytes);
+  };
+
+  function __OkHttpRequest(url, method, headers, body) {
+    this.url = JString(url);
+    this.method = JString(method || 'GET').toUpperCase();
+    this.headers = __makeCaseInsensitiveHeaderObject(headers);
+    this.body = body || null;
+  }
+
+  function __OkHttpRequestBuilder() {
+    if (!(this instanceof __OkHttpRequestBuilder)) {
+      return new __OkHttpRequestBuilder();
+    }
+    this._url = '';
+    this._headers = {};
+    this._method = 'GET';
+    this._body = null;
+  }
+  __OkHttpRequestBuilder.prototype.url = function (url) {
+    this._url = url && url.__legado_javastring__ ? url._value : JString(url);
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.addHeader = function (name, value) {
+    __setCaseInsensitiveHeader(this._headers, name, value, true);
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.header = function (name, value) {
+    __setCaseInsensitiveHeader(this._headers, name, value, false);
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.removeHeader = function (name) {
+    __setCaseInsensitiveHeader(this._headers, name, null, false);
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.get = function () {
+    this._method = 'GET';
+    this._body = null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.head = function () {
+    this._method = 'HEAD';
+    this._body = null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.post = function (body) {
+    this._method = 'POST';
+    this._body = body || null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.put = function (body) {
+    this._method = 'PUT';
+    this._body = body || null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.delete = function (body) {
+    this._method = 'DELETE';
+    this._body = body || null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.patch = function (body) {
+    this._method = 'PATCH';
+    this._body = body || null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.method = function (method, body) {
+    this._method = JString(method).toUpperCase();
+    this._body = body || null;
+    return this;
+  };
+  __OkHttpRequestBuilder.prototype.tag = function () { return this; };
+  __OkHttpRequestBuilder.prototype.build = function () {
+    return new __OkHttpRequest(
+      this._url, this._method, this._headers, this._body);
+  };
+
+  function __okHttpBodyText(body) {
+    if (body === null || body === undefined) return undefined;
+    if (body.__okhttp_body__) {
+      return JString(__call('java.bytesToStr', [body._bytes, 'UTF-8']) || '');
+    }
+    if (typeof body === 'string' ||
+        (body && body.__legado_javastring__)) {
+      return JString(body);
+    }
+    if (Array.isArray(body) || __isByteBuffer(body) ||
+        (body && body.__legado_javalist__)) {
+      return JString(__call('java.bytesToStr', [__javaBytes(body), 'UTF-8']) || '');
+    }
+    return JString(body);
+  }
+
+  function __OkHttpResponse(data) {
+    this._data = data || { statusCode: 0, body: '', headers: {} };
+    this._rawHeaders = this._data.headers || {};
+    this._bytes = null;
+  }
+  __OkHttpResponse.prototype._ensureBytes = function () {
+    if (this._bytes === null) {
+      this._bytes = __responseBytes(this._data, true);
+    }
+    return this._bytes;
+  };
+  __OkHttpResponse.prototype.code = function () {
+    return Number(this._data.statusCode) || 0;
+  };
+  __OkHttpResponse.prototype.statusCode = __OkHttpResponse.prototype.code;
+  __OkHttpResponse.prototype.isSuccessful = function () {
+    const code = this.code();
+    return code >= 200 && code < 300;
+  };
+  __OkHttpResponse.prototype.message = function () {
+    return this._data.message ? JString(this._data.message) : '';
+  };
+  __OkHttpResponse.prototype.header = function (name) {
+    return __firstHeader(this._rawHeaders, name);
+  };
+  __OkHttpResponse.prototype.headers = function () {
+    return __makeHeaderFieldsMap(this._rawHeaders);
+  };
+  __OkHttpResponse.prototype.body = function () {
+    return new __OkHttpResponseBody(this);
+  };
+  __OkHttpResponse.prototype.close = function () { return undefined; };
+
+  function __OkHttpResponseBody(response) {
+    this._response = response;
+  }
+  __OkHttpResponseBody.prototype.bytes = function () {
+    return this._response._ensureBytes().slice();
+  };
+  __OkHttpResponseBody.prototype.string = function () {
+    const bytes = this._response._ensureBytes();
+    return __decodeResponseBytes(bytes, this._response._rawHeaders);
+  };
+  __OkHttpResponseBody.prototype.byteStream = function () {
+    return new __JavaByteArrayInputStream(this._response._ensureBytes());
+  };
+  __OkHttpResponseBody.prototype.contentLength = function () {
+    return this._response._ensureBytes().length;
+  };
+  __OkHttpResponseBody.prototype.contentType = function () {
+    const value = __firstHeader(this._response._rawHeaders, 'content-type');
+    return value ? new __OkHttpMediaType(value) : null;
+  };
+  __OkHttpResponseBody.prototype.close = function () { return undefined; };
+  __OkHttpResponseBody.prototype.toString = function () {
+    return this.string();
+  };
+
+  function __OkHttpCall(request) {
+    this._request = request;
+  }
+  __OkHttpCall.prototype.execute = function () {
+    const request = this._request;
+    const headers = __makeCaseInsensitiveHeaderObject(request.headers);
+    const bodyText = __okHttpBodyText(request.body);
+    if (request.body && request.body.__okhttp_body__ &&
+        request.body._mediaType &&
+        !__firstHeader(headers, 'content-type')) {
+      headers['Content-Type'] = request.body._mediaType.toString();
+    }
+    const data = __performLegadoHttp(request.url, {
+      method: request.method,
+      headers: headers,
+      body: bodyText,
+      hex: true
+    });
+    return new __OkHttpResponse(data);
+  };
+  __OkHttpCall.prototype.cancel = function () { return undefined; };
+  __OkHttpCall.prototype.isExecuted = function () { return false; };
+
+  function __OkHttpClient() {
+    if (!(this instanceof __OkHttpClient)) return new __OkHttpClient();
+  }
+  __OkHttpClient.prototype.newCall = function (request) {
+    return new __OkHttpCall(request);
+  };
+  __OkHttpClient.prototype.dispatcher = function () { return {}; };
+  __OkHttpClient.prototype.close = function () { return undefined; };
+
+  function __OkHttpHttpUrl(raw) {
+    this._raw = raw && raw.__legado_javastring__ ? raw._value : JString(raw);
+    this._url = new __JavaURL(this._raw);
+  }
+  __OkHttpHttpUrl.parse = function (value) {
+    if (value === null || value === undefined) return null;
+    const text = value && value.__legado_javastring__
+      ? value._value : JString(value);
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text.trim())) return null;
+    return new __OkHttpHttpUrl(text.trim());
+  };
+  __OkHttpHttpUrl.prototype.host = function () {
+    return this._url.getHost();
+  };
+  __OkHttpHttpUrl.prototype.scheme = function () {
+    return this._url.getProtocol();
+  };
+  __OkHttpHttpUrl.prototype.port = function () {
+    const port = this._url.getPort();
+    return port === -1 ? this._url.getDefaultPort() : port;
+  };
+  __OkHttpHttpUrl.prototype.encodedPath = function () {
+    return this._url.getPath();
+  };
+  __OkHttpHttpUrl.prototype.toString = function () { return this._raw; };
+  __OkHttpHttpUrl.prototype.topPrivateDomain = function () {
+    const host = this.host();
+    if (!host || /^\d+(?:\.\d+){3}$/.test(host)) return null;
+    const parts = host.split('.');
+    if (parts.length <= 2) return host;
+    const lastTwo = parts.slice(-2).join('.').toLowerCase();
+    const doubleSuffixes = [
+      'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn', 'ac.cn',
+      'com.hk', 'com.tw', 'com.mo', 'co.uk', 'co.jp', 'ne.jp',
+      'com.au', 'net.au', 'com.sg', 'com.my', 'com.br', 'co.kr'
+    ];
+    const take = doubleSuffixes.indexOf(lastTwo) >= 0 ? 3 : 2;
+    return parts.slice(-take).join('.');
+  };
+
+  // ---------------------------------------------------------------------------
   // 挂载到 Packages
   // ---------------------------------------------------------------------------
 
@@ -1869,6 +2760,7 @@ const String legadoJavaCompatPreamble = r'''
   Packages.java.lang.reflect = { Array: __JavaArray };
 
   Packages.java.io = {
+    InputStream: __JavaInputStream,
     ByteArrayInputStream: __JavaByteArrayInputStream,
     ByteArrayOutputStream: __JavaByteArrayOutputStream,
     BufferedReader: __JavaBufferedReader,
@@ -1877,6 +2769,10 @@ const String legadoJavaCompatPreamble = r'''
   Packages.java.util = Packages.java.util || {};
   Packages.java.util.ArrayList = Packages.java.util.ArrayList;
   Packages.java.util.HashMap = Packages.java.util.HashMap;
+  Packages.java.util.concurrent = Packages.java.util.concurrent || {};
+  Packages.java.util.concurrent.locks = {
+    LockSupport: __JavaLockSupport
+  };
   Packages.java.util.Arrays = __JavaArrays;
   Packages.java.util.Base64 = __JavaBase64;
   Packages.java.util.UUID = {
@@ -1898,6 +2794,7 @@ const String legadoJavaCompatPreamble = r'''
     BigInteger: __JavaBigIntegerFactory
   };
   Packages.java.nio = {
+    ByteBuffer: __JavaByteBuffer,
     charset: {
       Charset: __JavaCharset,
       StandardCharsets: __StandardCharsets
@@ -1905,10 +2802,19 @@ const String legadoJavaCompatPreamble = r'''
   };
   Packages.java.net = {
     URL: __JavaURL,
+    URLConnection: __JavaURLConnection,
+    HttpURLConnection: __JavaURLConnection,
+    InetSocketAddress: __JavaInetSocketAddress,
+    Socket: __JavaSocket,
     URLEncoder: __JavaUrlEncoder,
     URLDecoder: __JavaUrlDecoder
   };
   Packages.javax = Packages.javax || {};
+  Packages.javax.net = Packages.javax.net || {};
+  Packages.javax.net.ssl = {
+    HostnameVerifier: function HostnameVerifier() {},
+    SSLContext: function SSLContext() {}
+  };
   Packages.javax.crypto = {
     Cipher: __JavaCipher,
     Mac: __JavaMac,
@@ -1928,8 +2834,40 @@ const String legadoJavaCompatPreamble = r'''
   Packages.io.legado.app.help = Packages.io.legado.app.help || {};
   Packages.io.legado.app.help.http = Packages.io.legado.app.help.http || {};
   Packages.io.legado.app.help.http.StrResponse = __LegadoStrResponse;
+  Packages.io.legado.app.model = Packages.io.legado.app.model || {};
+  Packages.io.legado.app.model.analyzeRule =
+    Packages.io.legado.app.model.analyzeRule || {};
+  Packages.io.legado.app.model.analyzeRule.AnalyzeRule =
+    __LegadoAnalyzeRule;
   Packages.okio = Packages.okio || {};
   Packages.okio.Buffer = __OkioBuffer;
+
+  Packages.cn = Packages.cn || {};
+  Packages.cn.hutool = Packages.cn.hutool || {};
+  Packages.cn.hutool.core = Packages.cn.hutool.core || {};
+  Packages.cn.hutool.core.util = Packages.cn.hutool.core.util || {};
+  Packages.cn.hutool.core.util.HexUtil = __HutoolHexUtil;
+  Packages.cn.hutool.crypto = Packages.cn.hutool.crypto || {};
+  Packages.cn.hutool.crypto.digest = Packages.cn.hutool.crypto.digest || {};
+  Packages.cn.hutool.crypto.digest.DigestUtil = __HutoolDigestUtil;
+
+  Packages.com = Packages.com || {};
+  Packages.com.jayway = Packages.com.jayway || {};
+  Packages.com.jayway.jsonpath = Packages.com.jayway.jsonpath || {};
+  Packages.com.jayway.jsonpath.JsonPath = __JaywayJsonPath;
+  if (typeof globalThis.com === 'undefined') globalThis.com = Packages.com;
+
+  Packages.okhttp3 = Packages.okhttp3 || {};
+  Packages.okhttp3.OkHttpClient = __OkHttpClient;
+  Packages.okhttp3.MediaType = __OkHttpMediaType;
+  Packages.okhttp3.RequestBody = __OkHttpRequestBody;
+  Packages.okhttp3.Request = { Builder: __OkHttpRequestBuilder };
+  Packages.okhttp3.HttpUrl = __OkHttpHttpUrl;
+  Packages.okhttp3.Response = __OkHttpResponse;
+
+  if (typeof globalThis.JavaAdapter === 'undefined') {
+    globalThis.JavaAdapter = function (iface, impl) { return impl; };
+  }
   globalThis.javax = Packages.javax;
 })();
 ''';

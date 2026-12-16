@@ -5,6 +5,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/login/legado_login_manager.dart';
 import 'package:source_parser/legado/model/book_source.dart';
@@ -66,6 +67,24 @@ class LegadoUiBridge {
         _showMessage('操作执行失败: $error');
       }
     });
+  }
+
+  /// 弹出验证码输入框（`java.getVerificationCode`）。
+  Future<String?> promptVerificationCode(
+    String url,
+    LegadoJsHost host,
+  ) async {
+    final context = _navigatorContext();
+    if (context == null) return '';
+    try {
+      final result = await showDialog<String>(
+        context: context,
+        builder: (_) => _VerificationCodeDialog(url: url.trim()),
+      );
+      return result ?? '';
+    } catch (_) {
+      return '';
+    }
   }
 
   Future<void> handle(String action, Map<String, Object?> params) async {
@@ -395,6 +414,98 @@ class LegadoUiBridge {
         content: Text(message),
         duration: Duration(seconds: long ? 4 : 2),
       ),
+    );
+  }
+}
+
+class _VerificationCodeDialog extends StatefulWidget {
+  final String url;
+
+  const _VerificationCodeDialog({required this.url});
+
+  @override
+  State<_VerificationCodeDialog> createState() =>
+      _VerificationCodeDialogState();
+}
+
+class _VerificationCodeDialogState extends State<_VerificationCodeDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget? _buildImage() {
+    final trimmed = widget.url;
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('data:image/') &&
+        !lower.startsWith('data:image/svg')) {
+      final comma = trimmed.indexOf(',');
+      if (comma > 0) {
+        try {
+          final bytes = base64Decode(trimmed.substring(comma + 1));
+          return Image.memory(bytes, height: 80);
+        } catch (_) {
+          return null;
+        }
+      }
+      return null;
+    }
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        height: 80,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _buildImage();
+    return AlertDialog(
+      title: const Text('请输入验证码'),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 280,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (image != null) Center(child: image),
+              if (image != null) const SizedBox(height: 12),
+              if (widget.url.toLowerCase().startsWith('data:image/svg'))
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text('当前验证码为 SVG 图片，请输入图片中显示的内容'),
+                ),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: '验证码',
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(''),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('确定'),
+        ),
+      ],
     );
   }
 }

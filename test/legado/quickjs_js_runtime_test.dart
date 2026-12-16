@@ -1298,5 +1298,59 @@ void main() {
       expect(config['useReplaceRule'], isFalse);
       expect(config['reverseToc'], isTrue);
     });
+
+    test('ByteBuffer、Hutool、JsonPath、LockSupport 与 AnalyzeRule', () {
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+      addTearDown(runtime.dispose);
+      final rule = AnalyzeRule(
+        content: '<div><a href="/x">甲</a></div>',
+        jsRuntime: runtime,
+      );
+      final result = rule.evalJS(r'''
+(function () {
+  var bb = Packages.java.nio.ByteBuffer.allocate(4);
+  bb.putInt(305419896);
+  var arr = bb.array();
+  var bufHex = '';
+  for (var i = 0; i < arr.length; i++) {
+    bufHex += (arr[i] < 16 ? '0' : '') + (arr[i] & 255).toString(16);
+  }
+  var hexUtil = Packages.cn.hutool.core.util.HexUtil;
+  var digest = Packages.cn.hutool.crypto.digest.DigestUtil;
+  var encoded = String(hexUtil.encodeHexStr('元夕'));
+  var decoded = String(hexUtil.decodeHexStr(encoded));
+  Packages.java.util.concurrent.locks.LockSupport.parkNanos(this, 1000);
+  var jp = Packages.com.jayway.jsonpath.JsonPath.read(
+    '{"list":[{"title":"a"},{"title":"b"}]}',
+    '$.list[0:2].title'
+  );
+  var bare = com.jayway.jsonpath.JsonPath.read('{"a":1}', '$.a');
+  var analyze = new Packages.io.legado.app.model.analyzeRule.AnalyzeRule();
+  var got = String(analyze.setContent('<p class="t">标题</p>')
+    .getString('class.t@text'));
+  var got2 = String(new Packages.io.legado.app.model.analyzeRule.AnalyzeRule()
+    .getString('class.t@text', '<p class="t">另一个</p>'));
+  var el = new Packages.io.legado.app.model.analyzeRule.AnalyzeRule()
+    .setContent('<div><b>元素</b></div>').getElement('tag.b');
+  var elText = el && typeof el.text === 'function' ? el.text() : String(el);
+  return [
+    bufHex,
+    encoded,
+    decoded,
+    String(digest.md5Hex('abc')),
+    jp.join(','),
+    String(bare),
+    got,
+    got2,
+    String(elText)
+  ].join('|');
+})()
+''', null);
+      expect(
+        result,
+        '12345678|e58583e5a495|元夕|900150983cd24fb0d6963f7d28e17f72|'
+        'a,b|1|标题|另一个|元素',
+      );
+    });
   });
 }

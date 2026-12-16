@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/net/analyze_url.dart';
@@ -6,6 +7,12 @@ import 'package:source_parser/legado/net/legado_http_client.dart';
 import 'package:source_parser/legado/net/url_utils.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
 import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
+
+/// 交互式获取图片/文本验证码（`java.getVerificationCode`）。
+typedef LegadoVerificationCodeHandler = Future<String?> Function(
+  String url,
+  LegadoJsHost host,
+);
 
 /// 把 JS 挂起的网络请求（`java.ajax`、`java.connect`、`java.get` 等）
 /// 解析为 [LegadoResponse]，供重放器写入 [LegadoJsHost] 的响应记忆表。
@@ -19,6 +26,7 @@ class LegadoJsNetworkResolver {
   final Map<String, Object?> jsBindings;
   final String? userAgent;
   final LegadoWebViewRunner? webViewRunner;
+  final LegadoVerificationCodeHandler? verificationCodeHandler;
   LegadoJsNetworkResolver({
     required this.httpClient,
     this.header = '',
@@ -28,6 +36,7 @@ class LegadoJsNetworkResolver {
     this.jsBindings = const {},
     this.userAgent,
     this.webViewRunner,
+    this.verificationCodeHandler,
   });
 
   /// [host] 用于读取当前 `source` 绑定里的 headers / cookie 开关。
@@ -111,6 +120,37 @@ class LegadoJsNetworkResolver {
             customMethod: method,
             sourceData: sourceData,
           );
+        case 'verificationCode':
+          final handler = verificationCodeHandler;
+          if (handler == null) {
+            return <String, Object?>{'code': ''};
+          }
+          final code = await handler(
+            request.params['url']?.toString() ?? '',
+            host,
+          );
+          return <String, Object?>{'code': code ?? ''};
+        case 'socketConnect':
+          final hostName = request.params['host']?.toString() ?? '';
+          final portValue = request.params['port'];
+          final port = portValue is num
+              ? portValue.toInt()
+              : int.tryParse(portValue?.toString() ?? '') ?? 0;
+          final timeoutMs = _timeoutMs(request.params['timeout']) ?? 5000;
+          try {
+            final socket = await Socket.connect(
+              hostName,
+              port,
+              timeout: Duration(milliseconds: timeoutMs),
+            );
+            socket.destroy();
+            return <String, Object?>{'ok': true};
+          } catch (error) {
+            return <String, Object?>{
+              'ok': false,
+              'error': error.toString(),
+            };
+          }
         default:
           return _errorData(
             request.params['url']?.toString() ?? '',

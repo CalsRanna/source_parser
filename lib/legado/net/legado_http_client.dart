@@ -93,10 +93,13 @@ class LegadoHttpClient {
     String? methodName,
   }) {
     final effectiveMethod = methodName ?? _methodName(method);
+    final hasBody =
+        analyzeUrl.body != null && analyzeUrl.body!.trim().isNotEmpty;
     final isPost = method == LegadoRequestMethod.post ||
         effectiveMethod == 'POST' ||
         effectiveMethod == 'PUT' ||
-        effectiveMethod == 'PATCH';
+        effectiveMethod == 'PATCH' ||
+        (effectiveMethod == 'DELETE' && hasBody);
     if (!isPost) return null;
     final encodedForm = analyzeUrl.encodedForm;
     final body = analyzeUrl.body;
