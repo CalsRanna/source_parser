@@ -185,6 +185,153 @@ class LegadoJsCrypto {
     return List<int>.generate(count, (_) => random.nextInt(256));
   }
 
+  /// RSA 非对称加解密（对应 `java.createAsymmetricCrypto`）。
+  ///
+  /// 支持 `RSA/ECB/PKCS1Padding` 与 `RSA/ECB/NoPadding`，密钥支持
+  /// PKCS#1 / PKCS#8 私钥与 PKCS#1 / X.509 公钥（可带 PEM 标记）。
+  static List<int> rsaTransform({
+    required String transformation,
+    required bool encrypt,
+    required List<int> key,
+    required List<int> input,
+  }) {
+    final upper = transformation.toUpperCase();
+    if (upper.contains('OAEP')) {
+      throw ArgumentError('暂不支持的 RSA 填充模式: $transformation');
+    }
+    final noPadding = upper.contains('NOPADDING');
+    final keyParts = _parseRsaKey(key);
+    final modulus = keyParts.modulus;
+    final keyLength = (modulus.bitLength + 7) ~/ 8;
+    if (encrypt) {
+      final exponent = keyParts.publicExponent ?? keyParts.privateExponent;
+      if (exponent == null) throw ArgumentError('RSA 密钥缺少指数');
+      final block = noPadding ? input : _rsaPkcs1Pad(input, keyLength);
+      final value = _bytesToBigInt(block).modPow(exponent, modulus);
+      return _bigIntToBytes(value, keyLength);
+    }
+    final exponent = keyParts.privateExponent ?? keyParts.publicExponent;
+    if (exponent == null) throw ArgumentError('RSA 密钥缺少指数');
+    final value = _bytesToBigInt(input).modPow(exponent, modulus);
+    final block = _bigIntToBytes(value, keyLength);
+    return noPadding ? block : _rsaPkcs1Unpad(block);
+  }
+
+  static _RsaKeyParts _parseRsaKey(List<int> rawBytes) {
+    var bytes = Uint8List.fromList(rawBytes);
+    final text = utf8.decode(bytes, allowMalformed: true).trim();
+    if (text.startsWith('-----BEGIN')) {
+      final body = text
+          .split(RegExp(r'\r?\n'))
+          .where((line) => !line.startsWith('-----'))
+          .join()
+          .replaceAll(RegExp(r'\s+'), '');
+      bytes = Uint8List.fromList(base64.decode(body));
+    }
+    final top = _DerReader(bytes).readElement();
+    if (top.tag != 0x30) throw ArgumentError('无效的 RSA 密钥');
+    final children = _DerReader(top.value).readAll();
+    if (children.isEmpty) throw ArgumentError('无效的 RSA 密钥');
+    if (children.length >= 3 &&
+        children[1].tag == 0x30 &&
+        children[2].tag == 0x04) {
+      final inner = _DerReader(children[2].value).readElement();
+      if (inner.tag != 0x30) throw ArgumentError('无效的 RSA 私钥');
+      return _parseRsaPrivateParts(
+        _DerReader(inner.value).readAll(),
+      );
+    }
+    if (children.length >= 2 &&
+        children[0].tag == 0x30 &&
+        children[1].tag == 0x03) {
+      final bitString = children[1].value;
+      final innerBytes =
+          bitString.length > 1 ? bitString.sublist(1) : bitString;
+      final inner = _DerReader(Uint8List.fromList(innerBytes)).readElement();
+      if (inner.tag != 0x30) throw ArgumentError('无效的 RSA 公钥');
+      return _parseRsaPublicParts(_DerReader(inner.value).readAll());
+    }
+    if (children.length >= 9 && children.every((item) => item.tag == 0x02)) {
+      return _parseRsaPrivateParts(children);
+    }
+    if (children.length >= 2 &&
+        children[0].tag == 0x02 &&
+        children[1].tag == 0x02) {
+      return _parseRsaPublicParts(children);
+    }
+    throw ArgumentError('无法识别的 RSA 密钥格式');
+  }
+
+  static _RsaKeyParts _parseRsaPrivateParts(List<_DerElement> parts) {
+    if (parts.length < 9) throw ArgumentError('无效的 RSA 私钥');
+    return _RsaKeyParts(
+      modulus: _bytesToBigInt(parts[1].value),
+      publicExponent: _bytesToBigInt(parts[2].value),
+      privateExponent: _bytesToBigInt(parts[3].value),
+    );
+  }
+
+  static _RsaKeyParts _parseRsaPublicParts(List<_DerElement> parts) {
+    if (parts.length < 2) throw ArgumentError('无效的 RSA 公钥');
+    return _RsaKeyParts(
+      modulus: _bytesToBigInt(parts[0].value),
+      publicExponent: _bytesToBigInt(parts[1].value),
+    );
+  }
+
+  static BigInt _bytesToBigInt(List<int> bytes) {
+    var value = BigInt.zero;
+    for (final byte in bytes) {
+      value = (value << 8) | BigInt.from(byte & 0xFF);
+    }
+    return value;
+  }
+
+  static Uint8List _bigIntToBytes(BigInt value, int length) {
+    final output = Uint8List(length);
+    var current = value;
+    for (var i = length - 1; i >= 0; i--) {
+      output[i] = (current & BigInt.from(0xFF)).toInt();
+      current >>= 8;
+    }
+    return output;
+  }
+
+  static Uint8List _rsaPkcs1Pad(List<int> input, int keyLength) {
+    if (input.length > keyLength - 11) {
+      throw ArgumentError('RSA 待加密数据过长');
+    }
+    final output = Uint8List(keyLength);
+    output[0] = 0;
+    output[1] = 2;
+    final random = Random.secure();
+    final paddingLength = keyLength - input.length - 3;
+    for (var i = 0; i < paddingLength; i++) {
+      var byte = 0;
+      while (byte == 0) {
+        byte = random.nextInt(256);
+      }
+      output[2 + i] = byte;
+    }
+    output[2 + paddingLength] = 0;
+    output.setRange(3 + paddingLength, keyLength, input);
+    return output;
+  }
+
+  static List<int> _rsaPkcs1Unpad(List<int> block) {
+    if (block.length < 11 || block[0] != 0 || block[1] != 2) {
+      throw StateError('RSA 解密失败：填充无效');
+    }
+    var index = 2;
+    while (index < block.length && block[index] != 0) {
+      index++;
+    }
+    if (index < 10 || index >= block.length) {
+      throw StateError('RSA 解密失败：填充无效');
+    }
+    return block.sublist(index + 1);
+  }
+
   /// 等价于 Java `URLEncoder.encode(str, enc)`：空格编码为 `+`。
   static String encodeURI(String input, {String? encoding}) {
     final bytes = LegadoCharsetDetector.encode(input, encoding);
@@ -560,4 +707,65 @@ class _DigestAlgorithm {
 
   final crypto.Hash hash;
   const _DigestAlgorithm(this.name, this.hash);
+}
+
+class _RsaKeyParts {
+  final BigInt modulus;
+  final BigInt? publicExponent;
+  final BigInt? privateExponent;
+  const _RsaKeyParts({
+    required this.modulus,
+    this.publicExponent,
+    this.privateExponent,
+  });
+}
+
+class _DerElement {
+  final int tag;
+  final Uint8List value;
+  const _DerElement(this.tag, this.value);
+}
+
+class _DerReader {
+  final Uint8List bytes;
+  int position = 0;
+
+  _DerReader(this.bytes);
+
+  _DerElement readElement() {
+    if (position >= bytes.length) {
+      throw const FormatException('DER 数据不完整');
+    }
+    final tag = bytes[position++];
+    if (position >= bytes.length) {
+      throw const FormatException('DER 数据不完整');
+    }
+    var length = bytes[position++];
+    if ((length & 0x80) != 0) {
+      final count = length & 0x7F;
+      if (count == 0 || count > 4 || position + count > bytes.length) {
+        throw const FormatException('DER 长度字段无效');
+      }
+      length = 0;
+      for (var i = 0; i < count; i++) {
+        length = (length << 8) | bytes[position++];
+      }
+    }
+    if (position + length > bytes.length) {
+      throw const FormatException('DER 数据长度越界');
+    }
+    final value = Uint8List.fromList(
+      bytes.sublist(position, position + length),
+    );
+    position += length;
+    return _DerElement(tag, value);
+  }
+
+  List<_DerElement> readAll() {
+    final result = <_DerElement>[];
+    while (position < bytes.length) {
+      result.add(readElement());
+    }
+    return result;
+  }
 }

@@ -1473,6 +1473,387 @@ const String legadoJavaCompatPreamble = r'''
   };
 
   // ---------------------------------------------------------------------------
+  // Legado 宿主兼容扩展：StrResponse / okio.Buffer / AsymmetricCrypto / java 增强
+  // ---------------------------------------------------------------------------
+
+  function __jsBytesToHex(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const value = Number(bytes[i]) & 255;
+      out += (value < 16 ? '0' : '') + value.toString(16);
+    }
+    return out;
+  }
+
+  function __hexToJsBytes(hex) {
+    const text = JString(hex).replace(/\s+/g, '');
+    const out = [];
+    for (let i = 0; i + 1 < text.length; i += 2) {
+      out.push(parseInt(text.substring(i, i + 2), 16) & 255);
+    }
+    return out;
+  }
+
+  function __rsaKeyBytes(value) {
+    if (value === null || value === undefined) return [];
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.indexOf('-----BEGIN') === 0) {
+        return __rawStrToBytes(trimmed, 'UTF-8');
+      }
+      const compact = trimmed.replace(/\s+/g, '');
+      if (compact && /^[A-Za-z0-9+/=_-]+$/.test(compact)) {
+        return __callBytes('java.base64DecodeToByteArray', [compact]);
+      }
+      return __rawStrToBytes(trimmed, 'UTF-8');
+    }
+    if (value && value.__legado_javastring__) {
+      return __rsaKeyBytes(value._value);
+    }
+    return __javaBytes(value);
+  }
+
+  function __JavaAsymmetricCrypto(transformation) {
+    if (!(this instanceof __JavaAsymmetricCrypto)) {
+      return new __JavaAsymmetricCrypto(transformation);
+    }
+    this._transformation = transformation === null || transformation === undefined
+      ? 'RSA/ECB/PKCS1Padding' : JString(transformation);
+    this._privateKey = [];
+    this._publicKey = [];
+  }
+  __JavaAsymmetricCrypto.prototype.setPrivateKey = function (key) {
+    this._privateKey = __rsaKeyBytes(key);
+    return this;
+  };
+  __JavaAsymmetricCrypto.prototype.setPublicKey = function (key) {
+    this._publicKey = __rsaKeyBytes(key);
+    return this;
+  };
+  __JavaAsymmetricCrypto.prototype._selectKey = function (encrypt) {
+    if (encrypt) {
+      return this._publicKey.length ? this._publicKey : this._privateKey;
+    }
+    return this._privateKey.length ? this._privateKey : this._publicKey;
+  };
+  __JavaAsymmetricCrypto.prototype._transform = function (encrypt, input) {
+    return __callBytes('java.rsa', [
+      this._transformation,
+      !!encrypt,
+      this._selectKey(encrypt),
+      input
+    ]);
+  };
+  __JavaAsymmetricCrypto.prototype.encrypt = function (data) {
+    return this._transform(true, __javaBytes(data));
+  };
+  __JavaAsymmetricCrypto.prototype.encryptBase64 = function (data) {
+    const bytes = this.encrypt(data);
+    return JString(__call('java.base64EncodeBytes', [bytes, 2]) || '');
+  };
+  __JavaAsymmetricCrypto.prototype.encryptHex = function (data) {
+    return __jsBytesToHex(this.encrypt(data));
+  };
+  __JavaAsymmetricCrypto.prototype.decrypt = function (data) {
+    let input;
+    if (data && data.__legado_javastring__) data = data._value;
+    if (typeof data === 'string') {
+      input = __callBytes('java.base64DecodeToByteArray', [
+        data.trim().replace(/\s+/g, '')
+      ]);
+    } else {
+      input = __javaBytes(data);
+    }
+    return this._transform(false, input);
+  };
+  __JavaAsymmetricCrypto.prototype.decryptStr = function (data, second) {
+    if (data && data.__legado_javastring__) data = data._value;
+    let input;
+    if (typeof data === 'string') {
+      const trimmed = data.trim();
+      if (second === true) {
+        input = __hexToJsBytes(trimmed);
+      } else if (second === false) {
+        input = __callBytes('java.base64DecodeToByteArray', [
+          trimmed.replace(/\s+/g, '')
+        ]);
+      } else if (trimmed.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(trimmed)) {
+        input = __hexToJsBytes(trimmed);
+      } else {
+        input = __callBytes('java.base64DecodeToByteArray', [
+          trimmed.replace(/\s+/g, '')
+        ]);
+      }
+    } else {
+      input = __javaBytes(data);
+    }
+    const output = this._transform(false, input);
+    return JString(__call('java.bytesToStr', [output, 'UTF-8']) || '');
+  };
+
+  function __OkioBuffer() {
+    if (!(this instanceof __OkioBuffer)) return new __OkioBuffer();
+    this._bytes = [];
+  }
+  __OkioBuffer.prototype.write = function (data) {
+    const bytes = __javaBytes(data);
+    for (let i = 0; i < bytes.length; i++) {
+      this._bytes.push(bytes[i] & 255);
+    }
+    return this;
+  };
+  __OkioBuffer.prototype.writeUtf8 = function (text) {
+    const bytes = __rawStrToBytes(
+      text === null || text === undefined ? '' : JString(text),
+      'UTF-8'
+    );
+    for (let i = 0; i < bytes.length; i++) {
+      this._bytes.push(bytes[i] & 255);
+    }
+    return this;
+  };
+  __OkioBuffer.prototype.writeByte = function (value) {
+    this._bytes.push(Number(value) & 255);
+    return this;
+  };
+  __OkioBuffer.prototype.readByteArray = function () {
+    const result = this._bytes.slice();
+    this._bytes = [];
+    return result;
+  };
+  __OkioBuffer.prototype.readUtf8 = function () {
+    const text = JString(__call('java.bytesToStr', [this._bytes, 'UTF-8']) || '');
+    this._bytes = [];
+    return text;
+  };
+  __OkioBuffer.prototype.size = function () { return this._bytes.length; };
+  __OkioBuffer.prototype.clear = function () {
+    this._bytes = [];
+    return this;
+  };
+  __OkioBuffer.prototype.close = function () { return undefined; };
+  __OkioBuffer.prototype.toString = function () {
+    return JString(__call('java.bytesToStr', [this._bytes, 'UTF-8']) || '');
+  };
+
+  function __LegadoStrResponse(url, body, a, b) {
+    let statusCode = 200;
+    let headers = {};
+    let message = '';
+    if (typeof a === 'number') statusCode = a;
+    else if (a && typeof a === 'object') headers = a;
+    if (typeof b === 'number') statusCode = b;
+    else if (b && typeof b === 'object') headers = b;
+    else if (typeof a === 'string') message = a;
+    if (headers && typeof headers === 'object' &&
+        typeof headers.toJSON === 'function') {
+      try { headers = headers.toJSON(); } catch (_) {}
+    }
+    const data = {
+      url: url === null || url === undefined ? '' : JString(url),
+      body: body === null || body === undefined ? '' : JString(body),
+      statusCode: statusCode,
+      message: message,
+      headers: headers,
+      callTimeMs: 0,
+      cookies: {}
+    };
+    if (typeof globalThis.__legado_wrap_response__ === 'function') {
+      return globalThis.__legado_wrap_response__(data);
+    }
+    return data;
+  }
+
+  function __makeJavaHeaderMap(raw) {
+    const map = {};
+    if (raw && typeof raw === 'object') {
+      for (const key in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, key) &&
+            raw[key] !== null && raw[key] !== undefined) {
+          map[key] = JString(raw[key]);
+        }
+      }
+    }
+    function own(key) {
+      return Object.prototype.hasOwnProperty.call(map, key);
+    }
+    const wrapper = {
+      get: function (key) {
+        const k = JString(key);
+        return own(k) ? map[k] : null;
+      },
+      put: function (key, value) {
+        const k = JString(key);
+        const v = value === null || value === undefined ? '' : JString(value);
+        if (v === '') {
+          delete map[k];
+        } else {
+          map[k] = v;
+        }
+        try { __call('java.putHeader', [k, v]); } catch (_) {}
+        return null;
+      },
+      remove: function (key) {
+        const k = JString(key);
+        delete map[k];
+        try { __call('java.putHeader', [k, '']); } catch (_) {}
+        return null;
+      },
+      containsKey: function (key) { return own(JString(key)); },
+      size: function () { return Object.keys(map).length; },
+      isEmpty: function () { return Object.keys(map).length === 0; },
+      keySet: function () { return Object.keys(map); },
+      values: function () {
+        return Object.keys(map).map(function (key) { return map[key]; });
+      },
+      entrySet: function () {
+        return Object.keys(map).map(function (key) {
+          return {
+            getKey: function () { return key; },
+            getValue: function () { return map[key]; },
+            value: map[key]
+          };
+        });
+      },
+      forEach: function (callback) {
+        const keys = Object.keys(map);
+        for (let i = 0; i < keys.length; i++) {
+          callback(keys[i], map[keys[i]]);
+        }
+      },
+      toString: function () {
+        return Object.keys(map).map(function (key) {
+          return JString(key) + '=' + JString(map[key]);
+        }).join('\n');
+      },
+      toJSON: function () {
+        const copy = {};
+        for (const key in map) {
+          if (own(key)) copy[key] = map[key];
+        }
+        return copy;
+      }
+    };
+    return wrapper;
+  }
+
+  function __makeJavaCookieStore() {
+    return {
+      getCookie: function (url) {
+        return JString(__call('cookie.getCookie', [JString(url)]) || '');
+      },
+      getCookieString: function (url) {
+        return JString(__call('cookie.getCookie', [JString(url)]) || '');
+      },
+      getKey: function (url, key) {
+        return JString(__call('cookie.getKey', [JString(url), JString(key)]) || '');
+      },
+      getCookies: function (url) {
+        const raw = JString(__call('cookie.getCookie', [JString(url)]) || '');
+        if (!raw) return [];
+        return raw.split(';').map(function (pair) {
+          const text = pair.trim();
+          if (!text) return null;
+          const index = text.indexOf('=');
+          const name = index >= 0 ? text.substring(0, index).trim() : text;
+          const value = index >= 0 ? text.substring(index + 1).trim() : '';
+          return {
+            name: name,
+            value: value,
+            getName: function () { return name; },
+            getValue: function () { return value; },
+            toString: function () { return name + '=' + value; }
+          };
+        }).filter(function (item) { return item !== null; });
+      },
+      setCookie: function (url, cookie) {
+        __call('cookie.setCookie', [JString(url), JString(cookie)]);
+        return undefined;
+      },
+      addCookie: function (url, cookie) {
+        __call('cookie.setCookie', [JString(url), JString(cookie)]);
+        return undefined;
+      },
+      replaceCookie: function (url, cookie) {
+        __call('cookie.replaceCookie', [JString(url), JString(cookie)]);
+        return undefined;
+      },
+      removeCookie: function (url) {
+        __call('cookie.removeCookie', [JString(url)]);
+        return undefined;
+      },
+      clear: function (url) {
+        if (url) __call('cookie.removeCookie', [JString(url)]);
+        return undefined;
+      }
+    };
+  }
+
+  function __emptyResponseData(url) {
+    return {
+      url: url === null || url === undefined ? '' : JString(url),
+      body: '',
+      statusCode: 0,
+      message: '',
+      headers: {},
+      callTimeMs: 0,
+      cookies: {}
+    };
+  }
+
+  const __javaExtensions = {
+    createAsymmetricCrypto: function (transformation) {
+      return new __JavaAsymmetricCrypto(transformation);
+    },
+    getHeaderMap: function () {
+      return __makeJavaHeaderMap(__call('java.getHeaderMap', []));
+    },
+    getCookieStore: function () {
+      return __makeJavaCookieStore();
+    },
+    getStrResponse: function (...args) {
+      const rawUrl = args.length > 0 && args[0] !== null && args[0] !== undefined
+        ? JString(args[0]).trim() : '';
+      if (!rawUrl) {
+        const current = globalThis.result;
+        if (current !== null && current !== undefined) return current;
+        if (typeof globalThis.__legado_wrap_response__ === 'function') {
+          return globalThis.__legado_wrap_response__(__emptyResponseData(''));
+        }
+        return __emptyResponseData('');
+      }
+      const data = __call('java.getStrResponse', args);
+      if (data && data.__legado_response__ === true) return data;
+      if (typeof globalThis.__legado_wrap_response__ === 'function') {
+        return globalThis.__legado_wrap_response__(data);
+      }
+      return data;
+    },
+    startBrowserAwait: function (...args) {
+      const data = __call('java.startBrowserAwait', args);
+      if (data && data.__legado_response__ === true) return data;
+      if (typeof globalThis.__legado_wrap_response__ === 'function') {
+        return globalThis.__legado_wrap_response__(data);
+      }
+      return data;
+    }
+  };
+
+  if (globalThis.java && !globalThis.__legado_java_extended__) {
+    globalThis.__legado_java_extended__ = true;
+    const __javaBase = globalThis.java;
+    globalThis.java = new Proxy(__javaBase, {
+      get: function (target, prop) {
+        if (typeof prop === 'symbol') return target[prop];
+        if (Object.prototype.hasOwnProperty.call(__javaExtensions, String(prop))) {
+          return __javaExtensions[String(prop)];
+        }
+        return target[prop];
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // 挂载到 Packages
   // ---------------------------------------------------------------------------
 
@@ -1541,6 +1922,14 @@ const String legadoJavaCompatPreamble = r'''
   Packages.android.util = {
     Base64: __AndroidBase64
   };
+  Packages.io = Packages.io || {};
+  Packages.io.legado = Packages.io.legado || {};
+  Packages.io.legado.app = Packages.io.legado.app || {};
+  Packages.io.legado.app.help = Packages.io.legado.app.help || {};
+  Packages.io.legado.app.help.http = Packages.io.legado.app.help.http || {};
+  Packages.io.legado.app.help.http.StrResponse = __LegadoStrResponse;
+  Packages.okio = Packages.okio || {};
+  Packages.okio.Buffer = __OkioBuffer;
   globalThis.javax = Packages.javax;
 })();
 ''';

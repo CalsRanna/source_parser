@@ -37,13 +37,63 @@ class LegadoQuickJsRuntime
     return env.value;
   }
   globalThis.__legado_call__ = __call;
+  function __wrapHeaderAccessor(headers) {
+    const raw = headers || {};
+    function lookup(name) {
+      const lower = String(name).toLowerCase();
+      for (const key in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, key) &&
+            String(key).toLowerCase() === lower) {
+          const value = raw[key];
+          if (Array.isArray(value)) {
+            return value.length ? value.map(function (item) { return String(item); }) : null;
+          }
+          if (value == null) return null;
+          return [String(value)];
+        }
+      }
+      return null;
+    }
+    const accessor = {
+      get: function (name) {
+        const values = lookup(name);
+        return values && values.length ? String(values[0]) : null;
+      },
+      containsKey: function (name) { return lookup(name) !== null; },
+      values: function (name) {
+        const values = lookup(name);
+        return values ? values.slice() : [];
+      },
+      keySet: function () { return Object.keys(raw); },
+      entrySet: function () { return Object.keys(raw); },
+      toString: function () {
+        const parts = [];
+        for (const key in raw) {
+          if (Object.prototype.hasOwnProperty.call(raw, key)) {
+            const value = raw[key];
+            parts.push(String(key) + ': ' +
+              (Array.isArray(value) ? String(value[0]) : String(value)));
+          }
+        }
+        return parts.join('\n');
+      }
+    };
+    for (const key in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, key) &&
+          !Object.prototype.hasOwnProperty.call(accessor, key)) {
+        accessor[key] = raw[key];
+      }
+    }
+    return accessor;
+  }
   function __wrapResponse(data) {
     if (!data) return null;
     const headers = data.headers || {};
     function header(name) {
       const lower = String(name).toLowerCase();
       for (const key in headers) {
-        if (key.toLowerCase() === lower) {
+        if (Object.prototype.hasOwnProperty.call(headers, key) &&
+            key.toLowerCase() === lower) {
           const value = headers[key];
           if (Array.isArray(value)) return value.length ? String(value[0]) : '';
           if (value == null) return null;
@@ -53,6 +103,8 @@ class LegadoQuickJsRuntime
       return null;
     }
     return {
+      __legado_response__: true,
+      __legado_response_data__: data,
       body: function () { return data.body == null ? '' : String(data.body); },
       statusCode: function () { return data.statusCode || 0; },
       code: function () { return data.statusCode || 0; },
@@ -60,18 +112,39 @@ class LegadoQuickJsRuntime
       statusMessage: function () { return data.message || ''; },
       url: function () { return data.url || ''; },
       header: header,
-      headers: function () { return headers; },
+      headers: function () { return __wrapHeaderAccessor(headers); },
       cookies: function () { return data.cookies || {}; },
       callTime: function () { return data.callTimeMs || 0; },
       isSuccessful: function () {
         const code = data.statusCode || 0;
         return code >= 200 && code < 300;
       },
-      raw: function () { return {}; },
+      request: function () {
+        const requestUrl = data.requestUrl != null
+          ? String(data.requestUrl) : String(data.url || '');
+        return {
+          url: function () { return requestUrl; },
+          method: function () { return data.requestMethod || 'GET'; },
+          headers: function () {
+            return __wrapHeaderAccessor(data.requestHeaders || headers);
+          },
+          body: function () { return null; },
+          toString: function () { return requestUrl; }
+        };
+      },
+      raw: function () {
+        return {
+          priorResponse: function () { return null; },
+          code: function () { return data.statusCode || 0; },
+          message: function () { return data.message || ''; },
+          isRedirect: function () { return false; }
+        };
+      },
       errorBody: function () { return null; },
       toString: function () { return data.body == null ? '' : String(data.body); }
     };
   }
+  globalThis.__legado_wrap_response__ = __wrapResponse;
   function __makeSymmetricCrypto(transformation, key, iv) {
     let currentIv = iv;
     const cipher = {
@@ -160,7 +233,13 @@ class LegadoQuickJsRuntime
         if (prop in obj) return obj[prop];
         if (methods.indexOf(prop) >= 0) {
           return function (...args) {
-            return __call(kind + '.' + String(prop), args);
+            const result = __call(kind + '.' + String(prop), args);
+            if (kind === 'book' &&
+                (prop === 'setUseReplaceRule' || prop === 'setReverseToc') &&
+                result && typeof result === 'object') {
+              obj.readConfig = result;
+            }
+            return result;
           };
         }
         return undefined;
@@ -435,6 +514,7 @@ class LegadoQuickJsRuntime
   }
   function __wrapJsoupDeep(value) {
     if (value === null || value === undefined || typeof value !== 'object') return value;
+    if (value.__legado_response__ === true) return __wrapResponse(value);
     if (__jsoupIsMarker(value)) return __wrapJsoupNode(value.__legado_jsoup_id__);
     if (Array.isArray(value)) return value.map(__wrapJsoupDeep);
     const out = {};

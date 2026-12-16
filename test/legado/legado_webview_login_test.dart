@@ -79,6 +79,7 @@ void main() {
     String? searchUrl,
     String loginUrl = '',
     String loginUi = '',
+    String loginCheckJs = '',
     String header = '',
   }) {
     return LegadoBookSource.fromJson(<String, dynamic>{
@@ -88,11 +89,28 @@ void main() {
       'header': header,
       'loginUrl': loginUrl,
       'loginUi': loginUi,
+      'loginCheckJs': loginCheckJs,
       'enabledCookieJar': true,
     });
   }
 
   group('WebView 抓取', () {
+    test('loginCheckJs 调用 startBrowserAwait 经 WebViewRunner 返回响应', () async {
+      runner.handler = (request) => LegadoWebViewResult(
+            url: request.url,
+            body: 'web-login-body',
+          );
+      final source = makeSource(loginCheckJs: r'''
+var r = java.startBrowserAwait(result.url(), '登录验证');
+r.body();
+''');
+      final response = await engine.fetch(source, '$baseUrl/page');
+      expect(runner.requests, hasLength(1));
+      expect(runner.requests.single.url, '$baseUrl/page');
+      expect(runner.requests.single.title, '登录验证');
+      expect(response.body, 'web-login-body');
+    });
+
     test('webView 请求携带 header、Cookie、webJs 并保存响应 Cookie', () async {
       final key = LegadoUrlUtils.subDomain(baseUrl);
       engine.cookieStore.setCookie(key, 'sid', 'abc');

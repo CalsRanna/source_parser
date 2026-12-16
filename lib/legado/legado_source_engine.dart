@@ -73,6 +73,13 @@ class LegadoSourceEngine {
         onSourceChanged: _onSourceChanged,
       );
 
+  /// 应用层 UI 动作回调（搜索、打开浏览器、刷新页面等）。
+  LegadoJsUiActionHandler? get uiHandler => jsHost.uiHandler;
+
+  set uiHandler(LegadoJsUiActionHandler? value) {
+    jsHost.uiHandler = value;
+  }
+
   LegadoWebViewRunner? get webViewRunner => _webViewRunner;
 
   set webViewRunner(LegadoWebViewRunner? value) {
@@ -324,7 +331,7 @@ class LegadoSourceEngine {
     bool useCache = false,
     bool reacquire = false,
     LegadoHttpClient? client,
-  }) {
+  }) async {
     final analyzeUrl = buildRequest(
       source,
       urlRule,
@@ -335,11 +342,84 @@ class LegadoSourceEngine {
       jsBindings: jsBindings,
       extraParams: extraParams,
     );
-    return (client ?? httpClient).request(
+    final response = await (client ?? httpClient).request(
       analyzeUrl,
       useCache: useCache,
       reacquire: reacquire,
     );
+    return applyLoginCheckJs(
+      source,
+      response,
+      requestUrl: analyzeUrl.requestUrl,
+      requestMethod:
+          (analyzeUrl.customMethod ?? analyzeUrl.method.name).toUpperCase(),
+      bindings: {
+        ...jsBindings,
+        if (key != null) 'key': key,
+        if (page != null) 'page': page,
+        'baseUrl': baseUrl,
+      },
+    );
+  }
+
+  /// 执行书源的 `loginCheckJs`，按返回值替换或保留响应。
+  ///
+  /// 返回 `null` 时保留原响应；返回字符串时替换响应体；返回
+  /// `StrResponse`（或原 `result` 对象）时替换 URL、状态码、响应头与 body。
+  /// 脚本抛出的异常会向上传播，用于终止一次失效的请求流程。
+  Future<LegadoResponse> applyLoginCheckJs(
+    LegadoBookSource source,
+    LegadoResponse response, {
+    Map<String, Object?> bindings = const {},
+    String? requestUrl,
+    String? requestMethod,
+  }) async {
+    final script = source.loginCheckJs.trim();
+    if (script.isEmpty) return response;
+    final headers = <String, Object?>{};
+    response.headers.forEach((key, values) {
+      headers[key] = List<String>.from(values);
+    });
+    final responseData = <String, Object?>{
+      '__legado_response__': true,
+      'url': response.url,
+      'statusCode': response.statusCode,
+      'code': response.statusCode,
+      'message': '',
+      'body': response.body,
+      'headers': headers,
+      'callTimeMs': response.callTimeMs,
+      'cookies': <String, Object?>{},
+      'requestUrl': requestUrl ?? response.url,
+      'requestMethod': requestMethod ?? 'GET',
+    };
+    final result = await evaluateJs(
+      script,
+      bindings: {
+        ...bindings,
+        'source': bindings['source'] ?? sourceBindingsFor(source),
+        'result': responseData,
+        'baseUrl': bindings['baseUrl'] ?? (requestUrl ?? response.url),
+      },
+    );
+    if (result == null) return response;
+    if (result is String) {
+      return LegadoResponse(
+        url: response.url,
+        statusCode: response.statusCode,
+        body: result,
+        headers: response.headers,
+        callTimeMs: response.callTimeMs,
+        charset: response.charset,
+      );
+    }
+    if (result is Map) {
+      final rawData = result['__legado_response_data__'];
+      if (rawData is Map) {
+        return _responseFromLoginCheckData(rawData, fallback: response);
+      }
+    }
+    return response;
   }
 
   Stream<ChapterEntity> getChapters(Source source, String url) async* {
@@ -492,6 +572,58 @@ class LegadoSourceEngine {
     }
     _sourceBindingCache[key] = fresh;
     return fresh;
+  }
+
+  LegadoResponse _responseFromLoginCheckData(
+    Map rawData, {
+    required LegadoResponse fallback,
+  }) {
+    final data = <String, Object?>{};
+    rawData.forEach((key, value) {
+      data[key.toString()] = value;
+    });
+    final rawUrl = data['url']?.toString() ?? '';
+    final url = rawUrl.isEmpty ? fallback.url : rawUrl;
+    final rawStatus = data['statusCode'] ?? data['code'];
+    final statusCode = rawStatus is num
+        ? rawStatus.toInt()
+        : int.tryParse(rawStatus?.toString() ?? '') ?? fallback.statusCode;
+    final rawBody = data['body'];
+    final body = rawBody == null ? fallback.body : rawBody.toString();
+    final Map<String, List<String>> headers;
+    if (data.containsKey('headers')) {
+      headers = _normalizeLoginCheckHeaders(data['headers']);
+    } else {
+      headers = fallback.headers;
+    }
+    final callTimeMs = data['callTimeMs'] is num
+        ? (data['callTimeMs'] as num).toInt()
+        : fallback.callTimeMs;
+    final sameBody = body == fallback.body;
+    return LegadoResponse(
+      url: url,
+      statusCode: statusCode == 0 ? fallback.statusCode : statusCode,
+      body: body,
+      headers: headers,
+      callTimeMs: callTimeMs,
+      bytes: sameBody ? fallback.bytes : null,
+      charset: sameBody ? fallback.charset : null,
+    );
+  }
+
+  static Map<String, List<String>> _normalizeLoginCheckHeaders(Object? raw) {
+    final result = <String, List<String>>{};
+    if (raw is Map) {
+      raw.forEach((key, value) {
+        if (value is List) {
+          result[key.toString()] =
+              value.map((item) => item.toString()).toList();
+        } else if (value != null) {
+          result[key.toString()] = [value.toString()];
+        }
+      });
+    }
+    return result;
   }
 
   LegadoQuickJsRuntime _createDefaultRuntime() {

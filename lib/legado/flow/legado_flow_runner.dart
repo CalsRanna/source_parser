@@ -690,7 +690,23 @@ class LegadoFlowRunner {
         analyzeUrl.sourceRegex = fallbackSourceRegex;
       }
     }
-    final response = await engine.httpClient.request(analyzeUrl);
+    final rawResponse = await engine.httpClient.request(analyzeUrl);
+    final response = await engine.applyLoginCheckJs(
+      source,
+      rawResponse,
+      requestUrl: analyzeUrl.requestUrl,
+      requestMethod:
+          (analyzeUrl.customMethod ?? analyzeUrl.method.name).toUpperCase(),
+      bindings: {
+        'source': _sourceBindings,
+        'book': _bookBindings,
+        'chapter': _chapterBindings,
+        ...jsBindings,
+        if (key != null) 'key': key,
+        if (page != null) 'page': page,
+        'baseUrl': baseUrl.isEmpty ? source.bookSourceUrl : baseUrl,
+      },
+    );
     if (stage != null && trace != null) {
       trace.setStage(stage, response.body);
     }
@@ -739,6 +755,10 @@ class LegadoFlowRunner {
       'order': 0,
       'wordCount': wordCount,
       'variable': '',
+      'readConfig': <String, Object?>{
+        'useReplaceRule': false,
+        'reverseToc': false,
+      },
     };
   }
 

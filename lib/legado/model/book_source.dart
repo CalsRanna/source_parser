@@ -67,6 +67,7 @@ class LegadoBookSource {
     'header',
     'loginUrl',
     'loginUi',
+    'loginCheckJs',
     'bookUrlPattern',
     'jsLib',
     'variableComment',
@@ -94,6 +95,7 @@ class LegadoBookSource {
   String header;
   String loginUrl;
   String loginUi;
+  String loginCheckJs;
   String bookUrlPattern;
   String jsLib;
   String variableComment;
@@ -124,6 +126,7 @@ class LegadoBookSource {
     this.header = '',
     this.loginUrl = '',
     this.loginUi = '',
+    this.loginCheckJs = '',
     this.bookUrlPattern = '',
     this.jsLib = '',
     this.variableComment = '',
@@ -166,6 +169,7 @@ class LegadoBookSource {
       header: _asString(json['header']),
       loginUrl: _asString(json['loginUrl']),
       loginUi: _asString(json['loginUi']),
+      loginCheckJs: _asString(json['loginCheckJs']),
       bookUrlPattern: _asString(json['bookUrlPattern']),
       jsLib: _asString(json['jsLib']),
       variableComment: _asString(json['variableComment']),
@@ -199,6 +203,7 @@ class LegadoBookSource {
       'header': header,
       'loginUrl': loginUrl,
       'loginUi': loginUi,
+      'loginCheckJs': loginCheckJs,
       'bookUrlPattern': bookUrlPattern,
       'jsLib': jsLib,
       'variableComment': variableComment,

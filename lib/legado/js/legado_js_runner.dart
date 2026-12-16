@@ -78,6 +78,7 @@ class LegadoJsNetworkResolver {
             sourceData: sourceData,
           );
         case 'webView':
+        case 'browser':
           return await _webView(request, sourceData);
         case 'downloadFile':
           return await _downloadFile(
@@ -159,6 +160,7 @@ class LegadoJsNetworkResolver {
       },
       userAgent: userAgent ?? AnalyzeUrl.defaultUserAgent,
     );
+    _mergeHeaders(analyzeUrl, sourceData?['loginHeader']);
     final timeout = _timeoutMs(params['timeout']);
     if (timeout != null && timeout > 0) {
       analyzeUrl.timeout = Duration(milliseconds: timeout);
@@ -266,6 +268,7 @@ class LegadoJsNetworkResolver {
       },
       userAgent: userAgent ?? AnalyzeUrl.defaultUserAgent,
     );
+    _mergeHeaders(analyzeUrl, sourceData?['loginHeader']);
     _mergeHeaders(analyzeUrl, extraHeaders);
     if (timeout != null && timeout > 0) {
       analyzeUrl.timeout = Duration(milliseconds: timeout);
@@ -318,11 +321,48 @@ class LegadoJsNetworkResolver {
     }
     final sourceKey = sourceData['bookSourceUrl']?.toString() ?? '';
     final isRule = params['isRule'] == true;
+    final headers = _effectiveHeaders(sourceData, sourceKey);
+    final extraHeaders = params['headers'];
+    if (extraHeaders is Map) {
+      extraHeaders.forEach((key, value) {
+        if (value != null) {
+          _setHeader(headers, key.toString(), value.toString());
+        }
+      });
+    }
+    var html = params['html']?.toString() ?? '';
+    if (html.isEmpty && url.toLowerCase().startsWith('data:text/html')) {
+      final comma = url.indexOf(',');
+      if (comma > 0) {
+        final meta = url.substring(0, comma).toLowerCase();
+        final payload = url.substring(comma + 1);
+        try {
+          html = meta.contains(';base64')
+              ? utf8.decode(base64.decode(payload))
+              : Uri.decodeComponent(payload);
+        } catch (_) {
+          // 非法 data URL 时保留原值。
+        }
+      }
+    }
+    final rawMethod = params['method']?.toString().trim().toUpperCase() ?? '';
+    final method = rawMethod.isEmpty ? 'GET' : rawMethod;
+    final rawBody = params['body'];
+    List<int>? bodyBytes;
+    if (rawBody is List) {
+      bodyBytes =
+          rawBody.map((item) => item is num ? item.toInt() & 0xFF : 0).toList();
+    } else if (rawBody != null && rawBody.toString().isNotEmpty) {
+      bodyBytes = utf8.encode(rawBody.toString());
+    }
     final result = await runner.load(
       LegadoWebViewRequest(
         url: url,
-        html: params['html']?.toString() ?? '',
-        headers: _effectiveHeaders(sourceData, sourceKey),
+        title: params['title']?.toString() ?? '',
+        html: html,
+        method: method,
+        body: bodyBytes,
+        headers: headers,
         javaScript: params['javaScript']?.toString(),
         result: isRule ? params['result']?.toString() : null,
         source: isRule ? sourceData : null,
@@ -335,16 +375,16 @@ class LegadoJsNetworkResolver {
         timeoutMs: _timeoutMs(params['timeout']),
       ),
     );
-    final headers = <String, Object?>{};
+    final responseHeaders = <String, Object?>{};
     result.headers.forEach((key, value) {
-      headers[key] = List<String>.from(value);
+      responseHeaders[key] = List<String>.from(value);
     });
     return {
       'url': result.url.isEmpty ? url : result.url,
       'statusCode': result.statusCode,
       'message': '',
       'body': result.body,
-      'headers': headers,
+      'headers': responseHeaders,
       'callTimeMs': result.callTimeMs,
       'cookies': <String, String>{},
     };

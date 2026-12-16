@@ -17,6 +17,7 @@ class LegadoWebViewException implements Exception {
 /// - [sourceRegex] / [overrideUrlRegex] 用于嗅探资源或跳转地址。
 class LegadoWebViewRequest {
   final String url;
+  final String title;
 
   final String html;
   final String method;
@@ -34,6 +35,7 @@ class LegadoWebViewRequest {
   final int? timeoutMs;
   const LegadoWebViewRequest({
     this.url = '',
+    this.title = '',
     this.html = '',
     this.method = 'GET',
     this.headers = const <String, String>{},

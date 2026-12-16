@@ -1156,4 +1156,147 @@ void main() {
       expect(direct, '直接返回');
     });
   });
+
+  group('Legado 宿主扩展 API', () {
+    test('StrResponse、响应头访问器与 okio.Buffer', () {
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+      addTearDown(runtime.dispose);
+      final result = runtime.evaluate(r'''
+(function () {
+  var resp = new Packages.io.legado.app.help.http.StrResponse(
+    'https://example.com/a', '正文',
+    {'Set-Cookie': ['a=1', 'b=2']}, 201);
+  var resp2 = Packages.io.legado.app.help.http.StrResponse(
+    'https://example.com/b', 'B');
+  var buf = new Packages.okio.Buffer();
+  buf.writeUtf8('hello');
+  return [
+    resp.url(), resp.body(), resp.code(), resp.isSuccessful(),
+    resp.headers().get('set-cookie'), resp.headers().get('SET-COOKIE'),
+    resp.header('set-cookie'), resp.request().url(),
+    String(resp.raw().priorResponse()), String(resp),
+    resp2.body(), resp2.code(), buf.readUtf8()
+  ].join('|');
+})()
+''', {});
+      expect(
+        result,
+        'https://example.com/a|正文|201|true|a=1|a=1|a=1|'
+        'https://example.com/a|null|正文|B|200|hello',
+      );
+    });
+
+    test('java.getHeaderMap/putHeader、应用变体与 UI 动作回调', () {
+      final actions = <List<Object?>>[];
+      final host = LegadoJsHost();
+      host.uiHandler = (action, params) {
+        actions.add([action, params]);
+      };
+      final runtime = LegadoQuickJsRuntime(host: host);
+      addTearDown(runtime.dispose);
+      final source = <String, Object?>{
+        'bookSourceUrl': 'https://example.com',
+        'enabledCookieJar': false,
+        'header': '{"X-A":"1"}',
+        'loginHeader': '{"X-B":"2"}',
+      };
+      final result = runtime.evaluate(r'''
+(function () {
+  var hm = java.getHeaderMap();
+  var before = hm.get('X-A') + ',' + hm.get('X-B');
+  hm.put('Authorization', 'Bearer t');
+  var after = java.getHeaderMap().get('Authorization');
+  var qread = 'no';
+  try { java.qread(); qread = 'yes'; } catch (e) { qread = 'threw'; }
+  var sb = java.searchBook('关键词');
+  java.startBrowser('https://example.com/b', '标题');
+  java.open('route', 'https://example.com', '标题');
+  java.copyText('text');
+  return [java.getAppVariant(), before, after, qread, sb].join('|');
+})()
+''', {'source': source});
+      expect(result, 'legado|1,2|Bearer t|threw|true');
+      final loginHeader =
+          jsonDecode(source['loginHeader'] as String) as Map<String, dynamic>;
+      expect(loginHeader['X-B'], '2');
+      expect(loginHeader['Authorization'], 'Bearer t');
+      expect(
+        actions.map((item) => item.first).toList(),
+        containsAll(['searchBook', 'startBrowser', 'open', 'copyText']),
+      );
+      final search = actions.firstWhere((item) => item.first == 'searchBook');
+      expect((search[1] as Map)['keyword'], '关键词');
+      final start = actions.firstWhere((item) => item.first == 'startBrowser');
+      expect((start[1] as Map)['url'], 'https://example.com/b');
+    });
+
+    test('java.getCookieStore 读写与删除 Cookie', () {
+      final store = LegadoCookieStore();
+      final runtime = LegadoQuickJsRuntime(
+        host: LegadoJsHost(cookieStore: store),
+      );
+      addTearDown(runtime.dispose);
+      final result = runtime.evaluate(r'''
+(function () {
+  cookie.setCookie('https://example.com/', 'sid=abc; theme=dark');
+  var st = java.getCookieStore();
+  var value = st.getCookie('https://example.com/path');
+  var cookies = st.getCookies('https://example.com/');
+  st.setCookie('https://example.com/', 'uid=1');
+  var updated = st.getCookie('https://example.com/');
+  st.removeCookie('https://example.com/');
+  var cleared = st.getCookie('https://example.com/');
+  return [value, cookies.length, cookies[0].getName(),
+    cookies[0].getValue(), updated.indexOf('uid=1') >= 0, cleared].join('|');
+})()
+''', {});
+      expect(result, 'sid=abc; theme=dark|2|sid|abc|true|');
+    });
+
+    test('java.createAsymmetricCrypto RSA PKCS1 加解密', () {
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+      addTearDown(runtime.dispose);
+      final result = runtime.evaluate(r'''
+(function () {
+  var PRIV = 'MIICeAIBADANBgkqhkiG9w0BAQEFAASCAmIwggJeAgEAAoGBALMHnZapg0b+aW4aA5QFuI6+TYSoM8yoxxBo5E1CabnJkieQpTsCJi2KGhGcugGDL7ifaKTFDDW7Uy6Eb+QhI74UC+CYHDsAKw3fyoumrIm6vm78fOocdd5TAGsqt5a7BnALuiIRtK7jaTK6H9xP+xZaeZ5QGocSG4fdUeB4mKXvAgMBAAECgYEAn0uya6Eu3td2ZfIdpvKkMdagUN39ISg336EFKr1iJ150fmHUszmJUNHlujASzU+2AXdNe/ack563N9e9W2YlTvlvH2XPVwvMotmvvEQ5HtabBYxMonZVHB2ifx+adxL3ajFWS/wfZ7J3n+nTo5A9Jg4Dq3HxWj4AlVDkOm4rngkCQQDet1k+WJXl17i4AsiCJJVgNu1uhceR6iCIp63KQ9tyYXzvjU4dkrftNugEEX7HhnCMKjHoMiSfNOPlUz5KaWjDAkEAzcjqWiSXmSgt8iuTaef5e4NE2eiwKoBH/w9vVV+OW6NeVuG8/LfO9awwq+Y+FTd85fGBBgSlsMIb6/oAI9dbZQJBAM3yCYpHbEVfl6ZAnJ0Lqz2PTTsYZhUdxPvY4jHZUcGROHBj4EokdAPc8+tfKjbisIxMMF4gkBDQXbSfp0gz9PUCQGrUEIT3VhPWPfPoF0D1ghhSjx2opDuMGNQaSSvCzX5ZExJ7Yca4DSKQXzv97ODKy3X7p4VeSD24pxIb2JLCq9kCQQDO+C8PZmFOaEkq4jdw7UAGP7HqZW+2k1XczF1dO2CBMDoUp+87U97kLapDPk0Ec4LNYD6Jje5bzYIWzXiv+IEd';
+  var PUB = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzB52WqYNG/mluGgOUBbiOvk2EqDPMqMcQaORNQmm5yZInkKU7AiYtihoRnLoBgy+4n2ikxQw1u1MuhG/kISO+FAvgmBw7ACsN38qLpqyJur5u/HzqHHXeUwBrKreWuwZwC7oiEbSu42kyuh/cT/sWWnmeUBqHEhuH3VHgeJil7wIDAQAB';
+  var CT = 'hyQ05tXXhmbBlGUPQWcowOAcuDedESb5qsBlU92Td/8HUYH2yYpdHtamp0zeP++voFtGVZMzyQqe72vjcD3jcHzXzpsIS0/c86muVZRJBIwRq7HGZbMlqP8DH7WC4gv6MX3jN/PSORIRW4X08+R78XVMna0nWrqYaDtvTThXfqU=';
+  var rsa = java.createAsymmetricCrypto('RSA/ECB/PKCS1Padding');
+  rsa.setPrivateKey(java.base64DecodeToByteArray(PRIV));
+  var dec = rsa.decryptStr(CT, false);
+  var pub = java.createAsymmetricCrypto('RSA/ECB/PKCS1Padding');
+  pub.setPublicKey(java.base64DecodeToByteArray(PUB));
+  var b64 = pub.encryptBase64('元夕RSA');
+  var rt = rsa.decryptStr(b64, false);
+  var hx = pub.encryptHex('hex-data');
+  var rt2 = rsa.decryptStr(hx, true);
+  return [dec, rt, rt2].join('|');
+})()
+''', {});
+      expect(result, 'hello-rsa|元夕RSA|hex-data');
+    });
+
+    test('book.readConfig 初始化与 setUseReplaceRule 同步', () {
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
+      addTearDown(runtime.dispose);
+      final book = <String, Object?>{
+        'name': '测试书',
+        'variable': '',
+      };
+      final result = runtime.evaluate(r'''
+(function () {
+  var missing = book.readConfig == null ||
+    book.readConfig.useReplaceRule == null;
+  book.setUseReplaceRule(false);
+  book.setReverseToc(true);
+  return [missing, book.readConfig.useReplaceRule,
+    book.readConfig.reverseToc].join('|');
+})()
+''', {'book': book});
+      expect(result, 'true|false|true');
+      final config = book['readConfig'] as Map;
+      expect(config['useReplaceRule'], isFalse);
+      expect(config['reverseToc'], isTrue);
+    });
+  });
 }

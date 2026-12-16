@@ -20,6 +20,12 @@ typedef LegadoJsRequestResolver = Future<Map<String, Object?>> Function(
   LegadoJsHost host,
 );
 
+/// 宿主向应用层派发的 UI 动作（搜索、打开浏览器、打开发现页、复制文本等）。
+typedef LegadoJsUiActionHandler = void Function(
+  String action,
+  Map<String, Object?> params,
+);
+
 /// Legado JS 运行时的 Dart 宿主。
 ///
 /// 负责分发脚本中的 `java.*`、`cache`、`cookie`、`source`、`book`、
@@ -46,6 +52,9 @@ class LegadoJsHost {
   /// 书源绑定数据被 `source.*` 修改后的回调（用于持久化变量与登录信息）。
   final void Function(Map<String, Object?> data)? onSourceChanged;
 
+  /// 应用层 UI 动作回调（`java.searchBook`、`java.startBrowser` 等）。
+  LegadoJsUiActionHandler? uiHandler;
+
   /// 当前规则分析器（供 `java.getString` 等调用），由运行时压栈/出栈。
   LegadoJsRuleBridge? ruleBridge;
 
@@ -64,6 +73,7 @@ class LegadoJsHost {
     this.logger,
     this.userAgent,
     this.onSourceChanged,
+    this.uiHandler,
     Directory? fileDirectory,
   })  : cookieStore = cookieStore ?? LegadoCookieStore(),
         cache = cache ?? LegadoJsCache(),
@@ -376,6 +386,13 @@ class LegadoJsHost {
               ? null
               : LegadoJsCrypto.toBytes(_arg(args, 6)),
         );
+      case 'rsa':
+        return LegadoJsCrypto.rsaTransform(
+          transformation: _str(args, 0),
+          encrypt: _asBool(_arg(args, 1)),
+          key: LegadoJsCrypto.toBytes(_arg(args, 2)),
+          input: LegadoJsCrypto.toBytes(_arg(args, 3)),
+        );
       case 'digestBytes':
         return LegadoJsCrypto.digestBytes(
           _str(args, 0),
@@ -600,26 +617,111 @@ class LegadoJsHost {
       case 'toURL':
         return _toUrlInfo(_str(args, 0));
       case 'sleep':
+        return null;
       case 'refreshExplore':
       case 'refreshContent':
       case 'refreshTocUrl':
       case 'refreshBookInfo':
       case 'refreshBookToc':
-      case 'startBrowser':
-      case 'startBrowserAwait':
-      case 'startBrowserDp':
-      case 'showBrowser':
-      case 'showReadingBrowser':
-      case 'reLoginView':
-      case 'reUiView':
-      case 'upLoginData':
-      case 'copyText':
+        _notifyUi(method, const {});
         return null;
+      case 'startBrowser':
+      case 'startBrowserDp':
+        _notifyUi('startBrowser', {
+          'url': _str(args, 0),
+          'title': _str(args, 1),
+          'raw': _arg(args, 2)?.toString() ?? '',
+        });
+        return null;
+      case 'startBrowserAwait':
+        return _javaStartBrowserAwait(args);
+      case 'showBrowser':
+        _notifyUi('showBrowser', {
+          'url': _str(args, 0),
+          'html': _arg(args, 1)?.toString() ?? '',
+          'javaScript': _arg(args, 2)?.toString() ?? '',
+          'config': _arg(args, 3),
+        });
+        return null;
+      case 'showReadingBrowser':
+        _notifyUi('showReadingBrowser', {
+          'url': _str(args, 0),
+          'title': _str(args, 1),
+        });
+        return null;
+      case 'reLoginView':
+        _notifyUi('reLoginView', {
+          'refresh': args.isEmpty ? true : _asBool(_arg(args, 0)),
+        });
+        return null;
+      case 'reUiView':
+        _notifyUi('reUiView', {
+          'refresh': args.isEmpty ? true : _asBool(_arg(args, 0)),
+        });
+        return null;
+      case 'upLoginData':
+        _notifyUi('upLoginData', {
+          'data': _arg(args, 0),
+        });
+        return null;
+      case 'copyText':
+        _notifyUi('copyText', {'text': _str(args, 0)});
+        return null;
+      case 'searchBook':
+        final keyword = _str(args, 0).trim();
+        var scope = '';
+        final rawScope = _arg(args, 1);
+        if (rawScope is String) {
+          scope = rawScope;
+        } else if (rawScope is Map) {
+          scope = rawScope['bookSourceUrl']?.toString() ?? '';
+        }
+        _notifyUi('searchBook', {'keyword': keyword, 'scope': scope});
+        return true;
       case 'getVerificationCode':
         return '';
       case 'open':
-      case 'openUrl':
+        _notifyUi('open', {
+          'route': _str(args, 0),
+          'url': _arg(args, 1)?.toString() ?? '',
+          'title': _arg(args, 2)?.toString() ?? '',
+        });
         return null;
+      case 'openUrl':
+        _notifyUi('openUrl', {'url': _str(args, 0)});
+        return null;
+      case 'qread':
+        throw _UnsupportedError('java.qread 暂不支持（非轻阅读环境）');
+      case 'getAppVariant':
+        return 'legado';
+      case 'getHeaderMap':
+        return _effectiveHeaderMap(sourceData);
+      case 'putHeader':
+        final headerKey = _str(args, 0).trim();
+        if (headerKey.isEmpty) return null;
+        final headerValue = _arg(args, 1)?.toString() ?? '';
+        final loginHeaders = _jsonMap(sourceData['loginHeader']);
+        if (headerValue.isEmpty) {
+          loginHeaders.remove(headerKey);
+        } else {
+          loginHeaders[headerKey] = headerValue;
+        }
+        sourceData['loginHeader'] = jsonEncode(loginHeaders);
+        _notifyScopeChanged('source');
+        return null;
+      case 'getStrResponse':
+        final requestUrl = _str(args, 0).trim();
+        if (requestUrl.isEmpty) {
+          return <String, Object?>{
+            'url': '',
+            'body': '',
+            'statusCode': 0,
+            'headers': <String, Object?>{},
+            'callTimeMs': 0,
+            'cookies': <String, Object?>{},
+          };
+        }
+        return _javaRequest('connect', args);
       case 'clearCookie':
         final target = args.isEmpty
             ? (sourceData['bookSourceUrl']?.toString() ?? '')
@@ -1154,8 +1256,19 @@ class LegadoJsHost {
         }
         return null;
       case 'setUseReplaceRule':
+        final useReplaceRule = _asBool(_arg(args, 0));
+        data['useReplaceRule'] = useReplaceRule;
+        return _readConfigMap(data)..['useReplaceRule'] = useReplaceRule;
       case 'setReverseToc':
+        final reverseToc = _asBool(_arg(args, 0));
+        data['reverseToc'] = reverseToc;
+        return _readConfigMap(data)..['reverseToc'] = reverseToc;
       case 'setType':
+        final rawType = _arg(args, 0);
+        final type = rawType is num
+            ? rawType.toInt()
+            : int.tryParse(rawType?.toString() ?? '');
+        if (type != null) data['type'] = type;
         return null;
       case 'putLyric':
         data['lyric'] = _str(args, 0);
@@ -1231,6 +1344,88 @@ class LegadoJsHost {
     }
   }
 
+  void _notifyUi(String action, Map<String, Object?> params) {
+    final handler = uiHandler;
+    if (handler == null) return;
+    try {
+      handler(action, params);
+    } catch (error) {
+      logger?.call('UI 动作 $action 执行失败: $error');
+    }
+  }
+
+  Map<String, String> _effectiveHeaderMap(Map<String, Object?> data) {
+    final headers = <String, String>{};
+    void merge(Object? raw) {
+      _jsonMap(raw).forEach((key, value) {
+        if (value != null) headers[key] = value.toString();
+      });
+    }
+
+    merge(data['header']);
+    merge(data['loginHeader']);
+    final sourceUrl = data['bookSourceUrl']?.toString() ?? '';
+    if (data['enabledCookieJar'] == true && sourceUrl.isNotEmpty) {
+      final cookie = cookieStore.getCookie(LegadoUrlUtils.subDomain(sourceUrl));
+      if (cookie.isNotEmpty) headers.putIfAbsent('Cookie', () => cookie);
+    }
+    return headers;
+  }
+
+  Object? _javaStartBrowserAwait(List<Object?> args) {
+    final rawUrl = _str(args, 0).trim();
+    if (rawUrl.isEmpty) {
+      throw StateError('startBrowserAwait 缺少 URL');
+    }
+    var url = rawUrl;
+    Map<String, Object?>? options;
+    if (!rawUrl.toLowerCase().startsWith('data:')) {
+      final comma = rawUrl.indexOf(',');
+      if (comma > 0) {
+        final rest = rawUrl.substring(comma + 1).trim();
+        if (rest.startsWith('{')) {
+          try {
+            final decoded = jsonDecode(rest);
+            if (decoded is Map) {
+              options = decoded.map(
+                (key, value) => MapEntry(key.toString(), value),
+              );
+              url = rawUrl.substring(0, comma).trim();
+            }
+          } catch (_) {
+            // 保留完整 URL。
+          }
+        }
+      }
+    }
+    final title = args.length > 1 ? _str(args, 1) : '';
+    final refetch = args.length > 2 ? _asBool(_arg(args, 2)) : true;
+    final html = args.length > 3 ? _str(args, 3) : '';
+    final headers =
+        options == null ? null : _normalizeHeaders(options['headers']);
+    final params = <String, Object?>{
+      'url': url,
+      'title': title,
+      'html': html,
+      'refetch': refetch,
+      if (headers != null) 'headers': headers,
+      if (options != null && options['method'] != null)
+        'method': options['method'].toString(),
+      if (options != null && options['body'] != null)
+        'body': options['body'].toString(),
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('browser', params),
+      kind: 'browser',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    final error = data['error'];
+    if (error != null) throw StateError(error.toString());
+    return data;
+  }
+
   // ---------------------------------------------------------------------------
   // 参数辅助
   // ---------------------------------------------------------------------------
@@ -1278,7 +1473,7 @@ class LegadoJsHost {
     } catch (_) {
       // 保留原始文件名。
     }
-    name = name.replaceAll(RegExp(r'[\/:*?"<>| -]'), '_').trim();
+    name = name.replaceAll(RegExp(r'[\/:*?"<>|\x00-\x1f]'), '_').trim();
     if (name.isEmpty || name == '.' || name == '..') {
       name = md5.convert(utf8.encode(clean)).toString();
     }
@@ -1355,6 +1550,21 @@ class LegadoJsHost {
       }
     }
     return <String, Object?>{};
+  }
+
+  static Map<String, Object?> _readConfigMap(Map<String, Object?> data) {
+    final raw = data['readConfig'];
+    if (raw is Map) {
+      final map = raw.map((key, value) => MapEntry(key.toString(), value));
+      data['readConfig'] = map;
+      return map;
+    }
+    final map = <String, Object?>{
+      'useReplaceRule': false,
+      'reverseToc': false,
+    };
+    data['readConfig'] = map;
+    return map;
   }
 
   static bool _looksLikeHex(String value) {

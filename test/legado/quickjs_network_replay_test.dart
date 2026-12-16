@@ -9,6 +9,7 @@ import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
 import 'package:source_parser/legado/net/legado_http_client.dart';
+import 'package:source_parser/legado/rule/js_runtime.dart';
 
 import 'quickjs_test_helper.dart';
 
@@ -77,6 +78,7 @@ void main() {
               'body': body,
               'cookie': request.headers.value('cookie'),
               'xTest': request.headers.value('x-test'),
+              'authorization': request.headers.value('authorization') ?? '',
               'contentType': request.headers.value('content-type'),
             }));
             break;
@@ -275,6 +277,37 @@ void main() {
       );
       expect(result, contains('token=abc'));
     });
+
+    test('getStrResponse 通过重放返回响应对象', () async {
+      final result = await runJs(
+        '(function () { '
+        'var r = java.getStrResponse(base + "/api"); '
+        'return r.code() + "|" + JSON.parse(r.body()).name; '
+        '})()',
+        bindings: {'base': baseUrl},
+      );
+      expect(result, '200|元夕');
+    });
+
+    test('java.getHeaderMap().put 修改的 Header 随 JS 请求发送', () async {
+      final result = await runJs(
+        '(function () { '
+        'java.getHeaderMap().put("Authorization", "Bearer tok"); '
+        'var r = java.getStrResponse(base + "/echo"); '
+        'return JSON.parse(r.body()).authorization; '
+        '})()',
+        bindings: {
+          'base': baseUrl,
+          'source': {
+            'bookSourceUrl': baseUrl,
+            'bookSourceName': '测试源',
+            'header': '{}',
+            'enabledCookieJar': false,
+          },
+        },
+      );
+      expect(result, 'Bearer tok');
+    });
   });
 
   group('LegadoSourceEngine 接入 QuickJS', () {
@@ -335,6 +368,62 @@ void main() {
       );
       expect(response.statusCode, 200);
       expect(response.body, contains('元夕'));
+    });
+
+    LegadoBookSource withLoginCheck(String script) =>
+        LegadoBookSource.fromJson({
+          ...source.toJson(),
+          'loginCheckJs': script,
+        });
+
+    test('loginCheckJs 改写响应体', () async {
+      final engine = LegadoSourceEngine.instance;
+      final response = await engine.fetch(
+        withLoginCheck('result.body().replace("元夕", "元夕改")'),
+        '$baseUrl/api',
+      );
+      expect(response.body, contains('元夕改'));
+      expect(response.body, isNot(contains('"元夕"')));
+    });
+
+    test('loginCheckJs 使用 StrResponse 替换响应并访问 headers/request', () async {
+      final engine = LegadoSourceEngine.instance;
+      final response = await engine.fetch(
+        withLoginCheck(r'''
+var body = result.body();
+var cookie = result.headers().get('set-cookie');
+var method = result.request().method();
+result = Packages.io.legado.app.help.http.StrResponse(
+  result.url(), body + '|' + cookie + '|' + method + '|' + result.code());
+result;
+'''),
+        '$baseUrl/set-cookie',
+      );
+      expect(response.body, 'set|sid=xyz; Path=/|GET|200');
+      expect(response.url, '$baseUrl/set-cookie');
+    });
+
+    test('loginCheckJs 抛错向上传播', () async {
+      final engine = LegadoSourceEngine.instance;
+      await expectLater(
+        engine.fetch(
+          withLoginCheck("throw new Error('login expired');"),
+          '$baseUrl/api',
+        ),
+        throwsA(isA<LegadoJsException>()),
+      );
+    });
+
+    test('loginCheckJs 内可调用 getStrResponse 重放请求', () async {
+      final engine = LegadoSourceEngine.instance;
+      final response = await engine.fetch(
+        withLoginCheck(
+          "var r = java.getStrResponse(source.bookSourceUrl + '/a'); "
+          'r.body();',
+        ),
+        '$baseUrl/api',
+      );
+      expect(response.body, 'A');
     });
   });
 
