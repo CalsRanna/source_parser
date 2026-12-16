@@ -1,5 +1,6 @@
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:source_parser/legado/js/legado_jsoup.dart';
 import 'package:source_parser/legado/rule/rule_analyzer.dart';
 import 'package:xpath_selector/xpath_selector.dart';
 
@@ -104,12 +105,18 @@ class AnalyzeByJsoup {
     final elementsList = <List<dom.Element>>[];
     if (sourceRule.isCss) {
       for (final ruleStr in ruleStrS) {
-        final tempS = _selectCss(ruleStr.trim());
+        final tempS = _selectCss(_stripCssPrefix(ruleStr));
         elementsList.add(tempS);
         if (tempS.isNotEmpty && ruleAnalyzes.elementsType == '||') break;
       }
     } else {
       for (final ruleStr in ruleStrS) {
+        if (_hasCssPrefix(ruleStr)) {
+          final el = _selectCss(_stripCssPrefix(ruleStr));
+          elementsList.add(el);
+          if (el.isNotEmpty && ruleAnalyzes.elementsType == '||') break;
+          continue;
+        }
         final rsRule = RuleAnalyzer(ruleStr)..trim();
         final rs = rsRule.splitRule(const ['@']);
         final List<dom.Element> el;
@@ -181,14 +188,16 @@ class AnalyzeByJsoup {
     final results = <List<String>>[];
     for (final ruleStrX in ruleStrS) {
       final List<String>? temp;
-      if (sourceRule.isCss) {
-        final lastIndex = ruleStrX.lastIndexOf('@');
+      final branchIsCss = sourceRule.isCss || _hasCssPrefix(ruleStrX);
+      if (branchIsCss) {
+        final selectorRule = _stripCssPrefix(ruleStrX);
+        final lastIndex = selectorRule.lastIndexOf('@');
         if (lastIndex == -1) {
-          temp = _getResultLast(_selectCss(ruleStrX.trim()), 'html');
+          temp = _getResultLast(_selectCss(selectorRule.trim()), 'html');
         } else {
           temp = _getResultLast(
-            _selectCss(ruleStrX.substring(0, lastIndex).trim()),
-            ruleStrX.substring(lastIndex + 1),
+            _selectCss(selectorRule.substring(0, lastIndex).trim()),
+            selectorRule.substring(lastIndex + 1),
           );
         }
       } else {
@@ -286,11 +295,18 @@ class AnalyzeByJsoup {
 
   List<dom.Element> _selectCss(String selector) {
     if (selector.isEmpty) return [];
-    try {
-      return _element.querySelectorAll(selector);
-    } catch (_) {
-      return [];
+    return LegadoJsoupSelector.select(_element, selector);
+  }
+
+  static bool _hasCssPrefix(String rule) =>
+      rule.trim().toLowerCase().startsWith('@css:');
+
+  static String _stripCssPrefix(String rule) {
+    final trimmed = rule.trim();
+    if (trimmed.toLowerCase().startsWith('@css:')) {
+      return trimmed.substring(5).trim();
     }
+    return trimmed;
   }
 
   static dom.Element _parse(Object doc) {
@@ -459,7 +475,7 @@ class _ElementsSingle {
           if (rest.isEmpty) return temp.children.toList();
           return _inclusive(temp, (e) => _ownText(e).contains(rest));
         default:
-          return temp.querySelectorAll(rule);
+          return LegadoJsoupSelector.select(temp, rule);
       }
     } catch (_) {
       return [];

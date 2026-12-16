@@ -497,6 +497,91 @@ void main() {
     });
   });
 
+  group('默认 CSS/Jsoup 选择器', () {
+    final rule = AnalyzeRule(content: _selectorHtml);
+
+    test('@css: 支持 Jsoup 扩展伪类', () {
+      expect(
+        rule.getStringList('@css:a#next:contains(下一页)@href'),
+        ['/page/2'],
+      );
+      expect(
+        rule.getStringList('@css:#toc li a:containsOwn(第二)@text'),
+        ['第二章 发展'],
+      );
+      expect(
+        rule.getStringList('@css:#toc li:matches(^第[一三]章.*) a@text'),
+        ['第一章 开端', '第三章 高潮'],
+      );
+      expect(
+        rule.getStringList('@css:.nav a:matchesWholeOwnText(目录)@href'),
+        ['/n2'],
+      );
+      expect(
+        rule.getStringList(
+          '@css:.item:has(span:contains(都市)) p.title a@href',
+        ),
+        ['/2'],
+      );
+      expect(
+        rule.getStringList('@css:#toc li:not(:first-child) a@text'),
+        ['第二章 发展', '第三章 高潮'],
+      );
+      expect(rule.getString('@css:#toc li:eq(1) a@text'), '第二章 发展');
+      expect(rule.getString('@css:#toc li:first-child a@text'), '第一章 开端');
+      expect(rule.getString('@css:#toc li:last-of-type a@text'), '第三章 高潮');
+      expect(rule.getString('@css:#toc li:nth-child(2) a@text'), '第二章 发展');
+      expect(
+        rule.getStringList(
+          r'@css:.cat-link:has(>:last-child:matchesOwn(^分类$))@href',
+        ),
+        ['/cat'],
+      );
+    });
+
+    test('@css: 支持中间伪类索引与组合规则', () {
+      expect(
+        rule.getStringList('@css:.tabs .tab-pane:eq(1) a@href'),
+        ['/tab2'],
+      );
+      expect(rule.getString('@css:.entry p:eq(0) span:eq(1)@text'), 'B');
+      expect(
+        rule.getStringList('@css:.tabs .tab-pane:gt(0) a@text'),
+        ['内容二'],
+      );
+      expect(
+        rule.getStringList('@css:.tabs .tab-pane:lt(1) a@href'),
+        ['/tab1'],
+      );
+      expect(
+        rule.getStringList(
+          '@css:.missing:contains(无) p@text||@css:#toc li:eq(1) a@text',
+        ),
+        ['第二章 发展'],
+      );
+    });
+
+    test('默认模式无 @css 前缀时同样走 Jsoup 选择器', () {
+      expect(
+        rule.getStringList('.item:has(span:contains(都市)) p.title a@href'),
+        ['/2'],
+      );
+      expect(
+        rule.getStringList('div.item p.author a@text'),
+        ['作者：甲', '作者：乙'],
+      );
+      expect(rule.getString('id.toc@li:eq(1) a@text'), '第二章 发展');
+      expect(
+        rule.getStringList('id.toc@li:nth-child(2) a@text'),
+        ['第二章 发展'],
+      );
+      expect(
+        rule.getStringList('@css:.item:has(> p.author) p.title a@href'),
+        ['/1', '/2'],
+      );
+    });
+  });
+
   group('LegadoExpressionJsRuntime', () {
     const runtime = LegadoExpressionJsRuntime();
 
@@ -569,6 +654,45 @@ const _html = '''
 <div id="content">第一段<br>第二段&nbsp;内容<script>var a=1;</script><style>.x{}</style></div>
 <div class="inline">前<span>中</span>后</div>
 <p class="name">【最新章节】遮天</p>
+</body>
+</html>
+''';
+
+const _selectorHtml = '''
+<!DOCTYPE html>
+<html>
+<body>
+<div class="list">
+  <div class="item" data-id="1">
+    <p class="title"><a href="/1">第一本</a></p>
+    <p class="author"><a href="/a1">作者：甲</a></p>
+    <span class="tag">分类：玄幻</span>
+  </div>
+  <div class="item" data-id="2">
+    <p class="title"><a href="/2">第二本</a></p>
+    <p class="author"><a href="/a2">作者：乙</a></p>
+    <span class="tag">分类：都市</span>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab-pane"><a href="/tab1">内容一</a></div>
+  <div class="tab-pane"><a href="/tab2">内容二</a></div>
+</div>
+<div class="entry">
+  <p><span>A</span><span>B</span></p>
+  <p><span>C</span></p>
+</div>
+<ul id="toc">
+  <li><a href="/chapter/1">第一章 开端</a></li>
+  <li><a href="/chapter/2">第二章 发展</a></li>
+  <li><a href="/chapter/3">第三章 高潮</a></li>
+</ul>
+<a id="next" href="/page/2">下一页</a>
+<div class="nav">
+  <a href="/n1">首页</a>
+  <a href="/n2">目录</a>
+</div>
+<a class="cat-link" href="/cat"><i>玄幻</i><b>分类</b></a>
 </body>
 </html>
 ''';

@@ -688,17 +688,87 @@ class LegadoJsoupSelector {
     final results = <dom.Element>[];
     final seen = Set<dom.Element>.identity();
     for (final group in groups) {
-      var matched = candidates
-          .where((element) => _matchesComplex(element, group, null))
-          .toList();
-      for (final filter in group.parts.last.compound.indexFilters) {
-        matched = filter.apply(matched);
-      }
-      for (final element in matched) {
+      for (final element in _selectGroup(candidates, root, group)) {
         if (seen.add(element)) results.add(element);
       }
     }
     return results;
+  }
+
+  static List<dom.Element> _selectGroup(
+    List<dom.Element> candidates,
+    dom.Element root,
+    _ComplexSelector group,
+  ) {
+    if (group.parts.isEmpty) return const [];
+    Set<dom.Element>? previous;
+    for (var i = 0; i < group.parts.length; i++) {
+      final part = group.parts[i];
+      final matched = <dom.Element>[];
+      for (final element in candidates) {
+        if (!_matchesCompound(element, part.compound)) continue;
+        if (i == 0) {
+          if (!_matchesLeading(element, root, group.leading)) continue;
+        } else if (!_isRelatedTo(element, part.combinator, previous!)) {
+          continue;
+        }
+        matched.add(element);
+      }
+      var filtered = matched;
+      for (final filter in part.compound.indexFilters) {
+        filtered = filter.apply(filtered);
+      }
+      final allowed = Set<dom.Element>.identity();
+      allowed.addAll(filtered);
+      previous = allowed;
+    }
+    final allowed = previous ?? const <dom.Element>{};
+    return candidates.where(allowed.contains).toList();
+  }
+
+  static bool _matchesLeading(
+    dom.Element element,
+    dom.Element root,
+    _Combinator leading,
+  ) {
+    switch (leading) {
+      case _Combinator.descendant:
+        return true;
+      case _Combinator.child:
+        return identical(element.parent, root);
+      case _Combinator.adjacent:
+      case _Combinator.sibling:
+        return false;
+    }
+  }
+
+  static bool _isRelatedTo(
+    dom.Element element,
+    _Combinator combinator,
+    Set<dom.Element> previous,
+  ) {
+    switch (combinator) {
+      case _Combinator.descendant:
+        var parent = element.parent;
+        while (parent is dom.Element) {
+          if (previous.contains(parent)) return true;
+          parent = parent.parent;
+        }
+        return false;
+      case _Combinator.child:
+        final parent = element.parent;
+        return parent is dom.Element && previous.contains(parent);
+      case _Combinator.adjacent:
+        final prev = element.previousElementSibling;
+        return prev != null && previous.contains(prev);
+      case _Combinator.sibling:
+        var prev = element.previousElementSibling;
+        while (prev != null) {
+          if (previous.contains(prev)) return true;
+          prev = prev.previousElementSibling;
+        }
+        return false;
+    }
   }
 
   static bool _isDescendantOf(dom.Element element, dom.Element ancestor) {
@@ -1006,6 +1076,14 @@ class _JsoupDom {
       walk(child);
     }
     return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String wholeOwnTextOf(dom.Element element) {
+    final buffer = StringBuffer();
+    for (final node in element.nodes) {
+      if (node is dom.Text) buffer.write(node.data);
+    }
+    return buffer.toString();
   }
 }
 
@@ -1459,6 +1537,11 @@ class _SelectorParser {
         return _SimpleSelector(
           (el) => _JsoupDom.wholeTextOf(el).toLowerCase().contains(needle),
         );
+      case 'containswholeowntext':
+        final needle = _unquote(arg ?? '').toLowerCase();
+        return _SimpleSelector(
+          (el) => _JsoupDom.wholeOwnTextOf(el).toLowerCase().contains(needle),
+        );
       case 'containsdata':
         final needle = _unquote(arg ?? '').toLowerCase();
         return _SimpleSelector(
@@ -1481,6 +1564,12 @@ class _SelectorParser {
         return _SimpleSelector((el) {
           if (regex == null) return false;
           return regex.hasMatch(_JsoupDom.wholeTextOf(el));
+        });
+      case 'matcheswholeowntext':
+        final regex = _JsoupDom.compileRegex(_unquote(arg ?? ''));
+        return _SimpleSelector((el) {
+          if (regex == null) return false;
+          return regex.hasMatch(_JsoupDom.wholeOwnTextOf(el));
         });
       case 'not':
         final groups = _SelectorParser(arg ?? '').parse();
