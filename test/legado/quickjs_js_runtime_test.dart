@@ -98,7 +98,7 @@ void main() {
 
     test('不支持的 java 方法抛出 LegadoJsUnsupportedException', () {
       expect(
-        () => runtime.evaluate('java.webView(null, null, null)', {}),
+        () => runtime.evaluate('java.unknownMethod()', {}),
         throwsA(isA<LegadoJsUnsupportedException>()),
       );
       expect(

@@ -118,6 +118,15 @@ abstract class LegadoJsRuleBindable {
   void popRule();
 }
 
+/// 允许同步解析代码（如 `@webJs` 规则）读写重放记忆表并主动挂起。
+abstract class LegadoJsReplayMemo {
+  /// 读取重放记忆表中的响应数据，不存在时返回 null。
+  Map<String, Object?>? readReplayMemo(String id);
+
+  /// 抛出携带 [request] 的 [LegadoJsSuspendException]，等待外层解析后重放。
+  Never suspendForReplay(LegadoJsPendingRequest request);
+}
+
 /// 支持中断-重放异步网络请求的 JS 运行时。
 abstract class LegadoAsyncJsRuntime implements LegadoJsRuntime {
   Future<Object?> evaluateAsync(String script, Map<String, Object?> bindings);

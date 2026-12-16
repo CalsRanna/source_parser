@@ -5,6 +5,7 @@ import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/legado_http_client.dart';
 import 'package:source_parser/legado/net/url_utils.dart';
 import 'package:source_parser/legado/rule/js_runtime.dart';
+import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 
 /// 把 JS 挂起的网络请求（`java.ajax`、`java.connect`、`java.get` 等）
 /// 解析为 [LegadoResponse]，供重放器写入 [LegadoJsHost] 的响应记忆表。
@@ -17,6 +18,7 @@ class LegadoJsNetworkResolver {
     this.jsRuntime,
     this.jsBindings = const {},
     this.userAgent,
+    this.webViewRunner,
   });
 
   final LegadoHttpClient httpClient;
@@ -26,6 +28,7 @@ class LegadoJsNetworkResolver {
   final LegadoJsRuntime? jsRuntime;
   final Map<String, Object?> jsBindings;
   final String? userAgent;
+  final LegadoWebViewRunner? webViewRunner;
 
   /// [host] 用于读取当前 `source` 绑定里的 headers / cookie 开关。
   Future<Map<String, Object?>> resolve(
@@ -74,6 +77,8 @@ class LegadoJsNetworkResolver {
             body: request.params['body']?.toString(),
             sourceData: sourceData,
           );
+        case 'webView':
+          return await _webView(request, sourceData);
         default:
           return _errorData(
             request.params['url']?.toString() ?? '',
@@ -81,11 +86,105 @@ class LegadoJsNetworkResolver {
           );
       }
     } catch (error) {
+      if (request.kind == 'webView') rethrow;
       return _errorData(
         request.params['url']?.toString() ?? '',
         error.toString(),
       );
     }
+  }
+
+  Future<Map<String, Object?>> _webView(
+    LegadoJsPendingRequest request,
+    Map<String, Object?> sourceData,
+  ) async {
+    final params = request.params;
+    final url = params['url']?.toString() ?? '';
+    final runner = webViewRunner;
+    if (runner == null) {
+      throw LegadoWebViewUnsupportedException(url);
+    }
+    final sourceKey = sourceData['bookSourceUrl']?.toString() ?? '';
+    final isRule = params['isRule'] == true;
+    final result = await runner.load(
+      LegadoWebViewRequest(
+        url: url,
+        html: params['html']?.toString() ?? '',
+        headers: _effectiveHeaders(sourceData, sourceKey),
+        javaScript: params['javaScript']?.toString(),
+        result: isRule ? params['result']?.toString() : null,
+        source: isRule ? sourceData : null,
+        tag: sourceKey,
+        isRule: isRule,
+        cacheFirst: params['cacheFirst'] == true,
+        sourceRegex: params['sourceRegex']?.toString(),
+        overrideUrlRegex: params['overrideUrlRegex']?.toString(),
+        delayMs: _timeoutMs(params['delayMs']) ?? 0,
+        timeoutMs: _timeoutMs(params['timeout']),
+      ),
+    );
+    final headers = <String, Object?>{};
+    result.headers.forEach((key, value) {
+      headers[key] = List<String>.from(value);
+    });
+    return {
+      'url': result.url.isEmpty ? url : result.url,
+      'statusCode': result.statusCode,
+      'message': '',
+      'body': result.body,
+      'headers': headers,
+      'callTimeMs': result.callTimeMs,
+      'cookies': <String, String>{},
+    };
+  }
+
+  Map<String, String> _effectiveHeaders(
+    Map<String, Object?> sourceData,
+    String sourceKey,
+  ) {
+    final headers = <String, String>{};
+    void merge(Object? raw) {
+      if (raw is Map) {
+        raw.forEach((key, value) {
+          if (value != null) headers[key.toString()] = value.toString();
+        });
+        return;
+      }
+      final text = raw?.toString().trim() ?? '';
+      if (text.isEmpty) return;
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is Map) {
+          decoded.forEach((key, value) {
+            if (value != null) headers[key.toString()] = value.toString();
+          });
+        }
+      } catch (_) {
+        // 非 JSON 文本忽略。
+      }
+    }
+
+    merge(sourceData['header']);
+    merge(sourceData['loginHeader']);
+    final hasUa = headers.keys.any((key) => key.toLowerCase() == 'user-agent');
+    if (!hasUa) {
+      headers['User-Agent'] = userAgent ?? AnalyzeUrl.defaultUserAgent;
+    }
+    final sourceEnabledCookieJar = sourceData['enabledCookieJar'] is bool
+        ? sourceData['enabledCookieJar'] as bool
+        : enabledCookieJar;
+    if (sourceEnabledCookieJar && sourceKey.isNotEmpty) {
+      final cookieKey = LegadoUrlUtils.baseUrlOf(sourceKey) != null
+          ? LegadoUrlUtils.subDomain(sourceKey)
+          : sourceKey;
+      final existing = headers.entries
+          .where((entry) => entry.key.toLowerCase() == 'cookie')
+          .map((entry) => entry.value)
+          .firstOrNull;
+      final merged = httpClient.cookieStore?.merge(cookieKey, existing) ?? '';
+      if (merged.isNotEmpty) headers['Cookie'] = merged;
+    }
+    return headers;
   }
 
   Future<Map<String, Object?>> _request(

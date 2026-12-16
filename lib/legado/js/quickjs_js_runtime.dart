@@ -15,7 +15,10 @@ import 'package:source_parser/legado/rule/js_runtime.dart';
 /// - 当原生库不可用（例如未配置 `LIBQUICKJSC_TEST_PATH` 的单元测试环境）且
 ///   提供了 [fallback] 时，自动回退到回退运行时。
 class LegadoQuickJsRuntime
-    implements LegadoAsyncJsRuntime, LegadoJsRuleBindable {
+    implements
+        LegadoAsyncJsRuntime,
+        LegadoJsRuleBindable,
+        LegadoJsReplayMemo {
   LegadoQuickJsRuntime({
     LegadoJsHost? host,
     this.resolver,
@@ -172,6 +175,14 @@ class LegadoQuickJsRuntime
       );
     }
     return LegadoJsException(message);
+  }
+
+  @override
+  Map<String, Object?>? readReplayMemo(String id) => host.getMemo(id);
+
+  @override
+  Never suspendForReplay(LegadoJsPendingRequest request) {
+    throw LegadoJsSuspendException([request]);
   }
 
   @override

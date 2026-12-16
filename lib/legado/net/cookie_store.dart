@@ -129,6 +129,14 @@ class LegadoCookieStore {
     _scheduleSave();
   }
 
+  /// 用一段 `a=1; b=2` 形式的 Cookie 合并并覆盖已有项。
+  void replaceCookie(String key, String cookie) {
+    if (cookie.trim().isEmpty) return;
+    final cookies = _for(key);
+    cookies.addAll(_cookieStringToMap(cookie));
+    _scheduleSave();
+  }
+
   Map<String, dynamic> toJson() {
     return _cookies.map(
       (key, value) => MapEntry(key, Map<String, String>.from(value)),
@@ -144,6 +152,10 @@ class LegadoCookieStore {
     } catch (_) {
       // 持久化失败不影响当次请求。
     }
+  }
+
+  static Map<String, String> parseCookieHeader(String cookie) {
+    return _cookieStringToMap(cookie);
   }
 
   static Map<String, String> _cookieStringToMap(String cookie) {

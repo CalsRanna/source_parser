@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
+import 'package:source_parser/legado/login/legado_login_manager.dart';
 import 'package:source_parser/model/source_entity.dart';
+import 'package:source_parser/page/source_form_page.dart/source_login_page.dart';
 import 'package:source_parser/page/source_form_page.dart/source_form_view_model.dart';
 import 'package:source_parser/page/source_page/component/rule_group_label.dart';
 import 'package:source_parser/page/source_page/component/rule_tile.dart';
@@ -31,6 +34,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
   Widget build(BuildContext context) {
     var appBar = AppBar(
       actions: [
+        Watch((_) => _buildLoginButton()),
         _buildDebugButton(),
         _buildStoreButton(),
       ],
@@ -103,6 +107,30 @@ class _SourceFormPageState extends State<SourceFormPage> {
           value: viewModel.source.value.url,
         )
       ],
+    );
+  }
+
+  Widget _buildLoginButton() {
+    final source = viewModel.source.value;
+    if (!source.isLegado) return const SizedBox.shrink();
+    bool hasLogin = false;
+    try {
+      final legadoSource = LegadoSourceEngine.instance.parseEntity(source);
+      hasLogin = LegadoLoginManager().modeFor(legadoSource) !=
+          LegadoLoginMode.none;
+    } catch (_) {
+      hasLogin = false;
+    }
+    if (!hasLogin) return const SizedBox.shrink();
+    return IconButton(
+      onPressed: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<bool>(
+            builder: (_) => SourceLoginPage(source: source),
+          ),
+        );
+      },
+      icon: const Icon(HugeIcons.strokeRoundedLogin03),
     );
   }
 

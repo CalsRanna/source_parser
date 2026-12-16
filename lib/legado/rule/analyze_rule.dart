@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:html/dom.dart' as dom;
+
 import 'package:source_parser/legado/rule/analyze_by_json_path.dart';
 import 'package:source_parser/legado/rule/analyze_by_jsoup.dart';
 import 'package:source_parser/legado/rule/analyze_by_regex.dart';
@@ -224,7 +226,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       if (rule.trim().isNotEmpty || sourceRule.replaceRegex.isEmpty) {
         switch (sourceRule.mode) {
           case AnalyzeMode.webJs:
-            throw const LegadoJsUnsupportedException('当前阶段暂不支持 @webJs 规则');
+            result = _webJsResult(rule, result);
           case AnalyzeMode.js:
             result = evalJS(rule, result);
           case AnalyzeMode.json:
@@ -303,7 +305,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
       if (rule.trim().isNotEmpty) {
         switch (sourceRule.mode) {
           case AnalyzeMode.webJs:
-            throw const LegadoJsUnsupportedException('当前阶段暂不支持 @webJs 规则');
+            result = _webJsResult(rule, result);
           case AnalyzeMode.js:
             result = evalJS(rule, result);
           case AnalyzeMode.json:
@@ -354,6 +356,85 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   }
 
   // ---------------------------------------------------------------------------
+  // @webJs 规则支持
+  // ---------------------------------------------------------------------------
+
+  /// 执行 `@webJs` 规则：通过重放机制让外层 [LegadoWebViewRunner] 在 WebView 中
+  /// 载入 HTML 并运行页面脚本。
+  String _webJsResult(String jsStr, Object? result) {
+    final runtime = _jsRuntime;
+    if (runtime is! LegadoJsReplayMemo) {
+      throw const LegadoJsUnsupportedException(
+        '当前 JS 运行时暂不支持 @webJs 规则',
+      );
+    }
+    final replay = runtime as LegadoJsReplayMemo;
+    final params = <String, Object?>{
+      'url': _baseUrl,
+      'html': _contentToHtml(_content),
+      'javaScript': jsStr,
+      'result': _encodeWebJsResult(result),
+      'isRule': true,
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('webView', params),
+      kind: 'webView',
+      params: params,
+    );
+    final memo = replay.readReplayMemo(request.id);
+    if (memo == null) {
+      replay.suspendForReplay(request);
+    }
+    return memo['body']?.toString() ?? '';
+  }
+
+  static String _contentToHtml(Object? content) {
+    if (content == null) return '';
+    if (content is String) return content;
+    if (content is dom.Element) return content.outerHtml;
+    if (content is dom.Document) return content.documentElement?.outerHtml ?? '';
+    return content.toString();
+  }
+
+  static String _encodeWebJsResult(Object? result) {
+    if (result == null) return 'null';
+    if (result is String) return jsonEncode(result);
+    if (result is dom.Element) return jsonEncode(result.outerHtml);
+    if (result is dom.Document) {
+      return jsonEncode(result.documentElement?.outerHtml ?? '');
+    }
+    if (result is num || result is bool || result is List || result is Map) {
+      return jsonEncode(result);
+    }
+    return jsonEncode(result.toString());
+  }
+
+  static Object? _parseWebJsObject(String body) {
+    final text = body.trim();
+    if (text.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      return decoded;
+    } catch (_) {
+      return text;
+    }
+  }
+
+  static List<Object> _parseWebJsArray(String body) {
+    final text = body.trim();
+    if (text.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is List) return decoded.cast<Object>().toList();
+      if (decoded is Map) return [Map<String, dynamic>.from(decoded)];
+    } catch (_) {
+      // 非 JSON 时按单行文本处理。
+    }
+    return [text];
+  }
+
+  // ---------------------------------------------------------------------------
   // getElements
   // ---------------------------------------------------------------------------
 
@@ -373,7 +454,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
             _splitNotBlank(rule, '&&'),
           );
         case AnalyzeMode.webJs:
-          throw const LegadoJsUnsupportedException('当前阶段暂不支持 @webJs 规则');
+          result = _parseWebJsObject(_webJsResult(rule, result));
         case AnalyzeMode.js:
           result = evalJS(rule, result);
         case AnalyzeMode.json:
@@ -411,7 +492,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
             _splitNotBlank(rule, '&&'),
           );
         case AnalyzeMode.webJs:
-          throw const LegadoJsUnsupportedException('当前阶段暂不支持 @webJs 规则');
+          result = _parseWebJsArray(_webJsResult(rule, result));
         case AnalyzeMode.js:
           result = evalJS(rule, result);
         case AnalyzeMode.json:

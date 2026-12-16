@@ -40,6 +40,7 @@ class LegadoJsHost {
     LegadoJsCache? cache,
     this.logger,
     this.userAgent,
+    this.onSourceChanged,
   })  : cookieStore = cookieStore ?? LegadoCookieStore(),
         cache = cache ?? LegadoJsCache();
 
@@ -47,6 +48,9 @@ class LegadoJsHost {
   final LegadoJsCache cache;
   final void Function(String message)? logger;
   final String? userAgent;
+
+  /// 书源绑定数据被 `source.*` 修改后的回调（用于持久化变量与登录信息）。
+  final void Function(Map<String, Object?> data)? onSourceChanged;
 
   /// 当前规则分析器（供 `java.getString` 等调用），由运行时压栈/出栈。
   LegadoJsRuleBridge? ruleBridge;
@@ -356,6 +360,12 @@ class LegadoJsHost {
       case 'longToast':
         logger?.call(args.isEmpty ? '' : '${args.first}');
         return null;
+      case 'webView':
+        return _javaWebView(args);
+      case 'webViewGetSource':
+        return _javaWebViewGetSource(args);
+      case 'webViewGetOverrideUrl':
+        return _javaWebViewGetOverrideUrl(args);
       case 'getSource':
         return sourceData;
       case 'getTag':
@@ -554,6 +564,66 @@ class LegadoJsHost {
     return results;
   }
 
+  Object? _javaWebView(List<Object?> args) {
+    final cacheFirst = _asBool(_arg(args, 3));
+    return _javaWebViewRequest(<String, Object?>{
+      'html': _arg(args, 0)?.toString() ?? '',
+      'url': _str(args, 1),
+      'javaScript': _arg(args, 2)?.toString() ?? '',
+      'cacheFirst': cacheFirst,
+      'delayMs': 0,
+    });
+  }
+
+  Object? _javaWebViewGetSource(List<Object?> args) {
+    final sourceRegex = _str(args, 3);
+    final cacheFirst = _asBool(_arg(args, 4));
+    final delayMs = _int(args, 5) ?? 0;
+    return _javaWebViewRequest(<String, Object?>{
+      'html': _arg(args, 0)?.toString() ?? '',
+      'url': _str(args, 1),
+      'javaScript': _arg(args, 2)?.toString() ?? '',
+      'sourceRegex': sourceRegex,
+      'cacheFirst': cacheFirst,
+      'delayMs': delayMs < 0 ? 0 : delayMs,
+    });
+  }
+
+  Object? _javaWebViewGetOverrideUrl(List<Object?> args) {
+    final overrideUrlRegex = _str(args, 3);
+    final cacheFirst = _asBool(_arg(args, 4));
+    final delayMs = _int(args, 5) ?? 0;
+    return _javaWebViewRequest(<String, Object?>{
+      'html': _arg(args, 0)?.toString() ?? '',
+      'url': _str(args, 1),
+      'javaScript': _arg(args, 2)?.toString() ?? '',
+      'overrideUrlRegex': overrideUrlRegex,
+      'cacheFirst': cacheFirst,
+      'delayMs': delayMs < 0 ? 0 : delayMs,
+    });
+  }
+
+  Object? _javaWebViewRequest(Map<String, Object?> params) {
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('webView', params),
+      kind: 'webView',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    return data['body'] ?? '';
+  }
+
+  static bool _asBool(Object? value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final lower = value.trim().toLowerCase();
+      return lower == 'true' || lower == '1';
+    }
+    return false;
+  }
+
   Object? _javaRequest(String method, List<Object?> args) {
     final url = _str(args, 0);
     final params = <String, Object?>{'url': url};
@@ -741,6 +811,7 @@ class LegadoJsHost {
           variables[_str(args, 0)] = _str(args, 1);
           data['variable'] = jsonEncode(variables);
         }
+        _notifyScopeChanged(kind);
         return null;
       case 'get':
         final variables = _variableMap(data);
@@ -751,6 +822,7 @@ class LegadoJsHost {
         final value = _str(args, 1);
         variables[key] = value;
         data['variable'] = jsonEncode(variables);
+        _notifyScopeChanged(kind);
         return value;
       case 'setVariable':
         if (kind == 'source') {
@@ -760,6 +832,7 @@ class LegadoJsHost {
           variables[_str(args, 0)] = _str(args, 1);
           data['variable'] = jsonEncode(variables);
         }
+        _notifyScopeChanged(kind);
         return null;
       case 'getHeaderMap':
         return _jsonMap(data['header']);
@@ -768,10 +841,26 @@ class LegadoJsHost {
       case 'getLoginHeaderMap':
         return _jsonMap(data['loginHeader']);
       case 'putLoginHeader':
-        data['loginHeader'] = _str(args, 0);
+        final value = _arg(args, 0);
+        final headerText = value is String ? value : jsonEncode(value ?? '');
+        data['loginHeader'] = headerText;
+        final headerMap = _jsonMap(headerText);
+        String? cookie;
+        for (final entry in headerMap.entries) {
+          if (entry.key.toLowerCase() == 'cookie') {
+            cookie = entry.value?.toString();
+            break;
+          }
+        }
+        if (cookie != null && cookie.trim().isNotEmpty) {
+          cookieStore.replaceCookie(_sourceCookieKey(data), cookie);
+        }
+        _notifyScopeChanged(kind);
         return null;
       case 'removeLoginHeader':
         data.remove('loginHeader');
+        cookieStore.clear(_sourceCookieKey(data));
+        _notifyScopeChanged(kind);
         return null;
       case 'getLoginInfo':
         return data['loginInfo']?.toString() ?? '';
@@ -781,16 +870,20 @@ class LegadoJsHost {
         final value = _arg(args, 0);
         data['loginInfo'] =
             value is String ? value : jsonEncode(value ?? const {});
+        _notifyScopeChanged(kind);
         return null;
       case 'removeLoginInfo':
         data.remove('loginInfo');
+        _notifyScopeChanged(kind);
         return null;
       case 'hasLogin':
-        return (data['loginInfo']?.toString() ?? '').isNotEmpty;
+        return (data['loginUrl']?.toString() ?? '').trim().isNotEmpty ||
+            _hasLoginForm(data['loginUi']) ||
+            (data['loginInfo']?.toString() ?? '').isNotEmpty;
       case 'hasLoginForm':
-        return false;
+        return _hasLoginForm(data['loginUi']);
       case 'isLoginUiV2':
-        return false;
+        return _isLoginUiV2(data['loginUi']);
       case 'putLyric':
         data['lyric'] = _str(args, 0);
         return null;
@@ -806,6 +899,37 @@ class LegadoJsHost {
         return null;
       default:
         throw _UnsupportedError('$kind.$method 暂不支持');
+    }
+  }
+
+  void _notifyScopeChanged(String kind) {
+    if (kind != 'source') return;
+    onSourceChanged?.call(_dataOf('source'));
+  }
+
+  String _sourceCookieKey(Map<String, Object?> data) {
+    final sourceKey = data['bookSourceUrl']?.toString() ?? '';
+    if (sourceKey.isEmpty) return '';
+    if (LegadoUrlUtils.baseUrlOf(sourceKey) != null) {
+      return LegadoUrlUtils.subDomain(sourceKey);
+    }
+    return sourceKey;
+  }
+
+  static bool _hasLoginForm(Object? loginUi) {
+    final text = loginUi?.toString().trim() ?? '';
+    if (text.isEmpty) return false;
+    return text.replaceAll(RegExp(r'\s+'), '') != '[]';
+  }
+
+  static bool _isLoginUiV2(Object? loginUi) {
+    final text = loginUi?.toString().trim() ?? '';
+    if (!text.startsWith('{')) return false;
+    try {
+      final decoded = jsonDecode(text);
+      return decoded is Map && decoded['version'] == 2;
+    } catch (_) {
+      return false;
     }
   }
 

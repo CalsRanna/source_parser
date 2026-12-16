@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/charset_detector.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
+import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 
 /// Legado 请求的响应结果。
 class LegadoResponse {
@@ -81,6 +82,7 @@ class LegadoHttpClient {
     this.cacheDirectory,
     this.cacheDuration = const Duration(hours: 4),
     this.webViewFetcher,
+    this.webViewRunner,
   }) : _dio = dio ??
             Dio(
               BaseOptions(
@@ -94,6 +96,7 @@ class LegadoHttpClient {
   final Directory? cacheDirectory;
   final Duration? cacheDuration;
   final LegadoWebViewFetcher? webViewFetcher;
+  final LegadoWebViewRunner? webViewRunner;
 
   final Map<String, _CacheEntry> _memoryCache = {};
 
@@ -112,9 +115,77 @@ class LegadoHttpClient {
         _saveResponseCookies(analyzeUrl, response);
         return response;
       }
+      final runner = webViewRunner;
+      if (runner != null) {
+        return _requestWebView(
+          analyzeUrl,
+          runner,
+          useCache: useCache,
+          reacquire: reacquire,
+        );
+      }
       throw LegadoWebViewUnsupportedException(analyzeUrl.requestUrl);
     }
+    return _requestHttp(analyzeUrl, useCache: useCache, reacquire: reacquire);
+  }
 
+  Future<LegadoResponse> _requestWebView(
+    AnalyzeUrl analyzeUrl,
+    LegadoWebViewRunner runner, {
+    required bool useCache,
+    required bool reacquire,
+  }) async {
+    final headers = Map<String, String>.from(analyzeUrl.headerMap);
+    if (analyzeUrl.enabledCookieJar && cookieStore != null) {
+      final merged = cookieStore!.merge(
+        analyzeUrl.cookieKey,
+        _getHeader(headers, 'cookie'),
+      );
+      if (merged.isNotEmpty) {
+        _setHeader(headers, 'Cookie', merged);
+      }
+    }
+    var html = '';
+    var url = analyzeUrl.requestUrl;
+    if (analyzeUrl.httpMethod == LegadoRequestMethod.post) {
+      // 与 Legado 保持一致：POST 先由 HTTP 客户端发送，再把响应 HTML 交给 WebView。
+      final postResponse = await _requestHttp(
+        analyzeUrl,
+        useCache: useCache,
+        reacquire: true,
+      );
+      html = postResponse.body;
+      url = postResponse.url;
+    }
+    final result = await runner.load(
+      LegadoWebViewRequest(
+        url: url,
+        html: html,
+        headers: headers,
+        javaScript: analyzeUrl.webJs,
+        tag: analyzeUrl.sourceKey,
+        delayMs: analyzeUrl.webViewDelayTime,
+        timeoutMs: analyzeUrl.timeout?.inMilliseconds,
+      ),
+    );
+    final response = LegadoResponse(
+      url: result.url.isEmpty ? url : result.url,
+      statusCode: result.statusCode,
+      body: result.body,
+      headers: result.headers,
+      callTimeMs: result.callTimeMs,
+      bytes: utf8.encode(result.body),
+      charset: analyzeUrl.charset,
+    );
+    _saveResponseCookies(analyzeUrl, response);
+    return response;
+  }
+
+  Future<LegadoResponse> _requestHttp(
+    AnalyzeUrl analyzeUrl, {
+    required bool useCache,
+    required bool reacquire,
+  }) async {
     final headers = Map<String, String>.from(analyzeUrl.headerMap);
     final cookieKey = analyzeUrl.cookieKey;
     if (analyzeUrl.enabledCookieJar && cookieStore != null) {
