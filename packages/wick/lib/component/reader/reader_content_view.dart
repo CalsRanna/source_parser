@@ -15,7 +15,6 @@ class ReaderContentView extends StatelessWidget {
   final String pageProgressText;
   final bool isLoading;
   final bool isFirstPage;
-  final bool selectionEnabled;
   final ReaderRenderConfig renderConfig;
   final String? errorText;
   final VoidCallback? onRetry;
@@ -28,7 +27,6 @@ class ReaderContentView extends StatelessWidget {
     required this.pageProgressText,
     required this.isFirstPage,
     required this.renderConfig,
-    this.selectionEnabled = false,
   }) : isLoading = false,
        errorText = null,
        onRetry = null;
@@ -43,8 +41,7 @@ class ReaderContentView extends StatelessWidget {
        headerText = StringConfig.loadingFailed,
        pageProgressText = '',
        isLoading = false,
-       isFirstPage = false,
-       selectionEnabled = false;
+       isFirstPage = false;
 
   const ReaderContentView.loading({super.key, required this.renderConfig})
     : battery = null,
@@ -53,7 +50,6 @@ class ReaderContentView extends StatelessWidget {
       pageProgressText = '',
       isLoading = true,
       isFirstPage = false,
-      selectionEnabled = false,
       errorText = null,
       onRetry = null;
 
@@ -104,7 +100,6 @@ class ReaderContentView extends StatelessWidget {
       renderConfig: renderConfig,
       isLoading: isLoading,
       isFirstPage: isFirstPage,
-      selectionEnabled: selectionEnabled,
       errorMessage: errorText,
       onRetry: onRetry,
     );
@@ -180,7 +175,6 @@ class _Content extends StatelessWidget {
   final ReaderRenderConfig renderConfig;
   final bool isFirstPage;
   final bool isLoading;
-  final bool selectionEnabled;
   final String? errorMessage;
   final VoidCallback? onRetry;
 
@@ -190,7 +184,6 @@ class _Content extends StatelessWidget {
     required this.renderConfig,
     required this.isFirstPage,
     required this.isLoading,
-    required this.selectionEnabled,
     this.errorMessage,
     this.onRetry,
   });
@@ -234,29 +227,16 @@ class _Content extends StatelessWidget {
     }
 
     final textBuilder = ReaderPageTextBuilder(renderConfig: renderConfig);
-    final richText = Builder(
-      builder: (context) {
-        return RichText(
-          overflow: TextOverflow.clip,
-          textAlign: TextAlign.start,
-          textDirection: renderConfig.textDirection,
-          locale: renderConfig.locale,
-          textScaler: renderConfig.textScaler,
-          textWidthBasis: renderConfig.textWidthBasis,
-          textHeightBehavior: renderConfig.textHeightBehavior,
-          selectionColor:
-              Theme.of(context).textSelectionTheme.selectionColor ??
-              Theme.of(context).colorScheme.primaryContainer,
-          selectionRegistrar: selectionEnabled
-              ? SelectionContainer.maybeOf(context)
-              : null,
-          text: textBuilder.buildTextSpan(content, isFirstPage: isFirstPage),
-        );
-      },
+    final contentView = RichText(
+      overflow: TextOverflow.clip,
+      textAlign: TextAlign.start,
+      textDirection: renderConfig.textDirection,
+      locale: renderConfig.locale,
+      textScaler: renderConfig.textScaler,
+      textWidthBasis: renderConfig.textWidthBasis,
+      textHeightBehavior: renderConfig.textHeightBehavior,
+      text: textBuilder.buildTextSpan(content, isFirstPage: isFirstPage),
     );
-    final contentView = selectionEnabled
-        ? SelectionArea(child: richText)
-        : richText;
     return Padding(
       padding: _getPadding(),
       child: SizedBox.expand(child: contentView),

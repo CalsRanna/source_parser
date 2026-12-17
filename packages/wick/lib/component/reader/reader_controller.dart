@@ -48,7 +48,6 @@ class ReaderController {
   final pageIndex = signal(0);
   final theme = signal(Theme());
   final showOverlay = signal(false);
-  final isSelectionMode = signal(false);
   final battery = signal(100);
   final size = signal(Size.zero);
   final error = signal('');
@@ -112,17 +111,6 @@ class ReaderController {
   void dispose() {
     _progressDebounce?.cancel();
     _volumeSubscription.cancel();
-  }
-
-  void enterSelectionMode() {
-    if (isSelectionMode.value) return;
-    isSelectionMode.value = true;
-    showOverlay.value = false;
-  }
-
-  void exitSelectionMode() {
-    if (!isSelectionMode.value) return;
-    isSelectionMode.value = false;
   }
 
   Future<void> forceRefresh() async {
@@ -512,7 +500,6 @@ class ReaderController {
   }
 
   void showUiOverlays() {
-    exitSelectionMode();
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
       overlays: SystemUiOverlay.values,
@@ -529,7 +516,6 @@ class ReaderController {
   // --- 用户交互 ---
 
   void turnPage(TapUpDetails details) {
-    if (isSelectionMode.value) return;
     if (error.value.isNotEmpty) {
       showUiOverlays();
       return;

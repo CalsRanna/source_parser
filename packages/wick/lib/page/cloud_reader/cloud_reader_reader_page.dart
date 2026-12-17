@@ -5,7 +5,6 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/reader/layout/reader_layout_config.dart';
 import 'package:wick/component/reader/reader_view.dart';
-import 'package:wick/config/string_config.dart';
 import 'package:wick/design/design.dart';
 import 'package:wick/model/cloud_book_entity.dart';
 import 'package:wick/page/cloud_reader/cloud_reader_reader_view_model.dart';
@@ -55,6 +54,21 @@ LayoutSlot? _resolveCloudSlot(String name) {
   return null;
 }
 
+IconData _iconForCloudSlotName(String slot, {required bool isDarkMode}) {
+  final resolved = _resolveCloudSlot(slot);
+  if (resolved == LayoutSlot.darkMode && isDarkMode) {
+    return HugeIcons.strokeRoundedSun03;
+  }
+  return resolved == null
+      ? HugeIcons.strokeRoundedMoreVertical
+      : _iconForCloudSlot(resolved);
+}
+
+String _labelForCloudSlotName(String slot) {
+  final resolved = _resolveCloudSlot(slot);
+  return resolved == null ? slot : _labelForCloudSlot(resolved);
+}
+
 @RoutePage()
 class CloudReaderReaderPage extends StatefulWidget {
   final CloudBookEntity book;
@@ -62,66 +76,6 @@ class CloudReaderReaderPage extends StatefulWidget {
 
   @override
   State<CloudReaderReaderPage> createState() => _CloudReaderReaderPageState();
-}
-
-class _CloudFab extends StatelessWidget {
-  final String slot;
-  final bool isDarkMode;
-  final VoidCallback onTap;
-
-  const _CloudFab({
-    required this.slot,
-    required this.isDarkMode,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final resolved = _resolveCloudSlot(slot);
-    final darkMode = resolved == LayoutSlot.darkMode;
-    final icon = darkMode && isDarkMode
-        ? HugeIcons.strokeRoundedSun03
-        : (resolved == null
-              ? HugeIcons.strokeRoundedMoreVertical
-              : _iconForCloudSlot(resolved));
-    final label = resolved == null ? slot : _labelForCloudSlot(resolved);
-    final vibrant = context.m3eAppearance.readerToolbarVibrant;
-    final bg = vibrant ? colors.tertiaryContainer : colors.primaryContainer;
-    final fg = vibrant ? colors.onTertiaryContainer : colors.onPrimaryContainer;
-    return M3ESpringEntrance(
-      child: Tooltip(
-        message: label,
-        child: Semantics(
-          button: true,
-          label: label,
-          child: Material(
-            color: motion.eInk ? colors.surface : bg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: motion.eInk
-                  ? BorderSide(color: colors.outline, width: 1.5)
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: motion.eInk ? colors.onSurface : fg,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _CloudReaderOverlayView extends StatelessWidget {
@@ -205,45 +159,42 @@ class _CloudReaderOverlayView extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (layout.slot6.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16, bottom: 12),
-                    child: _CloudFab(
-                      slot: layout.slot6,
-                      isDarkMode: isDarkMode,
-                      onTap: () => handleTap(context, layout.slot6),
+          if (layout.slot6.isNotEmpty || bottomSlots.isNotEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  M3EDock(
+                    child: M3EFloatingToolbar(
+                      vibrant: vibrant,
+                      fab: layout.slot6.isNotEmpty
+                          ? M3EToolbarFab(
+                              icon: _iconForCloudSlotName(
+                                layout.slot6,
+                                isDarkMode: isDarkMode,
+                              ),
+                              label: _labelForCloudSlotName(layout.slot6),
+                              onTap: () => handleTap(context, layout.slot6),
+                            )
+                          : null,
+                      actions: [
+                        for (final slot in bottomSlots)
+                          slot == LayoutSlot.more.name
+                              ? M3EToolbarAction(
+                                  icon: HugeIcons.strokeRoundedMoreVertical,
+                                  label: '更多',
+                                  onTap: () => _showMoreSheet(context, layout),
+                                )
+                              : _actionFor(context, slot),
+                      ],
                     ),
                   ),
-                if (bottomSlots.isNotEmpty)
-                  Center(
-                    child: M3EDock(
-                      child: M3EFloatingToolbar(
-                        vibrant: vibrant,
-                        actions: [
-                          for (final slot in bottomSlots)
-                            slot == LayoutSlot.more.name
-                                ? M3EToolbarAction(
-                                    icon: HugeIcons.strokeRoundedMoreVertical,
-                                    label: '更多',
-                                    onTap: () =>
-                                        _showMoreSheet(context, layout),
-                                  )
-                                : _actionFor(context, slot),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       );
     });
@@ -284,12 +235,8 @@ class _CloudReaderOverlayView extends StatelessWidget {
     final layoutSlot = _resolveCloudSlot(slot);
     final darkMode = layoutSlot == LayoutSlot.darkMode;
     return M3EToolbarAction(
-      icon: darkMode && isDarkMode
-          ? HugeIcons.strokeRoundedSun03
-          : (layoutSlot == null
-                ? HugeIcons.strokeRoundedMoreVertical
-                : _iconForCloudSlot(layoutSlot)),
-      label: layoutSlot == null ? slot : _labelForCloudSlot(layoutSlot),
+      icon: _iconForCloudSlotName(slot, isDarkMode: isDarkMode),
+      label: _labelForCloudSlotName(slot),
       selected: darkMode && isDarkMode,
       onTap: () => handleTap(context, slot),
     );
@@ -363,16 +310,15 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Watch((context) {
-      return Stack(
-        children: [
-          _buildReaderView(),
-          _buildOverlay(),
-          _buildSelectionEntryOverlay(),
-          _buildSelectionOverlay(),
-        ],
-      );
-    });
+    return Material(
+      type: MaterialType.transparency,
+      child: Watch((context) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [_buildReaderView(), _buildOverlay()],
+        );
+      }),
+    );
   }
 
   @override
@@ -401,7 +347,7 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
 
   Widget _buildOverlay() {
     final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
+    if (!c.showOverlay.value) {
       return const SizedBox();
     }
     return _CloudReaderOverlayView(
@@ -440,65 +386,15 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
             battery: c.battery.value,
             eInkMode: c.eInkMode.value,
             renderConfig: c.renderConfig,
-            selectionEnabled: c.isSelectionMode.value,
             pageTurnMode: c.pageTurnMode.value,
             pageCount: c.pageCount.value,
             controller: c.pageTurnController,
-            onLongPress: c.enterSelectionMode,
             onRetry: c.retry,
             onTapUp: c.turnPage,
             getPageData: c.getPageData,
           );
         });
       },
-    );
-  }
-
-  Widget _buildSelectionEntryOverlay() {
-    final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
-      return const SizedBox();
-    }
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Align(
-          alignment: Alignment.topRight,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const SizedBox(height: 64),
-              M3EExpressiveButton(
-                label: StringConfig.enterSelection,
-                icon: HugeIcons.strokeRoundedCursorMagicSelection02,
-                variant: M3EButtonVariant.tonal,
-                height: 40,
-                onPressed: c.enterSelectionMode,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSelectionOverlay() {
-    final c = viewModel.controller;
-    if (!c.isSelectionMode.value) return const SizedBox();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Align(
-          alignment: Alignment.topRight,
-          child: M3EExpressiveButton(
-            label: StringConfig.exitSelection,
-            icon: HugeIcons.strokeRoundedTick02,
-            height: 40,
-            onPressed: c.exitSelectionMode,
-          ),
-        ),
-      ),
     );
   }
 }

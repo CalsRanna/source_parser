@@ -12,8 +12,6 @@ import 'package:wick/design/design.dart';
 class ShaderPageTurnView extends StatefulWidget {
   final String shaderAsset;
   final PageTurnController controller;
-  final bool gesturesEnabled;
-  final VoidCallback onLongPress;
   final Widget Function(int) pageBuilder;
   final void Function(TapUpDetails) onTapUp;
   final PageTurnMode mode;
@@ -22,8 +20,6 @@ class ShaderPageTurnView extends StatefulWidget {
     super.key,
     required this.shaderAsset,
     required this.controller,
-    required this.gesturesEnabled,
-    required this.onLongPress,
     required this.pageBuilder,
     required this.onTapUp,
     required this.mode,
@@ -98,10 +94,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     }
     if (oldWidget.controller != widget.controller) {
       _bindController();
-    }
-    if (oldWidget.gesturesEnabled && !widget.gesturesEnabled && _isAnimating) {
-      _animationController.stop();
-      _cleanUpAnimation();
     }
   }
 
@@ -230,9 +222,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   }
 
   Widget _buildAnimatingView() {
-    if (!widget.gesturesEnabled) {
-      return widget.pageBuilder(widget.controller.currentIndex);
-    }
     // 向后翻页时反转进度，让 shader 动画方向正确
     final effectiveProgress = _animatingForward ? _progress : 1.0 - _progress;
 
@@ -243,7 +232,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
       child: M3EGestureRegion(
-        onLongPress: widget.onLongPress,
         onHorizontalDragStart: handleDragStart,
         onHorizontalDragUpdate: handleDragUpdate,
         onHorizontalDragEnd: handleDragEnd,
@@ -279,9 +267,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   }
 
   Widget _buildStaticView() {
-    if (!widget.gesturesEnabled) {
-      return widget.pageBuilder(widget.controller.currentIndex);
-    }
     Widget current = RepaintBoundary(
       key: _currentPageKey,
       child: widget.pageBuilder(widget.controller.currentIndex),
@@ -305,7 +290,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
       child: M3EGestureRegion(
-        onLongPress: widget.onLongPress,
         onHorizontalDragStart: handleDragStart,
         onHorizontalDragUpdate: handleDragUpdate,
         onHorizontalDragEnd: handleDragEnd,

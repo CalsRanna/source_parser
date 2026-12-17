@@ -1,12 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart' hide Theme;
 import 'package:get_it/get_it.dart';
-import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/reader/layout/reader_layout_config.dart';
 import 'package:wick/component/reader/reader_view.dart';
-import 'package:wick/config/string_config.dart';
-import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/reader/reader_cache_indicator_view.dart';
 import 'package:wick/page/reader/reader_overlay_view.dart';
@@ -30,16 +27,19 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Watch((context) {
-      var children = [
-        _buildReaderView(),
-        _buildReaderOverlay(),
-        _buildSelectionEntryOverlay(),
-        _buildSelectionOverlay(),
-        _buildReaderCacheIndicator(),
-      ];
-      return Stack(children: children);
-    });
+    return Material(
+      type: MaterialType.transparency,
+      child: Watch((context) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            _buildReaderView(),
+            _buildReaderOverlay(),
+            _buildReaderCacheIndicator(),
+          ],
+        );
+      }),
+    );
   }
 
   @override
@@ -77,7 +77,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Widget _buildReaderOverlay() {
     final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
+    if (!c.showOverlay.value) {
       return const SizedBox();
     }
     return ReaderOverlayView(
@@ -119,11 +119,9 @@ class _ReaderPageState extends State<ReaderPage> {
               battery: c.battery.value,
               eInkMode: c.eInkMode.value,
               renderConfig: c.renderConfig,
-              selectionEnabled: c.isSelectionMode.value,
               pageTurnMode: c.pageTurnMode.value,
               pageCount: c.pageCount.value,
               controller: c.pageTurnController,
-              onLongPress: c.enterSelectionMode,
               onRetry: c.retry,
               onTapUp: c.turnPage,
               getPageData: c.getPageData,
@@ -132,53 +130,5 @@ class _ReaderPageState extends State<ReaderPage> {
         },
       );
     });
-  }
-
-  Widget _buildSelectionEntryOverlay() {
-    final c = viewModel.controller;
-    if (c.isSelectionMode.value || !c.showOverlay.value) {
-      return const SizedBox();
-    }
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Align(
-          alignment: Alignment.topRight,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const SizedBox(height: 64),
-              M3EExpressiveButton(
-                label: StringConfig.enterSelection,
-                icon: HugeIcons.strokeRoundedCursorMagicSelection02,
-                variant: M3EButtonVariant.tonal,
-                height: 40,
-                onPressed: c.enterSelectionMode,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSelectionOverlay() {
-    final c = viewModel.controller;
-    if (!c.isSelectionMode.value) return const SizedBox();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Align(
-          alignment: Alignment.topRight,
-          child: M3EExpressiveButton(
-            label: StringConfig.exitSelection,
-            icon: HugeIcons.strokeRoundedTick02,
-            height: 40,
-            onPressed: c.exitSelectionMode,
-          ),
-        ),
-      ),
-    );
   }
 }

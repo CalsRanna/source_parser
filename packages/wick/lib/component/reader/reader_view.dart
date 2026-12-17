@@ -13,11 +13,9 @@ class ReaderView extends StatelessWidget {
   final int battery;
   final bool eInkMode;
   final ReaderRenderConfig renderConfig;
-  final bool selectionEnabled;
   final PageTurnMode pageTurnMode;
   final int pageCount;
   final PageTurnController controller;
-  final VoidCallback onLongPress;
   final VoidCallback? onRetry;
   final void Function(TapUpDetails) onTapUp;
   final ({
@@ -37,11 +35,9 @@ class ReaderView extends StatelessWidget {
     required this.battery,
     required this.eInkMode,
     required this.renderConfig,
-    required this.selectionEnabled,
     required this.pageTurnMode,
     required this.pageCount,
     required this.controller,
-    required this.onLongPress,
     this.onRetry,
     required this.onTapUp,
     required this.getPageData,
@@ -84,15 +80,12 @@ class ReaderView extends StatelessWidget {
         pageProgressText: pageData.footer,
         renderConfig: renderConfig,
         isFirstPage: pageData.isFirstPage,
-        selectionEnabled: selectionEnabled,
       );
     }
 
     if (mode == PageTurnMode.none) {
       return NonePageTurnView(
         controller: controller,
-        gesturesEnabled: !selectionEnabled,
-        onLongPress: onLongPress,
         pageBuilder: pageBuilder,
         onTapUp: onTapUp,
       );
@@ -108,8 +101,6 @@ class ReaderView extends StatelessWidget {
     return ShaderPageTurnView(
       shaderAsset: shaderAsset,
       controller: controller,
-      gesturesEnabled: !selectionEnabled,
-      onLongPress: onLongPress,
       pageBuilder: pageBuilder,
       onTapUp: onTapUp,
       mode: mode,

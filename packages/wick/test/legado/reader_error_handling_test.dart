@@ -103,11 +103,9 @@ void main() {
               battery: 100,
               eInkMode: false,
               renderConfig: ReaderRenderConfig(),
-              selectionEnabled: false,
               pageTurnMode: PageTurnMode.none,
               pageCount: 0,
               controller: PageTurnController(),
-              onLongPress: () {},
               onRetry: () {
                 retried++;
                 setState(() => errorText = null);

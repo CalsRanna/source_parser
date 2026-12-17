@@ -119,47 +119,6 @@ class _ButtonPositionBottomSheet extends StatelessWidget {
   }
 }
 
-class _PreviewFab extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PreviewFab({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    return M3ESpringEntrance(
-      child: Tooltip(
-        message: label,
-        child: Material(
-          color: colors.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: motion.eInk
-                ? BorderSide(color: colors.outline, width: 1.5)
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: Icon(icon, size: 24, color: colors.onPrimaryContainer),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
   final viewModel = GetIt.instance.get<LayoutViewModel>();
 
@@ -235,19 +194,14 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16, bottom: 12),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: _PreviewFab(
+                  M3EDock(
+                    child: M3EFloatingToolbar(
+                      vibrant: context.m3eAppearance.readerToolbarVibrant,
+                      fab: M3EToolbarFab(
                         icon: _iconForSlotName(layout.slot6),
                         label: _labelForSlotName(layout.slot6),
                         onTap: () => showSlotSheet(context, 6),
                       ),
-                    ),
-                  ),
-                  M3EDock(
-                    child: M3EFloatingToolbar(
                       actions: [
                         _slotAction(context, layout.slot2, 2),
                         _slotAction(context, layout.slot3, 3),

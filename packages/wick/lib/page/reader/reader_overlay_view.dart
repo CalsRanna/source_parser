@@ -144,45 +144,39 @@ class ReaderOverlayView extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (layout.slot6.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16, bottom: 12),
-                    child: _OverlayFab(
-                      icon: _iconForSlot(layout.slot6),
-                      label: _labelForSlot(layout.slot6),
-                      onTap: () => handleTap(context, layout.slot6),
+          if (layout.slot6.isNotEmpty || bottomSlots.isNotEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  M3EDock(
+                    child: M3EFloatingToolbar(
+                      vibrant: vibrant,
+                      fab: layout.slot6.isNotEmpty
+                          ? M3EToolbarFab(
+                              icon: _iconForSlot(layout.slot6),
+                              label: _labelForSlot(layout.slot6),
+                              onTap: () => handleTap(context, layout.slot6),
+                            )
+                          : null,
+                      actions: [
+                        for (final slot in bottomSlots)
+                          slot == LayoutSlot.more.name
+                              ? M3EToolbarAction(
+                                  icon: HugeIcons.strokeRoundedMoreVertical,
+                                  label: '更多',
+                                  onTap: () => _showMoreSheet(context, layout),
+                                )
+                              : _actionFor(context, slot),
+                      ],
                     ),
                   ),
-                if (bottomSlots.isNotEmpty)
-                  Center(
-                    child: M3EDock(
-                      child: M3EFloatingToolbar(
-                        vibrant: vibrant,
-                        actions: [
-                          for (final slot in bottomSlots)
-                            slot == LayoutSlot.more.name
-                                ? M3EToolbarAction(
-                                    icon: HugeIcons.strokeRoundedMoreVertical,
-                                    label: '更多',
-                                    onTap: () =>
-                                        _showMoreSheet(context, layout),
-                                  )
-                                : _actionFor(context, slot),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       );
     });
@@ -296,58 +290,6 @@ class ReaderOverlayView extends StatelessWidget {
                       ),
                   ],
                 ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OverlayFab extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _OverlayFab({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final vibrant = context.m3eAppearance.readerToolbarVibrant;
-    final bg = vibrant ? colors.tertiaryContainer : colors.primaryContainer;
-    final fg = vibrant ? colors.onTertiaryContainer : colors.onPrimaryContainer;
-    return M3ESpringEntrance(
-      child: Tooltip(
-        message: label,
-        child: Semantics(
-          button: true,
-          label: label,
-          child: Material(
-            color: motion.eInk ? colors.surface : bg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: motion.eInk
-                  ? BorderSide(color: colors.outline, width: 1.5)
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: motion.eInk ? colors.onSurface : fg,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

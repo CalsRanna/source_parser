@@ -65,32 +65,34 @@ class M3EFloatingToolbar extends StatelessWidget {
         ? colors.onPrimaryContainer
         : colors.onSecondaryContainer;
 
-    final bar = Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: motion.eInk ? colors.surface : barBg,
-        borderRadius: BorderRadius.circular(9999),
-        border: motion.eInk
-            ? Border.all(color: colors.outline, width: 1.5)
-            : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final action in actions)
-            _ToolbarButton(
-              icon: action.icon,
-              label: action.label,
-              selected: action.selected,
-              onTap: action.onTap,
-              foreground: barFg,
-              selectedBackground: activeBg,
-              selectedForeground: activeFg,
+    final Widget? bar = actions.isEmpty
+        ? null
+        : Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: motion.eInk ? colors.surface : barBg,
+              borderRadius: BorderRadius.circular(9999),
+              border: motion.eInk
+                  ? Border.all(color: colors.outline, width: 1.5)
+                  : null,
             ),
-        ],
-      ),
-    );
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final action in actions)
+                  _ToolbarButton(
+                    icon: action.icon,
+                    label: action.label,
+                    selected: action.selected,
+                    onTap: action.onTap,
+                    foreground: barFg,
+                    selectedBackground: activeBg,
+                    selectedForeground: activeFg,
+                  ),
+              ],
+            ),
+          );
 
     Widget? fabWidget;
     if (fab != null) {
@@ -112,8 +114,9 @@ class M3EFloatingToolbar extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        bar,
-        if (fabWidget != null) ...[const SizedBox(width: 8), fabWidget],
+        ?bar,
+        if (bar != null && fabWidget != null) const SizedBox(width: 8),
+        ?fabWidget,
       ],
     );
   }

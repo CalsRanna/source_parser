@@ -4,16 +4,12 @@ import 'package:wick/design/design.dart';
 
 class NonePageTurnView extends StatefulWidget {
   final PageTurnController controller;
-  final bool gesturesEnabled;
-  final VoidCallback onLongPress;
   final Widget Function(int) pageBuilder;
   final void Function(TapUpDetails) onTapUp;
 
   const NonePageTurnView({
     super.key,
     required this.controller,
-    required this.gesturesEnabled,
-    required this.onLongPress,
     required this.pageBuilder,
     required this.onTapUp,
   });
@@ -25,11 +21,7 @@ class NonePageTurnView extends StatefulWidget {
 class _NonePageTurnViewState extends State<NonePageTurnView> {
   @override
   Widget build(BuildContext context) {
-    if (!widget.gesturesEnabled) {
-      return widget.pageBuilder(widget.controller.currentIndex);
-    }
     return M3EInkWell(
-      onLongPress: widget.onLongPress,
       onTapUp: widget.onTapUp,
       child: widget.pageBuilder(widget.controller.currentIndex),
     );
