@@ -1,7 +1,7 @@
 name: wick
 description: Material 3 Expressive novel reader powered by Legado text sources.
 publish_to: none
-version: 1.4.0+632
+version: 1.5.0+633
 
 environment:
   sdk: ^3.9.0

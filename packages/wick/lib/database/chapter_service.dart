@@ -12,6 +12,16 @@ class ChapterService {
     await laconic.table('chapters').insert(data);
   }
 
+  /// 用新的章节列表替换指定书籍的全部章节。
+  Future<void> replaceChapters(
+    int bookId,
+    List<ChapterEntity> chapters,
+  ) async {
+    await destroyChapters(bookId);
+    if (chapters.isEmpty) return;
+    await addChapters(chapters);
+  }
+
   Future<void> destroyChapters(int bookId) async {
     var laconic = DatabaseService.instance.laconic;
     await laconic.table('chapters').where('book_id', bookId).delete();

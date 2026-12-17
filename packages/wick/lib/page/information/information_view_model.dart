@@ -38,33 +38,97 @@ class InformationViewModel {
     isInShelf.value = !isInShelf.value;
     var bookshelfViewModel = GetIt.instance.get<BookshelfViewModel>();
     if (isInShelf.value) {
-      bookshelfViewModel.books.value.add(book);
-      await BookService().addBook(book);
-      var newBook = await BookService().getBookByName(book.name);
-      availableSources.value = availableSources.value
-          .map((item) => item.copyWith(bookId: newBook.id))
-          .toList();
-      await AvailableSourceService()
-          .addAvailableSources(availableSources.value);
-      covers.value = covers.value
-          .map((item) => item.copyWith(bookId: newBook.id))
-          .toList();
-      await CoverService().addCovers(covers.value);
-      chapters.value = chapters.value
-          .map((item) => item.copyWith(bookId: newBook.id))
-          .toList();
-      await ChapterService().addChapters(chapters.value);
-      unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'addBookShelf'));
+      final storedBook = await _ensureBookInShelf(book);
+      this.book.value = storedBook;
+      bookshelfViewModel.books.value.add(storedBook);
+      unawaited(
+        LegadoSourceEvents.dispatchBookEvent(storedBook, 'addBookShelf'),
+      );
     } else {
       bookshelfViewModel.books.value.removeWhere((item) => item.id == book.id);
       await BookService().destroyBook(book.id);
+      await ChapterService().destroyChapters(book.id);
       unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'delBookShelf'));
     }
+  }
+
+  /// 确保书籍已入库，并把当前详情页的可用书源、封面、章节关联到该书的真实主键。
+  ///
+  /// 不同书源可能存在同名书，必须使用插入返回的主键或按（书名 + 书源）匹配，
+  /// 不能用书名回查，否则会把新书源的数据挂到旧书源的书籍上。
+  Future<BookEntity> _ensureBookInShelf(BookEntity book) async {
+    final service = BookService();
+    var storedBook = await service.findBook(book);
+    if (storedBook == null) {
+      final chapterCount = chapters.value.isNotEmpty
+          ? chapters.value.length
+          : book.chapterCount;
+      final id = await service.addBook(
+        book.copyWith(chapterCount: chapterCount),
+      );
+      storedBook = book.copyWith(id: id, chapterCount: chapterCount);
+    } else {
+      storedBook = storedBook.copyWith(
+        author: book.author.isEmpty ? storedBook.author : book.author,
+        catalogueUrl: book.catalogueUrl.isEmpty
+            ? storedBook.catalogueUrl
+            : book.catalogueUrl,
+        category: book.category.isEmpty ? storedBook.category : book.category,
+        chapterCount: chapters.value.isNotEmpty
+            ? chapters.value.length
+            : (book.chapterCount > 0
+                ? book.chapterCount
+                : storedBook.chapterCount),
+        cover: book.cover.isEmpty ? storedBook.cover : book.cover,
+        introduction: book.introduction.isEmpty
+            ? storedBook.introduction
+            : book.introduction,
+        latestChapter: book.latestChapter.isEmpty
+            ? storedBook.latestChapter
+            : book.latestChapter,
+        status: book.status.isEmpty ? storedBook.status : book.status,
+        updatedAt: book.updatedAt.isEmpty
+            ? storedBook.updatedAt
+            : book.updatedAt,
+        url: book.url.isEmpty ? storedBook.url : book.url,
+        words: book.words.isEmpty ? storedBook.words : book.words,
+        sourceId: book.sourceId > 0 ? book.sourceId : storedBook.sourceId,
+      );
+      await service.updateBook(storedBook);
+    }
+    final bookId = storedBook.id;
+    if (availableSources.value.isNotEmpty) {
+      availableSources.value = availableSources.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await AvailableSourceService()
+          .addAvailableSources(availableSources.value);
+    }
+    if (covers.value.isNotEmpty) {
+      covers.value = covers.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await CoverService().addCovers(covers.value);
+    }
+    if (chapters.value.isNotEmpty) {
+      chapters.value = chapters.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await ChapterService().replaceChapters(bookId, chapters.value);
+    }
+    return storedBook;
   }
 
   Future<void> initSignals(InformationEntity information) async {
     var bookId = information.book.id;
     isInShelf.value = await BookService().checkIsInShelf(bookId);
+    if (!isInShelf.value) {
+      final existing = await BookService().findBook(information.book);
+      if (existing != null) {
+        bookId = existing.id;
+        isInShelf.value = true;
+      }
+    }
     if (isInShelf.value) {
       book.value = await BookService().getBook(bookId);
       availableSources.value =
@@ -148,27 +212,20 @@ class InformationViewModel {
   }
 
   Future<void> navigateReaderPage(BuildContext context, BookEntity book) async {
+    BookEntity storedBook;
     if (!isInShelf.value) {
-      var copiedBook = book.copyWith(chapterCount: chapters.value.length);
-      await BookService().addBook(copiedBook);
-      var storedBook = await BookService().getBookByName(book.name);
-      availableSources.value = availableSources.value
-          .map((item) => item.copyWith(bookId: storedBook.id))
-          .toList();
-      await AvailableSourceService()
-          .addAvailableSources(availableSources.value);
-      covers.value = covers.value
-          .map((item) => item.copyWith(bookId: storedBook.id))
-          .toList();
-      await CoverService().addCovers(covers.value);
-      chapters.value = chapters.value
-          .map((item) => item.copyWith(bookId: storedBook.id))
-          .toList();
-      await ChapterService().addChapters(chapters.value);
+      storedBook = await _ensureBookInShelf(book);
+      this.book.value = storedBook;
       isInShelf.value = true;
-      unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'addBookShelf'));
+      GetIt.instance.get<BookshelfViewModel>().books.value.add(storedBook);
+      unawaited(
+        LegadoSourceEvents.dispatchBookEvent(storedBook, 'addBookShelf'),
+      );
+    } else {
+      storedBook = book.id > 0
+          ? await BookService().getBook(book.id)
+          : await BookService().findBook(book) ?? book;
     }
-    var storedBook = await BookService().getBookByName(book.name);
     if (!context.mounted) return;
     ReaderRoute(book: storedBook).push(context);
   }
