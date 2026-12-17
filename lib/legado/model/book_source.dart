@@ -187,6 +187,22 @@ class LegadoBookSource {
     );
   }
 
+  /// 校验/调试搜索使用的关键字。
+  ///
+  /// 与 Legado 的 `BookSource.getCheckKeyword` 保持一致：`ruleSearch.checkKeyWord`
+  /// 非空且不包含 `http`、`::`、`++`、`--` 时优先使用，否则回退到 [defaultKeyword]。
+  String getCheckKeyword(String defaultKeyword) {
+    final keyword = ruleSearch.checkKeyWord;
+    if (keyword.trim().isNotEmpty &&
+        !keyword.contains('http') &&
+        !keyword.contains('::') &&
+        !keyword.contains('++') &&
+        !keyword.contains('--')) {
+      return keyword;
+    }
+    return defaultKeyword;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       ...extra,

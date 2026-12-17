@@ -841,10 +841,12 @@ class Parser {
   static Future<bool> _validateLegado(Source source, String credential) async {
     try {
       final entity = SourceEntity.fromJson(source.toJson());
+      final legadoSource = LegadoSourceEngine.instance.parse(source);
+      final keyword = legadoSource.getCheckKeyword(credential);
       var valid = false;
       await for (final result in LegadoSourceEngine.instance.debug(
         entity,
-        credential: credential,
+        credential: keyword,
       )) {
         if (result.title != '正文') continue;
         try {

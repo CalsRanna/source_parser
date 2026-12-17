@@ -211,12 +211,21 @@ class LegadoSourceEngine {
     );
   }
 
+  /// 未指定校验关键字时书源调试使用的默认搜索词。
+  static const defaultDebugCredential = '都市';
+
   /// 书源调试：依次执行搜索、详情、目录、正文并产出各阶段结果。
+  ///
+  /// 搜索词：[credential] 显式传入时优先使用；未传入时取书源
+  /// `ruleSearch.checkKeyWord`（见 [LegadoBookSource.getCheckKeyword]），
+  /// 未配置或无效时回退到 [defaultDebugCredential]。
   Stream<DebugResultEntity> debug(
     SourceEntity sourceEntity, {
-    String credential = '都市',
+    String? credential,
   }) async* {
     final source = parseEntity(sourceEntity);
+    final keyword =
+        credential ?? source.getCheckKeyword(defaultDebugCredential);
     final runner = LegadoFlowRunner(
       engine: this,
       source: source,
@@ -226,7 +235,7 @@ class LegadoSourceEngine {
 
     List<Book> books;
     try {
-      books = await runner.search(credential, trace: trace);
+      books = await runner.search(keyword, trace: trace);
       yield DebugResultEntity(
         title: '搜索',
         html: trace.searchHtml,

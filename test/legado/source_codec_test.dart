@@ -202,6 +202,27 @@ void main() {
       expect(source.bookSourceType, 2);
       expect(SourceCodec.fromLegado(source).type, 'image');
     });
+
+    test('校验关键字优先取 ruleSearch.checkKeyWord', () {
+      final source = LegadoBookSource.fromJson({
+        'bookSourceUrl': 'u',
+        'bookSourceName': 'n',
+        'ruleSearch': {'checkKeyWord': '诡秘'},
+      });
+      expect(source.getCheckKeyword('都市'), '诡秘');
+    });
+
+    test('checkKeyWord 为空或为无效值时回退到默认关键字', () {
+      final cases = ['', '   ', 'https://example.com/book/1', 'a::b', 'a++b', 'a--b'];
+      for (final value in cases) {
+        final source = LegadoBookSource.fromJson({
+          'bookSourceUrl': 'u',
+          'bookSourceName': 'n',
+          'ruleSearch': {'checkKeyWord': value},
+        });
+        expect(source.getCheckKeyword('都市'), '都市', reason: 'checkKeyWord="$value"');
+      }
+    });
   });
 }
 

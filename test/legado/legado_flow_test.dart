@@ -682,6 +682,31 @@ void main() {
       expect(queryLog.first['key'], '都市');
     });
 
+    test('调试优先使用 ruleSearch.checkKeyWord 作为搜索关键字', () async {
+      final json = searchSourceJson();
+      (json['ruleSearch'] as Map<String, dynamic>)['checkKeyWord'] = '诡秘';
+      final engine = LegadoSourceEngine.instance;
+      await engine.debug(entityFrom(json)).toList();
+      expect(queryLog.first['key'], '诡秘');
+    });
+
+    test('调试中显式传入的关键字优先于 checkKeyWord', () async {
+      final json = searchSourceJson();
+      (json['ruleSearch'] as Map<String, dynamic>)['checkKeyWord'] = '诡秘';
+      final engine = LegadoSourceEngine.instance;
+      await engine.debug(entityFrom(json), credential: '自定义').toList();
+      expect(queryLog.first['key'], '自定义');
+    });
+
+    test('checkKeyWord 为链接或含特殊分隔符时回退到默认关键字', () async {
+      final json = searchSourceJson();
+      (json['ruleSearch'] as Map<String, dynamic>)['checkKeyWord'] =
+          'https://example.com/book/1';
+      final engine = LegadoSourceEngine.instance;
+      await engine.debug(entityFrom(json)).toList();
+      expect(queryLog.first['key'], '都市');
+    });
+
     test('调试出错时输出错误结果并终止后续阶段', () async {
       final json = searchSourceJson()..['searchUrl'] = '';
       final engine = LegadoSourceEngine.instance;
