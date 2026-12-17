@@ -92,13 +92,12 @@ class _EmptyArtPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final raw = polygon.toPath();
     final bounds = raw.getBounds();
+    final sx = (size.width - 8) / bounds.width;
+    final sy = (size.height - 8) / bounds.height;
     final matrix = Matrix4.identity()
-      ..translate(4, 4)
-      ..scale(
-        (size.width - 8) / bounds.width,
-        (size.height - 8) / bounds.height,
-      )
-      ..translate(-bounds.left, -bounds.top);
+      ..translateByDouble(4, 4, 0, 1)
+      ..scaleByDouble(sx, sy, 1, 1)
+      ..translateByDouble(-bounds.left, -bounds.top, 0, 1);
     final path = raw.transform(matrix.storage);
     canvas.drawPath(path, Paint()..color = fill);
     if (stroke != null) {

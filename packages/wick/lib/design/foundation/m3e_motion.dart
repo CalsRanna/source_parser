@@ -165,7 +165,7 @@ class M3ESpringEntrance extends StatefulWidget {
 class _M3ESpringEntranceState extends State<M3ESpringEntrance>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _curve;
+  late Animation<double> _curve;
   bool _initialized = false;
 
   @override
@@ -231,7 +231,6 @@ class _M3ESpringEntranceState extends State<M3ESpringEntrance>
       vsync: this,
       duration: const Duration(milliseconds: 360),
     );
-    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
     if (widget.visible) _controller.value = 1;
   }
 }

@@ -154,7 +154,8 @@ class M3EToolbarFab {
 class _M3EDockEntranceState extends State<M3EDockEntrance>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _curve;
+  late Animation<double> _curve;
+  bool _initialized = false;
 
   @override
   Widget build(BuildContext context) {
@@ -177,13 +178,15 @@ class _M3EDockEntranceState extends State<M3EDockEntrance>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
     final motion = context.m3eMotion;
     _controller.duration = motion.slowDuration;
     _curve = CurvedAnimation(
       parent: _controller,
       curve: motion.enabled ? motion.slowSpatialCurve : Curves.linear,
     );
-    if (_controller.isDismissed) _controller.forward();
+    _controller.forward();
   }
 
   @override
@@ -199,7 +202,6 @@ class _M3EDockEntranceState extends State<M3EDockEntrance>
       vsync: this,
       duration: const Duration(milliseconds: 460),
     );
-    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
   }
 }
 

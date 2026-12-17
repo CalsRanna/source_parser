@@ -88,10 +88,12 @@ class _ShapeAvatarPainter extends CustomPainter {
     );
     final raw = polygon.toPath();
     final bounds = raw.getBounds();
+    final sx = target.width / bounds.width;
+    final sy = target.height / bounds.height;
     final matrix = Matrix4.identity()
-      ..translate(target.left, target.top)
-      ..scale(target.width / bounds.width, target.height / bounds.height)
-      ..translate(-bounds.left, -bounds.top);
+      ..translateByDouble(target.left, target.top, 0, 1)
+      ..scaleByDouble(sx, sy, 1, 1)
+      ..translateByDouble(-bounds.left, -bounds.top, 0, 1);
     final path = raw.transform(matrix.storage);
     canvas.drawPath(path, Paint()..color = fill);
     if (stroke != null) {

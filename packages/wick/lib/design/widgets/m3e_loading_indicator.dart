@@ -98,13 +98,16 @@ class _LoadingPainter extends CustomPainter {
     );
     final bounds = path.getBounds();
     final target = radius * 1.25 * scale;
+    final ratio = target / math.max(bounds.width, bounds.height);
     final matrix = Matrix4.identity()
-      ..translate(center.dx, center.dy)
+      ..translateByDouble(center.dx, center.dy, 0, 1)
       ..rotateZ(rotation)
-      ..scale(target / math.max(bounds.width, bounds.height))
-      ..translate(
+      ..scaleByDouble(ratio, ratio, 1, 1)
+      ..translateByDouble(
         -(bounds.left + bounds.width / 2),
         -(bounds.top + bounds.height / 2),
+        0,
+        1,
       );
     final transformed = path.transform(matrix.storage);
     canvas.drawPath(transformed, Paint()..color = primary);

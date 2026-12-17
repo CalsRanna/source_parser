@@ -102,9 +102,11 @@ class M3EShapes extends ThemeExtension<M3EShapes> {
   Path path(M3EExpressiveShape shape, Size size) {
     final raw = polygon(shape).toPath();
     final bounds = raw.getBounds();
+    final sx = size.width / bounds.width;
+    final sy = size.height / bounds.height;
     final matrix = Matrix4.identity()
-      ..scale(size.width / bounds.width, size.height / bounds.height)
-      ..translate(-bounds.left, -bounds.top);
+      ..scaleByDouble(sx, sy, 1, 1)
+      ..translateByDouble(-bounds.left, -bounds.top, 0, 1);
     return raw.transform(matrix.storage);
   }
 
@@ -127,9 +129,11 @@ class _PolygonClipper extends CustomClipper<Path> {
   Path getClip(Size size) {
     final raw = polygon.toPath();
     final bounds = raw.getBounds();
+    final sx = size.width / bounds.width;
+    final sy = size.height / bounds.height;
     final matrix = Matrix4.identity()
-      ..scale(size.width / bounds.width, size.height / bounds.height)
-      ..translate(-bounds.left, -bounds.top);
+      ..scaleByDouble(sx, sy, 1, 1)
+      ..translateByDouble(-bounds.left, -bounds.top, 0, 1);
     return raw.transform(matrix.storage);
   }
 
