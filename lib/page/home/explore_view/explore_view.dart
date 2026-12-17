@@ -178,6 +178,10 @@ class _ExploreViewState extends State<ExploreView>
     );
     return EasyRefresh(
       onRefresh: () => handleRefresh(),
+      onLoad: () async {
+        final hasMore = await exploreViewModel.loadMore();
+        return hasMore ? IndicatorResult.success : IndicatorResult.noMore;
+      },
       child: listView,
     );
   }
@@ -188,10 +192,21 @@ class _ExploreViewState extends State<ExploreView>
     final layout = result.layout;
     final books = result.books;
     final title = result.title;
+    final categoryKey = result.key;
     return switch (layout) {
       'banner' => _Banner(key: ValueKey(title), books: books),
-      'card' => _List(key: ValueKey(title), books: books, title: title),
-      'grid' => _Grid(key: ValueKey(title), books: books, title: title),
+      'card' => _List(
+          key: ValueKey(title),
+          books: books,
+          title: title,
+          categoryKey: categoryKey,
+        ),
+      'grid' => _Grid(
+          key: ValueKey(title),
+          books: books,
+          title: title,
+          categoryKey: categoryKey,
+        ),
       _ => const SizedBox(),
     };
   }
@@ -200,7 +215,13 @@ class _ExploreViewState extends State<ExploreView>
 class _Grid extends StatelessWidget {
   final List<Book> books;
   final String title;
-  const _Grid({super.key, required this.books, required this.title});
+  final String categoryKey;
+  const _Grid({
+    super.key,
+    required this.books,
+    required this.title,
+    this.categoryKey = '',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +300,11 @@ class _Grid extends StatelessWidget {
   }
 
   void handleTap(BuildContext context) {
-    ExploreListRoute(books: books, title: title).push(context);
+    ExploreListRoute(
+      books: books,
+      title: title,
+      categoryKey: categoryKey,
+    ).push(context);
   }
 }
 
@@ -379,7 +404,13 @@ class _GridTile extends StatelessWidget {
 class _List extends StatelessWidget {
   final List<Book> books;
   final String title;
-  const _List({super.key, required this.books, required this.title});
+  final String categoryKey;
+  const _List({
+    super.key,
+    required this.books,
+    required this.title,
+    this.categoryKey = '',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +469,11 @@ class _List extends StatelessWidget {
   }
 
   void handleTap(BuildContext context) {
-    ExploreListRoute(books: books, title: title).push(context);
+    ExploreListRoute(
+      books: books,
+      title: title,
+      categoryKey: categoryKey,
+    ).push(context);
   }
 }
 

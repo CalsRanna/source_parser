@@ -361,6 +361,76 @@ void main() {
       );
       expect(await runner.explore(), isEmpty);
     });
+
+    test('分页分类返回 key 与 hasMore，非分页分类不翻页', () async {
+      final json = searchSourceJson()
+        ..['exploreUrl'] =
+            '可翻页::$baseUrl/explore/1?page={{page}}&&固定::$baseUrl/explore/2'
+        ..['ruleExplore'] = <String, dynamic>{
+          'bookList': 'class.item',
+          'name': 'class.name@text',
+          'bookUrl': 'class.link@href',
+        };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final results = await runner.explore(page: 2);
+      expect(results, hasLength(2));
+      expect(results[0].key, '$baseUrl/explore/1?page={{page}}');
+      expect(results[0].hasMore, isTrue);
+      expect(results[1].key, '$baseUrl/explore/2');
+      expect(results[1].hasMore, isFalse);
+      expect(
+        queryLog.map((entry) => entry['page']).toList(),
+        ['2', isNull],
+      );
+    });
+
+    test('onlyPaging 只请求带页码占位符的分类', () async {
+      final json = searchSourceJson()
+        ..['exploreUrl'] =
+            '可翻页::$baseUrl/explore/1?page={{page}}&&固定::$baseUrl/explore/2'
+        ..['ruleExplore'] = <String, dynamic>{
+          'bookList': 'class.item',
+          'name': 'class.name@text',
+          'bookUrl': 'class.link@href',
+        };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final results = await runner.explore(page: 3, onlyPaging: true);
+      expect(results.map((r) => r.title).toList(), ['可翻页']);
+      expect(queryLog, hasLength(1));
+      expect(queryLog.single['page'], '3');
+    });
+
+    test('exploreCategory 按分类 key 单独加载指定页', () async {
+      final json = searchSourceJson()
+        ..['exploreUrl'] =
+            '分类一::$baseUrl/explore/1?page={{page}}&&分类二::$baseUrl/explore/2?page={{page}}'
+        ..['ruleExplore'] = <String, dynamic>{
+          'bookList': 'class.item',
+          'name': 'class.name@text',
+          'bookUrl': 'class.link@href',
+        };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final books = await runner.exploreCategory(
+        '$baseUrl/explore/2?page={{page}}',
+        page: 4,
+      );
+      expect(books, hasLength(2));
+      expect(queryLog, hasLength(1));
+      expect(queryLog.single['page'], '4');
+
+      final missing = await runner.exploreCategory('$baseUrl/unknown', page: 2);
+      expect(missing, isEmpty);
+      expect(queryLog, hasLength(1));
+    });
   });
 
   group('详情', () {

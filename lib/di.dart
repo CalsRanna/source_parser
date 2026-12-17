@@ -13,6 +13,7 @@ import 'package:source_parser/page/cloud_reader/cloud_reader_source_view_model.d
 import 'package:source_parser/page/cover_selector/cover_selector_view_model.dart';
 import 'package:source_parser/page/database_page/database_view_model.dart';
 import 'package:source_parser/page/developer_page/developer_view_model.dart';
+import 'package:source_parser/page/explore_list_view_model.dart';
 import 'package:source_parser/page/home/bookshelf_view/bookshelf_view_model.dart';
 import 'package:source_parser/page/home/home_view_model.dart';
 import 'package:source_parser/page/home/profile_view/profile_view_model.dart';
@@ -91,6 +92,7 @@ class DI {
       () => DeveloperViewModel(),
     );
     instance.registerFactory<DatabaseViewModel>(() => DatabaseViewModel());
+    instance.registerFactory<ExploreListViewModel>(() => ExploreListViewModel());
     instance.registerLazySingleton<SettingViewModel>(() => SettingViewModel());
     instance.registerFactory<SourceFormViewModel>(() => SourceFormViewModel());
     instance.registerFactory<SourceFormDebugViewModel>(

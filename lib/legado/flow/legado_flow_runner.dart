@@ -68,6 +68,7 @@ class LegadoFlowRunner {
 
   Future<List<ExploreResult>> explore({
     int page = 1,
+    bool onlyPaging = false,
     LegadoFlowTrace? trace,
   }) async {
     await engine.prepareJsLib(source);
@@ -75,23 +76,49 @@ class LegadoFlowRunner {
     final results = <ExploreResult>[];
     for (final category in categories) {
       if (category.url.isEmpty) continue;
-      try {
-        final books =
-            await _exploreCategory(category, page: page, trace: trace);
-        results.add(ExploreResult(
-          layout: category.layout,
-          title: category.title,
-          books: books,
-        ));
-      } catch (_) {
-        results.add(ExploreResult(
-          layout: category.layout,
-          title: category.title,
-          books: const [],
-        ));
-      }
+      if (onlyPaging && !exploreUrlSupportsPaging(category.url)) continue;
+      results.add(await _exploreResult(category, page: page, trace: trace));
     }
     return results;
+  }
+
+  /// 加载指定发现分类的某一页书籍（用于“更多”列表翻页）。
+  Future<List<Book>> exploreCategory(
+    String key, {
+    int page = 1,
+    LegadoFlowTrace? trace,
+  }) async {
+    await engine.prepareJsLib(source);
+    final categories = await parseExploreCategories(trace: trace);
+    LegadoExploreCategory? category;
+    for (final item in categories) {
+      if (item.url == key) {
+        category = item;
+        break;
+      }
+    }
+    if (category == null) return const [];
+    return _exploreCategory(category, page: page, trace: trace);
+  }
+
+  Future<ExploreResult> _exploreResult(
+    LegadoExploreCategory category, {
+    int page = 1,
+    LegadoFlowTrace? trace,
+  }) async {
+    var books = const <Book>[];
+    try {
+      books = await _exploreCategory(category, page: page, trace: trace);
+    } catch (_) {
+      books = const [];
+    }
+    return ExploreResult(
+      layout: category.layout,
+      title: category.title,
+      books: books,
+      key: category.url,
+      hasMore: exploreUrlSupportsPaging(category.url) && books.isNotEmpty,
+    );
   }
 
   // ---------------------------------------------------------------------------

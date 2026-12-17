@@ -159,10 +159,16 @@ class Parser {
     Source source,
     Duration duration,
     Duration timeout,
-    int maxConcurrent,
-  ) async {
+    int maxConcurrent, {
+    int page = 1,
+    bool onlyPaging = false,
+  }) async {
     if (source.isLegado) {
-      return LegadoSourceEngine.instance.getExplore(source);
+      return LegadoSourceEngine.instance.getExplore(
+        source,
+        page: page,
+        onlyPaging: onlyPaging,
+      );
     }
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
@@ -174,7 +180,9 @@ class Parser {
     List<Future> tasks = [];
     List<ExploreResult> results = [];
     for (var rule in rules) {
-      final exploreUrl = rule['exploreUrl'];
+      final exploreUrl = rule['exploreUrl']?.toString() ?? '';
+      if (exploreUrl.isEmpty) continue;
+      if (onlyPaging && !exploreUrlSupportsPaging(exploreUrl)) continue;
       await semaphore.acquire();
       final sender = ReceivePort();
       final receiver = ReceivePort();
@@ -185,7 +193,8 @@ class Parser {
         rule,
         exploreUrl,
         source,
-        receiver.sendPort
+        receiver.sendPort,
+        page,
       ];
       (await sender.first as SendPort).send(message);
       final task = receiver.forEach((element) {
@@ -201,6 +210,63 @@ class Parser {
     }
     await Future.wait(tasks);
     return results;
+  }
+
+  /// 加载原生发现配置中指定分类的某一页书籍（用于“更多”列表翻页）。
+  static Future<List<Book>> getExploreCategory(
+    Source source,
+    String key,
+    Duration duration,
+    Duration timeout, {
+    int page = 1,
+  }) async {
+    if (source.isLegado) {
+      return LegadoSourceEngine.instance.getExploreCategory(
+        source,
+        key,
+        page: page,
+      );
+    }
+    final exploreJsonString = source.exploreJson;
+    if (exploreJsonString.isEmpty) return const [];
+    final rules = jsonDecode(exploreJsonString);
+    if (rules is! List) return const [];
+    Map<String, dynamic>? rule;
+    for (final item in rules) {
+      if (item is Map && item['exploreUrl']?.toString() == key) {
+        rule = Map<String, dynamic>.from(item);
+        break;
+      }
+    }
+    if (rule == null) return const [];
+    final temporaryDirectory = await getApplicationCacheDirectory();
+    final network = CachedNetwork(
+      cacheDirectory: temporaryDirectory,
+      timeout: timeout,
+    );
+    final sender = ReceivePort();
+    final receiver = ReceivePort();
+    final isolate = await Isolate.spawn(_getExplore, sender.sendPort);
+    (await sender.first as SendPort).send([
+      network,
+      duration,
+      rule,
+      key,
+      source,
+      receiver.sendPort,
+      page,
+    ]);
+    List<Book> books = const [];
+    await for (final element in receiver) {
+      if (element is ExploreResult) {
+        books = element.books;
+      } else {
+        isolate.kill();
+        receiver.close();
+        break;
+      }
+    }
+    return books;
   }
 
   static Future<Book> getInformation(
@@ -610,9 +676,11 @@ class Parser {
       final exploreUrl = message[3] as String;
       final source = message[4] as Source;
       final sender = message[5] as SendPort;
+      final page = message.length > 6 ? message[6] as int : 1;
       try {
+        final requestUrl = applyExplorePage(exploreUrl, page);
         final html = await network.request(
-          exploreUrl,
+          requestUrl,
           charset: rule['charset'],
           duration: duration,
         );
@@ -651,6 +719,8 @@ class Parser {
           layout: rule['layout'],
           title: rule['title'],
           books: books,
+          key: exploreUrl,
+          hasMore: exploreUrlSupportsPaging(exploreUrl) && books.isNotEmpty,
         );
         sender.send(result);
         sender.send('completed');
@@ -659,6 +729,7 @@ class Parser {
           layout: rule['layout'],
           title: rule['title'],
           books: [],
+          key: exploreUrl,
         );
         sender.send(result);
         sender.send('terminated');

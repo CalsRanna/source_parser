@@ -1,44 +1,109 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/information_entity.dart';
+import 'package:source_parser/page/explore_list_view_model.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/schema/book.dart';
+import 'package:source_parser/view_model/explore_view_model.dart';
 import 'package:source_parser/widget/book_cover.dart';
 
 @RoutePage()
-class ExploreListPage extends StatelessWidget {
+class ExploreListPage extends StatefulWidget {
   final List<Book> books;
 
   final String title;
-  const ExploreListPage({super.key, required this.books, required this.title});
+
+  /// 分类标识（发现分类地址），用于继续加载后续页。
+  final String categoryKey;
+
+  const ExploreListPage({
+    super.key,
+    required this.books,
+    required this.title,
+    this.categoryKey = '',
+  });
+
+  @override
+  State<ExploreListPage> createState() => _ExploreListPageState();
+}
+
+class _ExploreListPageState extends State<ExploreListPage> {
+  final viewModel = GetIt.instance.get<ExploreListViewModel>();
+
+  Future<List<Book>> _loader(String key, int page) {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<ExploreViewModel>()) {
+      return Future.value(const []);
+    }
+    final exploreViewModel = getIt.get<ExploreViewModel>();
+    return exploreViewModel.loadCategoryPage(key, page: page);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.init(
+      books: widget.books,
+      categoryKey: widget.categoryKey,
+      loader: _loader,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant ExploreListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryKey != widget.categoryKey ||
+        oldWidget.books != widget.books) {
+      viewModel.init(
+        books: widget.books,
+        categoryKey: widget.categoryKey,
+        loader: _loader,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surfaceContainerHighest = colorScheme.surfaceContainerHighest;
+    final surfaceContainerHighest =
+        Theme.of(context).colorScheme.surfaceContainerHighest;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemBuilder: (context, index) {
-          return _ExploreTile(book: books[index]);
-        },
-        itemCount: books.length,
-        separatorBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            child: Divider(
-              color: surfaceContainerHighest.withValues(alpha: 0.25),
-              height: 1,
-            ),
-          );
-        },
-      ),
+      appBar: AppBar(title: Text(widget.title)),
+      body: Watch((context) {
+        final books = viewModel.books.value;
+        return EasyRefresh(
+          onRefresh: () async {
+            final refreshed = await viewModel.reload();
+            return refreshed ? IndicatorResult.success : IndicatorResult.fail;
+          },
+          onLoad: () async {
+            final hasMore = await viewModel.loadMore();
+            return hasMore ? IndicatorResult.success : IndicatorResult.noMore;
+          },
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemBuilder: (context, index) {
+              return _ExploreTile(book: books[index]);
+            },
+            itemCount: books.length,
+            separatorBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Divider(
+                  color: surfaceContainerHighest.withValues(alpha: 0.25),
+                  height: 1,
+                ),
+              );
+            },
+          ),
+        );
+      }),
     );
   }
 }

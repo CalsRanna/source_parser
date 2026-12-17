@@ -633,6 +633,7 @@ class ExploreListRoute extends _i46.PageRouteInfo<ExploreListRouteArgs> {
     _i47.Key? key,
     required List<_i53.Book> books,
     required String title,
+    String categoryKey = '',
     List<_i46.PageRouteInfo>? children,
   }) : super(
           ExploreListRoute.name,
@@ -640,6 +641,7 @@ class ExploreListRoute extends _i46.PageRouteInfo<ExploreListRouteArgs> {
             key: key,
             books: books,
             title: title,
+            categoryKey: categoryKey,
           ),
           initialChildren: children,
         );
@@ -654,6 +656,7 @@ class ExploreListRoute extends _i46.PageRouteInfo<ExploreListRouteArgs> {
         key: args.key,
         books: args.books,
         title: args.title,
+        categoryKey: args.categoryKey,
       );
     },
   );
@@ -664,6 +667,7 @@ class ExploreListRouteArgs {
     this.key,
     required this.books,
     required this.title,
+    this.categoryKey = '',
   });
 
   final _i47.Key? key;
@@ -672,9 +676,11 @@ class ExploreListRouteArgs {
 
   final String title;
 
+  final String categoryKey;
+
   @override
   String toString() {
-    return 'ExploreListRouteArgs{key: $key, books: $books, title: $title}';
+    return 'ExploreListRouteArgs{key: $key, books: $books, title: $title, categoryKey: $categoryKey}';
   }
 }
 

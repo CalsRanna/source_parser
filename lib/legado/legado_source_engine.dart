@@ -520,8 +520,21 @@ class LegadoSourceEngine {
     ).getChapterImages(url: url, title: title, bookUrl: bookUrl);
   }
 
-  Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
-    return _flowRunner(source).explore(page: page);
+  Future<List<ExploreResult>> getExplore(
+    Source source, {
+    int page = 1,
+    bool onlyPaging = false,
+  }) {
+    return _flowRunner(source).explore(page: page, onlyPaging: onlyPaging);
+  }
+
+  /// 加载发现页指定分类的某一页书籍。
+  Future<List<Book>> getExploreCategory(
+    Source source,
+    String key, {
+    int page = 1,
+  }) {
+    return _flowRunner(source).exploreCategory(key, page: page);
   }
 
   Future<Book> getInformation(Source source, String url) {
