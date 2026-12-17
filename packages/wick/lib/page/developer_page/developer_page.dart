@@ -19,10 +19,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('开发者页面'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('开发者页面')),
       body: M3EResponsiveContent(
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 24),

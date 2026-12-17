@@ -40,6 +40,11 @@ class ReaderCacheSheet extends StatelessWidget {
     );
   }
 
+  void handleTap(BuildContext context, int count) {
+    onCached?.call(count);
+    Navigator.of(context).pop();
+  }
+
   Widget _option(
     BuildContext context,
     int count,
@@ -47,7 +52,9 @@ class ReaderCacheSheet extends StatelessWidget {
     String subtitle,
   ) {
     return M3ESegmentedListTile(
-      leading: const M3ESegmentedLead(icon: HugeIcons.strokeRoundedInboxDownload),
+      leading: const M3ESegmentedLead(
+        icon: HugeIcons.strokeRoundedInboxDownload,
+      ),
       titleText: title,
       subtitleText: subtitle,
       trailing: Icon(
@@ -57,10 +64,5 @@ class ReaderCacheSheet extends StatelessWidget {
       ),
       onTap: () => handleTap(context, count),
     );
-  }
-
-  void handleTap(BuildContext context, int count) {
-    onCached?.call(count);
-    Navigator.of(context).pop();
   }
 }

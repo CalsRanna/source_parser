@@ -10,7 +10,6 @@ import 'package:wick/database/cover_service.dart';
 import 'package:wick/database/source_service.dart';
 import 'package:wick/legado/flow/legado_entity_mapper.dart';
 import 'package:wick/legado/flow/legado_source_events.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick/model/available_source_entity.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/chapter_entity.dart';
@@ -22,6 +21,7 @@ import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/parser.dart' show Parser;
 import 'package:wick/util/parser_util.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class InformationViewModel {
   final availableSources = signal(<AvailableSourceEntity>[]);
@@ -50,74 +50,6 @@ class InformationViewModel {
       await ChapterService().destroyChapters(book.id);
       unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'delBookShelf'));
     }
-  }
-
-  /// 确保书籍已入库，并把当前详情页的可用书源、封面、章节关联到该书的真实主键。
-  ///
-  /// 不同书源可能存在同名书，必须使用插入返回的主键或按（书名 + 书源）匹配，
-  /// 不能用书名回查，否则会把新书源的数据挂到旧书源的书籍上。
-  Future<BookEntity> _ensureBookInShelf(BookEntity book) async {
-    final service = BookService();
-    var storedBook = await service.findBook(book);
-    if (storedBook == null) {
-      final chapterCount = chapters.value.isNotEmpty
-          ? chapters.value.length
-          : book.chapterCount;
-      final id = await service.addBook(
-        book.copyWith(chapterCount: chapterCount),
-      );
-      storedBook = book.copyWith(id: id, chapterCount: chapterCount);
-    } else {
-      storedBook = storedBook.copyWith(
-        author: book.author.isEmpty ? storedBook.author : book.author,
-        catalogueUrl: book.catalogueUrl.isEmpty
-            ? storedBook.catalogueUrl
-            : book.catalogueUrl,
-        category: book.category.isEmpty ? storedBook.category : book.category,
-        chapterCount: chapters.value.isNotEmpty
-            ? chapters.value.length
-            : (book.chapterCount > 0
-                  ? book.chapterCount
-                  : storedBook.chapterCount),
-        cover: book.cover.isEmpty ? storedBook.cover : book.cover,
-        introduction: book.introduction.isEmpty
-            ? storedBook.introduction
-            : book.introduction,
-        latestChapter: book.latestChapter.isEmpty
-            ? storedBook.latestChapter
-            : book.latestChapter,
-        status: book.status.isEmpty ? storedBook.status : book.status,
-        updatedAt: book.updatedAt.isEmpty
-            ? storedBook.updatedAt
-            : book.updatedAt,
-        url: book.url.isEmpty ? storedBook.url : book.url,
-        words: book.words.isEmpty ? storedBook.words : book.words,
-        sourceId: book.sourceId > 0 ? book.sourceId : storedBook.sourceId,
-      );
-      await service.updateBook(storedBook);
-    }
-    final bookId = storedBook.id;
-    if (availableSources.value.isNotEmpty) {
-      availableSources.value = availableSources.value
-          .map((item) => item.copyWith(bookId: bookId))
-          .toList();
-      await AvailableSourceService().addAvailableSources(
-        availableSources.value,
-      );
-    }
-    if (covers.value.isNotEmpty) {
-      covers.value = covers.value
-          .map((item) => item.copyWith(bookId: bookId))
-          .toList();
-      await CoverService().addCovers(covers.value);
-    }
-    if (chapters.value.isNotEmpty) {
-      chapters.value = chapters.value
-          .map((item) => item.copyWith(bookId: bookId))
-          .toList();
-      await ChapterService().replaceChapters(bookId, chapters.value);
-    }
-    return storedBook;
   }
 
   Future<void> initSignals(InformationEntity information) async {
@@ -246,20 +178,72 @@ class InformationViewModel {
     }
   }
 
-  /// 解析书籍详情页对应的目录地址（走 Legado 详情规则）。
-  Future<String> _resolveCatalogueUrl(String url, SourceEntity source) async {
-    url = url.trim();
-    if (url.isEmpty) return '';
-    try {
-      final info = await LegadoSourceEngine.instance.getInformation(
-        schema.Source.fromJson(source.toJson()),
-        url,
+  /// 确保书籍已入库，并把当前详情页的可用书源、封面、章节关联到该书的真实主键。
+  ///
+  /// 不同书源可能存在同名书，必须使用插入返回的主键或按（书名 + 书源）匹配，
+  /// 不能用书名回查，否则会把新书源的数据挂到旧书源的书籍上。
+  Future<BookEntity> _ensureBookInShelf(BookEntity book) async {
+    final service = BookService();
+    var storedBook = await service.findBook(book);
+    if (storedBook == null) {
+      final chapterCount = chapters.value.isNotEmpty
+          ? chapters.value.length
+          : book.chapterCount;
+      final id = await service.addBook(
+        book.copyWith(chapterCount: chapterCount),
       );
-      final catalogueUrl = info.catalogueUrl.trim();
-      return catalogueUrl.isEmpty ? url : catalogueUrl;
-    } catch (_) {
-      return url;
+      storedBook = book.copyWith(id: id, chapterCount: chapterCount);
+    } else {
+      storedBook = storedBook.copyWith(
+        author: book.author.isEmpty ? storedBook.author : book.author,
+        catalogueUrl: book.catalogueUrl.isEmpty
+            ? storedBook.catalogueUrl
+            : book.catalogueUrl,
+        category: book.category.isEmpty ? storedBook.category : book.category,
+        chapterCount: chapters.value.isNotEmpty
+            ? chapters.value.length
+            : (book.chapterCount > 0
+                  ? book.chapterCount
+                  : storedBook.chapterCount),
+        cover: book.cover.isEmpty ? storedBook.cover : book.cover,
+        introduction: book.introduction.isEmpty
+            ? storedBook.introduction
+            : book.introduction,
+        latestChapter: book.latestChapter.isEmpty
+            ? storedBook.latestChapter
+            : book.latestChapter,
+        status: book.status.isEmpty ? storedBook.status : book.status,
+        updatedAt: book.updatedAt.isEmpty
+            ? storedBook.updatedAt
+            : book.updatedAt,
+        url: book.url.isEmpty ? storedBook.url : book.url,
+        words: book.words.isEmpty ? storedBook.words : book.words,
+        sourceId: book.sourceId > 0 ? book.sourceId : storedBook.sourceId,
+      );
+      await service.updateBook(storedBook);
     }
+    final bookId = storedBook.id;
+    if (availableSources.value.isNotEmpty) {
+      availableSources.value = availableSources.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await AvailableSourceService().addAvailableSources(
+        availableSources.value,
+      );
+    }
+    if (covers.value.isNotEmpty) {
+      covers.value = covers.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await CoverService().addCovers(covers.value);
+    }
+    if (chapters.value.isNotEmpty) {
+      chapters.value = chapters.value
+          .map((item) => item.copyWith(bookId: bookId))
+          .toList();
+      await ChapterService().replaceChapters(bookId, chapters.value);
+    }
+    return storedBook;
   }
 
   Future<List<ChapterEntity>> _getRemoteChapters(
@@ -278,5 +262,21 @@ class InformationViewModel {
     );
     final chapters = await stream.toList();
     return LegadoEntityMapper.bindChapters(chapters, book.id);
+  }
+
+  /// 解析书籍详情页对应的目录地址（走 Legado 详情规则）。
+  Future<String> _resolveCatalogueUrl(String url, SourceEntity source) async {
+    url = url.trim();
+    if (url.isEmpty) return '';
+    try {
+      final info = await LegadoSourceEngine.instance.getInformation(
+        schema.Source.fromJson(source.toJson()),
+        url,
+      );
+      final catalogueUrl = info.catalogueUrl.trim();
+      return catalogueUrl.isEmpty ? url : catalogueUrl;
+    } catch (_) {
+      return url;
+    }
   }
 }

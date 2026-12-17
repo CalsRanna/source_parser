@@ -30,29 +30,6 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
   final viewModel = GetIt.instance.get<AvailableSourceViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(
-      availableSources: widget.availableSources ?? [],
-      book: widget.book,
-    );
-  }
-
-  void switchSource(BuildContext context, int index) async {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    viewModel.updateAvailableSource(context, index);
-  }
-
-  Future<void> _refresh() async {
-    try {
-      await viewModel.refreshAvailableSources();
-    } catch (_) {
-      if (!mounted) return;
-      DialogUtil.snackBar('刷新可用书源失败');
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -113,15 +90,27 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(
+      availableSources: widget.availableSources ?? [],
+      book: widget.book,
+    );
+  }
+
+  void switchSource(BuildContext context, int index) async {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+    viewModel.updateAvailableSource(context, index);
+  }
+
   Widget _buildTile(
     BuildContext context,
     AvailableSourceEntity availableSource,
     int index,
   ) {
     final active = viewModel.checkIsActive(index);
-    final name = availableSource.name.isEmpty
-        ? '未知书源'
-        : availableSource.name;
+    final name = availableSource.name.isEmpty ? '未知书源' : availableSource.name;
     final latestChapter = availableSource.latestChapter.isEmpty
         ? '未知最新章节'
         : availableSource.latestChapter;
@@ -143,5 +132,14 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
       onTap: () => switchSource(context, index),
       onLongPress: () => viewModel.openBottomSheet(index),
     );
+  }
+
+  Future<void> _refresh() async {
+    try {
+      await viewModel.refreshAvailableSources();
+    } catch (_) {
+      if (!mounted) return;
+      DialogUtil.snackBar('刷新可用书源失败');
+    }
   }
 }

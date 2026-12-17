@@ -86,12 +86,7 @@ class _Tile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BookCover(
-            url: book.cover,
-            width: 64,
-            height: 88,
-            borderRadius: 12,
-          ),
+          BookCover(url: book.cover, width: 64, height: 88, borderRadius: 12),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

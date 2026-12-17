@@ -54,7 +54,8 @@ class _CacheViewState extends State<CacheView> {
               mainAxisSpacing: 12,
             ),
             itemCount: files.length,
-            itemBuilder: (context, index) => _itemBuilder(context, files[index]),
+            itemBuilder: (context, index) =>
+                _itemBuilder(context, files[index]),
           );
     return Scaffold(
       appBar: AppBar(

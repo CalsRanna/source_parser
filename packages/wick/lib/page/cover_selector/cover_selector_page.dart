@@ -21,12 +21,6 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
   final viewModel = GetIt.instance.get<CoverSelectorViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.book);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -76,9 +70,7 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) {
                       final width = constraints.crossAxisExtent;
-                      final columns = width >= 600
-                          ? 5
-                          : (width >= 420 ? 4 : 3);
+                      final columns = width >= 600 ? 5 : (width >= 420 ? 4 : 3);
                       return SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: columns,
@@ -110,5 +102,11 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
         );
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.book);
   }
 }

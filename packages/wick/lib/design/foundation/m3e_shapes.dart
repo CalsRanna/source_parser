@@ -4,99 +4,6 @@ import 'package:material_new_shapes/material_new_shapes.dart';
 /// DESIGN.md §4.3 允许的 5 种表达性形状（由 material_new_shapes 提供）。
 enum M3EExpressiveShape { burst, cookie, clover, sunny, square }
 
-/// 8 级圆角标尺与表达性形状工具（ThemeExtension 承载 Shape Scale）。
-class M3EShapes extends ThemeExtension<M3EShapes> {
-  const M3EShapes();
-
-  double get none => 0;
-  double get extraSmall => 4;
-  double get small => 8;
-  double get medium => 12;
-  double get large => 16;
-  double get largeIncreased => 20;
-  double get extraLarge => 28;
-  double get full => 9999;
-
-  BorderRadius get extraSmallRadius => BorderRadius.circular(extraSmall);
-  BorderRadius get smallRadius => BorderRadius.circular(small);
-  BorderRadius get mediumRadius => BorderRadius.circular(medium);
-  BorderRadius get largeRadius => BorderRadius.circular(large);
-  BorderRadius get largeIncreasedRadius => BorderRadius.circular(largeIncreased);
-  BorderRadius get extraLargeRadius => BorderRadius.circular(extraLarge);
-  BorderRadius get fullRadius => BorderRadius.circular(full);
-
-  RoundedPolygon polygon(M3EExpressiveShape shape) {
-    return switch (shape) {
-      M3EExpressiveShape.burst => MaterialShapes.softBurst,
-      M3EExpressiveShape.cookie => MaterialShapes.cookie7Sided,
-      M3EExpressiveShape.clover => MaterialShapes.clover4Leaf,
-      M3EExpressiveShape.sunny => MaterialShapes.sunny,
-      M3EExpressiveShape.square => MaterialShapes.square,
-    };
-  }
-
-  Path path(M3EExpressiveShape shape, Size size) {
-    final raw = polygon(shape).toPath();
-    final bounds = raw.getBounds();
-    final matrix = Matrix4.identity()
-      ..scale(size.width / bounds.width, size.height / bounds.height)
-      ..translate(-bounds.left, -bounds.top);
-    return raw.transform(matrix.storage);
-  }
-
-  Morph morph(M3EExpressiveShape from, M3EExpressiveShape to) {
-    return Morph(polygon(from), polygon(to));
-  }
-
-  @override
-  M3EShapes copyWith() => const M3EShapes();
-
-  @override
-  M3EShapes lerp(M3EShapes? other, double t) => this;
-}
-
-/// 将任意子组件裁剪为表达性形状。
-class M3EShapeClip extends StatelessWidget {
-  final M3EExpressiveShape shape;
-  final Widget child;
-
-  const M3EShapeClip({super.key, required this.shape, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final shapes = context.m3eShapes;
-    return ClipPath(
-      clipper: _PolygonClipper(shapes.polygon(shape)),
-      child: child,
-    );
-  }
-}
-
-class _PolygonClipper extends CustomClipper<Path> {
-  final RoundedPolygon polygon;
-  _PolygonClipper(this.polygon);
-
-  @override
-  Path getClip(Size size) {
-    final raw = polygon.toPath();
-    final bounds = raw.getBounds();
-    final matrix = Matrix4.identity()
-      ..scale(size.width / bounds.width, size.height / bounds.height)
-      ..translate(-bounds.left, -bounds.top);
-    return raw.transform(matrix.storage);
-  }
-
-  @override
-  bool shouldReclip(covariant _PolygonClipper oldClipper) =>
-      oldClipper.polygon != polygon;
-}
-
-/// 便捷访问 `context.m3eShapes`。
-extension M3EShapesContext on BuildContext {
-  M3EShapes get m3eShapes =>
-      Theme.of(this).extension<M3EShapes>() ?? const M3EShapes();
-}
-
 /// 圆角尺寸工具，供无法直接使用 ThemeExtension 的场景引用。
 class M3ERadius {
   static const double none = 0;
@@ -141,4 +48,98 @@ class M3ERadius {
     if (index == count - 1) return segmentedLast;
     return segmentedMiddle;
   }
+}
+
+/// 将任意子组件裁剪为表达性形状。
+class M3EShapeClip extends StatelessWidget {
+  final M3EExpressiveShape shape;
+  final Widget child;
+
+  const M3EShapeClip({super.key, required this.shape, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final shapes = context.m3eShapes;
+    return ClipPath(
+      clipper: _PolygonClipper(shapes.polygon(shape)),
+      child: child,
+    );
+  }
+}
+
+/// 8 级圆角标尺与表达性形状工具（ThemeExtension 承载 Shape Scale）。
+class M3EShapes extends ThemeExtension<M3EShapes> {
+  const M3EShapes();
+
+  double get extraLarge => 28;
+  BorderRadius get extraLargeRadius => BorderRadius.circular(extraLarge);
+  double get extraSmall => 4;
+  BorderRadius get extraSmallRadius => BorderRadius.circular(extraSmall);
+  double get full => 9999;
+  BorderRadius get fullRadius => BorderRadius.circular(full);
+  double get large => 16;
+  double get largeIncreased => 20;
+
+  BorderRadius get largeIncreasedRadius =>
+      BorderRadius.circular(largeIncreased);
+  BorderRadius get largeRadius => BorderRadius.circular(large);
+  double get medium => 12;
+  BorderRadius get mediumRadius => BorderRadius.circular(medium);
+  double get none => 0;
+  double get small => 8;
+  BorderRadius get smallRadius => BorderRadius.circular(small);
+
+  @override
+  M3EShapes copyWith() => const M3EShapes();
+
+  @override
+  M3EShapes lerp(M3EShapes? other, double t) => this;
+
+  Morph morph(M3EExpressiveShape from, M3EExpressiveShape to) {
+    return Morph(polygon(from), polygon(to));
+  }
+
+  Path path(M3EExpressiveShape shape, Size size) {
+    final raw = polygon(shape).toPath();
+    final bounds = raw.getBounds();
+    final matrix = Matrix4.identity()
+      ..scale(size.width / bounds.width, size.height / bounds.height)
+      ..translate(-bounds.left, -bounds.top);
+    return raw.transform(matrix.storage);
+  }
+
+  RoundedPolygon polygon(M3EExpressiveShape shape) {
+    return switch (shape) {
+      M3EExpressiveShape.burst => MaterialShapes.softBurst,
+      M3EExpressiveShape.cookie => MaterialShapes.cookie7Sided,
+      M3EExpressiveShape.clover => MaterialShapes.clover4Leaf,
+      M3EExpressiveShape.sunny => MaterialShapes.sunny,
+      M3EExpressiveShape.square => MaterialShapes.square,
+    };
+  }
+}
+
+class _PolygonClipper extends CustomClipper<Path> {
+  final RoundedPolygon polygon;
+  _PolygonClipper(this.polygon);
+
+  @override
+  Path getClip(Size size) {
+    final raw = polygon.toPath();
+    final bounds = raw.getBounds();
+    final matrix = Matrix4.identity()
+      ..scale(size.width / bounds.width, size.height / bounds.height)
+      ..translate(-bounds.left, -bounds.top);
+    return raw.transform(matrix.storage);
+  }
+
+  @override
+  bool shouldReclip(covariant _PolygonClipper oldClipper) =>
+      oldClipper.polygon != polygon;
+}
+
+/// 便捷访问 `context.m3eShapes`。
+extension M3EShapesContext on BuildContext {
+  M3EShapes get m3eShapes =>
+      Theme.of(this).extension<M3EShapes>() ?? const M3EShapes();
 }

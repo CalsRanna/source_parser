@@ -39,26 +39,14 @@ class DesignNoHardcodedColorRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNoHardcodedColorRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
     return isDesignManagedPath(path);
-  }
-
-  @override
-  void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (!_isManaged) return;
-    if (node.prefix.name != 'Colors') return;
-    // 透明色不是语义色，允许。
-    if (node.identifier.name == 'transparent') return;
-    rule.reportAtNode(
-      node,
-      arguments: ['${node.prefix.name}.${node.identifier.name}'],
-    );
   }
 
   @override
@@ -76,5 +64,17 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (name == 'withOpacity' || name == 'withAlpha') {
       rule.reportAtNode(node, arguments: [name]);
     }
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (!_isManaged) return;
+    if (node.prefix.name != 'Colors') return;
+    // 透明色不是语义色，允许。
+    if (node.identifier.name == 'transparent') return;
+    rule.reportAtNode(
+      node,
+      arguments: ['${node.prefix.name}.${node.identifier.name}'],
+    );
   }
 }

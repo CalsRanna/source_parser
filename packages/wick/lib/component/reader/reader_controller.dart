@@ -15,7 +15,7 @@ import 'package:wick/component/reader/reader_exception.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
 import 'package:wick/component/reader/reader_viewport.dart';
 import 'package:wick/config/string_config.dart';
-import 'package:wick/view_model/source_parser_view_model.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/schema/theme.dart';
 import 'package:wick/util/color_extension.dart';
 import 'package:wick/util/dialog_util.dart';
@@ -24,7 +24,7 @@ import 'package:wick/util/shared_preference_util.dart';
 import 'package:wick/util/splitter.dart';
 import 'package:wick/util/volume_util.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
-import 'package:wick/design/design.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 
 /// 统一的阅读器控制器，管理阅读核心状态和逻辑。
 ///
@@ -291,19 +291,6 @@ class ReaderController {
 
   // --- 章节加载 ---
 
-  /// 出错后重试当前章节；初始化阶段失败时重新初始化。
-  Future<void> retry() async {
-    if (!_initialized) {
-      error.value = '';
-      await init();
-      return;
-    }
-    await loadCurrentChapter();
-    if (error.value.isNotEmpty) return;
-    preloadPreviousChapter();
-    preloadNextChapter();
-  }
-
   Future<void> loadCurrentChapter({bool reacquire = false}) async {
     isRotating = true;
     error.value = '';
@@ -341,12 +328,6 @@ class ReaderController {
     pageTurnController.confirmJump(
       currentChapterOffset.value + pageIndex.value,
     );
-  }
-
-  String _formatError(Object error) {
-    if (error is ReaderException) return error.message;
-    final message = error.toString();
-    return message.isEmpty ? StringConfig.loadingFailed : message;
   }
 
   void nextChapter() {
@@ -465,6 +446,19 @@ class ReaderController {
     nextChapterContent.value = '';
     nextChapterLayout.value = ChapterLayoutResult.empty();
     nextChapterLoading.value = false;
+  }
+
+  /// 出错后重试当前章节；初始化阶段失败时重新初始化。
+  Future<void> retry() async {
+    if (!_initialized) {
+      error.value = '';
+      await init();
+      return;
+    }
+    await loadCurrentChapter();
+    if (error.value.isNotEmpty) return;
+    preloadPreviousChapter();
+    preloadNextChapter();
   }
 
   void rotateToNextChapter({int? targetPage}) {
@@ -624,6 +618,12 @@ class ReaderController {
         pageIndex: pageIndex.value,
       );
     });
+  }
+
+  String _formatError(Object error) {
+    if (error is ReaderException) return error.message;
+    final message = error.toString();
+    return message.isEmpty ? StringConfig.loadingFailed : message;
   }
 
   String _getFooterForChapter(

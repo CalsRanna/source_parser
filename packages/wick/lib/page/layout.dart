@@ -7,17 +7,60 @@ import 'package:wick/design/design.dart';
 import 'package:wick/schema/layout.dart';
 import 'package:wick/view_model/layout_view_model.dart';
 
+IconData _iconForSlot(LayoutSlot position) {
+  return switch (position) {
+    LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
+    LayoutSlot.cache => HugeIcons.strokeRoundedDownload04,
+    LayoutSlot.catalogue => HugeIcons.strokeRoundedMenu01,
+    LayoutSlot.darkMode => HugeIcons.strokeRoundedMoon02,
+    LayoutSlot.forceRefresh => HugeIcons.strokeRoundedRefresh,
+    LayoutSlot.information => HugeIcons.strokeRoundedBook01,
+    LayoutSlot.more => HugeIcons.strokeRoundedMoreVertical,
+    LayoutSlot.nextChapter => HugeIcons.strokeRoundedNext,
+    LayoutSlot.previousChapter => HugeIcons.strokeRoundedPrevious,
+    LayoutSlot.source => HugeIcons.strokeRoundedExchange01,
+    LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
+    LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
+  };
+}
+
+IconData _iconForSlotName(String slot) {
+  if (slot.isEmpty) return HugeIcons.strokeRoundedDashedLine02;
+  final match = LayoutSlot.values.where((value) => value.name == slot);
+  if (match.isEmpty) return HugeIcons.strokeRoundedDashedLine02;
+  return _iconForSlot(match.first);
+}
+
+String _labelForSlot(LayoutSlot position) {
+  return switch (position) {
+    LayoutSlot.audio => '朗读',
+    LayoutSlot.cache => '缓存',
+    LayoutSlot.catalogue => '目录',
+    LayoutSlot.darkMode => '夜间模式',
+    LayoutSlot.forceRefresh => '强制刷新',
+    LayoutSlot.information => '书籍信息',
+    LayoutSlot.more => '更多',
+    LayoutSlot.nextChapter => '下一章',
+    LayoutSlot.previousChapter => '上一章',
+    LayoutSlot.source => '切换书源',
+    LayoutSlot.theme => '主题',
+    LayoutSlot.replacement => '替换',
+  };
+}
+
+String _labelForSlotName(String slot) {
+  if (slot.isEmpty) return '空位';
+  final match = LayoutSlot.values.where((value) => value.name == slot);
+  if (match.isEmpty) return '空位';
+  return _labelForSlot(match.first);
+}
+
 @RoutePage()
 class ReaderLayoutPage extends StatefulWidget {
   const ReaderLayoutPage({super.key});
 
   @override
   State<ReaderLayoutPage> createState() => _ReaderLayoutPageState();
-}
-
-class _SlotChoice {
-  final LayoutSlot? slot;
-  const _SlotChoice(this.slot);
 }
 
 class _ButtonPositionBottomSheet extends StatelessWidget {
@@ -55,9 +98,8 @@ class _ButtonPositionBottomSheet extends StatelessWidget {
                   ),
                   label: const Text('空位'),
                   selected: currentSlot.isEmpty,
-                  onSelected: (_) => Navigator.of(
-                    context,
-                  ).pop(const _SlotChoice(null)),
+                  onSelected: (_) =>
+                      Navigator.of(context).pop(const _SlotChoice(null)),
                 ),
                 for (final position in LayoutSlot.values)
                   FilterChip(
@@ -65,9 +107,8 @@ class _ButtonPositionBottomSheet extends StatelessWidget {
                     avatar: Icon(_iconForSlot(position), size: 18),
                     label: Text(_labelForSlot(position)),
                     selected: currentSlot == position.name,
-                    onSelected: (_) => Navigator.of(
-                      context,
-                    ).pop(_SlotChoice(position)),
+                    onSelected: (_) =>
+                        Navigator.of(context).pop(_SlotChoice(position)),
                   ),
               ],
             ),
@@ -78,62 +119,49 @@ class _ButtonPositionBottomSheet extends StatelessWidget {
   }
 }
 
-IconData _iconForSlot(LayoutSlot position) {
-  return switch (position) {
-    LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
-    LayoutSlot.cache => HugeIcons.strokeRoundedDownload04,
-    LayoutSlot.catalogue => HugeIcons.strokeRoundedMenu01,
-    LayoutSlot.darkMode => HugeIcons.strokeRoundedMoon02,
-    LayoutSlot.forceRefresh => HugeIcons.strokeRoundedRefresh,
-    LayoutSlot.information => HugeIcons.strokeRoundedBook01,
-    LayoutSlot.more => HugeIcons.strokeRoundedMoreVertical,
-    LayoutSlot.nextChapter => HugeIcons.strokeRoundedNext,
-    LayoutSlot.previousChapter => HugeIcons.strokeRoundedPrevious,
-    LayoutSlot.source => HugeIcons.strokeRoundedExchange01,
-    LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
-    LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
-  };
-}
+class _PreviewFab extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
-String _labelForSlot(LayoutSlot position) {
-  return switch (position) {
-    LayoutSlot.audio => '朗读',
-    LayoutSlot.cache => '缓存',
-    LayoutSlot.catalogue => '目录',
-    LayoutSlot.darkMode => '夜间模式',
-    LayoutSlot.forceRefresh => '强制刷新',
-    LayoutSlot.information => '书籍信息',
-    LayoutSlot.more => '更多',
-    LayoutSlot.nextChapter => '下一章',
-    LayoutSlot.previousChapter => '上一章',
-    LayoutSlot.source => '切换书源',
-    LayoutSlot.theme => '主题',
-    LayoutSlot.replacement => '替换',
-  };
-}
+  const _PreviewFab({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
-IconData _iconForSlotName(String slot) {
-  if (slot.isEmpty) return HugeIcons.strokeRoundedDashedLine02;
-  final match = LayoutSlot.values.where((value) => value.name == slot);
-  if (match.isEmpty) return HugeIcons.strokeRoundedDashedLine02;
-  return _iconForSlot(match.first);
-}
-
-String _labelForSlotName(String slot) {
-  if (slot.isEmpty) return '空位';
-  final match = LayoutSlot.values.where((value) => value.name == slot);
-  if (match.isEmpty) return '空位';
-  return _labelForSlot(match.first);
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    return M3ESpringEntrance(
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: colors.primaryContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: motion.eInk
+                ? BorderSide(color: colors.outline, width: 1.5)
+                : BorderSide.none,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: Icon(icon, size: 24, color: colors.onPrimaryContainer),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
   final viewModel = GetIt.instance.get<LayoutViewModel>();
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,17 +169,11 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
       final layout = viewModel.layout.value;
       final colors = context.colorScheme;
       return Scaffold(
-        appBar: AppBar(
-          scrolledUnderElevation: 0,
-          title: const Text('阅读器布局'),
-        ),
+        appBar: AppBar(scrolledUnderElevation: 0, title: const Text('阅读器布局')),
         body: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              'asset/image/kraft_paper.jpg',
-              fit: BoxFit.cover,
-            ),
+            Image.asset('asset/image/kraft_paper.jpg', fit: BoxFit.cover),
             ColoredBox(
               color: M3EColorTokens.applyOpacity(colors.surface, 0.84),
             ),
@@ -243,16 +265,10 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
     });
   }
 
-  M3EToolbarAction _slotAction(
-    BuildContext context,
-    String slot,
-    int index,
-  ) {
-    return M3EToolbarAction(
-      icon: _iconForSlotName(slot),
-      label: _labelForSlotName(slot),
-      onTap: () => showSlotSheet(context, index),
-    );
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
   }
 
   Future<void> showSlotSheet(BuildContext context, int index) async {
@@ -279,45 +295,17 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
     }
     await viewModel.updateSlot(choice.slot!, index: index);
   }
-}
 
-class _PreviewFab extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PreviewFab({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    return M3ESpringEntrance(
-      child: Tooltip(
-        message: label,
-        child: Material(
-          color: colors.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: motion.eInk
-                ? BorderSide(color: colors.outline, width: 1.5)
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: Icon(icon, size: 24, color: colors.onPrimaryContainer),
-            ),
-          ),
-        ),
-      ),
+  M3EToolbarAction _slotAction(BuildContext context, String slot, int index) {
+    return M3EToolbarAction(
+      icon: _iconForSlotName(slot),
+      label: _labelForSlotName(slot),
+      onTap: () => showSlotSheet(context, index),
     );
   }
+}
+
+class _SlotChoice {
+  final LayoutSlot? slot;
+  const _SlotChoice(this.slot);
 }

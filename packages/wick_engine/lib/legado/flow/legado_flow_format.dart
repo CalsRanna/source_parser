@@ -13,8 +13,9 @@ class LegadoFlowFormat {
 
   static final _espPattern = RegExp(r'(&ensp;|&emsp;)');
   static final _noPrintPattern = RegExp(r'(&thinsp;|&zwnj;|&zwj;| |‌|‍)');
-  static final _wrapHtmlPattern =
-      RegExp(r'</?(?:div|p|br|hr|h\d|article|dd|dl)[^>]*>');
+  static final _wrapHtmlPattern = RegExp(
+    r'</?(?:div|p|br|hr|h\d|article|dd|dl)[^>]*>',
+  );
   static final _commentPattern = RegExp(r'<!--[^>]*-->');
   static final _otherHtmlPattern = RegExp(r'</?[a-zA-Z]+(?=[ >])[^<>]*>');
   static final _indent1Pattern = RegExp(r'\s*\n+\s*');
@@ -25,35 +26,6 @@ class LegadoFlowFormat {
   /// 解析相对地址为绝对地址。
   static String absoluteUrl(String baseUrl, String url) {
     return LegadoUrlUtils.absoluteUrl(baseUrl, url);
-  }
-
-  /// 对应 Legado `BookHelp.formatBookAuthor`。
-  static String formatBookAuthor(String author) {
-    return author.replaceAll(_authorPattern, '').trim();
-  }
-
-  /// 对应 Legado `BookHelp.formatBookName`。
-  static String formatBookName(String name) {
-    return name.replaceAll(_namePattern, '').trim();
-  }
-
-  /// 对应 Legado `HtmlFormatter.formatIntro`（清理 HTML 并保留段落换行）。
-  static String formatIntro(String html) {
-    var text = html
-        .replaceAll(r'\r\n', '\n')
-        .replaceAll(r'\n', '\n')
-        .replaceAll(r'\r', '\n');
-    text = text
-        .replaceAll(_nbspPattern, ' ')
-        .replaceAll(_espPattern, ' ')
-        .replaceAll(_noPrintPattern, '')
-        .replaceAll(_wrapHtmlPattern, '\n')
-        .replaceAll(_commentPattern, '')
-        .replaceAll(_otherHtmlPattern, '')
-        .replaceAll(_indent1Pattern, '\n')
-        .replaceAll(_indent2Pattern, '')
-        .replaceAll(_lastWhitespacePattern, '');
-    return text;
   }
 
   /// 按书源 `ruleContent.imageStyle` 统一正文图片样式。
@@ -85,6 +57,35 @@ class LegadoFlowFormat {
     });
   }
 
+  /// 对应 Legado `BookHelp.formatBookAuthor`。
+  static String formatBookAuthor(String author) {
+    return author.replaceAll(_authorPattern, '').trim();
+  }
+
+  /// 对应 Legado `BookHelp.formatBookName`。
+  static String formatBookName(String name) {
+    return name.replaceAll(_namePattern, '').trim();
+  }
+
+  /// 对应 Legado `HtmlFormatter.formatIntro`（清理 HTML 并保留段落换行）。
+  static String formatIntro(String html) {
+    var text = html
+        .replaceAll(r'\r\n', '\n')
+        .replaceAll(r'\n', '\n')
+        .replaceAll(r'\r', '\n');
+    text = text
+        .replaceAll(_nbspPattern, ' ')
+        .replaceAll(_espPattern, ' ')
+        .replaceAll(_noPrintPattern, '')
+        .replaceAll(_wrapHtmlPattern, '\n')
+        .replaceAll(_commentPattern, '')
+        .replaceAll(_otherHtmlPattern, '')
+        .replaceAll(_indent1Pattern, '\n')
+        .replaceAll(_indent2Pattern, '')
+        .replaceAll(_lastWhitespacePattern, '');
+    return text;
+  }
+
   /// 对应 Legado `String?.isTrue()`。
   static bool isTrue(String? value) {
     if (value == null) return false;
@@ -104,8 +105,9 @@ class LegadoFlowFormat {
       return baseUrl;
     }
     final optionMatch = RegExp(r'\s*,\s*(?=\{)').firstMatch(url);
-    final urlBefore =
-        optionMatch == null ? url : url.substring(0, optionMatch.start);
+    final urlBefore = optionMatch == null
+        ? url
+        : url.substring(0, optionMatch.start);
     final absolute = absoluteUrl(baseUrl, urlBefore);
     if (optionMatch == null) return absolute;
     return '$absolute,${url.substring(optionMatch.end)}';

@@ -20,12 +20,12 @@ import 'src/rules/design_no_raw_progress_indicator.dart';
 import 'src/rules/design_no_raw_text_style.dart';
 import 'src/rules/design_no_shrink_tap_target.dart';
 import 'src/rules/design_no_surface_tint.dart';
-import 'src/rules/design_theme_factory_only.dart';
-import 'src/rules/design_tokens_via_theme_extension.dart';
 import 'src/rules/design_radius_scale_only.dart';
 import 'src/rules/design_sheet_drag_handle.dart';
 import 'src/rules/design_snackbar_floating.dart';
 import 'src/rules/design_spacing_scale_only.dart';
+import 'src/rules/design_theme_factory_only.dart';
+import 'src/rules/design_tokens_via_theme_extension.dart';
 
 final plugin = WickDesignPlugin();
 

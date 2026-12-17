@@ -13,11 +13,6 @@ class DebugResultEntity {
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'title': title,
-      'html': html,
-      'json': json,
-      'length': length,
-    };
+    return {'title': title, 'html': html, 'json': json, 'length': length};
   }
 }

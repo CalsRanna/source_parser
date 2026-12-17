@@ -37,10 +37,19 @@ class CatalogueListViewState extends State<CatalogueListView> {
   final controller = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _scrollToInitialIndex(),
+  Widget build(BuildContext context) {
+    final listView = ListView.builder(
+      controller: controller,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (_, index) => _buildItem(index),
+      itemCount: widget.itemCount,
+      itemExtent: itemExtent,
+    );
+    final child = widget.onRefresh != null
+        ? RefreshIndicator(onRefresh: widget.onRefresh!, child: listView)
+        : listView;
+    return M3EResponsiveContent(
+      child: Scrollbar(controller: controller, child: child),
     );
   }
 
@@ -48,6 +57,14 @@ class CatalogueListViewState extends State<CatalogueListView> {
   void dispose() {
     controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToInitialIndex(),
+    );
   }
 
   void scrollToPosition(CatalogueScrollPosition position) {
@@ -62,23 +79,6 @@ class CatalogueListViewState extends State<CatalogueListView> {
       offset,
       curve: motion.defaultSpatialCurve,
       duration: motion.defaultDuration,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final listView = ListView.builder(
-      controller: controller,
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemBuilder: (_, index) => _buildItem(index),
-      itemCount: widget.itemCount,
-      itemExtent: itemExtent,
-    );
-    final child = widget.onRefresh != null
-        ? RefreshIndicator(onRefresh: widget.onRefresh!, child: listView)
-        : listView;
-    return M3EResponsiveContent(
-      child: Scrollbar(controller: controller, child: child),
     );
   }
 

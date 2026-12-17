@@ -16,9 +16,7 @@ class ProfileDarkModeSwitch extends StatelessWidget {
     return IconButton.filledTonal(
       tooltip: '夜间模式',
       icon: Icon(
-        darkMode
-            ? HugeIcons.strokeRoundedSun03
-            : HugeIcons.strokeRoundedMoon02,
+        darkMode ? HugeIcons.strokeRoundedSun03 : HugeIcons.strokeRoundedMoon02,
         size: 20,
       ),
       onPressed: onModeChanged,

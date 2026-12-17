@@ -30,8 +30,9 @@ void main() {
   group('LegadoHttpClient 请求能力', () {
     test('GET 请求下发合并后的 headers 与默认 UA', () async {
       final client = LegadoHttpClient();
-      final rule = '${server.base}/echo,${jsonEncode({
-            'headers': {'X-Custom': 'yes'}
+      final rule =
+          '${server.base}/echo,${jsonEncode({
+            'headers': {'X-Custom': 'yes'},
           })}';
       final url = AnalyzeUrl(
         rule,
@@ -51,8 +52,9 @@ void main() {
       expect(requestHeaders['x-custom'], 'yes');
       expect(requestHeaders.containsKey('cookie'), isFalse);
 
-      final defaultUaResponse =
-          await client.request(AnalyzeUrl('${server.base}/echo'));
+      final defaultUaResponse = await client.request(
+        AnalyzeUrl('${server.base}/echo'),
+      );
       final defaultEcho =
           jsonDecode(defaultUaResponse.body) as Map<String, dynamic>;
       expect(
@@ -63,10 +65,7 @@ void main() {
 
     test('GET 查询参数按 UTF-8 编码后发送', () async {
       final client = LegadoHttpClient();
-      final url = AnalyzeUrl(
-        '${server.base}/echo?q={{key}}',
-        key: '遮天',
-      );
+      final url = AnalyzeUrl('${server.base}/echo?q={{key}}', key: '遮天');
       final response = await client.request(url);
       final echo = jsonDecode(response.body) as Map<String, dynamic>;
       expect(echo['uri'], '/echo?q=%E9%81%AE%E5%A4%A9');
@@ -119,20 +118,19 @@ void main() {
       );
       expect(response.body, rawBody);
       final recorded = server.requests.single;
-      expect(
-        recorded.headers['content-type'],
-        'application/json; charset=gbk',
-      );
+      expect(recorded.headers['content-type'], 'application/json; charset=gbk');
       expect(recorded.body, gbk.encode(rawBody));
     });
 
     test('响应编码探测：meta 声明与响应头声明', () async {
       final client = LegadoHttpClient();
-      final metaResponse =
-          await client.request(AnalyzeUrl('${server.base}/gbk-meta'));
+      final metaResponse = await client.request(
+        AnalyzeUrl('${server.base}/gbk-meta'),
+      );
       expect(metaResponse.body, contains('中文内容'));
-      final headerResponse =
-          await client.request(AnalyzeUrl('${server.base}/gbk-header'));
+      final headerResponse = await client.request(
+        AnalyzeUrl('${server.base}/gbk-header'),
+      );
       expect(headerResponse.body, '中文内容');
     });
 
@@ -149,8 +147,9 @@ void main() {
       final store = LegadoCookieStore();
       final client = LegadoHttpClient(cookieStore: store);
       AnalyzeUrl build(String path, {Map<String, String>? headers}) {
-        final headerJson =
-            headers == null ? '' : ',${jsonEncode({'headers': headers})}';
+        final headerJson = headers == null
+            ? ''
+            : ',${jsonEncode({'headers': headers})}';
         return AnalyzeUrl(
           '${server.base}$path$headerJson',
           sourceKey: server.base,
@@ -184,27 +183,32 @@ void main() {
     test('enabledCookieJar 为 false 时不保存也不发送 Cookie', () async {
       final store = LegadoCookieStore();
       final client = LegadoHttpClient(cookieStore: store);
-      await client.request(AnalyzeUrl(
-        '${server.base}/cookie-set',
-        sourceKey: server.base,
-        enabledCookieJar: false,
-      ));
+      await client.request(
+        AnalyzeUrl(
+          '${server.base}/cookie-set',
+          sourceKey: server.base,
+          enabledCookieJar: false,
+        ),
+      );
       expect(store.getCookie('127.0.0.1'), isEmpty);
 
       store.setCookie('127.0.0.1', 'sid', 'should-not-send');
-      final check = await client.request(AnalyzeUrl(
-        '${server.base}/cookie-check',
-        sourceKey: server.base,
-        enabledCookieJar: false,
-      ));
+      final check = await client.request(
+        AnalyzeUrl(
+          '${server.base}/cookie-check',
+          sourceKey: server.base,
+          enabledCookieJar: false,
+        ),
+      );
       final echo = jsonDecode(check.body) as Map<String, dynamic>;
       expect(echo['cookie'], isNot(contains('should-not-send')));
     });
 
     test('跟随重定向并记录最终 URL，可关闭重定向跟随', () async {
       final client = LegadoHttpClient();
-      final followed =
-          await client.request(AnalyzeUrl('${server.base}/redirect'));
+      final followed = await client.request(
+        AnalyzeUrl('${server.base}/redirect'),
+      );
       expect(followed.statusCode, 200);
       expect(followed.body, 'hello');
       expect(followed.url, endsWith('/text'));
@@ -229,9 +233,7 @@ void main() {
       expect(server.retryCount, 3);
 
       server.retryCount = 0;
-      final noRetry = await client.request(
-        AnalyzeUrl('${server.base}/retry'),
-      );
+      final noRetry = await client.request(AnalyzeUrl('${server.base}/retry'));
       expect(noRetry.statusCode, 500);
       expect(noRetry.body, 'fail');
       expect(server.retryCount, 1);
@@ -276,8 +278,9 @@ void main() {
 
   group('LegadoHttpClient 缓存', () {
     test('GET 命中缓存，reacquire 刷新，不同 header 隔离，文件缓存可跨实例复用', () async {
-      final cacheDir =
-          await Directory.systemTemp.createTemp('legado_http_cache_test_');
+      final cacheDir = await Directory.systemTemp.createTemp(
+        'legado_http_cache_test_',
+      );
       try {
         final client = LegadoHttpClient(cacheDirectory: cacheDir);
         final rule = '${server.base}/cache';
@@ -301,8 +304,8 @@ void main() {
         final variant = await client.request(
           AnalyzeUrl(
             '$rule,${jsonEncode({
-                  'headers': {'X-Variant': 'a'}
-                })}',
+              'headers': {'X-Variant': 'a'},
+            })}',
           ),
           useCache: true,
         );
@@ -310,14 +313,18 @@ void main() {
         expect(server.cacheHits, 3);
 
         final anotherClient = LegadoHttpClient(cacheDirectory: cacheDir);
-        final fromFile =
-            await anotherClient.request(AnalyzeUrl(rule), useCache: true);
+        final fromFile = await anotherClient.request(
+          AnalyzeUrl(rule),
+          useCache: true,
+        );
         expect(fromFile.body, '2');
         expect(server.cacheHits, 3);
 
         await client.clearCache();
-        final afterClear =
-            await client.request(AnalyzeUrl(rule), useCache: true);
+        final afterClear = await client.request(
+          AnalyzeUrl(rule),
+          useCache: true,
+        );
         expect(afterClear.body, '4');
         expect(server.cacheHits, 4);
       } finally {
@@ -421,29 +428,30 @@ class _TestServer {
         headers[name.toLowerCase()] = values.join(', ');
       });
       final uri = request.uri;
-      requests.add(_RecordedRequest(
-        request.method,
-        uri.toString(),
-        headers,
-        chunks,
-      ));
+      requests.add(
+        _RecordedRequest(request.method, uri.toString(), headers, chunks),
+      );
       final response = request.response;
       switch (uri.path) {
         case '/echo':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'method': request.method,
-            'uri': uri.toString(),
-            'headers': headers,
-            'bodyBase64': base64Encode(chunks),
-          }));
+          response.write(
+            jsonEncode({
+              'method': request.method,
+              'uri': uri.toString(),
+              'headers': headers,
+              'bodyBase64': base64Encode(chunks),
+            }),
+          );
         case '/text':
           response.write('hello');
         case '/gbk-meta':
           response.headers.set('content-type', 'text/html');
-          response.add(gbk.encode(
-            '<html><head><meta charset="gbk"></head><body>中文内容</body></html>',
-          ));
+          response.add(
+            gbk.encode(
+              '<html><head><meta charset="gbk"></head><body>中文内容</body></html>',
+            ),
+          );
         case '/gbk-header':
           response.headers.set('content-type', 'text/html; charset=gbk');
           response.add(gbk.encode('中文内容'));

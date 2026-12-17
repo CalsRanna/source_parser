@@ -19,8 +19,11 @@ void main() {
   var apiCounter = 0;
 
   Future<void> writeHtml(HttpResponse response, String html) async {
-    response.headers.contentType =
-        ContentType('text', 'html', charset: 'utf-8');
+    response.headers.contentType = ContentType(
+      'text',
+      'html',
+      charset: 'utf-8',
+    );
     response.write(html);
     await response.close();
   }
@@ -70,17 +73,21 @@ void main() {
           await response.close();
         case '/api/toc':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode([
-            {'title': '来自书籍ID的章节', 'url': '$baseUrl/chapter/1'},
-          ]));
+          response.write(
+            jsonEncode([
+              {'title': '来自书籍ID的章节', 'url': '$baseUrl/chapter/1'},
+            ]),
+          );
           await response.close();
         case '/api/pay':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'ok': true,
-            'chapter': request.uri.queryParameters['c'] ?? '',
-            'book': request.uri.queryParameters['b'] ?? '',
-          }));
+          response.write(
+            jsonEncode({
+              'ok': true,
+              'chapter': request.uri.queryParameters['c'] ?? '',
+              'book': request.uri.queryParameters['b'] ?? '',
+            }),
+          );
           await response.close();
         case '/api/tag':
           response.headers.contentType = ContentType.json;
@@ -267,7 +274,8 @@ void main() {
 
     test('source 变量在多次操作间保持', () async {
       final json = searchSourceJson(
-        name: "class.name@text@js:var n = source.get('hits') || 0; "
+        name:
+            "class.name@text@js:var n = source.get('hits') || 0; "
             "n++; source.put('hits', n); '#' + n + ':' + result",
       );
       final engine = LegadoSourceEngine.instance;
@@ -381,10 +389,7 @@ void main() {
       expect(results[0].hasMore, isTrue);
       expect(results[1].key, '$baseUrl/explore/2');
       expect(results[1].hasMore, isFalse);
-      expect(
-        queryLog.map((entry) => entry['page']).toList(),
-        ['2', isNull],
-      );
+      expect(queryLog.map((entry) => entry['page']).toList(), ['2', isNull]);
     });
 
     test('onlyPaging 只请求带页码占位符的分类', () async {
@@ -503,10 +508,7 @@ void main() {
         source: sourceFrom(json),
       );
       final trace = LegadoFlowTrace();
-      final chapters = await runner.getChapters(
-        '$baseUrl/toc/1',
-        trace: trace,
-      );
+      final chapters = await runner.getChapters('$baseUrl/toc/1', trace: trace);
       expect(trace.catalogueHtml, contains('第一卷 少年'));
       expect(chapters.map((c) => c.name).toList(), [
         '[1]第一卷 少年',
@@ -707,8 +709,9 @@ void main() {
       expect(info.name, '斗破苍穹');
       expect(info.catalogueUrl, '$baseUrl/toc/1');
 
-      final chapters =
-          await engine.getChapters(source, '$baseUrl/toc/1').toList();
+      final chapters = await engine
+          .getChapters(source, '$baseUrl/toc/1')
+          .toList();
       expect(chapters.map((c) => c.name).toList(), [
         '第一卷 少年',
         '第一章 陨落',
@@ -888,10 +891,7 @@ void main() {
       expect(variable, isNotNull);
       expect(variable, contains('addBookShelf:ok:$baseUrl/book/1:测试书'));
 
-      final clicked = await engine.dispatchCallbackEvent(
-        source,
-        'clickAuthor',
-      );
+      final clicked = await engine.dispatchCallbackEvent(source, 'clickAuthor');
       expect(clicked, isTrue);
 
       final unknown = await engine.dispatchCallbackEvent(source, 'unknown');
@@ -955,13 +955,6 @@ void main() {
 const _advancedChapterHtml = '''
 <div id="title">正文真实标题</div>
 <div id="content"><p>第一段正文</p><img src="/a.png"><img src="/b.png"></div>
-''';
-
-const _tocVipHtml = '''
-<ul class="chapters">
-  <div class="chapter"><span class="name">VIP 第一章</span><span class="vip">true</span><span class="pay">false</span><a href="/chapter/1"></a></div>
-  <div class="chapter"><span class="name">付费第二章</span><span class="vip">0</span><span class="pay">1</span><a href="/chapter/2"></a></div>
-</ul>
 ''';
 
 const _chapter1Html = '''
@@ -1040,5 +1033,12 @@ const _tocPage2 = '''
 <ul class="chapters">
   <div class="chapter"><span class="name">第三章 高潮</span><a href="/chapter/3"></a></div>
   <div class="chapter"><span class="name">第四章 尾声</span><a href="/chapter/4"></a></div>
+</ul>
+''';
+
+const _tocVipHtml = '''
+<ul class="chapters">
+  <div class="chapter"><span class="name">VIP 第一章</span><span class="vip">true</span><span class="pay">false</span><a href="/chapter/1"></a></div>
+  <div class="chapter"><span class="name">付费第二章</span><span class="vip">0</span><span class="pay">1</span><a href="/chapter/2"></a></div>
 </ul>
 ''';

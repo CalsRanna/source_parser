@@ -59,20 +59,15 @@ class Source {
       id: map['id'],
       name: map['name']?.toString(),
       url: map['url']?.toString(),
-      enabled:
-          map.containsKey('enabled') ? _asBool(map['enabled'], enabled) : null,
+      enabled: map.containsKey('enabled')
+          ? _asBool(map['enabled'], enabled)
+          : null,
       exploreEnabled: map.containsKey('explore_enabled')
           ? _asBool(map['explore_enabled'], exploreEnabled)
           : null,
       comment: map['comment']?.toString(),
       rawSource: (map['raw_source'] ?? map['rawSource'])?.toString(),
     );
-  }
-
-  static int _asInt(Object? value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
   static bool _asBool(Object? value, bool fallback) {
@@ -84,5 +79,11 @@ class Source {
       if (normalized == 'false' || normalized == '0') return false;
     }
     return fallback;
+  }
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }

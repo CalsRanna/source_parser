@@ -25,21 +25,6 @@ class _SourceFormPageState extends State<SourceFormPage> {
   late final TextEditingController _rawController;
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.source);
-    _rawController = TextEditingController(
-      text: widget.source?.rawSource ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _rawController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
@@ -63,93 +48,106 @@ class _SourceFormPageState extends State<SourceFormPage> {
           ),
         ],
       ),
-      body: Watch(
-        (_) {
-          final source = viewModel.source.value;
-          return SafeArea(
-            child: M3EResponsiveContent(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  context.m3eHorizontalPadding,
-                  8,
-                  context.m3eHorizontalPadding,
-                  24,
+      body: Watch((_) {
+        final source = viewModel.source.value;
+        return SafeArea(
+          child: M3EResponsiveContent(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                context.m3eHorizontalPadding,
+                8,
+                context.m3eHorizontalPadding,
+                24,
+              ),
+              children: [
+                Text(
+                  '该书源为阅读 3（Legado）书源，可直接编辑下方 JSON。',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-                children: [
-                  Text(
-                    '该书源为阅读 3（Legado）书源，可直接编辑下方 JSON。',
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                const SizedBox(height: 12),
+                M3ESegmentedListSection(
+                  children: [
+                    M3ESegmentedListTile(
+                      leading: const M3ESegmentedLead(
+                        icon: HugeIcons.strokeRoundedSourceCodeCircle,
+                      ),
+                      titleText: '启用书源',
+                      subtitleText: '关闭后搜索与阅读不会使用该书源',
+                      trailing: Switch(
+                        value: source.enabled,
+                        onChanged: (_) => viewModel.toggleEnabled(),
+                      ),
+                      onTap: viewModel.toggleEnabled,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  M3ESegmentedListSection(
-                    children: [
-                      M3ESegmentedListTile(
-                        leading: const M3ESegmentedLead(
-                          icon: HugeIcons.strokeRoundedSourceCodeCircle,
-                        ),
-                        titleText: '启用书源',
-                        subtitleText: '关闭后搜索与阅读不会使用该书源',
-                        trailing: Switch(
-                          value: source.enabled,
-                          onChanged: (_) => viewModel.toggleEnabled(),
-                        ),
-                        onTap: viewModel.toggleEnabled,
+                    M3ESegmentedListTile(
+                      leading: const M3ESegmentedLead(
+                        icon: HugeIcons.strokeRoundedCompass,
                       ),
-                      M3ESegmentedListTile(
-                        leading: const M3ESegmentedLead(
-                          icon: HugeIcons.strokeRoundedCompass,
-                        ),
-                        titleText: '启用发现',
-                        subtitleText: '允许该书源出现在发现页',
-                        trailing: Switch(
-                          value: source.exploreEnabled,
-                          onChanged: (_) => viewModel.toggleExploreEnabled(),
-                        ),
-                        onTap: viewModel.toggleExploreEnabled,
+                      titleText: '启用发现',
+                      subtitleText: '允许该书源出现在发现页',
+                      trailing: Switch(
+                        value: source.exploreEnabled,
+                        onChanged: (_) => viewModel.toggleExploreEnabled(),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  M3ESurfaceCard(
-                    padding: const EdgeInsets.all(12),
-                    child: TextField(
-                      controller: _rawController,
-                      maxLines: null,
-                      minLines: 14,
-                      onChanged: viewModel.updateRawSource,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                        color: colors.onSurface,
-                        height: 1.5,
-                      ),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        filled: false,
-                        hintText: '{\n  "bookSourceName": "示例书源"\n}',
-                        errorText: viewModel.rawError.value.isEmpty
-                            ? null
-                            : viewModel.rawError.value,
-                      ),
-                    ),
-                  ),
-                  if (source.id != 0) ...[
-                    const SizedBox(height: 16),
-                    M3EExpressiveButton(
-                      label: '删除书源',
-                      icon: HugeIcons.strokeRoundedDelete02,
-                      variant: M3EButtonVariant.dangerTonal,
-                      expanded: true,
-                      onPressed: () => viewModel.destroySource(context),
+                      onTap: viewModel.toggleExploreEnabled,
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                M3ESurfaceCard(
+                  padding: const EdgeInsets.all(12),
+                  child: TextField(
+                    controller: _rawController,
+                    maxLines: null,
+                    minLines: 14,
+                    onChanged: viewModel.updateRawSource,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: colors.onSurface,
+                      height: 1.5,
+                    ),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      filled: false,
+                      hintText: '{\n  "bookSourceName": "示例书源"\n}',
+                      errorText: viewModel.rawError.value.isEmpty
+                          ? null
+                          : viewModel.rawError.value,
+                    ),
+                  ),
+                ),
+                if (source.id != 0) ...[
+                  const SizedBox(height: 16),
+                  M3EExpressiveButton(
+                    label: '删除书源',
+                    icon: HugeIcons.strokeRoundedDelete02,
+                    variant: M3EButtonVariant.dangerTonal,
+                    expanded: true,
+                    onPressed: () => viewModel.destroySource(context),
+                  ),
                 ],
-              ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    _rawController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.source);
+    _rawController = TextEditingController(
+      text: widget.source?.rawSource ?? '',
     );
   }
 

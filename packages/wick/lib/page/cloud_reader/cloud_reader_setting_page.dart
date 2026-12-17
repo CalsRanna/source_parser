@@ -21,37 +21,10 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
   late final passwordController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals().then((_) {
-      if (!mounted) return;
-      serverUrlController.text = viewModel.serverUrl.value;
-      usernameController.text = viewModel.username.value;
-      passwordController.text = viewModel.password.value;
-    });
-  }
-
-  @override
-  void dispose() {
-    serverUrlController.dispose();
-    usernameController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _testConnection() async {
-    await viewModel.saveServerUrl(serverUrlController.text.trim());
-    await viewModel.testConnection();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('云阅读设置'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('云阅读设置')),
       body: Watch(
         (context) => SafeArea(
           child: M3EResponsiveContent(
@@ -181,5 +154,29 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    serverUrlController.dispose();
+    usernameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals().then((_) {
+      if (!mounted) return;
+      serverUrlController.text = viewModel.serverUrl.value;
+      usernameController.text = viewModel.username.value;
+      passwordController.text = viewModel.password.value;
+    });
+  }
+
+  Future<void> _testConnection() async {
+    await viewModel.saveServerUrl(serverUrlController.text.trim());
+    await viewModel.testConnection();
   }
 }

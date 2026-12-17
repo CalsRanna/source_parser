@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
+import 'package:wick/page/source_form_page.dart/source_login_page.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick_engine/legado/login/legado_login_manager.dart';
 import 'package:wick_engine/legado/model/book_source.dart';
 import 'package:wick_engine/legado/source_codec.dart';
-import 'package:wick/legado/ui/legado_ui_bridge.dart';
-import 'package:wick/page/source_form_page.dart/source_login_page.dart';
 
 import 'quickjs_test_helper.dart';
 
@@ -19,15 +19,12 @@ void main() {
     final raw = <String, dynamic>{
       'bookSourceUrl': url,
       'bookSourceName': '测试登录源',
-      'loginUrl': '<js>function doSave() { '
+      'loginUrl':
+          '<js>function doSave() { '
           "source.putLoginInfo(JSON.stringify({saved: result.user, "
           'mode: result.mode, toggle: result.toggle})); }</js>',
       'loginUi': jsonEncode([
-        {
-          'name': 'user',
-          'type': 'text',
-          'default': 'alice',
-        },
+        {'name': 'user', 'type': 'text', 'default': 'alice'},
         {
           'name': 'mode',
           'type': 'select',
@@ -40,20 +37,14 @@ void main() {
           'chars': ['关', '开'],
           'default': '关',
         },
-        {
-          'name': '保存',
-          'type': 'button',
-          'action': 'doSave()',
-        },
+        {'name': '保存', 'type': 'button', 'action': 'doSave()'},
       ]),
     };
     final model = LegadoBookSource.fromJson(raw);
     final entity = SourceCodec.fromLegado(model);
     addTearDown(() => LegadoLoginManager().logout(model));
 
-    await tester.pumpWidget(
-      MaterialApp(home: SourceLoginPage(source: entity)),
-    );
+    await tester.pumpWidget(MaterialApp(home: SourceLoginPage(source: entity)));
     await tester.pumpAndSettle();
 
     expect(find.text('登录 · 测试登录源'), findsOneWidget);
@@ -67,10 +58,12 @@ void main() {
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    final info = jsonDecode(
-      LegadoSourceEngine.instance.sourceBindingsFor(model)['loginInfo']
-          as String,
-    ) as Map;
+    final info =
+        jsonDecode(
+              LegadoSourceEngine.instance.sourceBindingsFor(model)['loginInfo']
+                  as String,
+            )
+            as Map;
     expect(info['saved'], 'alice');
     expect(info['mode'], 'A');
     expect(info['toggle'], '开');
@@ -81,10 +74,12 @@ void main() {
     final raw = <String, dynamic>{
       'bookSourceUrl': url,
       'bookSourceName': '动态登录源',
-      'loginUrl': '<js>function refreshMe() { '
+      'loginUrl':
+          '<js>function refreshMe() { '
           "java.upLoginData({'状态': '已登录'}); "
           'java.reLoginView(false); }</js>',
-      'loginUi': '@js: var status = '
+      'loginUi':
+          '@js: var status = '
           "source.getLoginInfoMap()['状态'] || '未登录'; "
           'JSON.stringify(['
           "{type: 'label', name: '状态：' + status}, "
@@ -107,9 +102,7 @@ void main() {
       LegadoLoginManager().logout(model);
     });
 
-    await tester.pumpWidget(
-      MaterialApp(home: SourceLoginPage(source: entity)),
-    );
+    await tester.pumpWidget(MaterialApp(home: SourceLoginPage(source: entity)));
     await tester.pumpAndSettle();
     expect(find.text('状态：未登录'), findsOneWidget);
 

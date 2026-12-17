@@ -19,18 +19,9 @@ class _SourcePageState extends State<SourcePage> {
   final viewModel = GetIt.instance.get<SourceViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('书源管理'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('书源管理')),
       body: Watch((_) {
         final sources = viewModel.sources.value;
         final validating = viewModel.validating.value;
@@ -116,10 +107,8 @@ class _SourcePageState extends State<SourcePage> {
                                 key: ValueKey('source-$i'),
                                 source: sources[i],
                                 index: i,
-                                onTap: () => viewModel.editSource(
-                                  context,
-                                  sources[i],
-                                ),
+                                onTap: () =>
+                                    viewModel.editSource(context, sources[i]),
                               ),
                           ],
                         ),
@@ -163,6 +152,12 @@ class _SourcePageState extends State<SourcePage> {
       }),
     );
   }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+  }
 }
 
 class _SourceTile extends StatelessWidget {
@@ -188,8 +183,12 @@ class _SourceTile extends StatelessWidget {
         shape: shape,
         size: 40,
         text: source.name.characters.firstOrNull ?? '书',
-        backgroundColor: enabled ? colors.primaryContainer : colors.surfaceContainerHighest,
-        foregroundColor: enabled ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+        backgroundColor: enabled
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
+        foregroundColor: enabled
+            ? colors.onPrimaryContainer
+            : colors.onSurfaceVariant,
       ),
       titleText: source.name.isEmpty ? '未命名书源' : source.name,
       subtitleText: source.url.isEmpty ? '未配置地址' : source.url,
@@ -199,11 +198,7 @@ class _SourceTile extends StatelessWidget {
               size: 18,
               color: colors.onSurfaceVariant,
             )
-          : const M3EBadge(
-              '已停用',
-              tone: M3EBadgeTone.neutral,
-              tiny: true,
-            ),
+          : const M3EBadge('已停用', tone: M3EBadgeTone.neutral, tiny: true),
       onTap: onTap,
     );
   }

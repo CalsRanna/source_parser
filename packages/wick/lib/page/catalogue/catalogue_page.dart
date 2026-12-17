@@ -24,12 +24,6 @@ class _CataloguePageState extends State<CataloguePage> {
   final viewModel = GetIt.instance.get<CatalogueViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(book: widget.book, chapters: widget.chapters);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final positionButton = Watch(
       (_) => Padding(
@@ -77,5 +71,11 @@ class _CataloguePageState extends State<CataloguePage> {
         );
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(book: widget.book, chapters: widget.chapters);
   }
 }

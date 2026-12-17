@@ -27,12 +27,6 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
   final viewModel = GetIt.instance.get<CloudReaderSourceViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.searchSources(widget.bookUrl);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -41,7 +35,8 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
         actions: [
           Watch((_) {
             final searching =
-                viewModel.isSearching.value && viewModel.sources.value.isNotEmpty;
+                viewModel.isSearching.value &&
+                viewModel.sources.value.isNotEmpty;
             if (searching || viewModel.isLoadingMore.value) {
               return const Padding(
                 padding: EdgeInsets.all(12),
@@ -84,6 +79,12 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
         );
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.searchSources(widget.bookUrl);
   }
 
   Widget _buildSourceTile(BuildContext context, CloudSearchBookEntity source) {

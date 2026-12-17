@@ -35,10 +35,10 @@ class DesignIconButtonNeedsLabelRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignIconButtonNeedsLabelRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

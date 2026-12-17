@@ -67,26 +67,16 @@ class _BookshelfViewState extends State<BookshelfView>
     viewModel.initSignals();
   }
 
-  double _progress(BookEntity book) {
-    if (book.chapterCount <= 0) return 0;
-    if (book.chapterIndex == 0 && book.pageIndex == 0) return 0;
-    final ratio = (book.chapterIndex + 1) / book.chapterCount;
-    return (ratio * 100).clamp(0, 100);
-  }
-
-  String _unread(BookEntity book) {
-    if (book.chapterCount <= 0) return '未找到章节';
-    final unread = book.chapterCount - (book.chapterIndex + 1);
-    if (unread <= 0) return '已读完';
-    return '$unread章未读';
-  }
-
-  String _subtitle(BookEntity book) {
-    if (book.chapterIndex > 0 || book.pageIndex > 0) {
-      if (book.latestChapter.isNotEmpty) return book.latestChapter;
-      return '读到 ${_progress(book).round()}%';
-    }
-    return '尚未开始阅读 · ${book.category.isEmpty ? '未分类' : book.category}';
+  Future<void> _addBook(BuildContext context) async {
+    final url = await const BookFormRoute().push<String?>(context);
+    if (url == null || url.isEmpty) return;
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('正在处理书籍地址…'),
+      ),
+    );
   }
 
   Widget _buildHeader(
@@ -132,11 +122,12 @@ class _BookshelfViewState extends State<BookshelfView>
             ),
           ],
         ),
-        if (reading != null) _ContinueCard(
-          book: reading,
-          progress: _progress(reading),
-          onTap: () => viewModel.navigateReaderPage(context, reading),
-        ),
+        if (reading != null)
+          _ContinueCard(
+            book: reading,
+            progress: _progress(reading),
+            onTap: () => viewModel.navigateReaderPage(context, reading),
+          ),
         if (books.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -163,6 +154,13 @@ class _BookshelfViewState extends State<BookshelfView>
     );
   }
 
+  double _progress(BookEntity book) {
+    if (book.chapterCount <= 0) return 0;
+    if (book.chapterIndex == 0 && book.pageIndex == 0) return 0;
+    final ratio = (book.chapterIndex + 1) / book.chapterCount;
+    return (ratio * 100).clamp(0, 100);
+  }
+
   BookEntity? _readingBook(List<BookEntity> books) {
     if (books.isEmpty) return null;
     final inProgress = books.where((book) => _progress(book) > 0).toList()
@@ -171,16 +169,19 @@ class _BookshelfViewState extends State<BookshelfView>
     return books.first;
   }
 
-  Future<void> _addBook(BuildContext context) async {
-    final url = await const BookFormRoute().push<String?>(context);
-    if (url == null || url.isEmpty) return;
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('正在处理书籍地址…'),
-      ),
-    );
+  String _subtitle(BookEntity book) {
+    if (book.chapterIndex > 0 || book.pageIndex > 0) {
+      if (book.latestChapter.isNotEmpty) return book.latestChapter;
+      return '读到 ${_progress(book).round()}%';
+    }
+    return '尚未开始阅读 · ${book.category.isEmpty ? '未分类' : book.category}';
+  }
+
+  String _unread(BookEntity book) {
+    if (book.chapterCount <= 0) return '未找到章节';
+    final unread = book.chapterCount - (book.chapterIndex + 1);
+    if (unread <= 0) return '已读完';
+    return '$unread章未读';
   }
 }
 
@@ -208,12 +209,7 @@ class _ContinueCard extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            BookCover(
-              url: book.cover,
-              width: 48,
-              height: 64,
-              borderRadius: 12,
-            ),
+            BookCover(url: book.cover, width: 48, height: 64, borderRadius: 12),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -32,36 +32,50 @@ void main() {
       final response = request.response;
       switch (path) {
         case '/page':
-          response.headers.contentType =
-              ContentType('text', 'html', charset: 'utf-8');
+          response.headers.contentType = ContentType(
+            'text',
+            'html',
+            charset: 'utf-8',
+          );
           response.write(
-              '<html><head><title>标题</title></head><body>OK</body></html>');
+            '<html><head><title>标题</title></head><body>OK</body></html>',
+          );
           await response.close();
         case '/login':
-          response.headers.contentType =
-              ContentType('text', 'html', charset: 'utf-8');
+          response.headers.contentType = ContentType(
+            'text',
+            'html',
+            charset: 'utf-8',
+          );
           response.write('<html><body>登录页</body></html>');
           await response.close();
         case '/post-target':
           final body = await utf8.decoder.bind(request).join();
-          response.headers.contentType =
-              ContentType('text', 'html', charset: 'utf-8');
+          response.headers.contentType = ContentType(
+            'text',
+            'html',
+            charset: 'utf-8',
+          );
           response.write('<html><body>POST:$body</body></html>');
           await response.close();
         case '/cookie-check':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'cookie': request.headers.value('cookie') ?? '',
-            'xToken': request.headers.value('x-token') ?? '',
-            'xBase': request.headers.value('x-base') ?? '',
-          }));
+          response.write(
+            jsonEncode({
+              'cookie': request.headers.value('cookie') ?? '',
+              'xToken': request.headers.value('x-token') ?? '',
+              'xBase': request.headers.value('x-base') ?? '',
+            }),
+          );
           await response.close();
         case '/login-api':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'user': request.uri.queryParameters['user'],
-            'cookie': 'sid=js123; extra=1',
-          }));
+          response.write(
+            jsonEncode({
+              'user': request.uri.queryParameters['user'],
+              'cookie': 'sid=js123; extra=1',
+            }),
+          );
           await response.close();
         default:
           response.statusCode = 404;
@@ -96,14 +110,14 @@ void main() {
 
   group('WebView 抓取', () {
     test('loginCheckJs 调用 startBrowserAwait 经 WebViewRunner 返回响应', () async {
-      runner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: 'web-login-body',
-          );
-      final source = makeSource(loginCheckJs: r'''
+      runner.handler = (request) =>
+          LegadoWebViewResult(url: request.url, body: 'web-login-body');
+      final source = makeSource(
+        loginCheckJs: r'''
 var r = java.startBrowserAwait(result.url(), '登录验证');
 r.body();
-''');
+''',
+      );
       final response = await engine.fetch(source, '$baseUrl/page');
       expect(runner.requests, hasLength(1));
       expect(runner.requests.single.url, '$baseUrl/page');
@@ -114,14 +128,16 @@ r.body();
 
     test('startBrowserAwait 返回的 Cookie 同步写入 CookieStore', () async {
       runner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: 'ok',
-            cookies: const {'sid': 'web-cookie'},
-          );
-      final source = makeSource(loginCheckJs: r'''
+        url: request.url,
+        body: 'ok',
+        cookies: const {'sid': 'web-cookie'},
+      );
+      final source = makeSource(
+        loginCheckJs: r'''
 java.startBrowserAwait(result.url(), '登录');
 cookie.getCookie(source.bookSourceUrl);
-''');
+''',
+      );
       final response = await engine.fetch(source, '$baseUrl/page');
       expect(response.body, contains('sid=web-cookie'));
       expect(
@@ -134,12 +150,12 @@ cookie.getCookie(source.bookSourceUrl);
       final key = LegadoUrlUtils.subDomain(baseUrl);
       engine.cookieStore.setCookie(key, 'sid', 'abc');
       runner.handler = (request) => LegadoWebViewResult(
-            url: '$baseUrl/page-final',
-            body: '<div class="page">OK</div>',
-            headers: {
-              'set-cookie': ['web=1; Path=/'],
-            },
-          );
+        url: '$baseUrl/page-final',
+        body: '<div class="page">OK</div>',
+        headers: {
+          'set-cookie': ['web=1; Path=/'],
+        },
+      );
       final source = makeSource(header: '{"X-Test":"h"}');
       final response = await engine.fetch(
         source,
@@ -161,9 +177,9 @@ cookie.getCookie(source.bookSourceUrl);
 
     test('webView POST 先发送 HTTP POST 再把响应 HTML 交给 WebView', () async {
       runner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: 'WEBVIEW:${request.html}',
-          );
+        url: request.url,
+        body: 'WEBVIEW:${request.html}',
+      );
       final source = makeSource(header: '{"Content-Type":"application/json"}');
       final response = await engine.fetch(
         source,
@@ -190,10 +206,8 @@ cookie.getCookie(source.bookSourceUrl);
     });
 
     test('java.webView 通过 JS 重放调用 WebViewRunner', () async {
-      runner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: 'webview-result',
-          );
+      runner.handler = (request) =>
+          LegadoWebViewResult(url: request.url, body: 'webview-result');
       final source = makeSource(header: '{"X-A":"1"}');
       final rule = engine.createAnalyzeRule(
         content: '',
@@ -276,10 +290,8 @@ cookie.getCookie(source.bookSourceUrl);
     });
 
     test('@webJs 规则在字符串结果中保留 WebView 返回值', () async {
-      runner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: '{"name":"内容"}',
-          );
+      runner.handler = (request) =>
+          LegadoWebViewResult(url: request.url, body: '{"name":"内容"}');
       final source = makeSource();
       final rule = engine.createAnalyzeRule(
         content: '<html></html>',
@@ -303,9 +315,7 @@ cookie.getCookie(source.bookSourceUrl);
         jsRuntime: engine.defaultJsRuntime,
       );
       await expectLater(
-        engine.runWithJsReplay(
-          () => rule.getString('@webJs:return "x"'),
-        ),
+        engine.runWithJsReplay(() => rule.getString('@webJs:return "x"')),
         throwsA(isA<LegadoWebViewUnsupportedException>()),
       );
     });
@@ -316,10 +326,12 @@ cookie.getCookie(source.bookSourceUrl);
       final manager = LegadoLoginManager();
       expect(manager.modeFor(makeSource()), LegadoLoginMode.none);
       expect(
-        manager.modeFor(makeSource(
-          loginUi:
-              '[{"name":"账号","type":"text"},{"name":"登录","type":"button"}]',
-        )),
+        manager.modeFor(
+          makeSource(
+            loginUi:
+                '[{"name":"账号","type":"text"},{"name":"登录","type":"button"}]',
+          ),
+        ),
         LegadoLoginMode.form,
       );
       expect(
@@ -340,7 +352,8 @@ cookie.getCookie(source.bookSourceUrl);
       final manager = LegadoLoginManager();
       final jsonSource = makeSource(
         loginUrl: '$baseUrl/login',
-        loginUi: '[{"name":"账号","type":"text","default":"u"},'
+        loginUi:
+            '[{"name":"账号","type":"text","default":"u"},'
             '{"name":"密码","type":"password"},{"name":"登录","type":"button"}]',
       );
       final jsonFields = await manager.parseLoginUi(jsonSource);
@@ -394,16 +407,14 @@ cookie.getCookie(source.bookSourceUrl);
     test('runLoginAction 执行按钮动作并持久化登录信息', () async {
       final manager = LegadoLoginManager();
       final source = makeSource(
-        loginUrl: '<js>function saveIt() { '
+        loginUrl:
+            '<js>function saveIt() { '
             "source.putLoginInfo(JSON.stringify({saved: result.input})); }</js>",
-        loginUi: '[{"name":"input","type":"text","default":""},'
+        loginUi:
+            '[{"name":"input","type":"text","default":""},'
             '{"name":"保存","type":"button","action":"saveIt()"}]',
       );
-      await manager.runLoginAction(
-        source,
-        'saveIt()',
-        info: {'input': 'abc'},
-      );
+      await manager.runLoginAction(source, 'saveIt()', info: {'input': 'abc'});
       final bindings = engine.sourceBindingsFor(source);
       expect(bindings['loginInfo'], jsonEncode({'saved': 'abc'}));
     });
@@ -413,9 +424,9 @@ cookie.getCookie(source.bookSourceUrl);
       final source = makeSource();
       manager.saveLoginInfo(source, {'a': '1'});
       manager.applyLoginData(source, {'b': '2', '状态': '已登录'});
-      final info = jsonDecode(
-        engine.sourceBindingsFor(source)['loginInfo'] as String,
-      ) as Map;
+      final info =
+          jsonDecode(engine.sourceBindingsFor(source)['loginInfo'] as String)
+              as Map;
       expect(info['a'], '1');
       expect(info['b'], '2');
       expect(info['状态'], '已登录');
@@ -424,7 +435,8 @@ cookie.getCookie(source.bookSourceUrl);
     test('loginInfoFor 用表单默认值初始化并保存', () async {
       final manager = LegadoLoginManager();
       final source = makeSource(
-        loginUi: '[{"name":"账号","type":"text","default":"user"},'
+        loginUi:
+            '[{"name":"账号","type":"text","default":"user"},'
             '{"name":"密码","type":"password","default":"pwd"}]',
       );
       final info = await manager.loginInfoFor(source);
@@ -441,7 +453,8 @@ cookie.getCookie(source.bookSourceUrl);
       final manager = LegadoLoginManager();
       final source = makeSource(
         header: '{"X-Base":"base"}',
-        loginUrl: '<js>function login() { '
+        loginUrl:
+            '<js>function login() { '
             "var r = JSON.parse(java.ajax(source.bookSourceUrl + '/login-api?user=' + result.user)); "
             "source.putLoginHeader(JSON.stringify({'X-Token': 'tok-' + result.user, 'Cookie': r.cookie})); "
             'source.putLoginInfo(JSON.stringify(result)); }</js>',
@@ -485,11 +498,17 @@ cookie.getCookie(source.bookSourceUrl);
       manager.saveLoginInfo(source, {'user': 'a'});
       manager.logout(source);
       expect(
-          engine.sourceBindingsFor(source).containsKey('loginHeader'), isFalse);
+        engine.sourceBindingsFor(source).containsKey('loginHeader'),
+        isFalse,
+      );
       expect(
-          engine.sourceBindingsFor(source).containsKey('loginInfo'), isFalse);
-      expect(engine.cookieStore.getCookie(LegadoUrlUtils.subDomain(baseUrl)),
-          isEmpty);
+        engine.sourceBindingsFor(source).containsKey('loginInfo'),
+        isFalse,
+      );
+      expect(
+        engine.cookieStore.getCookie(LegadoUrlUtils.subDomain(baseUrl)),
+        isEmpty,
+      );
 
       response = await engine.fetch(source, '$baseUrl/cookie-check');
       data = jsonDecode(response.body) as Map;

@@ -40,8 +40,9 @@ class DialogUtil {
         title: title != null
             ? Text(
                 title,
-                style: Theme.of(dialogContext).extension<M3ETypography>()
-                    ?.headlineSmallEmphasized,
+                style: Theme.of(
+                  dialogContext,
+                ).extension<M3ETypography>()?.headlineSmallEmphasized,
               )
             : null,
         content: Text(message, style: textTheme.bodyMedium),
@@ -71,8 +72,9 @@ class DialogUtil {
                 const SizedBox(height: 16),
                 Text(
                   message ?? '加载中…',
-                  style: Theme.of(dialogContext).textTheme.bodyMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
+                  style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

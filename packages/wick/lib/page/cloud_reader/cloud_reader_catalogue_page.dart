@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/catalogue_list_view.dart';
-import 'package:wick/page/cloud_reader/cloud_reader_catalogue_view_model.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_catalogue_view_model.dart';
 
 @RoutePage()
 class CloudReaderCataloguePage extends StatefulWidget {

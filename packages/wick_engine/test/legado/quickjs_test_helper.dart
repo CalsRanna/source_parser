@@ -14,8 +14,8 @@ void ensureQuickJsLibrary() {
   final libName = Platform.isWindows
       ? 'quickjs_c_bridge_plugin.dll'
       : Platform.isMacOS
-          ? 'libquickjs_c_bridge_plugin.dylib'
-          : 'libquickjs_c_bridge_plugin.so';
+      ? 'libquickjs_c_bridge_plugin.dylib'
+      : 'libquickjs_c_bridge_plugin.so';
   final target = File(p.join('native', 'build', libName));
   if (target.existsSync()) return;
 
@@ -29,6 +29,19 @@ void ensureQuickJsLibrary() {
   } catch (_) {
     if (!target.existsSync()) rethrow;
     temp.deleteSync();
+  }
+}
+
+File? _findPackageConfig() {
+  var dir = Directory.current.absolute;
+  while (true) {
+    final candidate = File(
+      p.join(dir.path, '.dart_tool', 'package_config.json'),
+    );
+    if (candidate.existsSync()) return candidate;
+    final parent = dir.parent;
+    if (parent.path == dir.path) return null;
+    dir = parent;
   }
 }
 
@@ -65,16 +78,4 @@ File? _locateLibrary(String libName) {
     // 找不到时由运行时回退。
   }
   return null;
-}
-
-
-File? _findPackageConfig() {
-  var dir = Directory.current.absolute;
-  while (true) {
-    final candidate = File(p.join(dir.path, '.dart_tool', 'package_config.json'));
-    if (candidate.existsSync()) return candidate;
-    final parent = dir.parent;
-    if (parent.path == dir.path) return null;
-    dir = parent;
-  }
 }

@@ -36,23 +36,14 @@ class DesignNoShrinkTapTargetRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNoShrinkTapTargetRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
     return isDesignManagedPath(path);
-  }
-
-  @override
-  void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (!_isManaged) return;
-    if (node.prefix.name == 'MaterialTapTargetSize' &&
-        node.identifier.name == 'shrinkWrap') {
-      rule.reportAtNode(node);
-    }
   }
 
   @override
@@ -65,5 +56,14 @@ class _Visitor extends SimpleAstVisitor<void> {
             value.identifier.name == 'shrinkWrap') ||
         (value is SimpleIdentifier && value.name == 'shrinkWrap');
     if (isShrink) rule.reportAtNode(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (!_isManaged) return;
+    if (node.prefix.name == 'MaterialTapTargetSize' &&
+        node.identifier.name == 'shrinkWrap') {
+      rule.reportAtNode(node);
+    }
   }
 }

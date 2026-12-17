@@ -4,14 +4,6 @@ import 'package:hugeicons/hugeicons.dart';
 import '../foundation/m3e_context_ext.dart';
 import 'm3e_expressive_button.dart';
 
-class M3ESplitMenuItem {
-  final IconData? icon;
-  final String label;
-  final VoidCallback? onSelected;
-
-  const M3ESplitMenuItem({this.icon, required this.label, this.onSelected});
-}
-
 /// M3E 分裂按钮（DESIGN.md §7.4）：主动作 + 下拉附按钮。
 class M3ESplitButton extends StatelessWidget {
   final String label;
@@ -90,8 +82,7 @@ class M3ESplitButton extends StatelessWidget {
       menuChildren: [
         for (final item in menuItems)
           MenuItemButton(
-            leadingIcon:
-                item.icon == null ? null : Icon(item.icon, size: 20),
+            leadingIcon: item.icon == null ? null : Icon(item.icon, size: 20),
             onPressed: item.onSelected,
             child: Text(item.label),
           ),
@@ -102,7 +93,8 @@ class M3ESplitButton extends StatelessWidget {
           shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => controller.isOpen ? controller.close() : controller.open(),
+            onTap: () =>
+                controller.isOpen ? controller.close() : controller.open(),
             child: SizedBox(
               width: 48,
               height: 48,
@@ -121,4 +113,12 @@ class M3ESplitButton extends StatelessWidget {
       children: [main, const SizedBox(width: 2), menu],
     );
   }
+}
+
+class M3ESplitMenuItem {
+  final IconData? icon;
+  final String label;
+  final VoidCallback? onSelected;
+
+  const M3ESplitMenuItem({this.icon, required this.label, this.onSelected});
 }

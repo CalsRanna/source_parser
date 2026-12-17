@@ -43,7 +43,9 @@ class _HexColor extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
-              decoration: const InputDecoration.collapsed(hintText: '#RRGGBBAA'),
+              decoration: const InputDecoration.collapsed(
+                hintText: '#RRGGBBAA',
+              ),
               style: context.textTheme.bodyMedium,
               onSubmitted: handleSubmitted,
             ),
@@ -59,96 +61,6 @@ class _HexColor extends StatelessWidget {
     controller.text = color.toHex() ?? controller.text;
     onColorChanged?.call(color);
   }
-}
-
-class _RgbColor extends StatelessWidget {
-  final TextEditingController redController;
-  final TextEditingController greenController;
-  final TextEditingController blueController;
-  final void Function(Color)? onColorChanged;
-
-  const _RgbColor({
-    required this.redController,
-    required this.greenController,
-    required this.blueController,
-    this.onColorChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: _tile(context, redController, 'R')),
-        const SizedBox(width: 8),
-        Expanded(child: _tile(context, greenController, 'G')),
-        const SizedBox(width: 8),
-        Expanded(child: _tile(context, blueController, 'B')),
-      ],
-    );
-  }
-
-  Widget _tile(
-    BuildContext context,
-    TextEditingController controller,
-    String label,
-  ) {
-    final colors = context.colorScheme;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: context.m3eText.labelMediumEmphasized.copyWith(
-              color: colors.primary,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textAlign: TextAlign.center,
-              decoration: InputDecoration.collapsed(hintText: label),
-              style: context.textTheme.bodyMedium,
-              keyboardType: TextInputType.number,
-              onSubmitted: (value) => handleSubmitted(value),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void handleSubmitted(String value) {
-    final red = (int.tryParse(redController.text) ?? 0).clamp(0, 255);
-    final green = (int.tryParse(greenController.text) ?? 0).clamp(0, 255);
-    final blue = (int.tryParse(blueController.text) ?? 0).clamp(0, 255);
-    redController.text = red.toString();
-    greenController.text = green.toString();
-    blueController.text = blue.toString();
-    onColorChanged?.call(M3EColorTokens.fromRgb(red, green, blue));
-  }
-}
-
-class _HueSliderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final colors = List.generate(
-      7,
-      (index) => HSVColor.fromAHSV(1, index * 60, 1, 1).toColor(),
-    );
-    final gradient = LinearGradient(colors: colors);
-    canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _HueSlider extends StatelessWidget {
@@ -198,6 +110,328 @@ class _HueSlider extends StatelessWidget {
   void _update(double dx) {
     final ratio = (dx / width).clamp(0.0, 1.0);
     onChanged(ratio * 360);
+  }
+}
+
+class _HueSliderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final colors = List.generate(
+      7,
+      (index) => HSVColor.fromAHSV(1, index * 60, 1, 1).toColor(),
+    );
+    final gradient = LinearGradient(colors: colors);
+    canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ReaderThemeEditorColorPickerPageState
+    extends State<ReaderThemeEditorColorPickerPage> {
+  final hexController = TextEditingController();
+  final redController = TextEditingController();
+  final greenController = TextEditingController();
+  final blueController = TextEditingController();
+  double hue = 180;
+  double saturation = 0.5;
+  double value = 0.5;
+  double alpha = 1.0;
+
+  Color get _currentColor =>
+      HSVColor.fromAHSV(alpha, hue, saturation, value).toColor();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final current = _currentColor;
+    final hex = (current.toHex() ?? '#FF000000').toUpperCase();
+    return Scaffold(
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        title: const Text('选择颜色'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton.filledTonal(
+              tooltip: '完成',
+              onPressed: () => Navigator.of(context).pop(current),
+              icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: M3EResponsiveContent(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                M3ESurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: current,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '颜色预览',
+                              style: context.m3eText.labelLargeEmphasized
+                                  .copyWith(color: colors.primary),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              hex,
+                              style: context.textTheme.titleMedium?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                M3ESurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LayoutBuilder(
+                        builder: (context, constraints) =>
+                            _SaturationValuePicker(
+                              hue: hue,
+                              saturation: saturation,
+                              value: value,
+                              width: constraints.maxWidth,
+                              height: 180,
+                              onChanged: handleSaturationValueChanged,
+                            ),
+                      ),
+                      const SizedBox(height: 16),
+                      LayoutBuilder(
+                        builder: (context, constraints) => _HueSlider(
+                          hue: hue,
+                          width: constraints.maxWidth,
+                          onChanged: handleHueChanged,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text(
+                            '透明度',
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          Expanded(
+                            child: Slider(
+                              value: alpha,
+                              onChanged: handleAlphaChanged,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 40,
+                            child: Text(
+                              '${(alpha * 100).round()}%',
+                              textAlign: TextAlign.right,
+                              style: context.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                M3ESurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '数值',
+                        style: context.m3eText.labelLargeEmphasized.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _HexColor(
+                        controller: hexController,
+                        onColorChanged: handleColorChanged,
+                      ),
+                      const SizedBox(height: 12),
+                      _RgbColor(
+                        redController: redController,
+                        greenController: greenController,
+                        blueController: blueController,
+                        onColorChanged: handleColorChanged,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    hexController.dispose();
+    redController.dispose();
+    greenController.dispose();
+    blueController.dispose();
+    super.dispose();
+  }
+
+  void handleAlphaChanged(double nextAlpha) {
+    setState(() => alpha = nextAlpha);
+    _calculateColor();
+  }
+
+  void handleColorChanged(Color color) {
+    final hsv = HSVColor.fromColor(color);
+    setState(() {
+      hue = hsv.hue;
+      saturation = hsv.saturation;
+      value = hsv.value;
+    });
+    _calculateColor();
+  }
+
+  void handleHueChanged(double nextHue) {
+    setState(() => hue = nextHue);
+    _calculateColor();
+  }
+
+  void handleSaturationValueChanged(double nextSaturation, double nextValue) {
+    setState(() {
+      saturation = nextSaturation;
+      value = nextValue;
+    });
+    _calculateColor();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialColor;
+    if (initial != null) {
+      final hsv = HSVColor.fromColor(initial);
+      hue = hsv.hue;
+      saturation = hsv.saturation;
+      value = hsv.value;
+      alpha = initial.a;
+    }
+    _calculateColor();
+  }
+
+  void _calculateColor() {
+    final color = _currentColor;
+    final hex = color.toHex() ?? '#FF000000';
+    final red = int.tryParse(hex.substring(3, 5), radix: 16) ?? 255;
+    final green = int.tryParse(hex.substring(5, 7), radix: 16) ?? 255;
+    final blue = int.tryParse(hex.substring(7, 9), radix: 16) ?? 255;
+    hexController.text = hex;
+    redController.text = red.toString();
+    greenController.text = green.toString();
+    blueController.text = blue.toString();
+  }
+}
+
+class _RgbColor extends StatelessWidget {
+  final TextEditingController redController;
+  final TextEditingController greenController;
+  final TextEditingController blueController;
+  final void Function(Color)? onColorChanged;
+
+  const _RgbColor({
+    required this.redController,
+    required this.greenController,
+    required this.blueController,
+    this.onColorChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: _tile(context, redController, 'R')),
+        const SizedBox(width: 8),
+        Expanded(child: _tile(context, greenController, 'G')),
+        const SizedBox(width: 8),
+        Expanded(child: _tile(context, blueController, 'B')),
+      ],
+    );
+  }
+
+  void handleSubmitted(String value) {
+    final red = (int.tryParse(redController.text) ?? 0).clamp(0, 255);
+    final green = (int.tryParse(greenController.text) ?? 0).clamp(0, 255);
+    final blue = (int.tryParse(blueController.text) ?? 0).clamp(0, 255);
+    redController.text = red.toString();
+    greenController.text = green.toString();
+    blueController.text = blue.toString();
+    onColorChanged?.call(M3EColorTokens.fromRgb(red, green, blue));
+  }
+
+  Widget _tile(
+    BuildContext context,
+    TextEditingController controller,
+    String label,
+  ) {
+    final colors = context.colorScheme;
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: context.m3eText.labelMediumEmphasized.copyWith(
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              textAlign: TextAlign.center,
+              decoration: InputDecoration.collapsed(hintText: label),
+              style: context.textTheme.bodyMedium,
+              keyboardType: TextInputType.number,
+              onSubmitted: (value) => handleSubmitted(value),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -285,239 +519,5 @@ class _SaturationValuePicker extends StatelessWidget {
     final nextSaturation = (local.dx / width).clamp(0.0, 1.0);
     final nextValue = 1 - (local.dy / height).clamp(0.0, 1.0);
     onChanged(nextSaturation, nextValue);
-  }
-}
-
-class _ReaderThemeEditorColorPickerPageState
-    extends State<ReaderThemeEditorColorPickerPage> {
-  final hexController = TextEditingController();
-  final redController = TextEditingController();
-  final greenController = TextEditingController();
-  final blueController = TextEditingController();
-  double hue = 180;
-  double saturation = 0.5;
-  double value = 0.5;
-  double alpha = 1.0;
-
-  @override
-  void initState() {
-    super.initState();
-    final initial = widget.initialColor;
-    if (initial != null) {
-      final hsv = HSVColor.fromColor(initial);
-      hue = hsv.hue;
-      saturation = hsv.saturation;
-      value = hsv.value;
-      alpha = initial.a;
-    }
-    _calculateColor();
-  }
-
-  @override
-  void dispose() {
-    hexController.dispose();
-    redController.dispose();
-    greenController.dispose();
-    blueController.dispose();
-    super.dispose();
-  }
-
-  Color get _currentColor =>
-      HSVColor.fromAHSV(alpha, hue, saturation, value).toColor();
-
-  void _calculateColor() {
-    final color = _currentColor;
-    final hex = color.toHex() ?? '#FF000000';
-    final red = int.tryParse(hex.substring(3, 5), radix: 16) ?? 255;
-    final green = int.tryParse(hex.substring(5, 7), radix: 16) ?? 255;
-    final blue = int.tryParse(hex.substring(7, 9), radix: 16) ?? 255;
-    hexController.text = hex;
-    redController.text = red.toString();
-    greenController.text = green.toString();
-    blueController.text = blue.toString();
-  }
-
-  void handleColorChanged(Color color) {
-    final hsv = HSVColor.fromColor(color);
-    setState(() {
-      hue = hsv.hue;
-      saturation = hsv.saturation;
-      value = hsv.value;
-    });
-    _calculateColor();
-  }
-
-  void handleHueChanged(double nextHue) {
-    setState(() => hue = nextHue);
-    _calculateColor();
-  }
-
-  void handleSaturationValueChanged(
-    double nextSaturation,
-    double nextValue,
-  ) {
-    setState(() {
-      saturation = nextSaturation;
-      value = nextValue;
-    });
-    _calculateColor();
-  }
-
-  void handleAlphaChanged(double nextAlpha) {
-    setState(() => alpha = nextAlpha);
-    _calculateColor();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final current = _currentColor;
-    final hex = (current.toHex() ?? '#FF000000').toUpperCase();
-    return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('选择颜色'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: IconButton.filledTonal(
-              tooltip: '完成',
-              onPressed: () => Navigator.of(context).pop(current),
-              icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: M3EResponsiveContent(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                M3ESurfaceCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: current,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: colors.outlineVariant),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '颜色预览',
-                              style: context.m3eText.labelLargeEmphasized
-                                  .copyWith(color: colors.primary),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              hex,
-                              style: context.textTheme.titleMedium?.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                M3ESurfaceCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      LayoutBuilder(
-                        builder: (context, constraints) => _SaturationValuePicker(
-                          hue: hue,
-                          saturation: saturation,
-                          value: value,
-                          width: constraints.maxWidth,
-                          height: 180,
-                          onChanged: handleSaturationValueChanged,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      LayoutBuilder(
-                        builder: (context, constraints) => _HueSlider(
-                          hue: hue,
-                          width: constraints.maxWidth,
-                          onChanged: handleHueChanged,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            '透明度',
-                            style: context.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                          Expanded(
-                            child: Slider(
-                              value: alpha,
-                              onChanged: handleAlphaChanged,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 40,
-                            child: Text(
-                              '${(alpha * 100).round()}%',
-                              textAlign: TextAlign.right,
-                              style: context.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                M3ESurfaceCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        '数值',
-                        style: context.m3eText.labelLargeEmphasized.copyWith(
-                          color: colors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _HexColor(
-                        controller: hexController,
-                        onColorChanged: handleColorChanged,
-                      ),
-                      const SizedBox(height: 12),
-                      _RgbColor(
-                        redController: redController,
-                        greenController: greenController,
-                        blueController: blueController,
-                        onColorChanged: handleColorChanged,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

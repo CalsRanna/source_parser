@@ -36,10 +36,29 @@ class DesignNoRawTextStyleRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
+  static const _visualArgs = {
+    'fontSize',
+    'height',
+    'fontFamily',
+    'fontFamilyFallback',
+    'fontWeight',
+    'fontStyle',
+    'color',
+    'letterSpacing',
+    'wordSpacing',
+    'decoration',
+    'backgroundColor',
+    'shadows',
+  };
 
+  // 允许基于 textTheme 做 copyWith(color/fontWeight 等) 强调调整，
+  // 仅拦截手写 fontSize 这类脱离排版标尺的写法。
+  static const _copyWithArgs = {'fontSize'};
   final DesignNoRawTextStyleRule rule;
+
   final RuleContext context;
+
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
@@ -62,23 +81,4 @@ class _Visitor extends SimpleAstVisitor<void> {
     );
     if (hasVisualArg) rule.reportAtNode(node);
   }
-
-  static const _visualArgs = {
-    'fontSize',
-    'height',
-    'fontFamily',
-    'fontFamilyFallback',
-    'fontWeight',
-    'fontStyle',
-    'color',
-    'letterSpacing',
-    'wordSpacing',
-    'decoration',
-    'backgroundColor',
-    'shadows',
-  };
-
-  // 允许基于 textTheme 做 copyWith(color/fontWeight 等) 强调调整，
-  // 仅拦截手写 fontSize 这类脱离排版标尺的写法。
-  static const _copyWithArgs = {'fontSize'};
 }

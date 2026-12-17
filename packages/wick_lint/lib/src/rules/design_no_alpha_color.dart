@@ -35,10 +35,10 @@ class DesignNoAlphaColorRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNoAlphaColorRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   @override
   void visitMethodInvocation(MethodInvocation node) {

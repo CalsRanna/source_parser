@@ -7,15 +7,15 @@ import 'package:wick/database/book_service.dart';
 import 'package:wick/database/chapter_service.dart';
 import 'package:wick/database/replacement_service.dart';
 import 'package:wick/database/source_service.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick/legado/flow/legado_entity_mapper.dart';
 import 'package:wick/model/available_source_entity.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/chapter_entity.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/home/bookshelf_view/bookshelf_view_model.dart';
 import 'package:wick/schema/source.dart' as schema;
-import 'package:wick/legado/flow/legado_entity_mapper.dart';
 import 'package:wick/util/chapter_cache.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class LocalReaderDelegate extends ReaderDelegate {
   BookEntity book;
@@ -46,6 +46,105 @@ class LocalReaderDelegate extends ReaderDelegate {
     return '${chapter.name}\n\n$replaced';
   }
 
+  @override
+  String getChapterName(int index) => chapters.elementAt(index).name;
+
+  Future<String> getRemoteCatalogueUrl(String url) async {
+    final info = await LegadoSourceEngine.instance.getInformation(
+      schema.Source.fromJson(source.toJson()),
+      url,
+    );
+    final catalogueUrl = info.catalogueUrl.trim();
+    return catalogueUrl.isEmpty ? url : catalogueUrl;
+  }
+
+  Future<List<ChapterEntity>> getRemoteChapters({String? bookUrl}) async {
+    final resolvedBookUrl = (bookUrl ?? book.url).trim();
+    final stream = LegadoSourceEngine.instance.getChapters(
+      schema.Source.fromJson(source.toJson()),
+      catalogueUrl,
+      bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
+    );
+    final chapters = await stream.toList();
+    return LegadoEntityMapper.bindChapters(chapters, book.id);
+  }
+
+  /// 指定章节正文是否已缓存。
+  Future<bool> isChapterCached(int chapterIndex) async {
+    if (chapterIndex < 0 || chapterIndex >= chapters.length) return false;
+    final url = chapters.elementAt(chapterIndex).url;
+    if (url.trim().isEmpty) return false;
+    return ChapterCache.isCached(book.name, url);
+  }
+
+  @override
+  Future<ReaderInitialState> loadInitialState() async {
+    catalogueUrl = book.catalogueUrl;
+    chapters = await _initChapters();
+    availableSources = await _initAvailableSources();
+    source = await SourceService().getBookSource(book.sourceId);
+    return ReaderInitialState(
+      bookName: book.name,
+      totalChapterCount: chapters.length,
+      initialChapterIndex: book.chapterIndex,
+      initialPageIndex: book.pageIndex,
+    );
+  }
+
+  @override
+  Future<void> onLeave() async {
+    GetIt.instance.get<BookshelfViewModel>().initSignals();
+  }
+
+  /// 预缓存指定章节：与阅读共用同一份正文缓存（保存未经替换规则处理的原始正文）。
+  Future<void> precacheChapter(
+    int chapterIndex, {
+    bool reacquire = false,
+  }) async {
+    final url = chapters.elementAt(chapterIndex).url;
+    if (!reacquire && await _readCachedContent(url) != null) return;
+    final content = await _fetchRawContent(chapterIndex, reacquire: reacquire);
+    await _writeCachedContent(url, content);
+  }
+
+  // --- 本地特有的辅助方法（供 ViewModel/Page 调用） ---
+
+  Future<List<AvailableSourceEntity>> reloadAvailableSources() async {
+    availableSources = await _initAvailableSources();
+    return availableSources;
+  }
+
+  @override
+  Future<void> saveProgress({
+    required int chapterIndex,
+    required int pageIndex,
+  }) async {
+    var copiedBook = book.copyWith(
+      chapterIndex: chapterIndex,
+      pageIndex: pageIndex,
+      sourceId: source.id,
+    );
+    await BookService().updateBook(copiedBook);
+  }
+
+  /// 按书籍的替换规则处理正文（阅读时应用，缓存中保存原始正文）。
+  ///
+  /// 替换规则读取失败（如数据库不可用）时返回原文，不影响阅读。
+  Future<String> _applyReplacements(String content) async {
+    try {
+      var replacements = await ReplacementService().getReplacementsByBookId(
+        book.id,
+      );
+      for (var replacement in replacements) {
+        if (replacement.source.isEmpty) continue;
+        content = content.replaceAll(replacement.source, replacement.target);
+      }
+    } catch (_) {
+      return content;
+    }
+    return content;
+  }
+
   /// 抓取未经替换规则处理的原始正文（阅读与预缓存共用）。
   Future<String> _fetchRawContent(
     int chapterIndex, {
@@ -65,22 +164,16 @@ class LocalReaderDelegate extends ReaderDelegate {
     return content;
   }
 
-  /// 按书籍的替换规则处理正文（阅读时应用，缓存中保存原始正文）。
-  ///
-  /// 替换规则读取失败（如数据库不可用）时返回原文，不影响阅读。
-  Future<String> _applyReplacements(String content) async {
-    try {
-      var replacements = await ReplacementService().getReplacementsByBookId(
-        book.id,
-      );
-      for (var replacement in replacements) {
-        if (replacement.source.isEmpty) continue;
-        content = content.replaceAll(replacement.source, replacement.target);
-      }
-    } catch (_) {
-      return content;
-    }
-    return content;
+  // --- Private helpers ---
+
+  Future<List<AvailableSourceEntity>> _initAvailableSources() async {
+    return await AvailableSourceService().getAvailableSources(book.id);
+  }
+
+  Future<List<ChapterEntity>> _initChapters() async {
+    var chapters = await ChapterService().getChapters(book.id);
+    if (chapters.isNotEmpty) return chapters;
+    return await getRemoteChapters();
   }
 
   Future<String?> _readCachedContent(
@@ -108,98 +201,5 @@ class LocalReaderDelegate extends ReaderDelegate {
     } catch (_) {
       // 缓存写入失败不影响正常阅读。
     }
-  }
-
-  /// 预缓存指定章节：与阅读共用同一份正文缓存（保存未经替换规则处理的原始正文）。
-  Future<void> precacheChapter(
-    int chapterIndex, {
-    bool reacquire = false,
-  }) async {
-    final url = chapters.elementAt(chapterIndex).url;
-    if (!reacquire && await _readCachedContent(url) != null) return;
-    final content = await _fetchRawContent(chapterIndex, reacquire: reacquire);
-    await _writeCachedContent(url, content);
-  }
-
-  /// 指定章节正文是否已缓存。
-  Future<bool> isChapterCached(int chapterIndex) async {
-    if (chapterIndex < 0 || chapterIndex >= chapters.length) return false;
-    final url = chapters.elementAt(chapterIndex).url;
-    if (url.trim().isEmpty) return false;
-    return ChapterCache.isCached(book.name, url);
-  }
-
-  @override
-  String getChapterName(int index) => chapters.elementAt(index).name;
-
-  Future<String> getRemoteCatalogueUrl(String url) async {
-    final info = await LegadoSourceEngine.instance.getInformation(
-      schema.Source.fromJson(source.toJson()),
-      url,
-    );
-    final catalogueUrl = info.catalogueUrl.trim();
-    return catalogueUrl.isEmpty ? url : catalogueUrl;
-  }
-
-  Future<List<ChapterEntity>> getRemoteChapters({String? bookUrl}) async {
-    final resolvedBookUrl = (bookUrl ?? book.url).trim();
-    final stream = LegadoSourceEngine.instance.getChapters(
-      schema.Source.fromJson(source.toJson()),
-      catalogueUrl,
-      bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
-    );
-    final chapters = await stream.toList();
-    return LegadoEntityMapper.bindChapters(chapters, book.id);
-  }
-
-  @override
-  Future<ReaderInitialState> loadInitialState() async {
-    catalogueUrl = book.catalogueUrl;
-    chapters = await _initChapters();
-    availableSources = await _initAvailableSources();
-    source = await SourceService().getBookSource(book.sourceId);
-    return ReaderInitialState(
-      bookName: book.name,
-      totalChapterCount: chapters.length,
-      initialChapterIndex: book.chapterIndex,
-      initialPageIndex: book.pageIndex,
-    );
-  }
-
-  @override
-  Future<void> onLeave() async {
-    GetIt.instance.get<BookshelfViewModel>().initSignals();
-  }
-
-  // --- 本地特有的辅助方法（供 ViewModel/Page 调用） ---
-
-  Future<List<AvailableSourceEntity>> reloadAvailableSources() async {
-    availableSources = await _initAvailableSources();
-    return availableSources;
-  }
-
-  @override
-  Future<void> saveProgress({
-    required int chapterIndex,
-    required int pageIndex,
-  }) async {
-    var copiedBook = book.copyWith(
-      chapterIndex: chapterIndex,
-      pageIndex: pageIndex,
-      sourceId: source.id,
-    );
-    await BookService().updateBook(copiedBook);
-  }
-
-  // --- Private helpers ---
-
-  Future<List<AvailableSourceEntity>> _initAvailableSources() async {
-    return await AvailableSourceService().getAvailableSources(book.id);
-  }
-
-  Future<List<ChapterEntity>> _initChapters() async {
-    var chapters = await ChapterService().getChapters(book.id);
-    if (chapters.isNotEmpty) return chapters;
-    return await getRemoteChapters();
   }
 }

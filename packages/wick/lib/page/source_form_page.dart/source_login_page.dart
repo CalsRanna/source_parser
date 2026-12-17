@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
-import 'package:wick_engine/legado/login/legado_login_manager.dart';
-import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/legado/ui/legado_ui_bridge.dart';
 import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:wick/model/source_entity.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:wick/design/design.dart';
 import 'package:wick/util/dialog_util.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/login/legado_login_manager.dart';
+import 'package:wick_engine/legado/model/book_source.dart';
 
 /// Legado 书源登录页面。
 ///
@@ -86,6 +86,35 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     _source = LegadoSourceEngine.instance.parse(widget.source);
     LegadoUiBridge.instance?.addLoginRefreshHandler(_reloadLoginView);
     _init();
+  }
+
+  void _applyFields(
+    List<LegadoLoginField> fields,
+    Map<String, String> info, {
+    bool preserveInput = true,
+  }) {
+    final activeNames = <String>{};
+    for (final field in fields) {
+      if (field.isButton || field.isLabel || field.name.isEmpty) continue;
+      activeNames.add(field.name);
+      final existing = _controllers[field.name];
+      if (existing != null) {
+        if (!preserveInput) {
+          existing.text = info[field.name] ?? field.defaultValue;
+        }
+      } else {
+        _controllers[field.name] = TextEditingController(
+          text: info[field.name] ?? field.defaultValue,
+        );
+      }
+    }
+    final removed = _controllers.keys
+        .where((name) => !activeNames.contains(name))
+        .toList();
+    for (final name in removed) {
+      _controllers.remove(name)?.dispose();
+    }
+    _fields = fields;
   }
 
   Widget _buildBody() {
@@ -276,35 +305,6 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
       );
     }
     return widgets;
-  }
-
-  void _applyFields(
-    List<LegadoLoginField> fields,
-    Map<String, String> info, {
-    bool preserveInput = true,
-  }) {
-    final activeNames = <String>{};
-    for (final field in fields) {
-      if (field.isButton || field.isLabel || field.name.isEmpty) continue;
-      activeNames.add(field.name);
-      final existing = _controllers[field.name];
-      if (existing != null) {
-        if (!preserveInput) {
-          existing.text = info[field.name] ?? field.defaultValue;
-        }
-      } else {
-        _controllers[field.name] = TextEditingController(
-          text: info[field.name] ?? field.defaultValue,
-        );
-      }
-    }
-    final removed = _controllers.keys
-        .where((name) => !activeNames.contains(name))
-        .toList();
-    for (final name in removed) {
-      _controllers.remove(name)?.dispose();
-    }
-    _fields = fields;
   }
 
   Future<void> _captureCookies(WebViewController controller) async {

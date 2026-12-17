@@ -3,18 +3,6 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../foundation/m3e_context_ext.dart';
 
-class M3EFabMenuItem {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const M3EFabMenuItem({
-    required this.icon,
-    required this.label,
-    this.onTap,
-  });
-}
-
 /// M3E FAB Menu（DESIGN.md §7.4）：主 FAB 展开 2~6 个胶囊动作项 + 遮罩。
 class M3EFabMenu extends StatefulWidget {
   final List<M3EFabMenuItem> items;
@@ -36,26 +24,85 @@ class M3EFabMenu extends StatefulWidget {
   State<M3EFabMenu> createState() => _M3EFabMenuState();
 }
 
+class M3EFabMenuItem {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const M3EFabMenuItem({required this.icon, required this.label, this.onTap});
+}
+
+class _FabMenuItemButton extends StatelessWidget {
+  final M3EFabMenuItem item;
+  final bool visible;
+  final int delayMs;
+  final VoidCallback onTap;
+
+  const _FabMenuItemButton({
+    required this.item,
+    required this.visible,
+    required this.delayMs,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final duration = motion.enabled
+        ? motion.defaultDuration + Duration(milliseconds: delayMs)
+        : Duration.zero;
+    final style = context.m3eText.labelLargeEmphasized.copyWith(
+      color: colors.onSecondaryContainer,
+    );
+    return AnimatedSlide(
+      offset: visible ? Offset.zero : const Offset(0, 0.35),
+      duration: duration,
+      curve: motion.defaultSpatialCurve,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: duration,
+        curve: motion.defaultEffectsCurve,
+        child: IgnorePointer(
+          ignoring: !visible,
+          child: Material(
+            color: motion.eInk ? colors.surface : colors.secondaryContainer,
+            shape: StadiumBorder(
+              side: motion.eInk
+                  ? BorderSide(color: colors.outline, width: 1.5)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.icon,
+                        size: 18,
+                        color: colors.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(item.label, style: style),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _M3EFabMenuState extends State<M3EFabMenu> {
   late bool _open;
-
-  @override
-  void initState() {
-    super.initState();
-    _open = widget.open;
-  }
-
-  @override
-  void didUpdateWidget(covariant M3EFabMenu oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.open != widget.open) _open = widget.open;
-  }
-
-  void _setOpen(bool value) {
-    if (_open == value) return;
-    setState(() => _open = value);
-    widget.onOpenChanged?.call(value);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -150,69 +197,22 @@ class _M3EFabMenuState extends State<M3EFabMenu> {
       ],
     );
   }
-}
-
-class _FabMenuItemButton extends StatelessWidget {
-  final M3EFabMenuItem item;
-  final bool visible;
-  final int delayMs;
-  final VoidCallback onTap;
-
-  const _FabMenuItemButton({
-    required this.item,
-    required this.visible,
-    required this.delayMs,
-    required this.onTap,
-  });
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final duration = motion.enabled
-        ? motion.defaultDuration + Duration(milliseconds: delayMs)
-        : Duration.zero;
-    final style = context.m3eText.labelLargeEmphasized.copyWith(
-      color: colors.onSecondaryContainer,
-    );
-    return AnimatedSlide(
-      offset: visible ? Offset.zero : const Offset(0, 0.35),
-      duration: duration,
-      curve: motion.defaultSpatialCurve,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: duration,
-        curve: motion.defaultEffectsCurve,
-        child: IgnorePointer(
-          ignoring: !visible,
-          child: Material(
-            color: motion.eInk ? colors.surface : colors.secondaryContainer,
-            shape: StadiumBorder(
-              side: motion.eInk
-                  ? BorderSide(color: colors.outline, width: 1.5)
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                height: 48,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(item.icon, size: 18, color: colors.onSecondaryContainer),
-                      const SizedBox(width: 8),
-                      Text(item.label, style: style),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  void didUpdateWidget(covariant M3EFabMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.open != widget.open) _open = widget.open;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _open = widget.open;
+  }
+
+  void _setOpen(bool value) {
+    if (_open == value) return;
+    setState(() => _open = value);
+    widget.onOpenChanged?.call(value);
   }
 }

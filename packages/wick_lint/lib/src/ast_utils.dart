@@ -1,5 +1,16 @@
 import 'package:analyzer/dart/ast/ast.dart';
 
+/// 取实例创建表达式的类型名（如 `const BoxShadow()` -> `BoxShadow`）。
+String createdTypeName(InstanceCreationExpression node) =>
+    node.constructorName.type.name.lexeme;
+
+/// 判断表达式是否为 `Prefix.member` 形式。
+bool isPrefixedMember(Expression? expression, String prefix, String member) {
+  return expression is PrefixedIdentifier &&
+      expression.prefix.name == prefix &&
+      expression.identifier.name == member;
+}
+
 /// 取命名参数的值表达式。
 Expression? namedArgumentValue(ArgumentList arguments, String name) {
   for (final arg in arguments.arguments) {
@@ -9,10 +20,6 @@ Expression? namedArgumentValue(ArgumentList arguments, String name) {
   }
   return null;
 }
-
-/// 取实例创建表达式的类型名（如 `const BoxShadow()` -> `BoxShadow`）。
-String createdTypeName(InstanceCreationExpression node) =>
-    node.constructorName.type.name.lexeme;
 
 /// 解析数字字面量（支持负数前缀），非字面量返回 null。
 num? numericLiteralValue(Expression? expression) {
@@ -30,11 +37,4 @@ num? numericLiteralValue(Expression? expression) {
     return value == null ? null : -value;
   }
   return null;
-}
-
-/// 判断表达式是否为 `Prefix.member` 形式。
-bool isPrefixedMember(Expression? expression, String prefix, String member) {
-  return expression is PrefixedIdentifier &&
-      expression.prefix.name == prefix &&
-      expression.identifier.name == member;
 }

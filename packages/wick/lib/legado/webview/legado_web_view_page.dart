@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
-import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/legado/webview/webview_flutter_runner.dart';
+import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 
 /// 打开一个可见的 WebView 页面并等待用户完成操作。
 Future<LegadoWebViewResult> presentLegadoWebViewPage(
@@ -43,6 +43,36 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
   String? _error;
   bool _loading = true;
   bool _finishing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.request.title.trim();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          unawaited(_finish());
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          title: Text(title.isEmpty ? '浏览器' : title),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton.filledTonal(
+                tooltip: '完成',
+                onPressed: _finish,
+                icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
+              ),
+            ),
+          ],
+        ),
+        body: _buildBody(),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -192,35 +222,5 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
         _error = error.toString();
       });
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final title = widget.request.title.trim();
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          unawaited(_finish());
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          scrolledUnderElevation: 0,
-          title: Text(title.isEmpty ? '浏览器' : title),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: IconButton.filledTonal(
-                tooltip: '完成',
-                onPressed: _finish,
-                icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
-              ),
-            ),
-          ],
-        ),
-        body: _buildBody(),
-      ),
-    );
   }
 }

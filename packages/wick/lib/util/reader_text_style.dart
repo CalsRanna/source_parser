@@ -29,6 +29,31 @@ class ReaderTextStyle {
         wordSpacing: theme.contentWordSpacing,
       );
 
+  /// Builds a [TextSpan] from the given [text], splitting it into paragraphs.
+  ///
+  /// If [isFirstPage] is true and there are paragraphs, the first paragraph
+  /// will be styled as a chapter title.
+  TextSpan buildTextSpan(String text, {required bool isFirstPage}) {
+    List<String> paragraphs = text.split('\n');
+    List<TextSpan> children = [];
+    if (isFirstPage && paragraphs.isNotEmpty) {
+      var paragraph = '\n${paragraphs.first}\n';
+      children.add(TextSpan(text: paragraph, style: chapterStyle));
+      paragraphs.removeAt(0);
+    }
+    var lineBreaker = TextSpan(text: '\n', style: contentStyle);
+    var textSpans = paragraphs
+        .map((p) => TextSpan(text: p, style: contentStyle))
+        .toList();
+    for (var i = 0; i < textSpans.length; i++) {
+      children.add(textSpans[i]);
+      if (i < textSpans.length - 1) {
+        children.add(lineBreaker);
+      }
+    }
+    return TextSpan(children: children);
+  }
+
   static TextStyle errorStyle(Theme theme) => TextStyle(
     color: theme.contentColor.toColor(),
     fontSize: theme.contentFontSize,
@@ -56,29 +81,4 @@ class ReaderTextStyle {
     letterSpacing: theme.headerLetterSpacing,
     wordSpacing: theme.headerWordSpacing,
   );
-
-  /// Builds a [TextSpan] from the given [text], splitting it into paragraphs.
-  ///
-  /// If [isFirstPage] is true and there are paragraphs, the first paragraph
-  /// will be styled as a chapter title.
-  TextSpan buildTextSpan(String text, {required bool isFirstPage}) {
-    List<String> paragraphs = text.split('\n');
-    List<TextSpan> children = [];
-    if (isFirstPage && paragraphs.isNotEmpty) {
-      var paragraph = '\n${paragraphs.first}\n';
-      children.add(TextSpan(text: paragraph, style: chapterStyle));
-      paragraphs.removeAt(0);
-    }
-    var lineBreaker = TextSpan(text: '\n', style: contentStyle);
-    var textSpans = paragraphs
-        .map((p) => TextSpan(text: p, style: contentStyle))
-        .toList();
-    for (var i = 0; i < textSpans.length; i++) {
-      children.add(textSpans[i]);
-      if (i < textSpans.length - 1) {
-        children.add(lineBreaker);
-      }
-    }
-    return TextSpan(children: children);
-  }
 }

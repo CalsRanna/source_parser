@@ -5,13 +5,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/database/service.dart';
 import 'package:wick/di.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick/legado/ui/legado_ui_bridge.dart';
 import 'package:wick/legado/webview/legado_web_view_page.dart';
 import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:wick/page/source_parser/source_parser.dart';
 import 'package:wick/router/router.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();

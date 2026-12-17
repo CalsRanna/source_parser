@@ -25,9 +25,7 @@ class M3EProgressBar extends StatelessWidget {
     final track = motion.eInk
         ? colors.surface
         : (trackColor ?? colors.surfaceContainerHighest);
-    final active = motion.eInk
-        ? colors.onSurface
-        : (color ?? colors.primary);
+    final active = motion.eInk ? colors.onSurface : (color ?? colors.primary);
     return ClipRRect(
       borderRadius: BorderRadius.circular(4),
       child: Container(

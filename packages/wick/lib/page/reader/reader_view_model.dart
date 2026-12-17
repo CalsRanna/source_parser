@@ -9,9 +9,9 @@ import 'package:wick/database/book_service.dart';
 import 'package:wick/database/chapter_service.dart';
 import 'package:wick/database/source_service.dart';
 import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/chapter_entity.dart';
 import 'package:wick/model/source_entity.dart';
-import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/reader/local_reader_delegate.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/dialog_util.dart';
@@ -104,6 +104,22 @@ class ReaderViewModel {
     if (switchError != null) {
       DialogUtil.snackBar(switchError);
     }
+  }
+
+  Future<void> navigateCataloguePage(BuildContext context) async {
+    var currentState = book.copyWith(
+      chapterIndex: controller.chapterIndex.value,
+    );
+    var index = await CatalogueRoute(
+      book: currentState,
+      chapters: delegate.chapters,
+    ).push<int>(context);
+    if (index == null) return;
+    await controller.jumpToChapter(index);
+  }
+
+  void navigateReplacementPage(BuildContext context) {
+    ReaderReplacementRoute(book: book).push(context);
   }
 
   /// 切换当前书籍的书源。
@@ -212,6 +228,24 @@ class ReaderViewModel {
     }
   }
 
+  Future<void> syncBookshelf() async {
+    await delegate.onLeave();
+  }
+
+  // --- Private helpers ---
+
+  Future<void> _downloadChapter(int index, Semaphore semaphore) async {
+    await semaphore.acquire();
+    try {
+      await delegate.precacheChapter(index);
+      downloadSucceed.value++;
+    } catch (e) {
+      downloadFailed.value++;
+    } finally {
+      semaphore.release();
+    }
+  }
+
   Future<void> _reloadCurrentChapter() async {
     controller.isRotating = false;
     await controller.loadCurrentChapter();
@@ -229,40 +263,6 @@ class ReaderViewModel {
       await ChapterService().addChapters(previousChapters);
     } catch (_) {
       // 数据库恢复失败时保持内存中的旧章节。
-    }
-  }
-
-  Future<void> navigateCataloguePage(BuildContext context) async {
-    var currentState = book.copyWith(
-      chapterIndex: controller.chapterIndex.value,
-    );
-    var index = await CatalogueRoute(
-      book: currentState,
-      chapters: delegate.chapters,
-    ).push<int>(context);
-    if (index == null) return;
-    await controller.jumpToChapter(index);
-  }
-
-  void navigateReplacementPage(BuildContext context) {
-    ReaderReplacementRoute(book: book).push(context);
-  }
-
-  Future<void> syncBookshelf() async {
-    await delegate.onLeave();
-  }
-
-  // --- Private helpers ---
-
-  Future<void> _downloadChapter(int index, Semaphore semaphore) async {
-    await semaphore.acquire();
-    try {
-      await delegate.precacheChapter(index);
-      downloadSucceed.value++;
-    } catch (e) {
-      downloadFailed.value++;
-    } finally {
-      semaphore.release();
     }
   }
 }

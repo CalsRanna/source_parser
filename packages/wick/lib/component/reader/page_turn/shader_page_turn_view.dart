@@ -82,6 +82,15 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_motionApplied) {
+      _motionApplied = true;
+      _animationController.duration = context.m3eMotion.defaultDuration;
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant ShaderPageTurnView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.shaderAsset != widget.shaderAsset) {
@@ -115,15 +124,6 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     _animationController.addStatusListener(_onAnimationStatus);
     _loadShader();
     _bindController();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_motionApplied) {
-      _motionApplied = true;
-      _animationController.duration = context.m3eMotion.defaultDuration;
-    }
   }
 
   @override

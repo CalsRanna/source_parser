@@ -7,23 +7,25 @@ Object? _callBuiltin(String name, List<Object?> args) {
   switch (name) {
     case 'parseInt':
       final text = _jsToString(arg(0)).trim();
-      final radix =
-          arg(1) == null ? 10 : _toNumber(arg(1)).toInt().clamp(2, 36);
+      final radix = arg(1) == null
+          ? 10
+          : _toNumber(arg(1)).toInt().clamp(2, 36);
       var index = 0;
       if (index < text.length && (text[index] == '+' || text[index] == '-')) {
         index++;
       }
       var end = index;
-      while (
-          end < text.length && int.tryParse(text[end], radix: radix) != null) {
+      while (end < text.length &&
+          int.tryParse(text[end], radix: radix) != null) {
         end++;
       }
       if (end == index) return double.nan;
       return int.tryParse(text.substring(0, end), radix: radix) ?? double.nan;
     case 'parseFloat':
       final text = _jsToString(arg(0)).trim();
-      final match =
-          RegExp(r'^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?').firstMatch(text);
+      final match = RegExp(
+        r'^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?',
+      ).firstMatch(text);
       if (match == null) return double.nan;
       return double.tryParse(match.group(0)!) ?? double.nan;
     case 'String':
@@ -353,9 +355,7 @@ class LegadoExpressionJsRuntime implements LegadoJsRuntime {
     final parser = _ExpressionParser(_Lexer(script).tokenize(), bindings);
     final value = parser.parseExpression();
     if (!parser.isAtEnd) {
-      throw LegadoJsUnsupportedException(
-        '仅支持 JS 表达式，不支持语句: $script',
-      );
+      throw LegadoJsUnsupportedException('仅支持 JS 表达式，不支持语句: $script');
     }
     return value;
   }
@@ -721,23 +721,13 @@ class _Lexer {
     final text = source.substring(start, _pos);
     final num? value =
         text.contains('.') || text.contains('e') || text.contains('E')
-            ? double.tryParse(text)
-            : int.tryParse(text) ?? double.tryParse(text);
+        ? double.tryParse(text)
+        : int.tryParse(text) ?? double.tryParse(text);
     return _Token(_TokenType.number, text, value ?? double.nan);
   }
 
   _Token _readOperator() {
-    const multi = [
-      '===',
-      '!==',
-      '==',
-      '!=',
-      '<=',
-      '>=',
-      '&&',
-      '||',
-      '??',
-    ];
+    const multi = ['===', '!==', '==', '!=', '<=', '>=', '&&', '||', '??'];
     for (final op in multi) {
       if (source.startsWith(op, _pos)) {
         _pos += op.length;

@@ -6,7 +6,9 @@ import 'package:charset/charset.dart';
 /// 响应字节的编码探测与解码，对应 Legado 的 `ResponseBody.text()`。
 class LegadoCharsetDetector {
   static final _contentTypeCharset = RegExp(
-    r'charset\s*=\s*["' "'" r']?([\w\-]+)',
+    r'charset\s*=\s*["'
+    "'"
+    r']?([\w\-]+)',
     caseSensitive: false,
   );
 
@@ -135,8 +137,11 @@ class LegadoCharsetDetector {
   }
 
   static Encoding _encodingOf(String name, [Encoding fallback = utf8]) {
-    final normalized =
-        name.trim().toLowerCase().replaceAll('"', '').replaceAll("'", '');
+    final normalized = name
+        .trim()
+        .toLowerCase()
+        .replaceAll('"', '')
+        .replaceAll("'", '');
     if (normalized == 'utf8' || normalized == 'utf-8') return utf8;
     if (normalized == 'us-ascii' || normalized == 'ascii') return ascii;
     return Charset.getByName(normalized, fallback) ?? fallback;

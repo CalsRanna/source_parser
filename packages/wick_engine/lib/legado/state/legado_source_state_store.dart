@@ -79,9 +79,9 @@ class LegadoSourceStateStore {
     if (file == null) return;
     try {
       file.parent.createSync(recursive: true);
-      file.writeAsStringSync(jsonEncode(
-        _states.map((key, value) => MapEntry(key, value.toJson())),
-      ));
+      file.writeAsStringSync(
+        jsonEncode(_states.map((key, value) => MapEntry(key, value.toJson()))),
+      );
     } catch (_) {
       // 持久化失败不影响当次操作。
     }

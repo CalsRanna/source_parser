@@ -24,18 +24,6 @@ class BookService {
     await laconic.table('books').where('id', id).delete();
   }
 
-  Future<BookEntity> getBook(int id) async {
-    var laconic = DatabaseService.instance.laconic;
-    var book = await laconic.table('books').where('id', id).first();
-    return BookEntity.fromJson(book.toMap());
-  }
-
-  Future<BookEntity> getBookByName(String name) async {
-    var laconic = DatabaseService.instance.laconic;
-    var book = await laconic.table('books').where('name', name).first();
-    return BookEntity.fromJson(book.toMap());
-  }
-
   /// 在书架中查找与 [book] 对应的已有书籍。
   ///
   /// 优先按主键匹配；未入库的新书按「书名 + 书源」匹配，避免把不同书源的
@@ -64,6 +52,18 @@ class BookService {
       if (rows.isNotEmpty) return BookEntity.fromJson(rows.first.toMap());
     }
     return null;
+  }
+
+  Future<BookEntity> getBook(int id) async {
+    var laconic = DatabaseService.instance.laconic;
+    var book = await laconic.table('books').where('id', id).first();
+    return BookEntity.fromJson(book.toMap());
+  }
+
+  Future<BookEntity> getBookByName(String name) async {
+    var laconic = DatabaseService.instance.laconic;
+    var book = await laconic.table('books').where('name', name).first();
+    return BookEntity.fromJson(book.toMap());
   }
 
   Future<List<BookEntity>> getBooks() async {

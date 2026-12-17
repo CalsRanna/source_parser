@@ -35,10 +35,10 @@ class DesignSnackbarFloatingRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignSnackbarFloatingRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

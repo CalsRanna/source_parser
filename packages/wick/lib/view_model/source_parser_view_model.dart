@@ -4,8 +4,8 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/design/design.dart';
-import 'package:wick/util/shared_preference_util.dart';
 import 'package:wick/util/color_extension.dart';
+import 'package:wick/util/shared_preference_util.dart';
 import 'package:wick/util/string_extension.dart';
 
 class SourceParserViewModel {
@@ -34,8 +34,17 @@ class SourceParserViewModel {
     motionScheme: motionScheme.value,
   );
 
-  static Color _parseSeed(String seed) {
-    return seed.toColor() ?? const Color(0xFF63BBD0);
+  bool get eInkEnabled => isEInkMode.value;
+
+  bool get _effectiveDark {
+    switch (themeMode.value) {
+      case ThemeMode.dark:
+        return true;
+      case ThemeMode.light:
+        return false;
+      case ThemeMode.system:
+        return systemBrightness.value == Brightness.dark;
+    }
   }
 
   Future<void> initSignals() async {
@@ -60,25 +69,6 @@ class SourceParserViewModel {
     systemBrightness.value = PlatformDispatcher.instance.platformBrightness;
     isDarkMode.value = _effectiveDark;
     await loadDynamicColors();
-  }
-
-  bool get _effectiveDark {
-    switch (themeMode.value) {
-      case ThemeMode.dark:
-        return true;
-      case ThemeMode.light:
-        return false;
-      case ThemeMode.system:
-        return systemBrightness.value == Brightness.dark;
-    }
-  }
-
-  void syncSystemBrightness(Brightness brightness) {
-    if (systemBrightness.value == brightness) return;
-    systemBrightness.value = brightness;
-    if (themeMode.value == ThemeMode.system) {
-      isDarkMode.value = brightness == Brightness.dark;
-    }
   }
 
   Future<void> loadDynamicColors() async {
@@ -115,11 +105,35 @@ class SourceParserViewModel {
     }
   }
 
-  bool get eInkEnabled => isEInkMode.value;
+  void setColorSeed(Color color) {
+    final hex = color.toHex() ?? '#FF63BBD0';
+    colorSeed.value = hex;
+    SharedPreferenceUtil.setColorSeed(hex);
+  }
 
-  void toggleDarkMode() {
-    final nextDark = !_effectiveDark;
-    setThemeMode(nextDark ? ThemeMode.dark : ThemeMode.light);
+  void setCoverDynamicColor(bool enabled) {
+    coverDynamicColor.value = enabled;
+    SharedPreferenceUtil.setCoverDynamicColor(enabled);
+  }
+
+  void setEInkMode(bool enabled) {
+    isEInkMode.value = enabled;
+    SharedPreferenceUtil.setEInkMode(enabled);
+  }
+
+  void setMotionScheme(M3EMotionScheme scheme) {
+    motionScheme.value = scheme;
+    SharedPreferenceUtil.setMotionScheme(_motionToString(scheme));
+  }
+
+  void setReaderToolbarVibrant(bool vibrant) {
+    readerToolbarVibrant.value = vibrant;
+    SharedPreferenceUtil.setReaderToolbarVibrant(vibrant);
+  }
+
+  void setSchemeVariant(DynamicSchemeVariant variant) {
+    schemeVariant.value = variant;
+    SharedPreferenceUtil.setSchemeVariant(_variantToString(variant));
   }
 
   void setThemeMode(ThemeMode mode) {
@@ -134,39 +148,35 @@ class SourceParserViewModel {
     SharedPreferenceUtil.setUseDynamicColor(enabled);
   }
 
-  void setCoverDynamicColor(bool enabled) {
-    coverDynamicColor.value = enabled;
-    SharedPreferenceUtil.setCoverDynamicColor(enabled);
+  void syncSystemBrightness(Brightness brightness) {
+    if (systemBrightness.value == brightness) return;
+    systemBrightness.value = brightness;
+    if (themeMode.value == ThemeMode.system) {
+      isDarkMode.value = brightness == Brightness.dark;
+    }
   }
 
-  void setReaderToolbarVibrant(bool vibrant) {
-    readerToolbarVibrant.value = vibrant;
-    SharedPreferenceUtil.setReaderToolbarVibrant(vibrant);
-  }
-
-  void setSchemeVariant(DynamicSchemeVariant variant) {
-    schemeVariant.value = variant;
-    SharedPreferenceUtil.setSchemeVariant(_variantToString(variant));
-  }
-
-  void setMotionScheme(M3EMotionScheme scheme) {
-    motionScheme.value = scheme;
-    SharedPreferenceUtil.setMotionScheme(_motionToString(scheme));
-  }
-
-  void setColorSeed(Color color) {
-    final hex = color.toHex() ?? '#FF63BBD0';
-    colorSeed.value = hex;
-    SharedPreferenceUtil.setColorSeed(hex);
-  }
-
-  void setEInkMode(bool enabled) {
-    isEInkMode.value = enabled;
-    SharedPreferenceUtil.setEInkMode(enabled);
+  void toggleDarkMode() {
+    final nextDark = !_effectiveDark;
+    setThemeMode(nextDark ? ThemeMode.dark : ThemeMode.light);
   }
 
   void updateScreenSize(Size size) {
     screenSize.value = size;
+  }
+
+  static M3EMotionScheme _motionFromString(String value) {
+    return value == 'standard'
+        ? M3EMotionScheme.standard
+        : M3EMotionScheme.expressive;
+  }
+
+  static String _motionToString(M3EMotionScheme scheme) {
+    return scheme == M3EMotionScheme.standard ? 'standard' : 'expressive';
+  }
+
+  static Color _parseSeed(String seed) {
+    return seed.toColor() ?? const Color(0xFF63BBD0);
   }
 
   static ThemeMode _themeModeFromString(String value) {
@@ -201,15 +211,5 @@ class SourceParserViewModel {
       DynamicSchemeVariant.neutral => 'neutral',
       _ => 'expressive',
     };
-  }
-
-  static M3EMotionScheme _motionFromString(String value) {
-    return value == 'standard'
-        ? M3EMotionScheme.standard
-        : M3EMotionScheme.expressive;
-  }
-
-  static String _motionToString(M3EMotionScheme scheme) {
-    return scheme == M3EMotionScheme.standard ? 'standard' : 'expressive';
   }
 }

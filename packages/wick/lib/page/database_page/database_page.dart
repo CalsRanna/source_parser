@@ -18,12 +18,6 @@ class _DatabasePageState extends State<DatabasePage> {
   final viewModel = GetIt.instance.get<DatabaseViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Watch((_) {
       final level = viewModel.level.value;
@@ -61,6 +55,30 @@ class _DatabasePageState extends State<DatabasePage> {
     });
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+  }
+
+  Widget _buildColumnView() {
+    final paragraphs = viewModel.columnData.value.split('\n');
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: SelectableText(
+          paragraphs[index],
+          style: context.textTheme.bodySmall?.copyWith(
+            fontFamily: 'monospace',
+            color: context.colorScheme.onSurface,
+          ),
+        ),
+      ),
+      itemCount: paragraphs.length,
+    );
+  }
+
   Widget _buildDatabaseView() {
     final tables = viewModel.tables.value;
     if (tables.isEmpty) {
@@ -94,29 +112,6 @@ class _DatabasePageState extends State<DatabasePage> {
     );
   }
 
-  Widget _buildTableView() {
-    final rows = viewModel.tableData.value;
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
-      children: [
-        M3ESegmentedListSection(
-          children: [
-            for (var i = 0; i < rows.length; i++)
-              M3ESegmentedListTile(
-                titleText: rows[i].toString(),
-                trailing: Icon(
-                  HugeIcons.strokeRoundedArrowRight01,
-                  size: 18,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-                onTap: () => viewModel.getRowData(i),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _buildRowView() {
     final keys = viewModel.rowData.value.keys.toList();
     final values = viewModel.rowData.value.values.toList();
@@ -142,21 +137,26 @@ class _DatabasePageState extends State<DatabasePage> {
     );
   }
 
-  Widget _buildColumnView() {
-    final paragraphs = viewModel.columnData.value.split('\n');
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: SelectableText(
-          paragraphs[index],
-          style: context.textTheme.bodySmall?.copyWith(
-            fontFamily: 'monospace',
-            color: context.colorScheme.onSurface,
-          ),
+  Widget _buildTableView() {
+    final rows = viewModel.tableData.value;
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      children: [
+        M3ESegmentedListSection(
+          children: [
+            for (var i = 0; i < rows.length; i++)
+              M3ESegmentedListTile(
+                titleText: rows[i].toString(),
+                trailing: Icon(
+                  HugeIcons.strokeRoundedArrowRight01,
+                  size: 18,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => viewModel.getRowData(i),
+              ),
+          ],
         ),
-      ),
-      itemCount: paragraphs.length,
+      ],
     );
   }
 }

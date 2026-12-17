@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 
 /// 从 WebView 当前页面读取 `document.cookie`。
 ///
@@ -206,15 +206,6 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
     }
   }
 
-  static RegExp? _compileRegex(String? pattern) {
-    if (pattern == null || pattern.trim().isEmpty) return null;
-    try {
-      return RegExp(pattern.trim());
-    } catch (_) {
-      return null;
-    }
-  }
-
   static String normalizeJsResult(Object? raw) {
     if (raw == null) return '';
     if (raw is String) {
@@ -237,6 +228,15 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
       return jsonEncode(raw);
     } catch (_) {
       return raw.toString();
+    }
+  }
+
+  static RegExp? _compileRegex(String? pattern) {
+    if (pattern == null || pattern.trim().isEmpty) return null;
+    try {
+      return RegExp(pattern.trim());
+    } catch (_) {
+      return null;
     }
   }
 }

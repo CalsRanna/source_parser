@@ -34,15 +34,15 @@ class DesignNoRawProgressIndicatorRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
-  final DesignNoRawProgressIndicatorRule rule;
-  final RuleContext context;
-
   static const _names = {
     'CircularProgressIndicator',
     'LinearProgressIndicator',
   };
+
+  final DesignNoRawProgressIndicatorRule rule;
+  final RuleContext context;
+
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

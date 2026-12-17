@@ -9,20 +9,8 @@ import 'm3e_typography.dart';
 extension M3EContextExt on BuildContext {
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
 
-  TextTheme get textTheme => Theme.of(this).textTheme;
-
-  M3ETypography get m3eText =>
-      Theme.of(this).extension<M3ETypography>() ??
-      M3ETypography.fromTextTheme(Theme.of(this).textTheme);
-
-  M3EMotionTheme get m3eMotion =>
-      Theme.of(this).extension<M3EMotionTheme>() ?? const M3EMotionTheme();
-
   M3EAppearance get m3eAppearance =>
       Theme.of(this).extension<M3EAppearance>() ?? const M3EAppearance();
-
-  /// 墨水屏无动画/单色模式（页面请勿直接判断 isEInk，改用主题与动效 token）。
-  bool get m3eStatic => !m3eMotion.enabled;
 
   /// 页面左右安全边距（Compact 16 / 其余 24）。
   double get m3eHorizontalPadding =>
@@ -33,4 +21,16 @@ extension M3EContextExt on BuildContext {
       Theme.of(this).platform == TargetPlatform.macOS ||
       Theme.of(this).platform == TargetPlatform.windows ||
       Theme.of(this).platform == TargetPlatform.linux;
+
+  M3EMotionTheme get m3eMotion =>
+      Theme.of(this).extension<M3EMotionTheme>() ?? const M3EMotionTheme();
+
+  /// 墨水屏无动画/单色模式（页面请勿直接判断 isEInk，改用主题与动效 token）。
+  bool get m3eStatic => !m3eMotion.enabled;
+
+  M3ETypography get m3eText =>
+      Theme.of(this).extension<M3ETypography>() ??
+      M3ETypography.fromTextTheme(Theme.of(this).textTheme);
+
+  TextTheme get textTheme => Theme.of(this).textTheme;
 }

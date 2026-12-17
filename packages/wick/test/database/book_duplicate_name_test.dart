@@ -20,9 +20,9 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('wick_book_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => tempDir.path,
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => tempDir.path,
+        );
     await DatabaseService.instance.ensureInitialized();
     await GetIt.instance.reset();
     GetIt.instance.registerSingleton<BookshelfViewModel>(BookshelfViewModel());

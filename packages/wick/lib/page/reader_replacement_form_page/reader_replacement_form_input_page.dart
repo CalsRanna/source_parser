@@ -23,22 +23,6 @@ class _ReaderReplacementFormInputPageState
   final controller = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    controller.text = widget.value;
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    Navigator.of(context).pop(controller.text);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
@@ -99,5 +83,21 @@ class _ReaderReplacementFormInputPageState
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    controller.text = widget.value;
+  }
+
+  void _save() {
+    Navigator.of(context).pop(controller.text);
   }
 }

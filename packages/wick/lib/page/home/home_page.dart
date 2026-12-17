@@ -18,8 +18,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final viewModel = GetIt.instance.get<HomeViewModel>();
-
   static const _destinations = [
     M3EDestination(
       icon: HugeIcons.strokeRoundedBookOpen02,
@@ -37,6 +35,8 @@ class _HomePageState extends State<HomePage> {
       label: '我的',
     ),
   ];
+
+  final viewModel = GetIt.instance.get<HomeViewModel>();
 
   @override
   Widget build(BuildContext context) {

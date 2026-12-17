@@ -10,10 +10,7 @@ import 'package:wick_engine/legado/net/cookie_store.dart';
 void main() {
   group('AnalyzeUrl', () {
     test('相对地址基于 baseUrl 补全', () {
-      final url = AnalyzeUrl(
-        '/search?q=1',
-        baseUrl: 'https://example.com',
-      );
+      final url = AnalyzeUrl('/search?q=1', baseUrl: 'https://example.com');
       expect(url.requestUrl, 'https://example.com/search?q=1');
       expect(url.urlNoQuery, 'https://example.com/search');
       expect(url.baseUrl, 'https://example.com');
@@ -34,40 +31,29 @@ void main() {
 
     test('页码模板 <a,b,c> 按页选择', () {
       expect(
-        AnalyzeUrl(
-          'https://example.com/list/<1,2,3>.html',
-          page: 1,
-        ).requestUrl,
+        AnalyzeUrl('https://example.com/list/<1,2,3>.html', page: 1).requestUrl,
         'https://example.com/list/1.html',
       );
       expect(
-        AnalyzeUrl(
-          'https://example.com/list/<1,2,3>.html',
-          page: 2,
-        ).requestUrl,
+        AnalyzeUrl('https://example.com/list/<1,2,3>.html', page: 2).requestUrl,
         'https://example.com/list/2.html',
       );
       expect(
-        AnalyzeUrl(
-          'https://example.com/list/<1,2,3>.html',
-          page: 5,
-        ).requestUrl,
+        AnalyzeUrl('https://example.com/list/<1,2,3>.html', page: 5).requestUrl,
         'https://example.com/list/3.html',
       );
     });
 
     test('URL 中 @js: 与 @result 变量', () {
-      final url = AnalyzeUrl(
-        'https://example.com/a?x=1@js:result + "&y=2"',
-      );
+      final url = AnalyzeUrl('https://example.com/a?x=1@js:result + "&y=2"');
       expect(url.requestUrl, 'https://example.com/a?x=1&y=2');
     });
 
     test('合并书源 header 与 URL 选项 headers，后者覆盖同名项', () {
       final url = AnalyzeUrl(
         '/x,${jsonEncode({
-              'headers': {'User-Agent': 'OptionUA', 'X-Test': '1'}
-            })}',
+          'headers': {'User-Agent': 'OptionUA', 'X-Test': '1'},
+        })}',
         baseUrl: 'https://example.com',
         header: jsonEncode({
           'User-Agent': 'SourceUA',
@@ -123,9 +109,7 @@ void main() {
 
     test('选项 js 字段可改写 URL', () {
       final option = jsonEncode({'js': "result.replace('/old', '/new')"});
-      final url = AnalyzeUrl(
-        'https://example.com/old,$option',
-      );
+      final url = AnalyzeUrl('https://example.com/old,$option');
       expect(url.requestUrl, 'https://example.com/new');
     });
 
@@ -139,28 +123,18 @@ void main() {
     });
 
     test('查询串：已编码的保持原样', () {
-      final url = AnalyzeUrl(
-        'https://example.com/s?q=%E4%B8%AD%E6%96%87&p=1',
-      );
-      expect(
-        url.requestUrl,
-        'https://example.com/s?q=%E4%B8%AD%E6%96%87&p=1',
-      );
+      final url = AnalyzeUrl('https://example.com/s?q=%E4%B8%AD%E6%96%87&p=1');
+      expect(url.requestUrl, 'https://example.com/s?q=%E4%B8%AD%E6%96%87&p=1');
     });
 
     test('查询串：未编码中文按 UTF-8 编码', () {
       final url = AnalyzeUrl('https://example.com/s?q=中文');
-      expect(
-        url.requestUrl,
-        'https://example.com/s?q=%E4%B8%AD%E6%96%87',
-      );
+      expect(url.requestUrl, 'https://example.com/s?q=%E4%B8%AD%E6%96%87');
     });
 
     test('查询串：charset=gbk 按 GBK 编码', () {
       final option = jsonEncode({'charset': 'gbk'});
-      final url = AnalyzeUrl(
-        'https://example.com/s?q=中文,$option',
-      );
+      final url = AnalyzeUrl('https://example.com/s?q=中文,$option');
       final expected = _hexBytes(gbk.encode('中文'));
       expect(url.requestUrl, 'https://example.com/s?q=$expected');
       expect(url.requestUrl, 'https://example.com/s?q=%D6%D0%CE%C4');
@@ -168,13 +142,8 @@ void main() {
 
     test('查询串：charset=escape 使用 %uXXXX 转义', () {
       final option = jsonEncode({'charset': 'escape'});
-      final url = AnalyzeUrl(
-        'https://example.com/s?q=中 文,$option',
-      );
-      expect(
-        url.requestUrl,
-        'https://example.com/s?q=%u4e2d%20%u6587',
-      );
+      final url = AnalyzeUrl('https://example.com/s?q=中 文,$option');
+      expect(url.requestUrl, 'https://example.com/s?q=%u4e2d%20%u6587');
     });
 
     test('POST 表单：UTF-8 编码，空格转 +', () {
@@ -183,10 +152,7 @@ void main() {
         'body': 'q=中 文&p={{page}}',
         'charset': 'utf-8',
       });
-      final url = AnalyzeUrl(
-        'https://example.com/post,$option',
-        page: 2,
-      );
+      final url = AnalyzeUrl('https://example.com/post,$option', page: 2);
       expect(url.httpMethod, LegadoRequestMethod.post);
       expect(url.encodedForm, 'q=%E4%B8%AD+%E6%96%87&p=2');
       expect(url.requestUrl, 'https://example.com/post');
@@ -203,28 +169,19 @@ void main() {
     });
 
     test('POST 表单：未指定 charset 时已编码值保持原样', () {
-      final option = jsonEncode({
-        'method': 'POST',
-        'body': 'q=%E4%B8%AD&p=1',
-      });
+      final option = jsonEncode({'method': 'POST', 'body': 'q=%E4%B8%AD&p=1'});
       final url = AnalyzeUrl('https://example.com/post,$option');
       expect(url.encodedForm, 'q=%E4%B8%AD&p=1');
     });
 
     test('POST 表单：未指定 charset 时中文按 UTF-8 编码', () {
-      final option = jsonEncode({
-        'method': 'POST',
-        'body': 'q=中文',
-      });
+      final option = jsonEncode({'method': 'POST', 'body': 'q=中文'});
       final url = AnalyzeUrl('https://example.com/post,$option');
       expect(url.encodedForm, 'q=%E4%B8%AD%E6%96%87');
     });
 
     test('POST JSON body 不作为表单编码', () {
-      final option = jsonEncode({
-        'method': 'POST',
-        'body': '{"a":1}',
-      });
+      final option = jsonEncode({'method': 'POST', 'body': '{"a":1}'});
       final url = AnalyzeUrl('https://example.com/post,$option');
       expect(url.body, '{"a":1}');
       expect(url.encodedForm, isNull);
@@ -244,10 +201,7 @@ void main() {
     test('选项中的中文字符串 body 会被 {{}} 预替换', () {
       final option =
           '{"method":"POST","body":"title={{key}}","charset":"utf-8"}';
-      final url = AnalyzeUrl(
-        'https://example.com/post,$option',
-        key: '遮天',
-      );
+      final url = AnalyzeUrl('https://example.com/post,$option', key: '遮天');
       expect(url.encodedForm, 'title=%E9%81%AE%E5%A4%A9');
     });
 
@@ -328,7 +282,8 @@ void main() {
     });
 
     test('根据 meta charset 识别 GBK', () {
-      final html = '<html><head><meta charset="gbk"></head>'
+      final html =
+          '<html><head><meta charset="gbk"></head>'
           '<body>中文内容</body></html>';
       final bytes = gbk.encode(html);
       final decoded = LegadoCharsetDetector.decode(

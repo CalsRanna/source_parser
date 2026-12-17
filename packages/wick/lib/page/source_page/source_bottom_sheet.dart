@@ -17,11 +17,6 @@ class SourceBottomSheet extends StatelessWidget {
     this.onValidateSources,
   });
 
-  void _run(VoidCallback? callback) {
-    DialogUtil.dismiss();
-    callback?.call();
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -66,5 +61,10 @@ class SourceBottomSheet extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _run(VoidCallback? callback) {
+    DialogUtil.dismiss();
+    callback?.call();
   }
 }

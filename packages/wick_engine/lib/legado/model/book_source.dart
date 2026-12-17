@@ -140,12 +140,12 @@ class LegadoBookSource {
     LegadoTocRule? ruleToc,
     LegadoContentRule? ruleContent,
     Map<String, dynamic>? extra,
-  })  : ruleSearch = ruleSearch ?? LegadoSearchRule(),
-        ruleExplore = ruleExplore ?? LegadoExploreRule(),
-        ruleBookInfo = ruleBookInfo ?? LegadoBookInfoRule(),
-        ruleToc = ruleToc ?? LegadoTocRule(),
-        ruleContent = ruleContent ?? LegadoContentRule(),
-        extra = Map<String, dynamic>.from(extra ?? const {});
+  }) : ruleSearch = ruleSearch ?? LegadoSearchRule(),
+       ruleExplore = ruleExplore ?? LegadoExploreRule(),
+       ruleBookInfo = ruleBookInfo ?? LegadoBookInfoRule(),
+       ruleToc = ruleToc ?? LegadoTocRule(),
+       ruleContent = ruleContent ?? LegadoContentRule(),
+       extra = Map<String, dynamic>.from(extra ?? const {});
 
   factory LegadoBookSource.fromJson(Map<String, dynamic> json) {
     final extra = <String, dynamic>{};
@@ -280,7 +280,7 @@ class LegadoRule {
   final Map<String, dynamic> fields;
 
   LegadoRule([Map<String, dynamic>? fields])
-      : fields = Map<String, dynamic>.from(fields ?? const {});
+    : fields = Map<String, dynamic>.from(fields ?? const {});
 
   factory LegadoRule.fromJson(Object? json) {
     if (json is Map) {

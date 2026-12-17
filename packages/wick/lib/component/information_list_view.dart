@@ -47,7 +47,10 @@ class InformationListView extends StatelessWidget {
                 IconButton(
                   tooltip: '更换封面',
                   onPressed: onCoverLongPress,
-                  icon: const Icon(HugeIcons.strokeRoundedPencilEdit02, size: 20),
+                  icon: const Icon(
+                    HugeIcons.strokeRoundedPencilEdit02,
+                    size: 20,
+                  ),
                 ),
             ],
           ),
@@ -67,12 +70,7 @@ class InformationListView extends StatelessWidget {
           SliverToBoxAdapter(
             child: M3EResponsiveContent(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontal,
-                  16,
-                  horizontal,
-                  0,
-                ),
+                padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -165,9 +163,7 @@ class _HeroHeader extends StatelessWidget {
                       borderRadius: BorderRadius.circular(M3ERadius.medium),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            M3ERadius.medium,
-                          ),
+                          borderRadius: BorderRadius.circular(M3ERadius.medium),
                           border: Border.all(
                             color: M3EColorTokens.applyOpacity(white, 0.35),
                           ),
@@ -247,10 +243,11 @@ class _HeroHeader extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: context.textTheme.bodyMedium
                                             ?.copyWith(
-                                              color: M3EColorTokens.applyOpacity(
-                                                white,
-                                                0.9,
-                                              ),
+                                              color:
+                                                  M3EColorTokens.applyOpacity(
+                                                    white,
+                                                    0.9,
+                                                  ),
                                             ),
                                       ),
                                     ),

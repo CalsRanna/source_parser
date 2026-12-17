@@ -31,18 +31,6 @@ class _BannerState extends State<_Banner> {
   late final PageController controller;
 
   @override
-  void initState() {
-    super.initState();
-    controller = PageController(viewportFraction: 0.88);
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final books = widget.books.take(6).toList();
     if (books.isEmpty) return const SizedBox.shrink();
@@ -55,9 +43,7 @@ class _BannerState extends State<_Banner> {
         itemBuilder: (context, index) => Padding(
           padding: EdgeInsets.only(
             left: index == 0 ? context.m3eHorizontalPadding : 4,
-            right: index == books.length - 1
-                ? context.m3eHorizontalPadding
-                : 4,
+            right: index == books.length - 1 ? context.m3eHorizontalPadding : 4,
             top: 4,
             bottom: 8,
           ),
@@ -65,6 +51,18 @@ class _BannerState extends State<_Banner> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    controller = PageController(viewportFraction: 0.88);
   }
 }
 
@@ -168,12 +166,6 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
   final viewModel = GetIt.instance.get<CloudReaderExploreViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.loadSources();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -201,6 +193,12 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
         return _buildBody(results);
       }),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.loadSources();
   }
 
   Widget _buildBody(List<CloudExploreResult> results) {

@@ -12,6 +12,15 @@ import 'package:wick/schema/book.dart';
 import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick/widget/book_cover.dart';
 
+String _subtitle(Book book) {
+  return [
+    if (book.author.isNotEmpty) book.author,
+    if (book.category.isNotEmpty) book.category,
+    if (book.status.isNotEmpty) book.status,
+    if (book.words.isNotEmpty) book.words,
+  ].join(' · ');
+}
+
 @RoutePage()
 class ExploreListPage extends StatefulWidget {
   final List<Book> books;
@@ -35,65 +44,10 @@ class _ExploreListPageState extends State<ExploreListPage> {
   final viewModel = GetIt.instance.get<ExploreListViewModel>();
   final ScrollController _scrollController = ScrollController();
 
-  Future<List<Book>> _loader(String key, int page) {
-    final getIt = GetIt.instance;
-    if (!getIt.isRegistered<ExploreViewModel>()) {
-      return Future.value(const []);
-    }
-    return getIt.get<ExploreViewModel>().loadCategoryPage(key, page: page);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.init(
-      books: widget.books,
-      categoryKey: widget.categoryKey,
-      loader: _loader,
-    );
-    _scrollController.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    _scrollController
-      ..removeListener(_onScroll)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final position = _scrollController.position;
-    if (position.pixels >= position.maxScrollExtent - 280) {
-      viewModel.loadMore();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant ExploreListPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.categoryKey != widget.categoryKey ||
-        oldWidget.books != widget.books) {
-      viewModel.init(
-        books: widget.books,
-        categoryKey: widget.categoryKey,
-        loader: _loader,
-      );
-    }
-  }
-
-  Future<void> _refresh() async {
-    await viewModel.reload();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: Text(widget.title),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(widget.title)),
       body: Watch((_) {
         final books = viewModel.books.value;
         final loadingMore = viewModel.loadingMore.value;
@@ -139,6 +93,58 @@ class _ExploreListPageState extends State<ExploreListPage> {
         );
       }),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant ExploreListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryKey != widget.categoryKey ||
+        oldWidget.books != widget.books) {
+      viewModel.init(
+        books: widget.books,
+        categoryKey: widget.categoryKey,
+        loader: _loader,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.init(
+      books: widget.books,
+      categoryKey: widget.categoryKey,
+      loader: _loader,
+    );
+    _scrollController.addListener(_onScroll);
+  }
+
+  Future<List<Book>> _loader(String key, int page) {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<ExploreViewModel>()) {
+      return Future.value(const []);
+    }
+    return getIt.get<ExploreViewModel>().loadCategoryPage(key, page: page);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 280) {
+      viewModel.loadMore();
+    }
+  }
+
+  Future<void> _refresh() async {
+    await viewModel.reload();
   }
 }
 
@@ -213,13 +219,4 @@ class _ExploreTile extends StatelessWidget {
     );
     InformationRoute(information: information).push(context);
   }
-}
-
-String _subtitle(Book book) {
-  return [
-    if (book.author.isNotEmpty) book.author,
-    if (book.category.isNotEmpty) book.category,
-    if (book.status.isNotEmpty) book.status,
-    if (book.words.isNotEmpty) book.words,
-  ].join(' · ');
 }

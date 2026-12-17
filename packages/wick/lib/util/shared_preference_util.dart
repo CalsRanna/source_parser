@@ -16,6 +16,11 @@ class SharedPreferenceUtil {
     return instance.getString('ai_model') ?? 'google/gemini-2.5-pro';
   }
 
+  static Future<String> getAppThemeMode() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('theme_mode') ?? 'system';
+  }
+
   static Future<int> getCacheDuration() async {
     var instance = await SharedPreferences.getInstance();
     return instance.getInt('cache_duration') ?? 8;
@@ -47,39 +52,14 @@ class SharedPreferenceUtil {
     return instance.getString('cloud_reader_username') ?? '';
   }
 
-  static Future<String> getAppThemeMode() async {
+  static Future<String> getColorSeed() async {
     var instance = await SharedPreferences.getInstance();
-    return instance.getString('theme_mode') ?? 'system';
+    return instance.getString('color_seed') ?? '#FF63BBD0';
   }
 
   static Future<bool> getCoverDynamicColor() async {
     var instance = await SharedPreferences.getInstance();
     return instance.getBool('cover_dynamic_color') ?? true;
-  }
-
-  static Future<String> getMotionScheme() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('motion_scheme') ?? 'expressive';
-  }
-
-  static Future<String> getSchemeVariant() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('scheme_variant') ?? 'expressive';
-  }
-
-  static Future<bool> getUseDynamicColor() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getBool('use_dynamic_color') ?? true;
-  }
-
-  static Future<bool> getReaderToolbarVibrant() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getBool('reader_toolbar_vibrant') ?? false;
-  }
-
-  static Future<String> getColorSeed() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('color_seed') ?? '#FF63BBD0';
   }
 
   static Future<bool> getDarkMode() async {
@@ -102,6 +82,11 @@ class SharedPreferenceUtil {
     return instance.getInt('max_concurrent') ?? 16;
   }
 
+  static Future<String> getMotionScheme() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('motion_scheme') ?? 'expressive';
+  }
+
   static Future<String> getPageTurnMode() async {
     var instance = await SharedPreferences.getInstance();
     var mode = instance.getString('page_turn_mode');
@@ -113,6 +98,16 @@ class SharedPreferenceUtil {
       return 'slide';
     }
     return 'slide';
+  }
+
+  static Future<bool> getReaderToolbarVibrant() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getBool('reader_toolbar_vibrant') ?? false;
+  }
+
+  static Future<String> getSchemeVariant() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('scheme_variant') ?? 'expressive';
   }
 
   static Future<bool> getSearchFilter() async {
@@ -135,6 +130,11 @@ class SharedPreferenceUtil {
     return instance.getInt('timeout') ?? 30;
   }
 
+  static Future<bool> getUseDynamicColor() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getBool('use_dynamic_color') ?? true;
+  }
+
   static Future<void> setAiApiKey(String key) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setString('ai_api_key', key);
@@ -148,6 +148,11 @@ class SharedPreferenceUtil {
   static Future<void> setAiModel(String model) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setString('ai_model', model);
+  }
+
+  static Future<void> setAppThemeMode(String mode) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('theme_mode', mode);
   }
 
   static Future<void> setCacheDuration(int duration) async {
@@ -180,39 +185,14 @@ class SharedPreferenceUtil {
     await instance.setString('cloud_reader_username', username);
   }
 
-  static Future<void> setAppThemeMode(String mode) async {
+  static Future<void> setColorSeed(String colorSeed) async {
     var instance = await SharedPreferences.getInstance();
-    await instance.setString('theme_mode', mode);
+    await instance.setString('color_seed', colorSeed);
   }
 
   static Future<void> setCoverDynamicColor(bool enabled) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setBool('cover_dynamic_color', enabled);
-  }
-
-  static Future<void> setMotionScheme(String scheme) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('motion_scheme', scheme);
-  }
-
-  static Future<void> setSchemeVariant(String variant) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('scheme_variant', variant);
-  }
-
-  static Future<void> setUseDynamicColor(bool enabled) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setBool('use_dynamic_color', enabled);
-  }
-
-  static Future<void> setReaderToolbarVibrant(bool vibrant) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setBool('reader_toolbar_vibrant', vibrant);
-  }
-
-  static Future<void> setColorSeed(String colorSeed) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('color_seed', colorSeed);
   }
 
   static Future<void> setDarkMode(bool darkMode) async {
@@ -235,9 +215,24 @@ class SharedPreferenceUtil {
     await instance.setInt('max_concurrent', maxConcurrent);
   }
 
+  static Future<void> setMotionScheme(String scheme) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('motion_scheme', scheme);
+  }
+
   static Future<void> setPageTurnMode(String mode) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setString('page_turn_mode', mode);
+  }
+
+  static Future<void> setReaderToolbarVibrant(bool vibrant) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setBool('reader_toolbar_vibrant', vibrant);
+  }
+
+  static Future<void> setSchemeVariant(String variant) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('scheme_variant', variant);
   }
 
   static Future<void> setSearchFilter(bool searchFilter) async {
@@ -258,5 +253,10 @@ class SharedPreferenceUtil {
   static Future<void> setTimeout(int timeout) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setInt('timeout', timeout);
+  }
+
+  static Future<void> setUseDynamicColor(bool enabled) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setBool('use_dynamic_color', enabled);
   }
 }

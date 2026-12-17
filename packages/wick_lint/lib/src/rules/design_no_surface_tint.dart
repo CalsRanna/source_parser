@@ -36,10 +36,10 @@ class DesignNoSurfaceTintRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNoSurfaceTintRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
@@ -47,14 +47,14 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   @override
-  void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (!_isManaged) return;
-    if (node.identifier.name == 'surfaceTint') rule.reportAtNode(node);
-  }
-
-  @override
   void visitNamedArgument(NamedArgument node) {
     if (!_isManaged) return;
     if (node.name.lexeme == 'surfaceTint') rule.reportAtNode(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (!_isManaged) return;
+    if (node.identifier.name == 'surfaceTint') rule.reportAtNode(node);
   }
 }

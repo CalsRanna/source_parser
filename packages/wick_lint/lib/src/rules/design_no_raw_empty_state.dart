@@ -36,12 +36,8 @@ class DesignNoRawEmptyStateRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
-  final DesignNoRawEmptyStateRule rule;
-  final RuleContext context;
-
   static const _layoutWrappers = {'Column', 'Row', 'Wrap'};
+
   static const _singleChildWrappers = {
     'Padding',
     'SizedBox',
@@ -57,6 +53,10 @@ class _Visitor extends SimpleAstVisitor<void> {
     'ClipRRect',
     'SafeArea',
   };
+  final DesignNoRawEmptyStateRule rule;
+
+  final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

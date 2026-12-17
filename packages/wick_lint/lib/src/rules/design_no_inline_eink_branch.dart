@@ -34,12 +34,12 @@ class DesignNoInlineEInkBranchRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
+  static const _names = {'isEInk', 'isEInkMode'};
 
   final DesignNoInlineEInkBranchRule rule;
   final RuleContext context;
 
-  static const _names = {'isEInk', 'isEInkMode'};
+  _Visitor(this.rule, this.context);
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {

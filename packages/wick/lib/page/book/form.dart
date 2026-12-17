@@ -16,23 +16,6 @@ class _BookFormPageState extends State<BookFormPage> {
   final focusNode = FocusNode();
 
   @override
-  void initState() {
-    super.initState();
-    focusNode.requestFocus();
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    focusNode.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    Navigator.of(context).pop(controller.text);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
@@ -96,5 +79,22 @@ class _BookFormPageState extends State<BookFormPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    focusNode.requestFocus();
+  }
+
+  void _save() {
+    Navigator.of(context).pop(controller.text);
   }
 }

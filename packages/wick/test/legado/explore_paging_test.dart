@@ -3,17 +3,14 @@ import 'package:wick/model/explore.dart';
 import 'package:wick/page/explore_list_view_model.dart';
 import 'package:wick/schema/book.dart';
 
-Book _book(String name, String url) {
-  return Book()
-    ..name = name
-    ..url = url;
-}
-
 void main() {
   group('exploreUrlSupportsPaging', () {
     test('识别 {{page}} 表达式与 <1,2> 模板', () {
       expect(exploreUrlSupportsPaging('/sort/{{page}}/'), isTrue);
-      expect(exploreUrlSupportsPaging('/sort/{{page==1?"":"index_"+page}}/'), isTrue);
+      expect(
+        exploreUrlSupportsPaging('/sort/{{page==1?"":"index_"+page}}/'),
+        isTrue,
+      );
       expect(exploreUrlSupportsPaging('/list/<1,2,3>.html'), isTrue);
     });
 
@@ -39,7 +36,10 @@ void main() {
 
     test('替换 <1,2,3> 模板并按最大页码钳制', () {
       expect(applyExplorePage('/list/<,index_2.html>', 1), '/list/');
-      expect(applyExplorePage('/list/<,index_2.html>', 2), '/list/index_2.html');
+      expect(
+        applyExplorePage('/list/<,index_2.html>', 2),
+        '/list/index_2.html',
+      );
       expect(applyExplorePage('/list/<a,b,c>', 5), '/list/c');
     });
   });
@@ -69,14 +69,18 @@ void main() {
 
       expect(await viewModel.loadMore(), isTrue);
       expect(viewModel.currentPage, 2);
-      expect(viewModel.books.value.map((book) => book.name).toList(), ['书一', '书二']);
+      expect(viewModel.books.value.map((book) => book.name).toList(), [
+        '书一',
+        '书二',
+      ]);
 
       expect(await viewModel.loadMore(), isTrue);
       expect(viewModel.currentPage, 3);
-      expect(
-        viewModel.books.value.map((book) => book.name).toList(),
-        ['书一', '书二', '书三'],
-      );
+      expect(viewModel.books.value.map((book) => book.name).toList(), [
+        '书一',
+        '书二',
+        '书三',
+      ]);
       expect(requests, [2, 3]);
     });
 
@@ -132,4 +136,10 @@ void main() {
       expect(viewModel.hasMore.value, isTrue);
     });
   });
+}
+
+Book _book(String name, String url) {
+  return Book()
+    ..name = name
+    ..url = url;
 }

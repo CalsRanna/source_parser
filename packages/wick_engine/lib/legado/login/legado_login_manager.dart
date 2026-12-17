@@ -70,7 +70,18 @@ class LegadoLoginManager {
   final LegadoSourceEngine engine;
 
   LegadoLoginManager([LegadoSourceEngine? engine])
-      : engine = engine ?? LegadoSourceEngine.instance;
+    : engine = engine ?? LegadoSourceEngine.instance;
+
+  /// 应用 JS `java.upLoginData(data)` 传来的登录信息增量。
+  void applyLoginData(LegadoBookSource source, Object? data) {
+    final incoming = _decodeStringMap(data);
+    if (incoming == null || incoming.isEmpty) return;
+    final current =
+        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
+        <String, String>{};
+    current.addAll(incoming);
+    saveLoginInfo(source, current);
+  }
 
   /// 计算书源 Cookie 隔离 key（与 `AnalyzeUrl.cookieKey` 保持一致）。
   String cookieKeyFor(LegadoBookSource source) {
@@ -122,12 +133,12 @@ class LegadoLoginManager {
       engine.persistSourceState(source);
       return;
     }
-    final stored = _decodeStringMap(
-          engine.sourceBindingsFor(source)['loginInfo'],
-        ) ??
+    final stored =
+        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
         info ??
         <String, String>{};
-    final fullScript = '$script\n'
+    final fullScript =
+        '$script\n'
         "if (typeof login === 'function') { login.apply(this); } "
         "else { throw new Error('Function login not implements!!!'); }";
     await engine.evaluateJs(
@@ -135,41 +146,6 @@ class LegadoLoginManager {
       bindings: _loginBindings(source, stored),
     );
     engine.persistSourceState(source);
-  }
-
-  /// 执行 `loginUi` 中按钮字段的 JS 动作（如 `sethost()`、`Login()`）。
-  Future<Object?> runLoginAction(
-    LegadoBookSource source,
-    String action, {
-    Map<String, String>? info,
-  }) async {
-    final expression = action.trim();
-    if (expression.isEmpty) return null;
-    if (info != null) {
-      saveLoginInfo(source, info);
-    }
-    final script = _loginScript(source);
-    final prefix = script != null && !_isUrl(script) ? '$script\n' : '';
-    final stored = info ??
-        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
-        <String, String>{};
-    final result = await engine.evaluateJs(
-      '$prefix$expression',
-      bindings: _loginBindings(source, stored),
-    );
-    engine.persistSourceState(source);
-    return result;
-  }
-
-  /// 应用 JS `java.upLoginData(data)` 传来的登录信息增量。
-  void applyLoginData(LegadoBookSource source, Object? data) {
-    final incoming = _decodeStringMap(data);
-    if (incoming == null || incoming.isEmpty) return;
-    final current =
-        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
-            <String, String>{};
-    current.addAll(incoming);
-    saveLoginInfo(source, current);
   }
 
   /// 读取已保存的登录信息；表单登录首次访问时用字段默认值初始化并保存。
@@ -224,8 +200,9 @@ class LegadoLoginManager {
         : raw;
     if (uiScript.isEmpty) return const [];
     final loginScript = _loginScript(source);
-    final prefix =
-        loginScript != null && !_isUrl(loginScript) ? '$loginScript\n' : '';
+    final prefix = loginScript != null && !_isUrl(loginScript)
+        ? '$loginScript\n'
+        : '';
     final result = await engine.evaluateJs(
       '$prefix$uiScript',
       bindings: _loginBindings(source, <String, String>{}),
@@ -234,49 +211,29 @@ class LegadoLoginManager {
     return _resolveViewNames(source, fields);
   }
 
-  Future<List<LegadoLoginField>> _resolveViewNames(
+  /// 执行 `loginUi` 中按钮字段的 JS 动作（如 `sethost()`、`Login()`）。
+  Future<Object?> runLoginAction(
     LegadoBookSource source,
-    List<LegadoLoginField> fields,
-  ) async {
-    final resolved = <LegadoLoginField>[];
-    for (final field in fields) {
-      if (field.viewName.isNotEmpty && !field.isButton && !field.isLabel) {
-        try {
-          final value = await engine.evaluateJs(
-            field.viewName,
-            bindings: _loginBindings(source, <String, String>{}),
-          );
-          resolved.add(LegadoLoginField(
-            name: field.name,
-            type: field.type,
-            defaultValue: value == null ? field.defaultValue : value.toString(),
-            style: field.style,
-            action: field.action,
-            options: field.options,
-            raw: field.raw,
-          ));
-          continue;
-        } catch (_) {
-          // viewName 求值失败时回退到默认值。
-        }
-      }
-      resolved.add(field);
+    String action, {
+    Map<String, String>? info,
+  }) async {
+    final expression = action.trim();
+    if (expression.isEmpty) return null;
+    if (info != null) {
+      saveLoginInfo(source, info);
     }
-    return resolved;
-  }
-
-  Map<String, Object?> _loginBindings(
-    LegadoBookSource source,
-    Map<String, String> info,
-  ) {
-    return {
-      'source': engine.sourceBindingsFor(source),
-      'result': Map<String, String>.from(info),
-      'baseUrl': source.bookSourceUrl,
-      'book': <String, Object?>{},
-      'chapter': <String, Object?>{},
-      'isLongClick': false,
-    };
+    final script = _loginScript(source);
+    final prefix = script != null && !_isUrl(script) ? '$script\n' : '';
+    final stored =
+        info ??
+        _decodeStringMap(engine.sourceBindingsFor(source)['loginInfo']) ??
+        <String, String>{};
+    final result = await engine.evaluateJs(
+      '$prefix$expression',
+      bindings: _loginBindings(source, stored),
+    );
+    engine.persistSourceState(source);
+    return result;
   }
 
   /// 保存一段 `a=1; b=2` 形式的 Cookie 字符串。
@@ -351,8 +308,9 @@ class LegadoLoginManager {
       final merged = engine.cookieStore.merge(key, existing);
       if (merged.isNotEmpty) headers['Cookie'] = merged;
     }
-    final resolved =
-        analyzeUrl.requestUrl.isNotEmpty ? analyzeUrl.requestUrl : url;
+    final resolved = analyzeUrl.requestUrl.isNotEmpty
+        ? analyzeUrl.requestUrl
+        : url;
     return LegadoWebViewLoginRequest(url: resolved, headers: headers);
   }
 
@@ -361,6 +319,20 @@ class LegadoLoginManager {
     return lower.startsWith('http://') ||
         lower.startsWith('https://') ||
         value.startsWith('/');
+  }
+
+  Map<String, Object?> _loginBindings(
+    LegadoBookSource source,
+    Map<String, String> info,
+  ) {
+    return {
+      'source': engine.sourceBindingsFor(source),
+      'result': Map<String, String>.from(info),
+      'baseUrl': source.bookSourceUrl,
+      'book': <String, Object?>{},
+      'chapter': <String, Object?>{},
+      'isLongClick': false,
+    };
   }
 
   /// 提取 `loginUrl` 中的 JS 脚本（去掉 `@js:` / `<js>` 标记）。
@@ -402,6 +374,41 @@ class LegadoLoginManager {
       }
     }
     return fields;
+  }
+
+  Future<List<LegadoLoginField>> _resolveViewNames(
+    LegadoBookSource source,
+    List<LegadoLoginField> fields,
+  ) async {
+    final resolved = <LegadoLoginField>[];
+    for (final field in fields) {
+      if (field.viewName.isNotEmpty && !field.isButton && !field.isLabel) {
+        try {
+          final value = await engine.evaluateJs(
+            field.viewName,
+            bindings: _loginBindings(source, <String, String>{}),
+          );
+          resolved.add(
+            LegadoLoginField(
+              name: field.name,
+              type: field.type,
+              defaultValue: value == null
+                  ? field.defaultValue
+                  : value.toString(),
+              style: field.style,
+              action: field.action,
+              options: field.options,
+              raw: field.raw,
+            ),
+          );
+          continue;
+        } catch (_) {
+          // viewName 求值失败时回退到默认值。
+        }
+      }
+      resolved.add(field);
+    }
+    return resolved;
   }
 
   /// 解析 `Set-Cookie` 或 Cookie 头为键值对。
@@ -450,8 +457,5 @@ class LegadoWebViewLoginRequest {
   final String url;
 
   final Map<String, String> headers;
-  const LegadoWebViewLoginRequest({
-    required this.url,
-    required this.headers,
-  });
+  const LegadoWebViewLoginRequest({required this.url, required this.headers});
 }

@@ -18,24 +18,6 @@ class _AboutPageState extends State<AboutPage> {
   String version = '';
 
   @override
-  void initState() {
-    super.initState();
-    _loadPackageInfo();
-  }
-
-  Future<void> _loadPackageInfo() async {
-    final information = await PackageInfo.fromPlatform();
-    if (!mounted) return;
-    setState(() {
-      version = '${information.version}+${information.buildNumber}';
-    });
-  }
-
-  void _navigateGithub() {
-    launchUrl(Uri.parse('https://github.com/CalsRanna/source_parser'));
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
@@ -95,10 +77,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 24),
                 if (version.isNotEmpty)
-                  M3EBadge(
-                    '版本 $version',
-                    tone: M3EBadgeTone.secondary,
-                  ),
+                  M3EBadge('版本 $version', tone: M3EBadgeTone.secondary),
                 const SizedBox(height: 24),
                 Text(
                   '支持 Android、iOS、macOS、Linux 与 Windows 的多平台小说阅读器，通过 XPath / JSONPath 规则解析网页内容。',
@@ -121,5 +100,23 @@ class _AboutPageState extends State<AboutPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPackageInfo();
+  }
+
+  Future<void> _loadPackageInfo() async {
+    final information = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() {
+      version = '${information.version}+${information.buildNumber}';
+    });
+  }
+
+  void _navigateGithub() {
+    launchUrl(Uri.parse('https://github.com/CalsRanna/source_parser'));
   }
 }

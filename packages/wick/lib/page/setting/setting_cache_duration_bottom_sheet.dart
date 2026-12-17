@@ -6,14 +6,6 @@ class SettingCacheDurationBottomSheet extends StatelessWidget {
   final int selected;
   const SettingCacheDurationBottomSheet({super.key, this.selected = 8});
 
-  String _getText(int hour) {
-    return switch (hour) {
-      0 => '不缓存',
-      24 => '1天',
-      _ => '$hour小时',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -39,5 +31,13 @@ class SettingCacheDurationBottomSheet extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _getText(int hour) {
+    return switch (hour) {
+      0 => '不缓存',
+      24 => '1天',
+      _ => '$hour小时',
+    };
   }
 }

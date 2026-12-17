@@ -56,12 +56,6 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
   final viewModel = GetIt.instance.get<CloudReaderBookshelfViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
@@ -169,6 +163,12 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
         }),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
   }
 
   Future<void> _openExplore(BuildContext context) async {

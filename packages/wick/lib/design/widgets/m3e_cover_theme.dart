@@ -21,31 +21,6 @@ class _M3ECoverThemeState extends State<M3ECoverTheme> {
   Object? _lastImageKey;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final appearance = context.m3eAppearance;
-    final motion = context.m3eMotion;
-    if (appearance.coverDynamicColor && !motion.eInk) {
-      final key = widget.image.toString();
-      if (_future == null || _lastImageKey != key) {
-        _lastImageKey = key;
-        _future = M3EColorTokens.fromCoverImage(widget.image);
-      }
-    } else {
-      _future = null;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant M3ECoverTheme oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.image.toString() != widget.image.toString()) {
-      _future = null;
-      _lastImageKey = null;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final future = _future;
     if (future == null) return widget.child;
@@ -68,5 +43,30 @@ class _M3ECoverThemeState extends State<M3ECoverTheme> {
         );
       },
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final appearance = context.m3eAppearance;
+    final motion = context.m3eMotion;
+    if (appearance.coverDynamicColor && !motion.eInk) {
+      final key = widget.image.toString();
+      if (_future == null || _lastImageKey != key) {
+        _lastImageKey = key;
+        _future = M3EColorTokens.fromCoverImage(widget.image);
+      }
+    } else {
+      _future = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant M3ECoverTheme oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image.toString() != widget.image.toString()) {
+      _future = null;
+      _lastImageKey = null;
+    }
   }
 }

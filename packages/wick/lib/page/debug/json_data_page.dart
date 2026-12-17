@@ -21,25 +21,9 @@ class JsonDataPage extends StatelessWidget {
     return _buildText(context);
   }
 
-  dynamic _tryDecode() {
-    try {
-      return jsonDecode(data);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void _open(BuildContext context, String data, String title) {
-    if (data.isEmpty) return;
-    JsonDataRoute(data: data, title: title).push(context);
-  }
-
   Widget _buildList(BuildContext context, List<dynamic> list) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: Text(title ?? '解析数据'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title ?? '解析数据')),
       body: M3EResponsiveContent(
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 24),
@@ -79,10 +63,7 @@ class JsonDataPage extends StatelessWidget {
   Widget _buildMap(BuildContext context, Map<dynamic, dynamic> map) {
     final entries = map.entries.toList();
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: Text(title ?? '解析数据'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title ?? '解析数据')),
       body: M3EResponsiveContent(
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 24),
@@ -99,7 +80,8 @@ class JsonDataPage extends StatelessWidget {
                   for (final entry in entries)
                     M3ESegmentedListTile(
                       titleText: entry.key.toString(),
-                      subtitleText: entry.value.plain() ?? entry.value.toString(),
+                      subtitleText:
+                          entry.value.plain() ?? entry.value.toString(),
                       trailing: Icon(
                         HugeIcons.strokeRoundedArrowRight01,
                         size: 18,
@@ -121,10 +103,7 @@ class JsonDataPage extends StatelessWidget {
 
   Widget _buildText(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: Text(title ?? '解析数据'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title ?? '解析数据')),
       body: M3EResponsiveContent(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
@@ -144,5 +123,18 @@ class JsonDataPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _open(BuildContext context, String data, String title) {
+    if (data.isEmpty) return;
+    JsonDataRoute(data: data, title: title).push(context);
+  }
+
+  dynamic _tryDecode() {
+    try {
+      return jsonDecode(data);
+    } catch (_) {
+      return null;
+    }
   }
 }

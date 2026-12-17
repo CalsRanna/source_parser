@@ -33,19 +33,23 @@ class ExploreViewModel {
     }
   }
 
-  /// 切换发现源并重新加载。
-  Future<void> selectSource(int sourceId) async {
-    await settingViewModel.updateExploreSource(sourceId);
-    await initSignals();
-  }
-
-  /// 下拉刷新：重置到第一页。
-  Future<void> refresh() async {
-    _requestToken++;
-    currentPage = 1;
-    hasMore.value = false;
-    loadingMore.value = false;
-    await _loadExploreBooks();
+  /// 为指定发现分类加载某一页书籍（“更多”列表翻页用）。
+  Future<List<Book>> loadCategoryPage(
+    String categoryKey, {
+    required int page,
+  }) async {
+    final source = _source;
+    if (source == null || categoryKey.isEmpty) return const [];
+    final setting = settingViewModel.setting.value;
+    final duration = Duration(hours: setting?.cacheDuration.floor() ?? 4);
+    final timeout = Duration(milliseconds: setting?.timeout ?? 30000);
+    return Parser.getExploreCategory(
+      source,
+      categoryKey,
+      duration,
+      timeout,
+      page: page,
+    );
   }
 
   /// 上拉加载下一页，返回加载完成后是否仍有更多数据。
@@ -83,23 +87,49 @@ class ExploreViewModel {
     }
   }
 
-  /// 为指定发现分类加载某一页书籍（“更多”列表翻页用）。
-  Future<List<Book>> loadCategoryPage(
-    String categoryKey, {
+  /// 下拉刷新：重置到第一页。
+  Future<void> refresh() async {
+    _requestToken++;
+    currentPage = 1;
+    hasMore.value = false;
+    loadingMore.value = false;
+    await _loadExploreBooks();
+  }
+
+  /// 切换发现源并重新加载。
+  Future<void> selectSource(int sourceId) async {
+    await settingViewModel.updateExploreSource(sourceId);
+    await initSignals();
+  }
+
+  int _countBooks(List<ExploreResult> results) {
+    var count = 0;
+    for (final result in results) {
+      count += result.books.length;
+    }
+    return count;
+  }
+
+  Future<List<ExploreResult>> _fetchExplore(
+    Source source, {
     required int page,
+    bool onlyPaging = false,
   }) async {
-    final source = _source;
-    if (source == null || categoryKey.isEmpty) return const [];
     final setting = settingViewModel.setting.value;
     final duration = Duration(hours: setting?.cacheDuration.floor() ?? 4);
     final timeout = Duration(milliseconds: setting?.timeout ?? 30000);
-    return Parser.getExploreCategory(
+    final maxConcurrent = setting?.maxConcurrent.floor() ?? 16;
+
+    final results = await Parser.getExplore(
       source,
-      categoryKey,
       duration,
       timeout,
+      maxConcurrent,
       page: page,
+      onlyPaging: onlyPaging,
     );
+
+    return results;
   }
 
   Future<void> _loadExploreBooks() async {
@@ -126,34 +156,9 @@ class ExploreViewModel {
     hasMore.value = results.any((result) => result.hasMore);
   }
 
-  Future<List<ExploreResult>> _fetchExplore(
-    Source source, {
-    required int page,
-    bool onlyPaging = false,
-  }) async {
-    final setting = settingViewModel.setting.value;
-    final duration = Duration(hours: setting?.cacheDuration.floor() ?? 4);
-    final timeout = Duration(milliseconds: setting?.timeout ?? 30000);
-    final maxConcurrent = setting?.maxConcurrent.floor() ?? 16;
-
-    final results = await Parser.getExplore(
-      source,
-      duration,
-      timeout,
-      maxConcurrent,
-      page: page,
-      onlyPaging: onlyPaging,
-    );
-
-    return results;
-  }
-
-  int _countBooks(List<ExploreResult> results) {
-    var count = 0;
-    for (final result in results) {
-      count += result.books.length;
-    }
-    return count;
+  String _matchKey(ExploreResult result) {
+    if (result.key.isNotEmpty) return result.key;
+    return result.title;
   }
 
   /// 将新一页的分类结果合并进已有结果，按分类对齐并去重书籍。
@@ -195,10 +200,5 @@ class ExploreViewModel {
       target.hasMore = result.hasMore && added > 0;
     }
     return merged;
-  }
-
-  String _matchKey(ExploreResult result) {
-    if (result.key.isNotEmpty) return result.key;
-    return result.title;
   }
 }

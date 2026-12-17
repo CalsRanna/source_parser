@@ -1,19 +1,5 @@
 import 'dart:async';
 
-/// 解析后的 `concurrentRate` 限流配置：在 [window] 内最多允许 [permits] 次请求。
-class LegadoRateLimit {
-  final int permits;
-  final Duration window;
-
-  const LegadoRateLimit({
-    required this.permits,
-    required this.window,
-  });
-
-  @override
-  String toString() => '$permits/${window.inMilliseconds}ms';
-}
-
 /// 解析 Legado 书源的 `concurrentRate` 字段。
 ///
 /// 支持 `1/1000`、`3/1000`、`1,3000` 等 `次数/毫秒` 写法；仅填写数字时视为
@@ -39,6 +25,17 @@ LegadoRateLimit? parseLegadoConcurrentRate(String? raw) {
   );
 }
 
+/// 解析后的 `concurrentRate` 限流配置：在 [window] 内最多允许 [permits] 次请求。
+class LegadoRateLimit {
+  final int permits;
+  final Duration window;
+
+  const LegadoRateLimit({required this.permits, required this.window});
+
+  @override
+  String toString() => '$permits/${window.inMilliseconds}ms';
+}
+
 /// 按书源 key 串行执行的请求限流器。
 ///
 /// 使用滑动窗口：同一 key 在 [LegadoRateLimit.window] 内最多放行
@@ -51,11 +48,8 @@ class LegadoRequestRateLimiter {
   LegadoRequestRateLimiter({
     DateTime Function()? now,
     Future<void> Function(Duration)? delay,
-  })  : _now = now ?? DateTime.now,
-        _delay = delay ?? Future<void>.delayed;
-
-  /// 清空全部书源的窗口状态。
-  void reset() => _states.clear();
+  }) : _now = now ?? DateTime.now,
+       _delay = delay ?? Future<void>.delayed;
 
   /// 请求一个放行槽位；[rawRate] 为空或非法时立即返回。
   Future<void> acquire(String key, String? rawRate) {
@@ -78,11 +72,15 @@ class LegadoRequestRateLimiter {
     return completer.future;
   }
 
+  /// 清空全部书源的窗口状态。
+  void reset() => _states.clear();
+
   Future<void> _waitForSlot(_RateLimitState state, LegadoRateLimit rule) async {
     while (true) {
       final current = _now();
-      state.timestamps
-          .removeWhere((time) => current.difference(time) >= rule.window);
+      state.timestamps.removeWhere(
+        (time) => current.difference(time) >= rule.window,
+      );
       if (state.timestamps.length < rule.permits) {
         state.timestamps.add(current);
         return;

@@ -157,8 +157,10 @@ class LegadoCookieStore {
       final seconds = int.tryParse(maxAgeMatch.group(1)!) ?? 0;
       if (seconds <= 0) return true;
     }
-    final expiresMatch =
-        RegExp(r'expires=([^;]+)', caseSensitive: false).firstMatch(header);
+    final expiresMatch = RegExp(
+      r'expires=([^;]+)',
+      caseSensitive: false,
+    ).firstMatch(header);
     if (expiresMatch != null) {
       try {
         final date = HttpDate.parse(expiresMatch.group(1)!.trim());

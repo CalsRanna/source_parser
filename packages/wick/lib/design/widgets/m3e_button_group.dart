@@ -2,20 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../foundation/m3e_context_ext.dart';
 
-class M3EButtonGroupItem<T> {
-  final T value;
-  final String label;
-  final IconData? icon;
-  final String? tooltip;
-
-  const M3EButtonGroupItem({
-    required this.value,
-    required this.label,
-    this.icon,
-    this.tooltip,
-  });
-}
-
 /// Connected Button Group（DESIGN.md §7.4）：互斥视图切换，选中项形变为药丸。
 class M3EButtonGroup<T> extends StatelessWidget {
   final List<M3EButtonGroupItem<T>> items;
@@ -70,9 +56,7 @@ class M3EButtonGroup<T> extends StatelessWidget {
     final isSelected = item.value == selected;
     final isFirst = index == 0;
     final isLast = index == items.length - 1;
-    final outerRadius = isFirst && isLast
-        ? const Radius.circular(9999)
-        : null;
+    final outerRadius = isFirst && isLast ? const Radius.circular(9999) : null;
 
     BorderRadius shape;
     if (isSelected) {
@@ -106,10 +90,11 @@ class M3EButtonGroup<T> extends StatelessWidget {
     final fg = isSelected
         ? (motion.eInk ? colors.onSurface : colors.onSecondaryContainer)
         : colors.onSurfaceVariant;
-    final style = (compact
-            ? context.m3eText.labelSmallEmphasized
-            : context.m3eText.labelMediumEmphasized)
-        .copyWith(color: fg);
+    final style =
+        (compact
+                ? context.m3eText.labelSmallEmphasized
+                : context.m3eText.labelMediumEmphasized)
+            .copyWith(color: fg);
     final child = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -151,6 +136,20 @@ class M3EButtonGroup<T> extends StatelessWidget {
     if (expanded) return button;
     return button;
   }
+}
+
+class M3EButtonGroupItem<T> {
+  final T value;
+  final String label;
+  final IconData? icon;
+  final String? tooltip;
+
+  const M3EButtonGroupItem({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.tooltip,
+  });
 }
 
 class M3EColorTokensTransparent {

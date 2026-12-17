@@ -66,10 +66,7 @@ class AnalyzeByJsonPath {
 
     if (rules.length == 1) {
       ruleAnalyzes.reSetPos();
-      final replaced = ruleAnalyzes.innerRule(
-        r'{$.',
-        fr: getString,
-      );
+      final replaced = ruleAnalyzes.innerRule(r'{$.', fr: getString);
       if (replaced.isNotEmpty) return replaced;
 
       final matches = _read(rule);
@@ -104,10 +101,7 @@ class AnalyzeByJsonPath {
 
     if (rules.length == 1) {
       ruleAnalyzes.reSetPos();
-      final st = ruleAnalyzes.innerRule(
-        r'{$.',
-        fr: getString,
-      );
+      final st = ruleAnalyzes.innerRule(r'{$.', fr: getString);
       if (st.isNotEmpty) {
         result.add(st);
         return result;

@@ -7,9 +7,15 @@ class DatabaseSourceRepository implements SourceRepository {
   final SourceService _service = SourceService();
 
   @override
-  Future<List<Map<String, dynamic>>> getAllSources() async {
-    final sources = await _service.getAllSources();
-    return sources.map((source) => source.toJson()).toList();
+  Future<Map<String, dynamic>> addSource(Map<String, dynamic> json) async {
+    final source = SourceEntity.fromJson(json);
+    await _service.addSources([source]);
+    return source.toJson();
+  }
+
+  @override
+  Future<void> deleteSource(int id) async {
+    await _service.destroySource(id);
   }
 
   @override
@@ -23,15 +29,14 @@ class DatabaseSourceRepository implements SourceRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> getSourceById(int id) async {
-    final source = await _service.getBookSource(id);
-    return source.toJson();
+  Future<List<Map<String, dynamic>>> getAllSources() async {
+    final sources = await _service.getAllSources();
+    return sources.map((source) => source.toJson()).toList();
   }
 
   @override
-  Future<Map<String, dynamic>> addSource(Map<String, dynamic> json) async {
-    final source = SourceEntity.fromJson(json);
-    await _service.addSources([source]);
+  Future<Map<String, dynamic>> getSourceById(int id) async {
+    final source = await _service.getBookSource(id);
     return source.toJson();
   }
 
@@ -44,10 +49,5 @@ class DatabaseSourceRepository implements SourceRepository {
     final updated = source.updateWithJson(json);
     await _service.updateSource(updated);
     return updated.toJson();
-  }
-
-  @override
-  Future<void> deleteSource(int id) async {
-    await _service.destroySource(id);
   }
 }

@@ -2,9 +2,6 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
 import 'package:motor/motor.dart';
 
-/// 动效物理方案（DESIGN.md §6.1）。
-enum M3EMotionScheme { expressive, standard }
-
 /// 兼容旧代码的静态动效常量（新代码请使用 `context.m3eMotion`）。
 class M3EMotion {
   static const Curve spatial = Curves.easeOutCubic;
@@ -14,15 +11,20 @@ class M3EMotion {
   static const Duration standard = Duration(milliseconds: 300);
 }
 
+/// 动效物理方案（DESIGN.md §6.1）。
+enum M3EMotionScheme { expressive, standard }
+
 /// 挂在 ThemeData.extensions 上的 M3E 弹簧动效 Token。
 ///
 /// 所有核心交互都应通过该扩展获取 [Motion] / [Curve] / [Duration]，
 /// 从而在 E-Ink 模式下自动降级为零动画。
 class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
-  final M3EMotionScheme scheme;
+  static const zero = Duration.zero;
 
+  final M3EMotionScheme scheme;
   /// false 时表示墨水屏或用户要求减少动画：所有动画时长归零。
   final bool enabled;
+
   final bool eInk;
 
   const M3EMotionTheme({
@@ -31,23 +33,21 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
     this.eInk = false,
   });
 
-  static const zero = Duration.zero;
+  Duration get defaultDuration =>
+      !enabled ? zero : Duration(milliseconds: _expressive ? 360 : 260);
 
-  bool get _expressive => scheme == M3EMotionScheme.expressive;
+  Motion get defaultEffects => enabled
+      ? Motion.customSpring(
+          SpringDescription.withDampingRatio(
+            mass: 1,
+            stiffness: 1600,
+            ratio: 1,
+          ),
+          snapToEnd: true,
+        )
+      : const Motion.instant();
 
-  // ---- 弹簧物理参数 ----
-
-  Motion get fastSpatial {
-    if (!enabled) return const Motion.instant();
-    return Motion.customSpring(
-      SpringDescription.withDampingRatio(
-        mass: 1,
-        stiffness: _expressive ? 800 : 1400,
-        ratio: _expressive ? 0.60 : 0.90,
-      ),
-      snapToEnd: true,
-    );
-  }
+  Curve get defaultEffectsCurve => _curve(defaultEffects);
 
   Motion get defaultSpatial {
     if (!enabled) return const Motion.instant();
@@ -61,6 +61,49 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
     );
   }
 
+  Curve get defaultSpatialCurve => _curve(defaultSpatial);
+
+  // ---- 供 Animated* / Curve 使用的等价曲线与时长 ----
+
+  Duration get fastDuration =>
+      !enabled ? zero : Duration(milliseconds: _expressive ? 240 : 160);
+
+  Motion get fastEffects => enabled
+      ? Motion.customSpring(
+          SpringDescription.withDampingRatio(
+            mass: 1,
+            stiffness: 3800,
+            ratio: 1,
+          ),
+          snapToEnd: true,
+        )
+      : const Motion.instant();
+
+  Curve get fastEffectsCurve => _curve(fastEffects);
+  // ---- 弹簧物理参数 ----
+
+  Motion get fastSpatial {
+    if (!enabled) return const Motion.instant();
+    return Motion.customSpring(
+      SpringDescription.withDampingRatio(
+        mass: 1,
+        stiffness: _expressive ? 800 : 1400,
+        ratio: _expressive ? 0.60 : 0.90,
+      ),
+      snapToEnd: true,
+    );
+  }
+  Curve get fastSpatialCurve => _curve(fastSpatial);
+
+  Duration get slowDuration =>
+      !enabled ? zero : Duration(milliseconds: _expressive ? 460 : 320);
+  Motion get slowEffects => enabled
+      ? Motion.customSpring(
+          SpringDescription.withDampingRatio(mass: 1, stiffness: 800, ratio: 1),
+          snapToEnd: true,
+        )
+      : const Motion.instant();
+  Curve get slowEffectsCurve => _curve(slowEffects);
   Motion get slowSpatial {
     if (!enabled) return const Motion.instant();
     return Motion.customSpring(
@@ -72,48 +115,8 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
       snapToEnd: true,
     );
   }
-
-  Motion get fastEffects => enabled
-      ? Motion.customSpring(
-          SpringDescription.withDampingRatio(mass: 1, stiffness: 3800, ratio: 1),
-          snapToEnd: true,
-        )
-      : const Motion.instant();
-
-  Motion get defaultEffects => enabled
-      ? Motion.customSpring(
-          SpringDescription.withDampingRatio(mass: 1, stiffness: 1600, ratio: 1),
-          snapToEnd: true,
-        )
-      : const Motion.instant();
-
-  Motion get slowEffects => enabled
-      ? Motion.customSpring(
-          SpringDescription.withDampingRatio(mass: 1, stiffness: 800, ratio: 1),
-          snapToEnd: true,
-        )
-      : const Motion.instant();
-
-  // ---- 供 Animated* / Curve 使用的等价曲线与时长 ----
-
-  Duration get fastDuration =>
-      !enabled ? zero : Duration(milliseconds: _expressive ? 240 : 160);
-  Duration get defaultDuration =>
-      !enabled ? zero : Duration(milliseconds: _expressive ? 360 : 260);
-  Duration get slowDuration =>
-      !enabled ? zero : Duration(milliseconds: _expressive ? 460 : 320);
-
-  Curve get fastSpatialCurve => _curve(fastSpatial);
-  Curve get defaultSpatialCurve => _curve(defaultSpatial);
   Curve get slowSpatialCurve => _curve(slowSpatial);
-  Curve get fastEffectsCurve => _curve(fastEffects);
-  Curve get defaultEffectsCurve => _curve(defaultEffects);
-  Curve get slowEffectsCurve => _curve(slowEffects);
-
-  Curve _curve(Motion motion) {
-    if (!enabled) return Curves.linear;
-    return MotionCurve(motion: motion);
-  }
+  bool get _expressive => scheme == M3EMotionScheme.expressive;
 
   @override
   M3EMotionTheme copyWith({
@@ -132,6 +135,11 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
   M3EMotionTheme lerp(M3EMotionTheme? other, double t) {
     if (other == null) return this;
     return t < 0.5 ? this : other;
+  }
+
+  Curve _curve(Motion motion) {
+    if (!enabled) return Curves.linear;
+    return MotionCurve(motion: motion);
   }
 }
 
@@ -161,14 +169,19 @@ class _M3ESpringEntranceState extends State<M3ESpringEntrance>
   bool _initialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _curve,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _curve.value;
+        final dy = (1 - t) * widget.offsetY * (widget.fromTop ? -1 : 1);
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(0, dy * 240), child: child),
+        );
+      },
     );
-    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-    if (widget.visible) _controller.value = 1;
   }
 
   @override
@@ -198,7 +211,10 @@ class _M3ESpringEntranceState extends State<M3ESpringEntrance>
     if (widget.visible && _controller.value < 1) {
       _controller.animateTo(1);
     } else if (!widget.visible && _controller.value > 0) {
-      _controller.animateBack(0, duration: motion?.fastDuration ?? Duration.zero);
+      _controller.animateBack(
+        0,
+        duration: motion?.fastDuration ?? Duration.zero,
+      );
     }
   }
 
@@ -209,21 +225,13 @@ class _M3ESpringEntranceState extends State<M3ESpringEntrance>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _curve.value;
-        final dy = (1 - t) * widget.offsetY * (widget.fromTop ? -1 : 1);
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, dy * 240),
-            child: child,
-          ),
-        );
-      },
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
     );
+    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    if (widget.visible) _controller.value = 1;
   }
 }

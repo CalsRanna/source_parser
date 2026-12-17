@@ -58,8 +58,9 @@ class AnalyzeByXPath {
       final rules = ruleAnalyzes.splitRule(const ['&&', '||']);
       if (rules.length == 1) {
         final queryResult = _query(rules[0]);
-        var strings =
-            queryResult == null ? <String>[] : _resultStrings(queryResult);
+        var strings = queryResult == null
+            ? <String>[]
+            : _resultStrings(queryResult);
         if (strings.isEmpty) {
           strings = _queryNodes(rules[0]).map(_nodeToString).toList();
         }
@@ -128,19 +129,14 @@ class AnalyzeByXPath {
     }
   }
 
-  List<XPathNode<dom.Node>> _queryNodes(String xpath) {
-    final primary = _query(xpath)?.nodes ?? const <XPathNode<dom.Node>>[];
-    if (primary.isNotEmpty) return primary;
-    return _fallbackNestedParentNodes(xpath);
-  }
-
   /// 兼容 `xpath_selector` 尚未支持的父节点内嵌子谓词写法，例如
   /// `//div[@id='chapterlist']/p[a[contains(@href,'.html') and not(...)]]`。
   /// 先查询满足谓词的子节点，再回溯到其父节点。
   List<XPathNode<dom.Node>> _fallbackNestedParentNodes(String xpath) {
     final trimmed = xpath.trim();
-    final match =
-        RegExp(r'^(.*)/([A-Za-z0-9_-]+)\[(.+)\]$').firstMatch(trimmed);
+    final match = RegExp(
+      r'^(.*)/([A-Za-z0-9_-]+)\[(.+)\]$',
+    ).firstMatch(trimmed);
     if (match == null) return const [];
     final base = match.group(1)!;
     final parentTag = match.group(2)!.toLowerCase();
@@ -185,6 +181,12 @@ class AnalyzeByXPath {
       }
       return null;
     }
+  }
+
+  List<XPathNode<dom.Node>> _queryNodes(String xpath) {
+    final primary = _query(xpath)?.nodes ?? const <XPathNode<dom.Node>>[];
+    if (primary.isNotEmpty) return primary;
+    return _fallbackNestedParentNodes(xpath);
   }
 
   static String _nodeToString(XPathNode<dom.Node> node) {

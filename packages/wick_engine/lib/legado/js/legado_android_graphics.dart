@@ -4,27 +4,6 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// 单个位图对象。
-class _AndroidBitmap {
-  final img.Image image;
-
-  _AndroidBitmap(this.image);
-}
-
-/// 矩形参数（Android `Rect` 结构）。
-class _AndroidRect {
-  final int left;
-  final int top;
-  final int right;
-  final int bottom;
-
-  const _AndroidRect(this.left, this.top, this.right, this.bottom);
-
-  int get width => right - left;
-
-  int get height => bottom - top;
-}
-
 /// `android.graphics` 常用兼容子集（Bitmap / BitmapFactory / Canvas / Paint / Rect）。
 ///
 /// 位图由宿主侧使用 `package:image` 解码、绘制与编码，JS 侧仅持有位图 id，
@@ -36,12 +15,6 @@ class LegadoAndroidGraphics {
       LinkedHashMap<int, _AndroidBitmap>();
 
   int _nextId = 1;
-
-  /// 释放全部位图（测试或重置运行时使用）。
-  void reset() {
-    _bitmaps.clear();
-    _nextId = 1;
-  }
 
   /// 当前缓存的位图数量。
   int get bitmapCount => _bitmaps.length;
@@ -91,27 +64,59 @@ class LegadoAndroidGraphics {
     }
   }
 
-  int? _decodeByteArray(List<Object?> args) {
-    final bytes = _toBytes(args.isEmpty ? null : args[0]);
-    if (bytes == null) return null;
-    final offset = _int(args, 1) ?? 0;
-    final length = _int(args, 2) ?? bytes.length - offset;
-    if (offset < 0 || length <= 0 || offset + length > bytes.length) {
-      return null;
+  /// 释放全部位图（测试或重置运行时使用）。
+  void reset() {
+    _bitmaps.clear();
+    _nextId = 1;
+  }
+
+  _AndroidBitmap _bitmap(List<Object?> args, int index) {
+    final id = index < args.length ? _int(args, index) : null;
+    final bitmap = id == null ? null : _bitmaps[id];
+    if (bitmap == null) {
+      throw StateError('Bitmap 不存在或已回收');
     }
-    final slice = offset == 0 && length == bytes.length
-        ? bytes
-        : bytes.sublist(offset, offset + length);
-    img.Image? decoded;
-    try {
-      decoded = img.decodeImage(Uint8List.fromList(slice));
-    } catch (_) {
-      decoded = null;
+    return bitmap;
+  }
+
+  void _blendPixel(img.Image destination, int x, int y, int color) {
+    final sa = (color >> 24) & 255;
+    if (sa == 0) return;
+    final sr = (color >> 16) & 255;
+    final sg = (color >> 8) & 255;
+    final sb = color & 255;
+    if (sa == 255) {
+      destination.setPixelRgba(x, y, sr, sg, sb, 255);
+      return;
     }
-    if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
-      return null;
+    final dp = destination.getPixel(x, y);
+    final da = destination.numChannels >= 4 ? dp.a.toInt().clamp(0, 255) : 255;
+    final dr = dp.r.toInt().clamp(0, 255);
+    final dg = dp.g.toInt().clamp(0, 255);
+    final db = dp.b.toInt().clamp(0, 255);
+    final inverse = 255 - sa;
+    final outA = sa + ((da * inverse) ~/ 255);
+    final outR = (sr * sa + ((dr * da * inverse) ~/ 255)) ~/ outA;
+    final outG = (sg * sa + ((dg * da * inverse) ~/ 255)) ~/ outA;
+    final outB = (sb * sa + ((db * da * inverse) ~/ 255)) ~/ outA;
+    destination.setPixelRgba(x, y, outR, outG, outB, outA);
+  }
+
+  void _checkPixel(img.Image bitmap, int x, int y) {
+    if (x < 0 || y < 0 || x >= bitmap.width || y >= bitmap.height) {
+      throw StateError('像素坐标超出位图范围: ($x, $y)');
     }
-    return _store(decoded);
+  }
+
+  List<int> _compress(List<Object?> args) {
+    final bitmap = _bitmap(args, 0).image;
+    final format = (args.length > 1 ? args[1] : 'PNG').toString().toUpperCase();
+    final quality = ((_int(args, 2) ?? 100).clamp(0, 100));
+    if (format.contains('JPEG') || format.contains('JPG')) {
+      return img.encodeJpg(bitmap, quality: quality);
+    }
+    // image 4.x 无 WebP 编码器，WEBP 请求回退为 PNG 以保证输出仍可解码。
+    return img.encodePng(bitmap);
   }
 
   int? _createBitmap(List<Object?> args) {
@@ -182,50 +187,34 @@ class LegadoAndroidGraphics {
     return _store(out);
   }
 
-  int _getPixel(List<Object?> args) {
-    final bitmap = _bitmap(args, 0).image;
-    final x = _int(args, 1) ?? 0;
-    final y = _int(args, 2) ?? 0;
-    _checkPixel(bitmap, x, y);
-    final p = bitmap.getPixel(x, y);
-    final r = p.r.toInt() & 255;
-    final g = p.g.toInt() & 255;
-    final b = p.b.toInt() & 255;
-    final a = bitmap.numChannels >= 4 ? p.a.toInt() & 255 : 255;
-    return (a << 24) | (r << 16) | (g << 8) | b;
-  }
-
-  void _setPixel(List<Object?> args) {
-    final bitmap = _bitmap(args, 0).image;
-    final x = _int(args, 1) ?? 0;
-    final y = _int(args, 2) ?? 0;
-    final color = _int(args, 3) ?? 0;
-    _checkPixel(bitmap, x, y);
-    bitmap.setPixelRgba(
-      x,
-      y,
-      (color >> 16) & 255,
-      (color >> 8) & 255,
-      color & 255,
-      (color >> 24) & 255,
-    );
-  }
-
-  List<int> _compress(List<Object?> args) {
-    final bitmap = _bitmap(args, 0).image;
-    final format = (args.length > 1 ? args[1] : 'PNG').toString().toUpperCase();
-    final quality = ((_int(args, 2) ?? 100).clamp(0, 100));
-    if (format.contains('JPEG') || format.contains('JPG')) {
-      return img.encodeJpg(bitmap, quality: quality);
+  int? _decodeByteArray(List<Object?> args) {
+    final bytes = _toBytes(args.isEmpty ? null : args[0]);
+    if (bytes == null) return null;
+    final offset = _int(args, 1) ?? 0;
+    final length = _int(args, 2) ?? bytes.length - offset;
+    if (offset < 0 || length <= 0 || offset + length > bytes.length) {
+      return null;
     }
-    // image 4.x 无 WebP 编码器，WEBP 请求回退为 PNG 以保证输出仍可解码。
-    return img.encodePng(bitmap);
+    final slice = offset == 0 && length == bytes.length
+        ? bytes
+        : bytes.sublist(offset, offset + length);
+    img.Image? decoded;
+    try {
+      decoded = img.decodeImage(Uint8List.fromList(slice));
+    } catch (_) {
+      decoded = null;
+    }
+    if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
+      return null;
+    }
+    return _store(decoded);
   }
 
   void _drawBitmap(List<Object?> args) {
     final destination = _bitmap(args, 0).image;
     final source = _bitmap(args, 1).image;
-    final srcRect = _parseRect(args.length > 2 ? args[2] : null) ??
+    final srcRect =
+        _parseRect(args.length > 2 ? args[2] : null) ??
         _AndroidRect(0, 0, source.width, source.height);
     final dstRect = _parseRect(args.length > 3 ? args[3] : null);
     if (dstRect == null || dstRect.width <= 0 || dstRect.height <= 0) {
@@ -259,8 +248,9 @@ class LegadoAndroidGraphics {
           continue;
         }
         final dp = destination.getPixel(dx, dy);
-        final da =
-            destination.numChannels >= 4 ? dp.a.toInt().clamp(0, 255) : 255;
+        final da = destination.numChannels >= 4
+            ? dp.a.toInt().clamp(0, 255)
+            : 255;
         final dr = dp.r.toInt().clamp(0, 255);
         final dg = dp.g.toInt().clamp(0, 255);
         final db = dp.b.toInt().clamp(0, 255);
@@ -302,27 +292,33 @@ class LegadoAndroidGraphics {
     }
   }
 
-  void _blendPixel(img.Image destination, int x, int y, int color) {
-    final sa = (color >> 24) & 255;
-    if (sa == 0) return;
-    final sr = (color >> 16) & 255;
-    final sg = (color >> 8) & 255;
-    final sb = color & 255;
-    if (sa == 255) {
-      destination.setPixelRgba(x, y, sr, sg, sb, 255);
-      return;
-    }
-    final dp = destination.getPixel(x, y);
-    final da = destination.numChannels >= 4 ? dp.a.toInt().clamp(0, 255) : 255;
-    final dr = dp.r.toInt().clamp(0, 255);
-    final dg = dp.g.toInt().clamp(0, 255);
-    final db = dp.b.toInt().clamp(0, 255);
-    final inverse = 255 - sa;
-    final outA = sa + ((da * inverse) ~/ 255);
-    final outR = (sr * sa + ((dr * da * inverse) ~/ 255)) ~/ outA;
-    final outG = (sg * sa + ((dg * da * inverse) ~/ 255)) ~/ outA;
-    final outB = (sb * sa + ((db * da * inverse) ~/ 255)) ~/ outA;
-    destination.setPixelRgba(x, y, outR, outG, outB, outA);
+  int _getPixel(List<Object?> args) {
+    final bitmap = _bitmap(args, 0).image;
+    final x = _int(args, 1) ?? 0;
+    final y = _int(args, 2) ?? 0;
+    _checkPixel(bitmap, x, y);
+    final p = bitmap.getPixel(x, y);
+    final r = p.r.toInt() & 255;
+    final g = p.g.toInt() & 255;
+    final b = p.b.toInt() & 255;
+    final a = bitmap.numChannels >= 4 ? p.a.toInt() & 255 : 255;
+    return (a << 24) | (r << 16) | (g << 8) | b;
+  }
+
+  void _setPixel(List<Object?> args) {
+    final bitmap = _bitmap(args, 0).image;
+    final x = _int(args, 1) ?? 0;
+    final y = _int(args, 2) ?? 0;
+    final color = _int(args, 3) ?? 0;
+    _checkPixel(bitmap, x, y);
+    bitmap.setPixelRgba(
+      x,
+      y,
+      (color >> 16) & 255,
+      (color >> 8) & 255,
+      color & 255,
+      (color >> 24) & 255,
+    );
   }
 
   int _store(img.Image image) {
@@ -334,19 +330,28 @@ class LegadoAndroidGraphics {
     return id;
   }
 
-  _AndroidBitmap _bitmap(List<Object?> args, int index) {
-    final id = index < args.length ? _int(args, index) : null;
-    final bitmap = id == null ? null : _bitmaps[id];
-    if (bitmap == null) {
-      throw StateError('Bitmap 不存在或已回收');
+  static int? _int(List<Object?> args, int index) {
+    if (index >= args.length) return null;
+    final value = args[index];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    if (value is Map && value['__legado_javastring__'] == true) {
+      return int.tryParse(value['_value']?.toString() ?? '');
     }
-    return bitmap;
+    return null;
   }
 
-  void _checkPixel(img.Image bitmap, int x, int y) {
-    if (x < 0 || y < 0 || x >= bitmap.width || y >= bitmap.height) {
-      throw StateError('像素坐标超出位图范围: ($x, $y)');
+  static int? _num(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    if (value is Map) {
+      if (value['__legado_javastring__'] == true) {
+        return int.tryParse(value['_value']?.toString() ?? '');
+      }
     }
+    return null;
   }
 
   static _AndroidRect? _parseRect(Object? value) {
@@ -379,28 +384,25 @@ class LegadoAndroidGraphics {
     }
     return null;
   }
+}
 
-  static int? _int(List<Object?> args, int index) {
-    if (index >= args.length) return null;
-    final value = args[index];
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) return int.tryParse(value);
-    if (value is Map && value['__legado_javastring__'] == true) {
-      return int.tryParse(value['_value']?.toString() ?? '');
-    }
-    return null;
-  }
+/// 单个位图对象。
+class _AndroidBitmap {
+  final img.Image image;
 
-  static int? _num(Object? value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) return int.tryParse(value);
-    if (value is Map) {
-      if (value['__legado_javastring__'] == true) {
-        return int.tryParse(value['_value']?.toString() ?? '');
-      }
-    }
-    return null;
-  }
+  _AndroidBitmap(this.image);
+}
+
+/// 矩形参数（Android `Rect` 结构）。
+class _AndroidRect {
+  final int left;
+  final int top;
+  final int right;
+  final int bottom;
+
+  const _AndroidRect(this.left, this.top, this.right, this.bottom);
+
+  int get height => bottom - top;
+
+  int get width => right - left;
 }

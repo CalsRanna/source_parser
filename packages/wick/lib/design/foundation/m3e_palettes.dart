@@ -1,28 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 元夕内置阅读向色盘（DESIGN.md §2.1）。
-class M3EPalette {
-  final String id;
-  final String name;
-  final String mood;
-  final String seedHex;
-  final DynamicSchemeVariant variant;
-
-  const M3EPalette({
-    required this.id,
-    required this.name,
-    required this.mood,
-    required this.seedHex,
-    required this.variant,
-  });
-
-  Color get seedColor => _parseHex(seedHex);
-
-  static Color _parseHex(String hex) {
-    final value = hex.replaceFirst('#', '');
-    return Color(int.parse('FF$value', radix: 16));
-  }
-}
+const m3eDefaultSeedHex = '#FF63BBD0';
 
 const m3ePalettes = <M3EPalette>[
   M3EPalette(
@@ -83,4 +61,26 @@ const m3ePalettes = <M3EPalette>[
   ),
 ];
 
-const m3eDefaultSeedHex = '#FF63BBD0';
+/// 元夕内置阅读向色盘（DESIGN.md §2.1）。
+class M3EPalette {
+  final String id;
+  final String name;
+  final String mood;
+  final String seedHex;
+  final DynamicSchemeVariant variant;
+
+  const M3EPalette({
+    required this.id,
+    required this.name,
+    required this.mood,
+    required this.seedHex,
+    required this.variant,
+  });
+
+  Color get seedColor => _parseHex(seedHex);
+
+  static Color _parseHex(String hex) {
+    final value = hex.replaceFirst('#', '');
+    return Color(int.parse('FF$value', radix: 16));
+  }
+}

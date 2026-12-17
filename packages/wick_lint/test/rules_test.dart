@@ -23,49 +23,6 @@ void main() {
   });
 }
 
-abstract class _PageRuleTest extends AnalysisRuleTest {
-  @override
-  String get testFileName => 'page/sample.dart';
-}
-
-@reflectiveTest
-class DesignImportBoundaryInPageTest extends _PageRuleTest {
-  @override
-  void setUp() {
-    rule = DesignImportBoundaryRule();
-    newPackage('material_new_shapes')
-      ..addFile('lib/material.dart', 'class Material { Material(); }');
-    newPackage('motor')..addFile('lib/motor.dart', 'class Motor { Motor(); }');
-    newPackage('wick')..addFile('lib/design/design.dart', 'class Design {}');
-    super.setUp();
-  }
-
-  void test_blocksDirectShapeImport() async {
-    const code =
-        "import 'package:material_new_shapes/material.dart';\nMaterial m = Material();\n";
-    await assertDiagnostics(code, [
-      lint(
-        0,
-        code.indexOf(';') + 1,
-        messageContainsAll: ['material_new_shapes'],
-      ),
-    ]);
-  }
-
-  void test_blocksDirectMotorImport() async {
-    const code = "import 'package:motor/motor.dart';\nMotor m = Motor();\n";
-    await assertDiagnostics(code, [
-      lint(0, code.indexOf(';') + 1, messageContainsAll: ['motor/motor.dart']),
-    ]);
-  }
-
-  void test_allowsDesignFacadeImport() async {
-    await assertNoDiagnostics(
-      "import 'package:wick/design/design.dart';\nDesign d = Design();\n",
-    );
-  }
-}
-
 @reflectiveTest
 class DesignImportBoundaryInDesignTest extends AnalysisRuleTest {
   @override
@@ -83,6 +40,44 @@ class DesignImportBoundaryInDesignTest extends AnalysisRuleTest {
     await assertNoDiagnostics(
       "import 'package:material_new_shapes/material.dart';\nMaterial m = Material();\n",
     );
+  }
+}
+
+@reflectiveTest
+class DesignImportBoundaryInPageTest extends _PageRuleTest {
+  @override
+  void setUp() {
+    rule = DesignImportBoundaryRule();
+    newPackage('material_new_shapes')
+      ..addFile('lib/material.dart', 'class Material { Material(); }');
+    newPackage('motor')..addFile('lib/motor.dart', 'class Motor { Motor(); }');
+    newPackage('wick')..addFile('lib/design/design.dart', 'class Design {}');
+    super.setUp();
+  }
+
+  void test_allowsDesignFacadeImport() async {
+    await assertNoDiagnostics(
+      "import 'package:wick/design/design.dart';\nDesign d = Design();\n",
+    );
+  }
+
+  void test_blocksDirectMotorImport() async {
+    const code = "import 'package:motor/motor.dart';\nMotor m = Motor();\n";
+    await assertDiagnostics(code, [
+      lint(0, code.indexOf(';') + 1, messageContainsAll: ['motor/motor.dart']),
+    ]);
+  }
+
+  void test_blocksDirectShapeImport() async {
+    const code =
+        "import 'package:material_new_shapes/material.dart';\nMaterial m = Material();\n";
+    await assertDiagnostics(code, [
+      lint(
+        0,
+        code.indexOf(';') + 1,
+        messageContainsAll: ['material_new_shapes'],
+      ),
+    ]);
   }
 }
 
@@ -209,6 +204,13 @@ class DesignNoRawTextStyleTest extends _PageRuleTest {
     super.setUp();
   }
 
+  void test_allowsTextStyleWithoutVisualArgs() async {
+    await assertNoDiagnostics('''
+class TextStyle { const TextStyle({List<Object>? fontFeatures}); }
+const style = TextStyle(fontFeatures: []);
+''');
+  }
+
   void test_flagsHardCodedFontSize() async {
     const code = '''
 class TextStyle { const TextStyle({double? fontSize}); }
@@ -216,13 +218,6 @@ const style = TextStyle(fontSize: 14);
 ''';
     final expr = 'TextStyle(fontSize: 14)';
     await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
-  }
-
-  void test_allowsTextStyleWithoutVisualArgs() async {
-    await assertNoDiagnostics('''
-class TextStyle { const TextStyle({List<Object>? fontFeatures}); }
-const style = TextStyle(fontFeatures: []);
-''');
   }
 }
 
@@ -234,15 +229,6 @@ class DesignNoSurfaceTintTest extends _PageRuleTest {
     super.setUp();
   }
 
-  void test_flagsSurfaceTintProperty() async {
-    const code = '''
-class ColorScheme { int get surfaceTint => 0; }
-int f(ColorScheme c) => c.surfaceTint;
-''';
-    final expr = 'c.surfaceTint';
-    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
-  }
-
   void test_flagsSurfaceTintNamedArgument() async {
     const code = '''
 class ThemeData { ThemeData({int? surfaceTint}); }
@@ -251,4 +237,18 @@ ThemeData build() => ThemeData(surfaceTint: 1);
     final expr = 'surfaceTint: 1';
     await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
   }
+
+  void test_flagsSurfaceTintProperty() async {
+    const code = '''
+class ColorScheme { int get surfaceTint => 0; }
+int f(ColorScheme c) => c.surfaceTint;
+''';
+    final expr = 'c.surfaceTint';
+    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
+  }
+}
+
+abstract class _PageRuleTest extends AnalysisRuleTest {
+  @override
+  String get testFileName => 'page/sample.dart';
 }

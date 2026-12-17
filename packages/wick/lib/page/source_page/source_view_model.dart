@@ -10,7 +10,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/config/string_config.dart';
 import 'package:wick/database/source_service.dart';
-import 'package:wick_engine/legado/source_codec.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/source_page/source_bottom_sheet.dart';
 import 'package:wick/page/source_page/source_import_alert_dialog.dart';
@@ -20,6 +19,7 @@ import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/util/parser.dart';
 import 'package:wick/util/string_extension.dart';
+import 'package:wick_engine/legado/source_codec.dart';
 
 class SourceViewModel {
   final sources = signal(<SourceEntity>[]);
@@ -29,18 +29,17 @@ class SourceViewModel {
   final validateTotal = signal(0);
   final validateDone = signal(0);
 
-  void importNetworkSource(BuildContext context) => _importNetworkSource(context);
-  void importLocalSource(BuildContext context) => _importLocalSource(context);
-  void exportSources(BuildContext context) => _exportSource(context);
-  void validateSources(BuildContext context) => _validateSources(context);
-
   void createSource(BuildContext context) {
     SourceFormRoute().push(context);
   }
-
   void editSource(BuildContext context, SourceEntity source) async {
     SourceFormRoute(source: source).push(context);
   }
+  void exportSources(BuildContext context) => _exportSource(context);
+  void importLocalSource(BuildContext context) => _importLocalSource(context);
+
+  void importNetworkSource(BuildContext context) =>
+      _importNetworkSource(context);
 
   Future<void> initSignals() async {
     sources.value = await SourceService().getAllSources();
@@ -64,6 +63,8 @@ class SourceViewModel {
       context: context,
     );
   }
+
+  void validateSources(BuildContext context) => _validateSources(context);
 
   void _exportSource(BuildContext context) async {
     Navigator.of(context).pop();

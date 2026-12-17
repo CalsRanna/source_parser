@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/component/reader/layout/reader_page_text_builder.dart';
 import 'package:wick/component/reader/layout/reader_render_config.dart';
 import 'package:wick/config/string_config.dart';
-import 'package:wick/schema/theme.dart' as schema;
-import 'package:wick/util/string_extension.dart';
-import 'package:hugeicons/hugeicons.dart';
-import 'package:wick/util/reader_text_style.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/schema/theme.dart' as schema;
+import 'package:wick/util/reader_text_style.dart';
+import 'package:wick/util/string_extension.dart';
 
 class ReaderContentView extends StatelessWidget {
   final int? battery;

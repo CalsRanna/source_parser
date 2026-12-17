@@ -36,10 +36,7 @@ void main() {
           'search_books': '//div[@class="item"]',
         },
       ]);
-      expect(
-        () => SourceCodec.decode(text),
-        throwsA(isA<FormatException>()),
-      );
+      expect(() => SourceCodec.decode(text), throwsA(isA<FormatException>()));
     });
 
     test('非文本书源（bookSourceType != 0）被忽略', () {
@@ -54,8 +51,9 @@ void main() {
     });
 
     test('从数据库行反序列化时保留 rawSource', () {
-      final original =
-          SourceCodec.decode(jsonEncode(legadoSourceJson())).single;
+      final original = SourceCodec.decode(
+        jsonEncode(legadoSourceJson()),
+      ).single;
       final row = original.toJson()..remove('id');
       final restored = Source.fromJson(row);
       expect(restored.rawSource, original.rawSource);
@@ -80,8 +78,9 @@ void main() {
     });
 
     test('updateRawSource 以 rawSource 为准同步冗余列', () {
-      final source =
-          SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
+      final source = SourceCodec.decode(
+        jsonEncode([legadoSourceJson()]),
+      ).single;
       final updated = SourceCodec.updateRawSource(source, {
         'bookSourceName': '改名',
         'enabled': false,
@@ -154,14 +153,25 @@ void main() {
     });
 
     test('checkKeyWord 为空或为无效值时回退到默认关键字', () {
-      final cases = ['', '   ', 'https://example.com/book/1', 'a::b', 'a++b', 'a--b'];
+      final cases = [
+        '',
+        '   ',
+        'https://example.com/book/1',
+        'a::b',
+        'a++b',
+        'a--b',
+      ];
       for (final value in cases) {
         final source = LegadoBookSource.fromJson({
           'bookSourceUrl': 'u',
           'bookSourceName': 'n',
           'ruleSearch': {'checkKeyWord': value},
         });
-        expect(source.getCheckKeyword('都市'), '都市', reason: 'checkKeyWord="$value"');
+        expect(
+          source.getCheckKeyword('都市'),
+          '都市',
+          reason: 'checkKeyWord="$value"',
+        );
       }
     });
   });

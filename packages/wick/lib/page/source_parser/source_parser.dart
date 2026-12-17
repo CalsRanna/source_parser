@@ -40,10 +40,22 @@ class _SourceParserState extends State<SourceParser>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    viewModel.syncSystemBrightness(MediaQuery.platformBrightnessOf(context));
+  }
+
+  @override
   void didChangePlatformBrightness() {
     viewModel.syncSystemBrightness(
       WidgetsBinding.instance.platformDispatcher.platformBrightness,
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -54,19 +66,5 @@ class _SourceParserState extends State<SourceParser>
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       viewModel.updateScreenSize(MediaQuery.sizeOf(context));
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    viewModel.syncSystemBrightness(
-      MediaQuery.platformBrightnessOf(context),
-    );
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
   }
 }

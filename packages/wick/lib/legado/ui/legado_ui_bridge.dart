@@ -5,6 +5,12 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wick/legado/webview/legado_web_view_page.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/source_form_page.dart/source_login_page.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick_engine/legado/js/legado_js_host.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick_engine/legado/login/legado_login_manager.dart';
@@ -12,13 +18,7 @@ import 'package:wick_engine/legado/model/book_source.dart';
 import 'package:wick_engine/legado/net/analyze_url.dart';
 import 'package:wick_engine/legado/net/url_utils.dart';
 import 'package:wick_engine/legado/source_codec.dart';
-import 'package:wick/legado/webview/legado_web_view_page.dart';
 import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
-import 'package:wick/model/source_entity.dart';
-import 'package:wick/page/source_form_page.dart/source_login_page.dart';
-import 'package:wick/router/router.gr.dart';
-import 'package:wick/view_model/explore_view_model.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// 把 JS 宿主的 UI 动作（`java.startBrowser`、`java.searchBook` 等）分发给应用层。
 class LegadoUiBridge {
@@ -53,10 +53,6 @@ class LegadoUiBridge {
     _loginRefreshHandlers.add(handler);
   }
 
-  void removeLoginRefreshHandler(Future<void> Function() handler) {
-    _loginRefreshHandlers.remove(handler);
-  }
-
   /// 供 JS 宿主调用的同步入口。
   ///
   /// 延后到微任务执行，避免在 QuickJS 宿主回调栈内再次重入同一 JS 运行时。
@@ -68,21 +64,6 @@ class LegadoUiBridge {
         _showMessage('操作执行失败: $error');
       }
     });
-  }
-
-  /// 弹出验证码输入框（`java.getVerificationCode`）。
-  Future<String?> promptVerificationCode(String url, LegadoJsHost host) async {
-    final context = _navigatorContext();
-    if (context == null) return '';
-    try {
-      final result = await showDialog<String>(
-        context: context,
-        builder: (_) => _VerificationCodeDialog(url: url.trim()),
-      );
-      return result ?? '';
-    } catch (_) {
-      return '';
-    }
   }
 
   Future<void> handle(String action, Map<String, Object?> params) async {
@@ -140,38 +121,23 @@ class LegadoUiBridge {
     }
   }
 
-  NavigatorState? _navigatorState() {
+  /// 弹出验证码输入框（`java.getVerificationCode`）。
+  Future<String?> promptVerificationCode(String url, LegadoJsHost host) async {
+    final context = _navigatorContext();
+    if (context == null) return '';
     try {
-      return navigatorKey.currentState;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  BuildContext? _navigatorContext() {
-    try {
-      return navigatorKey.currentContext;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  LegadoBookSource? _sourceFromParams(Map<String, Object?> params) {
-    final raw = params['source'];
-    if (raw is! Map) return null;
-    try {
-      return LegadoBookSource.fromJson(
-        raw.map((key, value) => MapEntry(key.toString(), value)),
+      final result = await showDialog<String>(
+        context: context,
+        builder: (_) => _VerificationCodeDialog(url: url.trim()),
       );
+      return result ?? '';
     } catch (_) {
-      return null;
+      return '';
     }
   }
 
-  SourceEntity? _entityFromParams(Map<String, Object?> params) {
-    final source = _sourceFromParams(params);
-    if (source == null) return null;
-    return SourceCodec.fromLegado(source);
+  void removeLoginRefreshHandler(Future<void> Function() handler) {
+    _loginRefreshHandlers.remove(handler);
   }
 
   Future<void> _applyLoginData(Map<String, Object?> params) async {
@@ -179,103 +145,6 @@ class LegadoUiBridge {
     if (source == null) return;
     loginManager.applyLoginData(source, params['data']);
     await _notifyLoginViews();
-  }
-
-  Future<void> _openSearch(String keyword, Map<String, Object?> params) async {
-    final context = _navigatorContext();
-    if (context == null) return;
-    final query = keyword.trim();
-    try {
-      await context.router.push(SearchRoute(credential: query));
-    } catch (_) {
-      if (context.mounted) {
-        _showMessage(query.isEmpty ? '搜索关键词为空' : '无法打开搜索页');
-      }
-    }
-  }
-
-  Future<void> _openLoginPage(Map<String, Object?> params) async {
-    final entity = _entityFromParams(params);
-    if (entity == null) {
-      _showMessage('当前上下文缺少书源信息');
-      return;
-    }
-    final navigator = _navigatorState();
-    if (navigator == null) return;
-    await navigator.push<bool>(
-      MaterialPageRoute(builder: (_) => SourceLoginPage(source: entity)),
-    );
-  }
-
-  Future<void> _refreshLoginView(Map<String, Object?> params) async {
-    if (_loginRefreshHandlers.isNotEmpty) {
-      await _notifyLoginViews();
-      return;
-    }
-    await _openLoginPage(params);
-  }
-
-  Future<void> _notifyLoginViews() async {
-    for (final handler in List<Future<void> Function()>.from(
-      _loginRefreshHandlers,
-    )) {
-      await handler();
-    }
-  }
-
-  Future<void> _handleOpenRoute(Map<String, Object?> params) async {
-    final route = params['route']?.toString().trim().toLowerCase() ?? '';
-    final url = params['url']?.toString() ?? '';
-    final title = params['title']?.toString() ?? '';
-    switch (route) {
-      case 'login':
-        await _openLoginPage(params);
-        return;
-      case 'search':
-        await _openSearch(url, params);
-        return;
-      case 'explore':
-        if (url.trim().isNotEmpty) {
-          await _openBrowser({...params, 'url': url, 'title': title});
-          return;
-        }
-        return;
-      default:
-        if (title.isNotEmpty) _showMessage(title);
-        if (_looksLikeUrl(url)) {
-          await _launchExternal(url);
-        }
-        return;
-    }
-  }
-
-  bool _looksLikeUrl(String value) {
-    final lower = value.trim().toLowerCase();
-    return lower.startsWith('http://') ||
-        lower.startsWith('https://') ||
-        lower.startsWith('legado://');
-  }
-
-  Future<void> _launchExternal(String rawUrl) async {
-    final url = rawUrl.trim();
-    if (url.isEmpty) return;
-    try {
-      final uri = Uri.parse(url);
-      final opened =
-          await (openExternalUrl?.call(url) ??
-              launchUrl(uri, mode: LaunchMode.externalApplication));
-      if (!opened) {
-        _showMessage('无法打开链接: $url');
-      }
-    } catch (error) {
-      _showMessage('无法打开链接: $error');
-    }
-  }
-
-  String _rawHtml(Object? raw) {
-    final text = raw?.toString() ?? '';
-    if (text.trim().isEmpty) return '';
-    return text.contains('<') ? text : '';
   }
 
   LegadoWebViewRequest _buildWebViewRequest(
@@ -354,6 +223,85 @@ class LegadoUiBridge {
     );
   }
 
+  SourceEntity? _entityFromParams(Map<String, Object?> params) {
+    final source = _sourceFromParams(params);
+    if (source == null) return null;
+    return SourceCodec.fromLegado(source);
+  }
+
+  Future<void> _handleOpenRoute(Map<String, Object?> params) async {
+    final route = params['route']?.toString().trim().toLowerCase() ?? '';
+    final url = params['url']?.toString() ?? '';
+    final title = params['title']?.toString() ?? '';
+    switch (route) {
+      case 'login':
+        await _openLoginPage(params);
+        return;
+      case 'search':
+        await _openSearch(url, params);
+        return;
+      case 'explore':
+        if (url.trim().isNotEmpty) {
+          await _openBrowser({...params, 'url': url, 'title': title});
+          return;
+        }
+        return;
+      default:
+        if (title.isNotEmpty) _showMessage(title);
+        if (_looksLikeUrl(url)) {
+          await _launchExternal(url);
+        }
+        return;
+    }
+  }
+
+  Future<void> _launchExternal(String rawUrl) async {
+    final url = rawUrl.trim();
+    if (url.isEmpty) return;
+    try {
+      final uri = Uri.parse(url);
+      final opened =
+          await (openExternalUrl?.call(url) ??
+              launchUrl(uri, mode: LaunchMode.externalApplication));
+      if (!opened) {
+        _showMessage('无法打开链接: $url');
+      }
+    } catch (error) {
+      _showMessage('无法打开链接: $error');
+    }
+  }
+
+  bool _looksLikeUrl(String value) {
+    final lower = value.trim().toLowerCase();
+    return lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        lower.startsWith('legado://');
+  }
+
+  BuildContext? _navigatorContext() {
+    try {
+      return navigatorKey.currentContext;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  NavigatorState? _navigatorState() {
+    try {
+      return navigatorKey.currentState;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _notifyLoginViews() async {
+    for (final handler in List<Future<void> Function()>.from(
+      _loginRefreshHandlers,
+    )) {
+      await handler();
+    }
+  }
+
   Future<void> _openBrowser(
     Map<String, Object?> params, {
     String html = '',
@@ -377,6 +325,38 @@ class LegadoUiBridge {
     }
   }
 
+  Future<void> _openLoginPage(Map<String, Object?> params) async {
+    final entity = _entityFromParams(params);
+    if (entity == null) {
+      _showMessage('当前上下文缺少书源信息');
+      return;
+    }
+    final navigator = _navigatorState();
+    if (navigator == null) return;
+    await navigator.push<bool>(
+      MaterialPageRoute(builder: (_) => SourceLoginPage(source: entity)),
+    );
+  }
+
+  Future<void> _openSearch(String keyword, Map<String, Object?> params) async {
+    final context = _navigatorContext();
+    if (context == null) return;
+    final query = keyword.trim();
+    try {
+      await context.router.push(SearchRoute(credential: query));
+    } catch (_) {
+      if (context.mounted) {
+        _showMessage(query.isEmpty ? '搜索关键词为空' : '无法打开搜索页');
+      }
+    }
+  }
+
+  String _rawHtml(Object? raw) {
+    final text = raw?.toString() ?? '';
+    if (text.trim().isEmpty) return '';
+    return text.contains('<') ? text : '';
+  }
+
   Future<void> _refreshExplore() async {
     try {
       final getIt = GetIt.instance;
@@ -386,6 +366,14 @@ class LegadoUiBridge {
     } catch (_) {
       // 发现页尚未初始化时忽略。
     }
+  }
+
+  Future<void> _refreshLoginView(Map<String, Object?> params) async {
+    if (_loginRefreshHandlers.isNotEmpty) {
+      await _notifyLoginViews();
+      return;
+    }
+    await _openLoginPage(params);
   }
 
   void _showMessage(String message, {bool long = false}) {
@@ -402,6 +390,18 @@ class LegadoUiBridge {
       ),
     );
   }
+
+  LegadoBookSource? _sourceFromParams(Map<String, Object?> params) {
+    final raw = params['source'];
+    if (raw is! Map) return null;
+    try {
+      return LegadoBookSource.fromJson(
+        raw.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class _VerificationCodeDialog extends StatefulWidget {
@@ -416,39 +416,6 @@ class _VerificationCodeDialog extends StatefulWidget {
 
 class _VerificationCodeDialogState extends State<_VerificationCodeDialog> {
   final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Widget? _buildImage() {
-    final trimmed = widget.url;
-    if (trimmed.isEmpty) return null;
-    final lower = trimmed.toLowerCase();
-    if (lower.startsWith('data:image/') &&
-        !lower.startsWith('data:image/svg')) {
-      final comma = trimmed.indexOf(',');
-      if (comma > 0) {
-        try {
-          final bytes = base64Decode(trimmed.substring(comma + 1));
-          return Image.memory(bytes, height: 80);
-        } catch (_) {
-          return null;
-        }
-      }
-      return null;
-    }
-    if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      return Image.network(
-        trimmed,
-        height: 80,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-      );
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -493,5 +460,38 @@ class _VerificationCodeDialogState extends State<_VerificationCodeDialog> {
         ),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget? _buildImage() {
+    final trimmed = widget.url;
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('data:image/') &&
+        !lower.startsWith('data:image/svg')) {
+      final comma = trimmed.indexOf(',');
+      if (comma > 0) {
+        try {
+          final bytes = base64Decode(trimmed.substring(comma + 1));
+          return Image.memory(bytes, height: 80);
+        } catch (_) {
+          return null;
+        }
+      }
+      return null;
+    }
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        height: 80,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    }
+    return null;
   }
 }

@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
 import 'package:wick_engine/legado/js/legado_js_host.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick_engine/legado/model/book_source.dart';
-import 'package:wick/legado/ui/legado_ui_bridge.dart';
 
 void main() {
   final engine = LegadoSourceEngine.instance;
@@ -29,9 +29,9 @@ void main() {
       'source': source.toJson(),
       'data': {'状态': '已登录', 'level': 3},
     });
-    final info = jsonDecode(
-      engine.sourceBindingsFor(source)['loginInfo'] as String,
-    ) as Map;
+    final info =
+        jsonDecode(engine.sourceBindingsFor(source)['loginInfo'] as String)
+            as Map;
     expect(info['a'], '1');
     expect(info['状态'], '已登录');
     expect(info['level'], '3');
@@ -72,10 +72,7 @@ void main() {
 
   testWidgets('promptVerificationCode 弹出输入框并返回输入内容', (tester) async {
     final navigatorKey = GlobalKey<NavigatorState>();
-    final bridge = LegadoUiBridge(
-      navigatorKey: navigatorKey,
-      engine: engine,
-    );
+    final bridge = LegadoUiBridge(navigatorKey: navigatorKey, engine: engine);
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,

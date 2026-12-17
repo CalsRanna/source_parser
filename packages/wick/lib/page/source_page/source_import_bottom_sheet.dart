@@ -15,18 +15,6 @@ class _SourceImportBottomSheetState extends State<SourceImportBottomSheet> {
   final controller = TextEditingController();
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final value = controller.text.trim();
-    if (value.isEmpty) return;
-    widget.onConfirm?.call(value);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return SafeArea(
@@ -80,5 +68,17 @@ class _SourceImportBottomSheetState extends State<SourceImportBottomSheet> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = controller.text.trim();
+    if (value.isEmpty) return;
+    widget.onConfirm?.call(value);
   }
 }

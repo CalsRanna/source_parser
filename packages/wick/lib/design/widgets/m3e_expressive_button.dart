@@ -32,6 +32,29 @@ class M3EExpressiveButton extends StatefulWidget {
   State<M3EExpressiveButton> createState() => _M3EExpressiveButtonState();
 }
 
+/// Toggle Button：未选中为药丸，选中形变为圆角矩形并显示勾号。
+class M3ETonalToggleButton extends StatefulWidget {
+  final String label;
+  final IconData icon;
+  final IconData checkedIcon;
+  final bool selected;
+  final VoidCallback? onPressed;
+  final double? width;
+
+  const M3ETonalToggleButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    this.checkedIcon = HugeIcons.strokeRoundedTick02,
+    required this.selected,
+    this.onPressed,
+    this.width,
+  });
+
+  @override
+  State<M3ETonalToggleButton> createState() => _M3ETonalToggleButtonState();
+}
+
 class _M3EExpressiveButtonState extends State<M3EExpressiveButton> {
   bool _pressed = false;
 
@@ -80,10 +103,11 @@ class _M3EExpressiveButtonState extends State<M3EExpressiveButton> {
 
     final radius = _pressed && motion.enabled ? 12.0 : 9999.0;
     final scale = _pressed && motion.enabled ? 0.96 : 1.0;
-    final textStyle = (widget.large
-            ? context.m3eText.labelLargeEmphasized.copyWith(fontSize: 15)
-            : context.m3eText.labelLargeEmphasized)
-        .copyWith(color: fg);
+    final textStyle =
+        (widget.large
+                ? context.m3eText.labelLargeEmphasized.copyWith(fontSize: 15)
+                : context.m3eText.labelLargeEmphasized)
+            .copyWith(color: fg);
     final content = Row(
       mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -144,29 +168,6 @@ class _M3EExpressiveButtonState extends State<M3EExpressiveButton> {
       ),
     );
   }
-}
-
-/// Toggle Button：未选中为药丸，选中形变为圆角矩形并显示勾号。
-class M3ETonalToggleButton extends StatefulWidget {
-  final String label;
-  final IconData icon;
-  final IconData checkedIcon;
-  final bool selected;
-  final VoidCallback? onPressed;
-  final double? width;
-
-  const M3ETonalToggleButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    this.checkedIcon = HugeIcons.strokeRoundedTick02,
-    required this.selected,
-    this.onPressed,
-    this.width,
-  });
-
-  @override
-  State<M3ETonalToggleButton> createState() => _M3ETonalToggleButtonState();
 }
 
 class _M3ETonalToggleButtonState extends State<M3ETonalToggleButton> {

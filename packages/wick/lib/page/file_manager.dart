@@ -24,62 +24,6 @@ class _FileManagerPageState extends State<FileManagerPage> {
   List<String> paths = [];
 
   @override
-  void initState() {
-    super.initState();
-    fileViewModel = GetIt.instance.get<FileViewModel>();
-  }
-
-  void enterDirectory(FileSystemEntity file) {
-    if (file is Directory) {
-      setState(() {
-        directory = file.path;
-        paths.add(directory!);
-      });
-    }
-  }
-
-  void navigateUp() {
-    setState(() {
-      paths.removeLast();
-      if (paths.isEmpty) {
-        directory = null;
-      } else {
-        directory = paths.last;
-      }
-    });
-  }
-
-  Future<void> openDeleteDialog(FileSystemEntity file) async {
-    HapticFeedback.heavyImpact();
-    final isDirectory = file is Directory;
-    final result = await DialogUtil.confirm(
-      '确定要删除 "${file.path}" 吗？',
-      title: isDirectory ? '删除文件夹' : '删除文件',
-      destructive: true,
-    );
-    if (result != true) return;
-    file.deleteSync(recursive: true);
-    if (!mounted) return;
-    setState(() {});
-  }
-
-  String _formatSize(int size) {
-    if (size < 1024) return '$size B';
-    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(2)} KB';
-    return '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
-  }
-
-  List<FileSystemEntity> _getRootFiles() {
-    try {
-      final path = fileViewModel.selectedFilePath.value;
-      if (path != null) return Directory(path).listSync();
-      return [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final title = directory == null ? '文件管理' : directory!.split('/').last;
     return Scaffold(
@@ -122,6 +66,62 @@ class _FileManagerPageState extends State<FileManagerPage> {
               child: const Icon(HugeIcons.strokeRoundedArrowUp01),
             ),
     );
+  }
+
+  void enterDirectory(FileSystemEntity file) {
+    if (file is Directory) {
+      setState(() {
+        directory = file.path;
+        paths.add(directory!);
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fileViewModel = GetIt.instance.get<FileViewModel>();
+  }
+
+  void navigateUp() {
+    setState(() {
+      paths.removeLast();
+      if (paths.isEmpty) {
+        directory = null;
+      } else {
+        directory = paths.last;
+      }
+    });
+  }
+
+  Future<void> openDeleteDialog(FileSystemEntity file) async {
+    HapticFeedback.heavyImpact();
+    final isDirectory = file is Directory;
+    final result = await DialogUtil.confirm(
+      '确定要删除 "${file.path}" 吗？',
+      title: isDirectory ? '删除文件夹' : '删除文件',
+      destructive: true,
+    );
+    if (result != true) return;
+    file.deleteSync(recursive: true);
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  String _formatSize(int size) {
+    if (size < 1024) return '$size B';
+    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(2)} KB';
+    return '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
+  }
+
+  List<FileSystemEntity> _getRootFiles() {
+    try {
+      final path = fileViewModel.selectedFilePath.value;
+      if (path != null) return Directory(path).listSync();
+      return [];
+    } catch (_) {
+      return [];
+    }
   }
 
   Widget _itemBuilder(FileSystemEntity file) {

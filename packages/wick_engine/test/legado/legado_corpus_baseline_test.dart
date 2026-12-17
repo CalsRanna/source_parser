@@ -11,7 +11,8 @@ import 'package:wick_engine/legado/source_codec.dart';
 /// `LEGADO_CORPUS_PATH` 指定）；文件不存在时自动跳过。扫描只读取 JSON 文本，
 /// 不执行语料中的任何脚本。
 void main() {
-  final corpusPath = Platform.environment['LEGADO_CORPUS_PATH'] ??
+  final corpusPath =
+      Platform.environment['LEGADO_CORPUS_PATH'] ??
       '/tmp/yuedu_corpus_dl/1368.json';
   final corpusFile = File(corpusPath);
   final baselineFile = File('test/legado/corpus/yuedu_1368_baseline.json');
@@ -204,7 +205,8 @@ void main() {
       expect(
         unsupported,
         equals(knownUnsupported),
-        reason: '发现未登记的 Packages 类缺口：'
+        reason:
+            '发现未登记的 Packages 类缺口：'
             '${_formatDifferences(unsupported, knownUnsupported, classSources)}',
       );
 
@@ -218,25 +220,23 @@ void main() {
       expect(
         unsupportedJava,
         equals(knownUnsupportedJava),
-        reason: '发现未登记的 java.* 方法缺口：'
+        reason:
+            '发现未登记的 java.* 方法缺口：'
             '${_formatDifferences(unsupportedJava, knownUnsupportedJava, javaMethodSources)}',
       );
     });
   }, skip: skipReason);
 }
 
-Iterable<String> _stringsOf(Object? value) sync* {
-  if (value is String) {
-    yield value;
-  } else if (value is Map) {
-    for (final entry in value.entries) {
-      yield* _stringsOf(entry.value);
-    }
-  } else if (value is List) {
-    for (final item in value) {
-      yield* _stringsOf(item);
-    }
-  }
+String _formatDifferences(
+  Set<String> actual,
+  Set<String> expected,
+  Map<String, Set<int>> sources,
+) {
+  final extra = actual.difference(expected).toList()..sort();
+  final missing = expected.difference(actual).toList()..sort();
+  return '新增=${extra.map((name) => '$name(${sources[name]?.length ?? 0}源)').join(', ')} '
+      '基线中已修复=${missing.join(', ')}';
 }
 
 String _packagesClassName(String chain) {
@@ -261,15 +261,29 @@ String _packagesClassName(String chain) {
   return seenClass ? result.join('.') : '';
 }
 
+Iterable<String> _stringsOf(Object? value) sync* {
+  if (value is String) {
+    yield value;
+  } else if (value is Map) {
+    for (final entry in value.entries) {
+      yield* _stringsOf(entry.value);
+    }
+  } else if (value is List) {
+    for (final item in value) {
+      yield* _stringsOf(item);
+    }
+  }
+}
+
 Set<String> _supportedJavaMethods() {
   final host = File('lib/legado/js/legado_js_host.dart').readAsStringSync();
   final start = host.indexOf('Object? _java(String method');
   final end = host.indexOf('Object? _javaAjax', start);
   expect(start, greaterThanOrEqualTo(0));
   expect(end, greaterThan(start));
-  final hostCases = RegExp(r"case '([^']+)':")
-      .allMatches(host.substring(start, end))
-      .map((match) => match.group(1)!);
+  final hostCases = RegExp(
+    r"case '([^']+)':",
+  ).allMatches(host.substring(start, end)).map((match) => match.group(1)!);
   return {
     ...hostCases,
     // quickjs_js_runtime.dart 中挂载到 java 代理的特殊方法。
@@ -288,15 +302,4 @@ Set<String> _supportedJavaMethods() {
     'getStrResponse',
     'startBrowserAwait',
   };
-}
-
-String _formatDifferences(
-  Set<String> actual,
-  Set<String> expected,
-  Map<String, Set<int>> sources,
-) {
-  final extra = actual.difference(expected).toList()..sort();
-  final missing = expected.difference(actual).toList()..sort();
-  return '新增=${extra.map((name) => '$name(${sources[name]?.length ?? 0}源)').join(', ')} '
-      '基线中已修复=${missing.join(', ')}';
 }

@@ -5,7 +5,6 @@ import 'package:signals/signals.dart';
 import 'package:wick/database/source_service.dart';
 import 'package:wick/legado/flow/legado_entity_mapper.dart';
 import 'package:wick/legado/flow/legado_source_events.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick/model/information_entity.dart';
 import 'package:wick/model/search_result_entity.dart';
 import 'package:wick/model/source_entity.dart';
@@ -14,11 +13,14 @@ import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/logger.dart';
 import 'package:wick/util/semaphore.dart';
 import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class SearchViewModel {
   final controller = TextEditingController();
   final isSearching = signal(false);
   final searchedResults = signal(<SearchResultEntity>[]);
+
+  int _searchToken = 0;
 
   void clearController(BuildContext context) {
     _dismissMaterialBanner(context);
@@ -47,14 +49,6 @@ class SearchViewModel {
 
   void removeCurrentMaterialBanner(BuildContext context) {
     ScaffoldMessenger.of(context).removeCurrentMaterialBanner();
-  }
-
-  int _searchToken = 0;
-
-  /// 停止当前搜索并忽略尚未返回的结果。
-  void stopSearch() {
-    _searchToken++;
-    isSearching.value = false;
   }
 
   Future<void> search(BuildContext context) async {
@@ -86,6 +80,12 @@ class SearchViewModel {
         logger.e(error);
       },
     );
+  }
+
+  /// 停止当前搜索并忽略尚未返回的结果。
+  void stopSearch() {
+    _searchToken++;
+    isSearching.value = false;
   }
 
   void _dismissMaterialBanner(BuildContext context) {

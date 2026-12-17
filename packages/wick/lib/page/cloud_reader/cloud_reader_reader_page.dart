@@ -14,15 +14,6 @@ import 'package:wick/schema/layout.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/view_model/layout_view_model.dart';
 
-@RoutePage()
-class CloudReaderReaderPage extends StatefulWidget {
-  final CloudBookEntity book;
-  const CloudReaderReaderPage({super.key, required this.book});
-
-  @override
-  State<CloudReaderReaderPage> createState() => _CloudReaderReaderPageState();
-}
-
 IconData _iconForCloudSlot(LayoutSlot slot) {
   return switch (slot) {
     LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
@@ -62,6 +53,75 @@ LayoutSlot? _resolveCloudSlot(String name) {
     if (value.name == name) return value;
   }
   return null;
+}
+
+@RoutePage()
+class CloudReaderReaderPage extends StatefulWidget {
+  final CloudBookEntity book;
+  const CloudReaderReaderPage({super.key, required this.book});
+
+  @override
+  State<CloudReaderReaderPage> createState() => _CloudReaderReaderPageState();
+}
+
+class _CloudFab extends StatelessWidget {
+  final String slot;
+  final bool isDarkMode;
+  final VoidCallback onTap;
+
+  const _CloudFab({
+    required this.slot,
+    required this.isDarkMode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final resolved = _resolveCloudSlot(slot);
+    final darkMode = resolved == LayoutSlot.darkMode;
+    final icon = darkMode && isDarkMode
+        ? HugeIcons.strokeRoundedSun03
+        : (resolved == null
+              ? HugeIcons.strokeRoundedMoreVertical
+              : _iconForCloudSlot(resolved));
+    final label = resolved == null ? slot : _labelForCloudSlot(resolved);
+    final vibrant = context.m3eAppearance.readerToolbarVibrant;
+    final bg = vibrant ? colors.tertiaryContainer : colors.primaryContainer;
+    final fg = vibrant ? colors.onTertiaryContainer : colors.onPrimaryContainer;
+    return M3ESpringEntrance(
+      child: Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          label: label,
+          child: Material(
+            color: motion.eInk ? colors.surface : bg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: motion.eInk
+                  ? BorderSide(color: colors.outline, width: 1.5)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: motion.eInk ? colors.onSurface : fg,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CloudReaderOverlayView extends StatelessWidget {
@@ -189,21 +249,6 @@ class _CloudReaderOverlayView extends StatelessWidget {
     });
   }
 
-  M3EToolbarAction _actionFor(BuildContext context, String slot) {
-    final layoutSlot = _resolveCloudSlot(slot);
-    final darkMode = layoutSlot == LayoutSlot.darkMode;
-    return M3EToolbarAction(
-      icon: darkMode && isDarkMode
-          ? HugeIcons.strokeRoundedSun03
-          : (layoutSlot == null
-                ? HugeIcons.strokeRoundedMoreVertical
-                : _iconForCloudSlot(layoutSlot)),
-      label: layoutSlot == null ? slot : _labelForCloudSlot(layoutSlot),
-      selected: darkMode && isDarkMode,
-      onTap: () => handleTap(context, slot),
-    );
-  }
-
   void handleTap(BuildContext context, String slot) {
     final layoutSlot = _resolveCloudSlot(slot);
     switch (layoutSlot) {
@@ -233,6 +278,21 @@ class _CloudReaderOverlayView extends StatelessWidget {
       case null:
         break;
     }
+  }
+
+  M3EToolbarAction _actionFor(BuildContext context, String slot) {
+    final layoutSlot = _resolveCloudSlot(slot);
+    final darkMode = layoutSlot == LayoutSlot.darkMode;
+    return M3EToolbarAction(
+      icon: darkMode && isDarkMode
+          ? HugeIcons.strokeRoundedSun03
+          : (layoutSlot == null
+                ? HugeIcons.strokeRoundedMoreVertical
+                : _iconForCloudSlot(layoutSlot)),
+      label: layoutSlot == null ? slot : _labelForCloudSlot(layoutSlot),
+      selected: darkMode && isDarkMode,
+      onTap: () => handleTap(context, slot),
+    );
   }
 
   void _showMoreSheet(BuildContext context, Layout layout) {
@@ -295,97 +355,6 @@ class _CloudReaderOverlayView extends StatelessWidget {
   }
 }
 
-class _CloudTitlePill extends StatelessWidget {
-  final String title;
-  const _CloudTitlePill({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: motion.eInk ? colors.surface : colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(9999),
-        border: motion.eInk
-            ? Border.all(color: colors.outline, width: 1.5)
-            : null,
-      ),
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.m3eText.titleMediumEmphasized.copyWith(
-          color: colors.onSurface,
-        ),
-      ),
-    );
-  }
-}
-
-class _CloudFab extends StatelessWidget {
-  final String slot;
-  final bool isDarkMode;
-  final VoidCallback onTap;
-
-  const _CloudFab({
-    required this.slot,
-    required this.isDarkMode,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final resolved = _resolveCloudSlot(slot);
-    final darkMode = resolved == LayoutSlot.darkMode;
-    final icon = darkMode && isDarkMode
-        ? HugeIcons.strokeRoundedSun03
-        : (resolved == null
-              ? HugeIcons.strokeRoundedMoreVertical
-              : _iconForCloudSlot(resolved));
-    final label = resolved == null ? slot : _labelForCloudSlot(resolved);
-    final vibrant = context.m3eAppearance.readerToolbarVibrant;
-    final bg = vibrant ? colors.tertiaryContainer : colors.primaryContainer;
-    final fg = vibrant ? colors.onTertiaryContainer : colors.onPrimaryContainer;
-    return M3ESpringEntrance(
-      child: Tooltip(
-        message: label,
-        child: Semantics(
-          button: true,
-          label: label,
-          child: Material(
-            color: motion.eInk ? colors.surface : bg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: motion.eInk
-                  ? BorderSide(color: colors.outline, width: 1.5)
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: motion.eInk ? colors.onSurface : fg,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
   late final viewModel = GetIt.instance.get<CloudReaderReaderViewModel>(
     param1: widget.book,
@@ -393,12 +362,16 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
   final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      layoutViewModel.initSignals();
-      viewModel.initSignals();
-      viewModel.controller.hideUiOverlays();
+  Widget build(BuildContext context) {
+    return Watch((context) {
+      return Stack(
+        children: [
+          _buildReaderView(),
+          _buildOverlay(),
+          _buildSelectionEntryOverlay(),
+          _buildSelectionOverlay(),
+        ],
+      );
     });
   }
 
@@ -417,16 +390,12 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Watch((context) {
-      return Stack(
-        children: [
-          _buildReaderView(),
-          _buildOverlay(),
-          _buildSelectionEntryOverlay(),
-          _buildSelectionOverlay(),
-        ],
-      );
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      layoutViewModel.initSignals();
+      viewModel.initSignals();
+      viewModel.controller.hideUiOverlays();
     });
   }
 
@@ -528,6 +497,37 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
             height: 40,
             onPressed: c.exitSelectionMode,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CloudTitlePill extends StatelessWidget {
+  final String title;
+  const _CloudTitlePill({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: motion.eInk ? colors.surface : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(9999),
+        border: motion.eInk
+            ? Border.all(color: colors.outline, width: 1.5)
+            : null,
+      ),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.m3eText.titleMediumEmphasized.copyWith(
+          color: colors.onSurface,
         ),
       ),
     );

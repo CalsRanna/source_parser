@@ -545,9 +545,7 @@ class LegadoJsoupEngine {
       '&lt;/textarea',
     );
     try {
-      final fragment = html_parser.parseFragment(
-        '<textarea>$safe</textarea>',
-      );
+      final fragment = html_parser.parseFragment('<textarea>$safe</textarea>');
       final textarea = fragment.querySelector('textarea');
       return textarea?.text ?? input;
     } catch (_) {
@@ -707,51 +705,13 @@ class LegadoJsoupSelector {
     return results;
   }
 
-  static List<dom.Element> _selectGroup(
-    List<dom.Element> candidates,
-    dom.Element root,
-    _ComplexSelector group,
-  ) {
-    if (group.parts.isEmpty) return const [];
-    Set<dom.Element>? previous;
-    for (var i = 0; i < group.parts.length; i++) {
-      final part = group.parts[i];
-      final matched = <dom.Element>[];
-      for (final element in candidates) {
-        if (!_matchesCompound(element, part.compound)) continue;
-        if (i == 0) {
-          if (!_matchesLeading(element, root, group.leading)) continue;
-        } else if (!_isRelatedTo(element, part.combinator, previous!)) {
-          continue;
-        }
-        matched.add(element);
-      }
-      var filtered = matched;
-      for (final filter in part.compound.indexFilters) {
-        filtered = filter.apply(filtered);
-      }
-      final allowed = Set<dom.Element>.identity();
-      allowed.addAll(filtered);
-      previous = allowed;
+  static bool _isDescendantOf(dom.Element element, dom.Element ancestor) {
+    var current = element.parent;
+    while (current is dom.Element) {
+      if (identical(current, ancestor)) return true;
+      current = current.parent;
     }
-    final allowed = previous ?? const <dom.Element>{};
-    return candidates.where(allowed.contains).toList();
-  }
-
-  static bool _matchesLeading(
-    dom.Element element,
-    dom.Element root,
-    _Combinator leading,
-  ) {
-    switch (leading) {
-      case _Combinator.descendant:
-        return true;
-      case _Combinator.child:
-        return identical(element.parent, root);
-      case _Combinator.adjacent:
-      case _Combinator.sibling:
-        return false;
-    }
+    return false;
   }
 
   static bool _isRelatedTo(
@@ -783,15 +743,6 @@ class LegadoJsoupSelector {
     }
   }
 
-  static bool _isDescendantOf(dom.Element element, dom.Element ancestor) {
-    var current = element.parent;
-    while (current is dom.Element) {
-      if (identical(current, ancestor)) return true;
-      current = current.parent;
-    }
-    return false;
-  }
-
   static bool _matchesComplex(
     dom.Element element,
     _ComplexSelector selector,
@@ -799,7 +750,11 @@ class LegadoJsoupSelector {
   ) {
     if (selector.parts.isEmpty) return false;
     return _matchPart(
-        element, selector.parts, selector.parts.length - 1, scope);
+      element,
+      selector.parts,
+      selector.parts.length - 1,
+      scope,
+    );
   }
 
   static bool _matchesCompound(dom.Element element, _Compound compound) {
@@ -809,10 +764,7 @@ class LegadoJsoupSelector {
     return true;
   }
 
-  static bool _matchesHas(
-    dom.Element element,
-    List<_ComplexSelector> groups,
-  ) {
+  static bool _matchesHas(dom.Element element, List<_ComplexSelector> groups) {
     final descendants = <dom.Element>[];
     void walk(dom.Element current) {
       for (final child in current.children) {
@@ -836,6 +788,22 @@ class LegadoJsoupSelector {
       }
     }
     return false;
+  }
+
+  static bool _matchesLeading(
+    dom.Element element,
+    dom.Element root,
+    _Combinator leading,
+  ) {
+    switch (leading) {
+      case _Combinator.descendant:
+        return true;
+      case _Combinator.child:
+        return identical(element.parent, root);
+      case _Combinator.adjacent:
+      case _Combinator.sibling:
+        return false;
+    }
   }
 
   static bool _matchPart(
@@ -877,6 +845,37 @@ class LegadoJsoupSelector {
         }
         return false;
     }
+  }
+
+  static List<dom.Element> _selectGroup(
+    List<dom.Element> candidates,
+    dom.Element root,
+    _ComplexSelector group,
+  ) {
+    if (group.parts.isEmpty) return const [];
+    Set<dom.Element>? previous;
+    for (var i = 0; i < group.parts.length; i++) {
+      final part = group.parts[i];
+      final matched = <dom.Element>[];
+      for (final element in candidates) {
+        if (!_matchesCompound(element, part.compound)) continue;
+        if (i == 0) {
+          if (!_matchesLeading(element, root, group.leading)) continue;
+        } else if (!_isRelatedTo(element, part.combinator, previous!)) {
+          continue;
+        }
+        matched.add(element);
+      }
+      var filtered = matched;
+      for (final filter in part.compound.indexFilters) {
+        filtered = filter.apply(filtered);
+      }
+      final allowed = Set<dom.Element>.identity();
+      allowed.addAll(filtered);
+      previous = allowed;
+    }
+    final allowed = previous ?? const <dom.Element>{};
+    return candidates.where(allowed.contains).toList();
   }
 }
 
@@ -1064,6 +1063,14 @@ class _JsoupDom {
         .length;
   }
 
+  static String wholeOwnTextOf(dom.Element element) {
+    final buffer = StringBuffer();
+    for (final node in element.nodes) {
+      if (node is dom.Text) buffer.write(node.data);
+    }
+    return buffer.toString();
+  }
+
   static String wholeTextOf(dom.Element element) {
     final buffer = StringBuffer();
     void walk(dom.Node node) {
@@ -1088,14 +1095,6 @@ class _JsoupDom {
       walk(child);
     }
     return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
-  }
-
-  static String wholeOwnTextOf(dom.Element element) {
-    final buffer = StringBuffer();
-    for (final node in element.nodes) {
-      if (node is dom.Text) buffer.write(node.data);
-    }
-    return buffer.toString();
   }
 }
 
@@ -1195,9 +1194,7 @@ class _SelectorParser {
     if (name.isEmpty) throw FormatException('无效属性选择器: $content');
     skipWs();
     if (index >= content.length) {
-      return _SimpleSelector(
-        (el) => _JsoupDom.attr(el, name) != null,
-      );
+      return _SimpleSelector((el) => _JsoupDom.attr(el, name) != null);
     }
     String? operator;
     if (index + 1 < content.length && content[index + 1] == '=') {
@@ -1412,8 +1409,9 @@ class _SelectorParser {
         position++;
         final value = _readIdentifier();
         if (value.isEmpty) throw FormatException('无效选择器: $source');
-        compound.simples
-            .add(_SimpleSelector((el) => el.classes.contains(value)));
+        compound.simples.add(
+          _SimpleSelector((el) => el.classes.contains(value)),
+        );
         consumed = true;
       } else if (char == '[') {
         compound.simples.add(_parseAttributeSelector());
@@ -1430,9 +1428,7 @@ class _SelectorParser {
         if (tag.isEmpty) throw FormatException('无效选择器: $source');
         final lower = tag.toLowerCase();
         compound.simples.add(
-          _SimpleSelector(
-            (el) => (el.localName ?? '').toLowerCase() == lower,
-          ),
+          _SimpleSelector((el) => (el.localName ?? '').toLowerCase() == lower),
         );
         consumed = true;
       }
@@ -1462,20 +1458,11 @@ class _SelectorParser {
       case 'last':
         return _indexPseudo(_IndexFilterKind.last);
       case 'eq':
-        return _indexPseudo(
-          _IndexFilterKind.eq,
-          int.tryParse(arg ?? '') ?? 0,
-        );
+        return _indexPseudo(_IndexFilterKind.eq, int.tryParse(arg ?? '') ?? 0);
       case 'lt':
-        return _indexPseudo(
-          _IndexFilterKind.lt,
-          int.tryParse(arg ?? '') ?? 0,
-        );
+        return _indexPseudo(_IndexFilterKind.lt, int.tryParse(arg ?? '') ?? 0);
       case 'gt':
-        return _indexPseudo(
-          _IndexFilterKind.gt,
-          int.tryParse(arg ?? '') ?? 0,
-        );
+        return _indexPseudo(_IndexFilterKind.gt, int.tryParse(arg ?? '') ?? 0);
       case 'first-child':
         return _SimpleSelector((el) => _JsoupDom.childIndex(el) == 0);
       case 'last-child':
@@ -1485,17 +1472,13 @@ class _SelectorParser {
       case 'only-child':
         return _SimpleSelector((el) => _JsoupDom.siblingCount(el) == 1);
       case 'first-of-type':
-        return _SimpleSelector(
-          (el) => _JsoupDom.typeIndex(el) == 0,
-        );
+        return _SimpleSelector((el) => _JsoupDom.typeIndex(el) == 0);
       case 'last-of-type':
         return _SimpleSelector(
           (el) => _JsoupDom.typeIndex(el) == _JsoupDom.typeSiblingCount(el) - 1,
         );
       case 'only-of-type':
-        return _SimpleSelector(
-          (el) => _JsoupDom.typeSiblingCount(el) == 1,
-        );
+        return _SimpleSelector((el) => _JsoupDom.typeSiblingCount(el) == 1);
       case 'nth-child':
         final expression = _NthExpression.parse(arg ?? '');
         return _SimpleSelector(
@@ -1601,7 +1584,8 @@ class _SelectorParser {
       case 'has':
         final groups = _SelectorParser(arg ?? '').parse();
         return _SimpleSelector(
-            (el) => LegadoJsoupSelector._matchesHas(el, groups));
+          (el) => LegadoJsoupSelector._matchesHas(el, groups),
+        );
       default:
         throw FormatException('不支持的伪类: :$name');
     }

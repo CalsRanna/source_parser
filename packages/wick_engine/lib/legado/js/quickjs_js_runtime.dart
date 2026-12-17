@@ -786,95 +786,8 @@ class LegadoQuickJsRuntime
     return _evaluate(script, bindings, isolateScope: true);
   }
 
-  Object? _evaluate(
-    String script,
-    Map<String, Object?> bindings, {
-    required bool isolateScope,
-  }) {
-    final runtime = _ensureRuntime();
-    if (runtime == null) {
-      final fallbackRuntime = fallback;
-      if (fallbackRuntime == null) {
-        throw LegadoJsException('QuickJS 运行时不可用: $_engineError');
-      }
-      return fallbackRuntime.evaluate(script, bindings);
-    }
-    _resetStaleBindings(bindings);
-    final pushedScopes = <String>[];
-    try {
-      for (final kind in const ['source', 'book', 'chapter']) {
-        final value = bindings[kind];
-        if (value is Map) {
-          final map = _asScopeMap(value);
-          host.pushScope(kind, map);
-          pushedScopes.add(kind);
-          _bindObject!.invoke([kind, _jsSafe(map)]);
-        } else {
-          _bindObject!.invoke([kind, <String, Object?>{}]);
-        }
-      }
-      for (final entry in bindings.entries) {
-        final key = entry.key;
-        if (key == 'source' || key == 'book' || key == 'chapter') continue;
-        _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
-        _boundKeys.add(key);
-      }
-      // 用块作用域隔离单次规则脚本的 let/const 声明，避免网络请求
-      // 挂起重放时在同一 QuickJS 上下文中重复声明报错。jsLib 不隔离，
-      // 以便其顶层函数/常量继续对后续规则可见。
-      final source = isolateScope ? '{\n$script\n}' : script;
-      final runtimePointer = _runtimePointer;
-      JsEvalResult? result;
-      JsEvalResult? pending;
-      var timedOut = false;
-      if (runtimePointer != null) {
-        QuickJsInterruptGuard.begin(runtimePointer, evaluationTimeout);
-      }
-      try {
-        result = runtime.evaluate(source);
-        if (runtimePointer != null) {
-          timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
-        }
-        if (!timedOut) {
-          pending = runtime.evaluate(
-            'globalThis.__legado_take_pending_suspend__'
-            ' ? __legado_take_pending_suspend__() : null',
-          );
-          if (runtimePointer != null) {
-            timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
-          }
-        }
-      } finally {
-        if (runtimePointer != null) {
-          QuickJsInterruptGuard.end(runtimePointer);
-        }
-      }
-      if (timedOut) {
-        throw LegadoJsTimeoutException(evaluationTimeout);
-      }
-      if (pending != null && !pending.isError) {
-        final rawPending = pending.rawResult;
-        if (rawPending is String && rawPending.isNotEmpty) {
-          final suspended = _decodeSuspendPayload(rawPending);
-          if (suspended != null) throw suspended;
-        }
-      }
-      if (result.isError) {
-        throw _convertError(result);
-      }
-      return host.jsoup.resolveValue(result.rawResult);
-    } finally {
-      for (final kind in pushedScopes) {
-        host.popScope(kind);
-      }
-    }
-  }
-
   @override
-  Future<Object?> evaluateAsync(
-    String script,
-    Map<String, Object?> bindings,
-  ) {
+  Future<Object?> evaluateAsync(String script, Map<String, Object?> bindings) {
     return runWithReplay(() => evaluate(script, bindings));
   }
 
@@ -977,9 +890,11 @@ class LegadoQuickJsRuntime
           entry.key.address: entry.value,
       };
       final runtime = getJavascriptRuntime(xhr: false);
-      final rawSetGlobal = runtime
-          .evaluate('(k, v) => { globalThis[k] = v; return true; }')
-          .rawResult as JSInvokable;
+      final rawSetGlobal =
+          runtime
+                  .evaluate('(k, v) => { globalThis[k] = v; return true; }')
+                  .rawResult
+              as JSInvokable;
       rawSetGlobal.invoke([
         '__legado_host_call__',
         (String name, dynamic args) {
@@ -995,17 +910,17 @@ class LegadoQuickJsRuntime
       }
       final compat = runtime.evaluate(legadoJavaCompatPreamble);
       if (compat.isError) {
-        throw LegadoJsException(
-          '初始化 Java 兼容层失败: ${compat.stringResult}',
-        );
+        throw LegadoJsException('初始化 Java 兼容层失败: ${compat.stringResult}');
       }
-      final setGlobal =
-          runtime.evaluate('globalThis.__legado_set_global__').rawResult;
+      final setGlobal = runtime
+          .evaluate('globalThis.__legado_set_global__')
+          .rawResult;
       if (setGlobal is! JSInvokable) {
         throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
       }
-      final bindObject =
-          runtime.evaluate('globalThis.__legado_bind_object__').rawResult;
+      final bindObject = runtime
+          .evaluate('globalThis.__legado_bind_object__')
+          .rawResult;
       if (bindObject is! JSInvokable) {
         throw LegadoJsException('初始化 JS 运行环境失败: 无法获取绑定函数');
       }
@@ -1033,16 +948,97 @@ class LegadoQuickJsRuntime
     }
   }
 
+  Object? _evaluate(
+    String script,
+    Map<String, Object?> bindings, {
+    required bool isolateScope,
+  }) {
+    final runtime = _ensureRuntime();
+    if (runtime == null) {
+      final fallbackRuntime = fallback;
+      if (fallbackRuntime == null) {
+        throw LegadoJsException('QuickJS 运行时不可用: $_engineError');
+      }
+      return fallbackRuntime.evaluate(script, bindings);
+    }
+    _resetStaleBindings(bindings);
+    final pushedScopes = <String>[];
+    try {
+      for (final kind in const ['source', 'book', 'chapter']) {
+        final value = bindings[kind];
+        if (value is Map) {
+          final map = _asScopeMap(value);
+          host.pushScope(kind, map);
+          pushedScopes.add(kind);
+          _bindObject!.invoke([kind, _jsSafe(map)]);
+        } else {
+          _bindObject!.invoke([kind, <String, Object?>{}]);
+        }
+      }
+      for (final entry in bindings.entries) {
+        final key = entry.key;
+        if (key == 'source' || key == 'book' || key == 'chapter') continue;
+        _setGlobal!.invoke([key, _jsSafeBinding(entry.value)]);
+        _boundKeys.add(key);
+      }
+      // 用块作用域隔离单次规则脚本的 let/const 声明，避免网络请求
+      // 挂起重放时在同一 QuickJS 上下文中重复声明报错。jsLib 不隔离，
+      // 以便其顶层函数/常量继续对后续规则可见。
+      final source = isolateScope ? '{\n$script\n}' : script;
+      final runtimePointer = _runtimePointer;
+      JsEvalResult? result;
+      JsEvalResult? pending;
+      var timedOut = false;
+      if (runtimePointer != null) {
+        QuickJsInterruptGuard.begin(runtimePointer, evaluationTimeout);
+      }
+      try {
+        result = runtime.evaluate(source);
+        if (runtimePointer != null) {
+          timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
+        }
+        if (!timedOut) {
+          pending = runtime.evaluate(
+            'globalThis.__legado_take_pending_suspend__'
+            ' ? __legado_take_pending_suspend__() : null',
+          );
+          if (runtimePointer != null) {
+            timedOut = QuickJsInterruptGuard.hasTimedOut(runtimePointer);
+          }
+        }
+      } finally {
+        if (runtimePointer != null) {
+          QuickJsInterruptGuard.end(runtimePointer);
+        }
+      }
+      if (timedOut) {
+        throw LegadoJsTimeoutException(evaluationTimeout);
+      }
+      if (pending != null && !pending.isError) {
+        final rawPending = pending.rawResult;
+        if (rawPending is String && rawPending.isNotEmpty) {
+          final suspended = _decodeSuspendPayload(rawPending);
+          if (suspended != null) throw suspended;
+        }
+      }
+      if (result.isError) {
+        throw _convertError(result);
+      }
+      return host.jsoup.resolveValue(result.rawResult);
+    } finally {
+      for (final kind in pushedScopes) {
+        host.popScope(kind);
+      }
+    }
+  }
+
   Object? _jsSafeBinding(Object? value) {
     if (value == null || value is bool || value is num || value is String) {
       return value;
     }
     final nodeId = host.jsoup.tryRegisterNode(value);
     if (nodeId != null) {
-      return {
-        '__legado_jsoup_kind__': 'node',
-        '__legado_jsoup_id__': nodeId,
-      };
+      return {'__legado_jsoup_kind__': 'node', '__legado_jsoup_id__': nodeId};
     }
     if (value is List) return value.map(_jsSafeBinding).toList();
     if (value is Map) {
@@ -1054,8 +1050,9 @@ class LegadoQuickJsRuntime
   }
 
   void _resetStaleBindings(Map<String, Object?> bindings) {
-    final stale =
-        _boundKeys.where((key) => !bindings.containsKey(key)).toList();
+    final stale = _boundKeys
+        .where((key) => !bindings.containsKey(key))
+        .toList();
     for (final key in stale) {
       _setGlobal!.invoke([key, null]);
       _boundKeys.remove(key);
@@ -1088,8 +1085,8 @@ class LegadoQuickJsRuntime
       result[key.toString()] = item is Map
           ? _toStringKeyedMap(item)
           : item is List
-              ? item.map(_jsSafe).toList()
-              : item;
+          ? item.map(_jsSafe).toList()
+          : item;
     });
     return result;
   }

@@ -35,12 +35,12 @@ class DesignSpacingScaleOnlyRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
+  static const _scale = {0, 2, 4, 8, 12, 16, 20, 24, 32};
 
   final DesignSpacingScaleOnlyRule rule;
   final RuleContext context;
 
-  static const _scale = {0, 2, 4, 8, 12, 16, 20, 24, 32};
+  _Visitor(this.rule, this.context);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

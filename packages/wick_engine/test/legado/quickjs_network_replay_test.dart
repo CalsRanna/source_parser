@@ -41,10 +41,12 @@ void main() {
         switch (path) {
           case '/api':
             response.headers.contentType = ContentType.json;
-            response.write(jsonEncode({
-              'name': '元夕',
-              'items': ['a', 'b'],
-            }));
+            response.write(
+              jsonEncode({
+                'name': '元夕',
+                'items': ['a', 'b'],
+              }),
+            );
             break;
           case '/a':
             response.write('A');
@@ -72,15 +74,17 @@ void main() {
           case '/echo':
             final body = await utf8.decoder.bind(request).join();
             response.headers.contentType = ContentType.json;
-            response.write(jsonEncode({
-              'method': request.method,
-              'path': request.uri.path,
-              'body': body,
-              'cookie': request.headers.value('cookie'),
-              'xTest': request.headers.value('x-test'),
-              'authorization': request.headers.value('authorization') ?? '',
-              'contentType': request.headers.value('content-type'),
-            }));
+            response.write(
+              jsonEncode({
+                'method': request.method,
+                'path': request.uri.path,
+                'body': body,
+                'cookie': request.headers.value('cookie'),
+                'xTest': request.headers.value('x-test'),
+                'authorization': request.headers.value('authorization') ?? '',
+                'contentType': request.headers.value('content-type'),
+              }),
+            );
             break;
           case '/head':
           case '/get':
@@ -196,9 +200,7 @@ void main() {
     });
 
     test('ajax 失败返回错误文本而不是抛出异常', () async {
-      final result = await runJs(
-        'java.ajax("http://127.0.0.1:1/unreachable")',
-      );
+      final result = await runJs('java.ajax("http://127.0.0.1:1/unreachable")');
       expect(result, isA<String>());
       expect((result as String).isNotEmpty, isTrue);
     });
@@ -254,10 +256,7 @@ void main() {
         'java.ajax(base + "/cookie-check")',
         bindings: {
           'base': baseUrl,
-          'source': {
-            'bookSourceUrl': baseUrl,
-            'enabledCookieJar': true,
-          },
+          'source': {'bookSourceUrl': baseUrl, 'enabledCookieJar': true},
         },
       );
       expect(result, 'sid=xyz');
@@ -269,10 +268,7 @@ void main() {
         'java.ajax(base + "/cookie-check")',
         bindings: {
           'base': baseUrl,
-          'source': {
-            'bookSourceUrl': baseUrl,
-            'enabledCookieJar': true,
-          },
+          'source': {'bookSourceUrl': baseUrl, 'enabledCookieJar': true},
         },
       );
       expect(result, contains('token=abc'));
@@ -371,10 +367,7 @@ void main() {
     });
 
     LegadoBookSource withLoginCheck(String script) =>
-        LegadoBookSource.fromJson({
-          ...source.toJson(),
-          'loginCheckJs': script,
-        });
+        LegadoBookSource.fromJson({...source.toJson(), 'loginCheckJs': script});
 
     test('loginCheckJs 改写响应体', () async {
       final engine = LegadoSourceEngine.instance;
@@ -433,7 +426,8 @@ result;
       addTearDown(() {
         if (dir.existsSync()) dir.deleteSync(recursive: true);
       });
-      final result = await runJs(r'''
+      final result = await runJs(
+        r'''
 (function () {
   var p = String(java.downloadFile(base + '/bytes'));
   var bytes = java.readFile(p);
@@ -448,7 +442,10 @@ result;
   return summary + '|' + deleted + ':' + gone + ':' + blocked + ':' +
     written + ':' + text;
 })()
-''', bindings: {'base': baseUrl}, fileDirectory: dir);
+''',
+        bindings: {'base': baseUrl},
+        fileDirectory: dir,
+      );
       expect(result, '4:0:255|true:true:true:true:hello');
     });
 
@@ -457,7 +454,8 @@ result;
       addTearDown(() {
         if (dir.existsSync()) dir.deleteSync(recursive: true);
       });
-      final result = await runJs(r'''
+      final result = await runJs(
+        r'''
 (function () {
   var p = String(java.downloadFile(
     '68656c6c6f',
@@ -466,7 +464,10 @@ result;
   var name = p.substring(p.lastIndexOf('/') + 1);
   return name + ':' + java.bytesToStr(java.readFile(p));
 })()
-''', bindings: {'base': baseUrl}, fileDirectory: dir);
+''',
+        bindings: {'base': baseUrl},
+        fileDirectory: dir,
+      );
       expect(result, 'test.bin:hello');
     });
 
@@ -479,7 +480,8 @@ result;
     });
 
     test('Jsoup.connect 支持自定义 DELETE 方法与请求头', () async {
-      final result = await runJs(r'''
+      final result = await runJs(
+        r'''
 (function () {
   var conn = Packages.org.jsoup.Jsoup.connect(base + '/echo');
   conn.method(Packages.org.jsoup.Connection.Method.DELETE);
@@ -490,14 +492,17 @@ result;
   var data = JSON.parse(String(res.body()));
   return String(res.statusCode()) + ':' + data.method + ':' + data.xTest;
 })()
-''', bindings: {'base': baseUrl});
+''',
+        bindings: {'base': baseUrl},
+      );
       expect(result, '200:DELETE:abc');
     });
   });
 
   group('URLConnection / OkHttp3 / 验证码 / Socket 兼容', () {
     test('okhttp3 读取二进制字节并发送 PUT/DELETE JSON', () async {
-      final result = await runJs(r'''
+      final result = await runJs(
+        r'''
 (function () {
   var cli = new Packages.okhttp3.OkHttpClient();
   var req = new Packages.okhttp3.Request.Builder()
@@ -523,7 +528,9 @@ result;
     url.topPrivateDomain()
   ].join('|');
 })()
-''', bindings: {'base': baseUrl});
+''',
+        bindings: {'base': baseUrl},
+      );
       expect(
         result,
         '4|0|255|200|PUT|{"a":1}|application/json|ok|DELETE|{"b":2}|'
@@ -532,7 +539,8 @@ result;
     });
 
     test('java.net.URL.openConnection 支持 GET 与 POST', () async {
-      final result = await runJs(r'''
+      final result = await runJs(
+        r'''
 (function () {
   var conn = new Packages.java.net.URL(base + '/echo').openConnection();
   conn.setRequestMethod('POST');
@@ -560,11 +568,10 @@ result;
     getConn.getHeaderField('x-head'), String(getBody)
   ].join('|');
 })()
-''', bindings: {'base': baseUrl});
-      expect(
-        result,
-        '200|POST|{"k":"v"}|urlconn|200|yes|get-body',
+''',
+        bindings: {'base': baseUrl},
       );
+      expect(result, '200|POST|{"k":"v"}|urlconn|200|yes|get-body');
     });
 
     test('java.getVerificationCode 经挂起重放调用交互处理器', () async {
@@ -590,10 +597,7 @@ java.getVerificationCode(base + '/captcha.png') + '|' +
         {'base': baseUrl},
       );
       expect(result, 'ABCD|42');
-      expect(
-        visited,
-        ['$baseUrl/captcha.png', '$baseUrl/empty'],
-      );
+      expect(visited, ['$baseUrl/captcha.png', '$baseUrl/empty']);
     });
 
     test('java.toNumChapter 转换中文章节号', () async {
@@ -606,7 +610,8 @@ java.getVerificationCode(base + '/captcha.png') + '|' +
 
     test('java.net.Socket 经挂起重放连接本机端口', () async {
       final port = Uri.parse(baseUrl).port;
-      final script = r'''
+      final script =
+          r'''
 (function () {
   var socket = new Packages.java.net.Socket();
   var addr = new Packages.java.net.InetSocketAddress('127.0.0.1', PORT);
@@ -616,7 +621,7 @@ java.getVerificationCode(base + '/captcha.png') + '|' +
   return String(ok);
 })()
 '''
-          .replaceAll('PORT', '$port');
+              .replaceAll('PORT', '$port');
       final result = await runJs(script);
       expect(result, 'true');
     });

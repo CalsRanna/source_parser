@@ -3,15 +3,15 @@ import 'dart:convert';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:wick/database/service.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
-import 'package:wick_engine/legado/model/chapter.dart';
-import 'package:wick_engine/legado/source_codec.dart';
 import 'package:wick/model/debug.dart';
 import 'package:wick/model/explore.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/schema/book.dart';
 import 'package:wick/util/cache_network.dart';
 import 'package:wick/util/semaphore.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/model/chapter.dart';
+import 'package:wick_engine/legado/source_codec.dart';
 
 /// 面向应用层的 Legado 书源解析入口（仅支持 Legado 文本书源）。
 class Parser {

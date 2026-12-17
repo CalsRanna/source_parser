@@ -27,20 +27,9 @@ class _ReaderThemePageState extends State<ReaderThemePage> {
   final themeViewModel = GetIt.instance.get<AppThemeViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignal();
-    settingViewModel.initSignals();
-    themeViewModel.initSignals();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('阅读器主题'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('阅读器主题')),
       body: Watch((_) {
         final themes = viewModel.themes.value;
         if (themes.isEmpty) {
@@ -83,6 +72,14 @@ class _ReaderThemePageState extends State<ReaderThemePage> {
       }),
     );
   }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignal();
+    settingViewModel.initSignals();
+    themeViewModel.initSignals();
+  }
 }
 
 class _ThemeCard extends StatelessWidget {
@@ -90,7 +87,11 @@ class _ThemeCard extends StatelessWidget {
   final bool selected;
   final void Function()? onDelete;
 
-  const _ThemeCard({required this.theme, required this.selected, this.onDelete});
+  const _ThemeCard({
+    required this.theme,
+    required this.selected,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {

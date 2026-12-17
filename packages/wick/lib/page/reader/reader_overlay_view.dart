@@ -13,13 +13,6 @@ import 'package:wick/schema/layout.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/view_model/layout_view_model.dart';
 
-LayoutSlot? _resolveSlot(String slot) {
-  for (final value in LayoutSlot.values) {
-    if (value.name == slot) return value;
-  }
-  return null;
-}
-
 IconData _iconForSlot(String slot) {
   final layoutSlot = _resolveSlot(slot);
   if (layoutSlot == null) return HugeIcons.strokeRoundedMoreVertical;
@@ -56,6 +49,13 @@ String _labelForSlot(String slot) {
     LayoutSlot.theme => '主题',
     LayoutSlot.replacement => '替换',
   };
+}
+
+LayoutSlot? _resolveSlot(String slot) {
+  for (final value in LayoutSlot.values) {
+    if (value.name == slot) return value;
+  }
+  return null;
 }
 
 class ReaderOverlayView extends StatelessWidget {
@@ -188,18 +188,6 @@ class ReaderOverlayView extends StatelessWidget {
     });
   }
 
-  M3EToolbarAction _actionFor(BuildContext context, String slot) {
-    final darkMode = slot == LayoutSlot.darkMode.name;
-    return M3EToolbarAction(
-      icon: darkMode && isDarkMode
-          ? HugeIcons.strokeRoundedSun03
-          : _iconForSlot(slot),
-      label: _labelForSlot(slot),
-      selected: darkMode && isDarkMode,
-      onTap: () => handleTap(context, slot),
-    );
-  }
-
   void handleTap(BuildContext context, String slot) {
     final layoutSlot = _resolveSlot(slot);
     switch (layoutSlot) {
@@ -229,6 +217,18 @@ class ReaderOverlayView extends StatelessWidget {
       case null:
         break;
     }
+  }
+
+  M3EToolbarAction _actionFor(BuildContext context, String slot) {
+    final darkMode = slot == LayoutSlot.darkMode.name;
+    return M3EToolbarAction(
+      icon: darkMode && isDarkMode
+          ? HugeIcons.strokeRoundedSun03
+          : _iconForSlot(slot),
+      label: _labelForSlot(slot),
+      selected: darkMode && isDarkMode,
+      onTap: () => handleTap(context, slot),
+    );
   }
 
   void _navigateBookInformation(BuildContext context) {
@@ -302,38 +302,6 @@ class ReaderOverlayView extends StatelessWidget {
   }
 }
 
-class _TitlePill extends StatelessWidget {
-  final String title;
-
-  const _TitlePill({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: motion.eInk ? colors.surface : colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(9999),
-        border: motion.eInk
-            ? Border.all(color: colors.outline, width: 1.5)
-            : null,
-      ),
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.m3eText.titleMediumEmphasized.copyWith(
-          color: colors.onSurface,
-        ),
-      ),
-    );
-  }
-}
-
 class _OverlayFab extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -380,6 +348,38 @@ class _OverlayFab extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TitlePill extends StatelessWidget {
+  final String title;
+
+  const _TitlePill({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: motion.eInk ? colors.surface : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(9999),
+        border: motion.eInk
+            ? Border.all(color: colors.outline, width: 1.5)
+            : null,
+      ),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.m3eText.titleMediumEmphasized.copyWith(
+          color: colors.onSurface,
         ),
       ),
     );

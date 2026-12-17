@@ -29,10 +29,7 @@ void main() {
     test('执行完整脚本、函数与循环', () {
       expect(runtime.evaluate('1 + 2', {}), 3);
       expect(
-        runtime.evaluate(
-          'var a = [1, 2, 3]; a.map(x => x * 2).join(",")',
-          {},
-        ),
+        runtime.evaluate('var a = [1, 2, 3]; a.map(x => x * 2).join(",")', {}),
         '2,4,6',
       );
       expect(
@@ -43,10 +40,7 @@ void main() {
         '012',
       );
       expect(runtime.evaluate(r'JSON.parse("{\"a\":1}").a', {}), 1);
-      expect(
-        runtime.evaluate('(function () { return "ok"; })()', {}),
-        'ok',
-      );
+      expect(runtime.evaluate('(function () { return "ok"; })()', {}), 'ok');
       expect(
         runtime.evaluate(
           'result.split(",").map(function (x) { return x.trim(); }).join("|")',
@@ -62,16 +56,13 @@ void main() {
         'http://a/x',
       );
       expect(
-        runtime.evaluate(
-          'obj.a + obj.list[1] + obj.nested.name',
-          {
-            'obj': {
-              'a': 1,
-              'list': [2, 3],
-              'nested': {'name': '元夕'},
-            },
+        runtime.evaluate('obj.a + obj.list[1] + obj.nested.name', {
+          'obj': {
+            'a': 1,
+            'list': [2, 3],
+            'nested': {'name': '元夕'},
           },
-        ),
+        }),
         '4元夕',
       );
       expect(runtime.evaluate('typeof foo', {'foo': 1}), 'number');
@@ -125,21 +116,28 @@ void main() {
     });
 
     test('md5 / base64 / hex / url 编码', () {
-      expect(runtime.evaluate('java.md5Encode("hello")', {}),
-          '5d41402abc4b2a76b9719d911017c592');
-      expect(runtime.evaluate('java.md5Encode16("hello")', {}),
-          'bc4b2a76b9719d91');
+      expect(
+        runtime.evaluate('java.md5Encode("hello")', {}),
+        '5d41402abc4b2a76b9719d911017c592',
+      );
+      expect(
+        runtime.evaluate('java.md5Encode16("hello")', {}),
+        'bc4b2a76b9719d91',
+      );
       expect(runtime.evaluate('java.base64Encode("中文")', {}), '5Lit5paH');
       expect(runtime.evaluate('java.base64Decode("5Lit5paH")', {}), '中文');
       expect(
-          runtime.evaluate('java.base64Decode("1tDOxA==", "gbk")', {}), '中文');
+        runtime.evaluate('java.base64Decode("1tDOxA==", "gbk")', {}),
+        '中文',
+      );
       expect(runtime.evaluate('java.hexEncodeToString("AB")', {}), '4142');
       expect(runtime.evaluate('java.hexDecodeToString("e4b8ad")', {}), '中');
       expect(
         runtime.evaluate(
-            'json = java.hexDecodeToByteArray("e4b8ad"); '
-            'java.bytesToStr(json)',
-            {}),
+          'json = java.hexDecodeToByteArray("e4b8ad"); '
+          'java.bytesToStr(json)',
+          {},
+        ),
         '中',
       );
       expect(
@@ -166,17 +164,11 @@ void main() {
         'kAFQmDzST7DWlj99KOF/cg==',
       );
       expect(
-        runtime.evaluate(
-          'java.HMacHex("data", "HmacSHA256", "key")',
-          {},
-        ),
+        runtime.evaluate('java.HMacHex("data", "HmacSHA256", "key")', {}),
         '5031fe3d989c6d1537a013fa6e739da23463fdaec3b70137d828e36ace221bd0',
       );
       expect(
-        runtime.evaluate(
-          'java.HMacBase64("data", "HmacSHA256", "key")',
-          {},
-        ),
+        runtime.evaluate('java.HMacBase64("data", "HmacSHA256", "key")', {}),
         'UDH+PZicbRU3oBP6bnOdojRj/a7DtwE32Cjjas4iG9A=',
       );
     });
@@ -308,15 +300,19 @@ void main() {
     });
 
     test('htmlFormat 清理标签并保留补全后的图片地址', () {
-      final formatted = runtime.evaluate(
-        'java.htmlFormat("<p>第一段&nbsp;文本</p><img src=\\"img/1.jpg\\">", '
-        '"http://example.com/book/1")',
-        {},
-      ) as String;
+      final formatted =
+          runtime.evaluate(
+                'java.htmlFormat("<p>第一段&nbsp;文本</p><img src=\\"img/1.jpg\\">", '
+                '"http://example.com/book/1")',
+                {},
+              )
+              as String;
       expect(formatted, contains('第一段 文本'));
       expect(formatted, isNot(contains('<p>')));
       expect(
-          formatted, contains('<img src="http://example.com/book/img/1.jpg">'));
+        formatted,
+        contains('<img src="http://example.com/book/img/1.jpg">'),
+      );
     });
 
     test('时间与 UUID', () {
@@ -328,9 +324,11 @@ void main() {
       final uuid = runtime.evaluate('java.randomUUID()', {}) as String;
       expect(
         uuid,
-        matches(RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-        )),
+        matches(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          ),
+        ),
       );
     });
   });
@@ -338,9 +336,7 @@ void main() {
   group('cache / cookie / source / book / chapter', () {
     test('cache.put/get/delete 与内存缓存', () {
       final cache = LegadoJsCache();
-      final runtime = LegadoQuickJsRuntime(
-        host: LegadoJsHost(cache: cache),
-      );
+      final runtime = LegadoQuickJsRuntime(host: LegadoJsHost(cache: cache));
       addTearDown(runtime.dispose);
       expect(
         runtime.evaluate(
@@ -352,14 +348,17 @@ void main() {
       );
       expect(
         runtime.evaluate(
-            'cache.putMemory("mem", "x"); '
-            'cache.getFromMemory("mem")',
-            {}),
+          'cache.putMemory("mem", "x"); '
+          'cache.getFromMemory("mem")',
+          {},
+        ),
         'x',
       );
       expect(
-        runtime
-            .evaluate('cache.put("expire", "v", 1); cache.get("expire")', {}),
+        runtime.evaluate(
+          'cache.put("expire", "v", 1); cache.get("expire")',
+          {},
+        ),
         'v',
       );
       runtime.evaluate('cache.delete("k")', {});
@@ -381,15 +380,9 @@ void main() {
         ),
         'a=1; b=2',
       );
-      expect(
-        runtime.evaluate('cookie.getKey("$url", "b")', {}),
-        '2',
-      );
+      expect(runtime.evaluate('cookie.getKey("$url", "b")', {}), '2');
       runtime.evaluate('cookie.replaceCookie("$url", "b=3")', {});
-      expect(
-        store.getCookie('example.com'),
-        'a=1; b=3',
-      );
+      expect(store.getCookie('example.com'), 'a=1; b=3');
       runtime.evaluate('cookie.removeCookie("$url")', {});
       expect(store.getCookie('example.com'), '');
 
@@ -413,14 +406,8 @@ void main() {
         'header': '{"User-Agent":"UA"}',
         'variable': '{"token":"abc"}',
       };
-      final book = <String, Object?>{
-        'name': '元夕测试书',
-        'variable': '',
-      };
-      final chapter = <String, Object?>{
-        'title': '第一章',
-        'index': 0,
-      };
+      final book = <String, Object?>{'name': '元夕测试书', 'variable': ''};
+      final chapter = <String, Object?>{'title': '第一章', 'index': 0};
       final bindings = <String, Object?>{
         'source': source,
         'book': book,
@@ -428,7 +415,9 @@ void main() {
       };
       expect(
         runtime.evaluate(
-            'source.getKey() + "|" + source.bookSourceName', bindings),
+          'source.getKey() + "|" + source.bookSourceName',
+          bindings,
+        ),
         'https://example.com|测试源',
       );
       expect(runtime.evaluate('source.get("token")', bindings), 'abc');
@@ -438,10 +427,7 @@ void main() {
       );
       runtime.evaluate('source.put("token", "xyz")', bindings);
       expect(runtime.evaluate('source.get("token")', bindings), 'xyz');
-      expect(
-        jsonDecode(source['variable'] as String)['token'],
-        'xyz',
-      );
+      expect(jsonDecode(source['variable'] as String)['token'], 'xyz');
       runtime.evaluate('source.putVariable("raw")', bindings);
       expect(source['variable'], 'raw');
 
@@ -452,12 +438,11 @@ void main() {
         ),
         'v',
       );
+      expect(jsonDecode(book['variable'] as String)['k'], 'v');
       expect(
-        jsonDecode(book['variable'] as String)['k'],
-        'v',
+        runtime.evaluate('book.name + ":" + chapter.title', bindings),
+        '元夕测试书:第一章',
       );
-      expect(runtime.evaluate('book.name + ":" + chapter.title', bindings),
-          '元夕测试书:第一章');
       expect(runtime.evaluate('chapter.index', bindings), 0);
     });
 
@@ -471,19 +456,10 @@ void main() {
         'loginUi': '@js: JSON.stringify([1, 2])',
         'variable': '{}',
       };
-      final book = <String, Object?>{
-        'name': '元夕测试书',
-        'variable': '',
-      };
-      final bindings = <String, Object?>{
-        'source': source,
-        'book': book,
-      };
+      final book = <String, Object?>{'name': '元夕测试书', 'variable': ''};
+      final bindings = <String, Object?>{'source': source, 'book': book};
 
-      expect(
-        runtime.evaluate('java.t2s("測試") + java.s2t("测试")', {}),
-        '測試测试',
-      );
+      expect(runtime.evaluate('java.t2s("測試") + java.s2t("测试")', {}), '測試测试');
       expect(
         runtime.evaluate(
           'java.toURL("https://example.com:8080/a/b?x=1#h").origin',
@@ -562,18 +538,12 @@ void main() {
       );
       rule.put('key', 'value');
       expect(rule.getString('@js: java.get("key")'), 'value');
-      expect(
-        rule.getString('@js: java.put("k2", "v2"); java.get("k2")'),
-        'v2',
-      );
+      expect(rule.getString('@js: java.put("k2", "v2"); java.get("k2")'), 'v2');
       expect(
         rule.getString('@js: java.getStringList("tag.li@text").join(",")'),
         'a,b',
       );
-      expect(
-        rule.getString('@js: java.getString("tag.li@text")'),
-        'a\nb',
-      );
+      expect(rule.getString('@js: java.getString("tag.li@text")'), 'a\nb');
     });
   });
 
@@ -589,10 +559,7 @@ void main() {
     });
 
     test('@js 规则执行脚本与 java 函数', () {
-      final rule = AnalyzeRule(
-        content: 'alpha,beta,gamma',
-        jsRuntime: runtime,
-      );
+      final rule = AnalyzeRule(content: 'alpha,beta,gamma', jsRuntime: runtime);
       expect(
         rule.getString(
           '@js: var parts = result.split(",").map(function (s) { '
@@ -753,10 +720,7 @@ void main() {
     });
 
     test('Java ArrayList 返回 Jsoup 元素列表时还原为 Dart 列表', () {
-      final rule = AnalyzeRule(
-        content: '',
-        jsRuntime: runtime,
-      );
+      final rule = AnalyzeRule(content: '', jsRuntime: runtime);
       final result = rule.evalJS(r'''
 (function () {
   var doc = Packages.org.jsoup.Jsoup.parse(
@@ -1200,7 +1164,8 @@ void main() {
         'header': '{"X-A":"1"}',
         'loginHeader': '{"X-B":"2"}',
       };
-      final result = runtime.evaluate(r'''
+      final result = runtime.evaluate(
+        r'''
 (function () {
   var hm = java.getHeaderMap();
   var before = hm.get('X-A') + ',' + hm.get('X-B');
@@ -1214,7 +1179,9 @@ void main() {
   java.copyText('text');
   return [java.getAppVariant(), before, after, qread, sb].join('|');
 })()
-''', {'source': source});
+''',
+        {'source': source},
+      );
       expect(result, 'legado|1,2|Bearer t|threw|true');
       final loginHeader =
           jsonDecode(source['loginHeader'] as String) as Map<String, dynamic>;
@@ -1279,11 +1246,9 @@ void main() {
     test('book.readConfig 初始化与 setUseReplaceRule 同步', () {
       final runtime = LegadoQuickJsRuntime(host: LegadoJsHost());
       addTearDown(runtime.dispose);
-      final book = <String, Object?>{
-        'name': '测试书',
-        'variable': '',
-      };
-      final result = runtime.evaluate(r'''
+      final book = <String, Object?>{'name': '测试书', 'variable': ''};
+      final result = runtime.evaluate(
+        r'''
 (function () {
   var missing = book.readConfig == null ||
     book.readConfig.useReplaceRule == null;
@@ -1292,7 +1257,9 @@ void main() {
   return [missing, book.readConfig.useReplaceRule,
     book.readConfig.reverseToc].join('|');
 })()
-''', {'book': book});
+''',
+        {'book': book},
+      );
       expect(result, 'true|false|true');
       final config = book['readConfig'] as Map;
       expect(config['useReplaceRule'], isFalse);

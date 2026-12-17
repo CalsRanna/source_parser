@@ -3,6 +3,34 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+/// 主题附加开关（封面局部取色、阅读器工具栏配色等）。
+class M3EAppearance extends ThemeExtension<M3EAppearance> {
+  final bool coverDynamicColor;
+  final bool readerToolbarVibrant;
+
+  const M3EAppearance({
+    this.coverDynamicColor = true,
+    this.readerToolbarVibrant = false,
+  });
+
+  @override
+  M3EAppearance copyWith({
+    bool? coverDynamicColor,
+    bool? readerToolbarVibrant,
+  }) {
+    return M3EAppearance(
+      coverDynamicColor: coverDynamicColor ?? this.coverDynamicColor,
+      readerToolbarVibrant: readerToolbarVibrant ?? this.readerToolbarVibrant,
+    );
+  }
+
+  @override
+  M3EAppearance lerp(M3EAppearance? other, double t) {
+    if (other == null) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
 /// 设计系统颜色 token，用于无法直接映射到 ColorScheme 的语义场景
 /// （封面蒙层文字、阅读画布、取色器等）。
 class M3EColorTokens {
@@ -12,16 +40,24 @@ class M3EColorTokens {
   static const Color readerBlack = Color(0xFF000000);
   static const Color readerWhite = Color(0xFFFFFFFF);
 
+  static final Map<String, Color> _coverCache = <String, Color>{};
+
+  static const int _coverCacheLimit = 24;
+
   /// 为背景蒙层/状态层叠加透明度（仅供设计规范允许的 scrim/overlay 场景）。
   static Color applyOpacity(Color color, double opacity) =>
       color.withValues(alpha: opacity);
-
-  /// 由 RGB 通道构造不透明颜色（供取色器等动态颜色场景）。
-  static Color fromRgb(int red, int green, int blue) =>
-      Color.fromARGB(255, red, green, blue);
-
-  static final Map<String, Color> _coverCache = <String, Color>{};
-  static const int _coverCacheLimit = 24;
+  /// 基于封面主色生成局部 ColorScheme（保持当前明暗与 expressive 风格）。
+  static ColorScheme coverScheme({
+    required Color seed,
+    required Brightness brightness,
+  }) {
+    return ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.expressive,
+    );
+  }
 
   /// 从封面图提取主色（带内存 LRU 缓存），失败时返回 null。
   static Future<Color?> fromCoverImage(ImageProvider provider) async {
@@ -83,44 +119,7 @@ class M3EColorTokens {
     }
   }
 
-  /// 基于封面主色生成局部 ColorScheme（保持当前明暗与 expressive 风格）。
-  static ColorScheme coverScheme({
-    required Color seed,
-    required Brightness brightness,
-  }) {
-    return ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.expressive,
-    );
-  }
-}
-
-/// 主题附加开关（封面局部取色、阅读器工具栏配色等）。
-class M3EAppearance extends ThemeExtension<M3EAppearance> {
-  final bool coverDynamicColor;
-  final bool readerToolbarVibrant;
-
-  const M3EAppearance({
-    this.coverDynamicColor = true,
-    this.readerToolbarVibrant = false,
-  });
-
-  @override
-  M3EAppearance copyWith({
-    bool? coverDynamicColor,
-    bool? readerToolbarVibrant,
-  }) {
-    return M3EAppearance(
-      coverDynamicColor: coverDynamicColor ?? this.coverDynamicColor,
-      readerToolbarVibrant:
-          readerToolbarVibrant ?? this.readerToolbarVibrant,
-    );
-  }
-
-  @override
-  M3EAppearance lerp(M3EAppearance? other, double t) {
-    if (other == null) return this;
-    return t < 0.5 ? this : other;
-  }
+  /// 由 RGB 通道构造不透明颜色（供取色器等动态颜色场景）。
+  static Color fromRgb(int red, int green, int blue) =>
+      Color.fromARGB(255, red, green, blue);
 }

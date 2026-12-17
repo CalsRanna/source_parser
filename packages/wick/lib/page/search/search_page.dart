@@ -19,33 +19,6 @@ class _SearchPageState extends State<SearchPage> {
   final viewModel = GetIt.instance.get<SearchViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-    viewModel.controller.text = widget.credential ?? '';
-    viewModel.controller.addListener(_listenController);
-  }
-
-  @override
-  void dispose() {
-    viewModel.controller.removeListener(_listenController);
-    viewModel.stopSearch();
-    viewModel.dispose();
-    super.dispose();
-  }
-
-  void _listenController() {
-    if (viewModel.controller.text.isNotEmpty) return;
-    viewModel.clearController(context);
-  }
-
-  void pop(BuildContext context) {
-    viewModel.stopSearch();
-    viewModel.removeCurrentMaterialBanner(context);
-    context.router.maybePop();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final header = Watch(
       (context) => M3ESearchHeader(
@@ -70,8 +43,7 @@ class _SearchPageState extends State<SearchPage> {
       (_) => SearchResultView(
         results: viewModel.searchedResults.value,
         isSearching: viewModel.isSearching.value,
-        onTap: (result) =>
-            viewModel.navigateInformationPage(context, result),
+        onTap: (result) => viewModel.navigateInformationPage(context, result),
       ),
     );
     return PopScope(
@@ -90,5 +62,32 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    viewModel.controller.removeListener(_listenController);
+    viewModel.stopSearch();
+    viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+    viewModel.controller.text = widget.credential ?? '';
+    viewModel.controller.addListener(_listenController);
+  }
+
+  void pop(BuildContext context) {
+    viewModel.stopSearch();
+    viewModel.removeCurrentMaterialBanner(context);
+    context.router.maybePop();
+  }
+
+  void _listenController() {
+    if (viewModel.controller.text.isNotEmpty) return;
+    viewModel.clearController(context);
   }
 }

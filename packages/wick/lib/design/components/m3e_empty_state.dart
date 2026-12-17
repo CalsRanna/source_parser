@@ -8,6 +8,12 @@ import '../foundation/m3e_shapes.dart';
 /// 统一的空状态（DESIGN.md §7.9）：
 /// 表达性形状底托 + 图标 + 主副文案 + 可选行动按钮。
 class M3EEmptyState extends StatelessWidget {
+  final String title;
+
+  final String? subtitle;
+  final IconData icon;
+  final Widget? action;
+  final M3EExpressiveShape shape;
   const M3EEmptyState({
     super.key,
     required this.title,
@@ -16,12 +22,6 @@ class M3EEmptyState extends StatelessWidget {
     this.action,
     this.shape = M3EExpressiveShape.clover,
   });
-
-  final String title;
-  final String? subtitle;
-  final IconData icon;
-  final Widget? action;
-  final M3EExpressiveShape shape;
 
   @override
   Widget build(BuildContext context) {
@@ -73,10 +73,7 @@ class M3EEmptyState extends StatelessWidget {
                 ),
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 20),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

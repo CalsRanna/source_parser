@@ -113,7 +113,7 @@ class Book {
       'updated_at': updatedAt,
       'url': url,
       'words': words,
-      'available_source_id': availableSourceId
+      'available_source_id': availableSourceId,
     };
   }
 

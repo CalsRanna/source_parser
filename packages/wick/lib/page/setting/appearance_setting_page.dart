@@ -21,10 +21,7 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('外观与主题'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('外观与主题')),
       body: Watch((_) {
         final config = viewModel.config;
         final colors = context.colorScheme;
@@ -35,14 +32,21 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
         return ListView(
           padding: EdgeInsets.only(bottom: 24),
           children: [
-            const M3ESectionLabel('实时预览', padding: EdgeInsets.fromLTRB(16, 8, 16, 8)),
+            const M3ESectionLabel(
+              '实时预览',
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+            ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.m3eHorizontalPadding,
+              ),
               child: _PreviewCard(config: config),
             ),
             const M3ESectionLabel('明暗模式'),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.m3eHorizontalPadding,
+              ),
               child: M3EButtonGroup<ThemeMode>(
                 expanded: true,
                 selected: config.themeMode,
@@ -72,7 +76,9 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
             _PaletteGrid(viewModel: viewModel, config: config),
             const M3ESectionLabel('色彩表现风格'),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.m3eHorizontalPadding,
+              ),
               child: M3EButtonGroup<DynamicSchemeVariant>(
                 expanded: true,
                 selected: config.schemeVariant,
@@ -95,7 +101,9 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
             ),
             const M3ESectionLabel('动效物理方案'),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.m3eHorizontalPadding,
+              ),
               child: M3EButtonGroup<M3EMotionScheme>(
                 expanded: true,
                 selected: config.motionScheme,
@@ -152,7 +160,9 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
             ),
             const M3ESectionLabel('阅读器悬浮工具栏配色'),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.m3eHorizontalPadding,
+              ),
               child: M3EButtonGroup<bool>(
                 expanded: true,
                 selected: config.readerToolbarVibrant,
@@ -179,115 +189,37 @@ class _AppearanceSettingPageState extends State<AppearanceSettingPage> {
   }
 }
 
-class _PreviewCard extends StatelessWidget {
-  final AppThemeConfig config;
+class _HsvSlider extends StatelessWidget {
+  final String label;
+  final double value;
+  final double max;
+  final ValueChanged<double> onChanged;
 
-  const _PreviewCard({required this.config});
+  const _HsvSlider({
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final palette = m3ePalettes.firstWhere(
-      (p) => p.seedColor.toARGB32() == config.seedColor.toARGB32(),
-      orElse: () => m3ePalettes.first,
-    );
-    return M3ESurfaceCard(
-      radius: M3ERadius.largeIncreased,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          M3ESurfaceCard(
-            color: colors.surfaceContainerHigh,
-            radius: M3ERadius.large,
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                const M3EShapeAvatar(
-                  text: '元',
-                  shape: M3EExpressiveShape.burst,
-                  size: 34,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        palette.name,
-                        style: context.m3eText.titleMediumEmphasized.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        '${config.schemeVariant.name} · ${config.motionScheme.name}',
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const M3EBadge('实时生效', tone: M3EBadgeTone.secondary),
-              ],
-            ),
+    return Row(
+      children: [
+        SizedBox(
+          width: 56,
+          child: Text(label, style: context.textTheme.bodySmall),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(0, max),
+            max: max,
+            onChanged: onChanged,
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: M3EExpressiveButton(
-                  label: '立即阅读',
-                  onPressed: () {},
-                ),
-              ),
-              const SizedBox(width: 8),
-              M3EExpressiveButton(
-                label: '加入书架',
-                variant: M3EButtonVariant.tonal,
-                onPressed: () {},
-              ),
-              const SizedBox(width: 8),
-              const M3EShapeAvatar(
-                shape: M3EExpressiveShape.cookie,
-                icon: HugeIcons.strokeRoundedMoreVertical,
-                size: 44,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const M3EWavyProgressIndicator(value: 0.64),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const M3ELoadingIndicator(size: 28),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '加载中…',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              M3EButtonGroup<ThemeMode>(
-                compact: true,
-                height: 36,
-                selected: ThemeMode.system,
-                onChanged: _noop,
-                items: const [
-                  M3EButtonGroupItem(value: ThemeMode.system, label: '列表'),
-                  M3EButtonGroupItem(value: ThemeMode.light, label: '网格'),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-
-  static void _noop(ThemeMode _) {}
 }
 
 class _PaletteGrid extends StatelessWidget {
@@ -407,37 +339,112 @@ class _PaletteGrid extends StatelessWidget {
   }
 }
 
-class _HsvSlider extends StatelessWidget {
-  final String label;
-  final double value;
-  final double max;
-  final ValueChanged<double> onChanged;
+class _PreviewCard extends StatelessWidget {
+  final AppThemeConfig config;
 
-  const _HsvSlider({
-    required this.label,
-    required this.value,
-    required this.max,
-    required this.onChanged,
-  });
+  const _PreviewCard({required this.config});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 56,
-          child: Text(label, style: context.textTheme.bodySmall),
-        ),
-        Expanded(
-          child: Slider(
-            value: value.clamp(0, max),
-            max: max,
-            onChanged: onChanged,
+    final colors = context.colorScheme;
+    final palette = m3ePalettes.firstWhere(
+      (p) => p.seedColor.toARGB32() == config.seedColor.toARGB32(),
+      orElse: () => m3ePalettes.first,
+    );
+    return M3ESurfaceCard(
+      radius: M3ERadius.largeIncreased,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          M3ESurfaceCard(
+            color: colors.surfaceContainerHigh,
+            radius: M3ERadius.large,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                const M3EShapeAvatar(
+                  text: '元',
+                  shape: M3EExpressiveShape.burst,
+                  size: 34,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        palette.name,
+                        style: context.m3eText.titleMediumEmphasized.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      Text(
+                        '${config.schemeVariant.name} · ${config.motionScheme.name}',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const M3EBadge('实时生效', tone: M3EBadgeTone.secondary),
+              ],
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: M3EExpressiveButton(label: '立即阅读', onPressed: () {}),
+              ),
+              const SizedBox(width: 8),
+              M3EExpressiveButton(
+                label: '加入书架',
+                variant: M3EButtonVariant.tonal,
+                onPressed: () {},
+              ),
+              const SizedBox(width: 8),
+              const M3EShapeAvatar(
+                shape: M3EExpressiveShape.cookie,
+                icon: HugeIcons.strokeRoundedMoreVertical,
+                size: 44,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const M3EWavyProgressIndicator(value: 0.64),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const M3ELoadingIndicator(size: 28),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '加载中…',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              M3EButtonGroup<ThemeMode>(
+                compact: true,
+                height: 36,
+                selected: ThemeMode.system,
+                onChanged: _noop,
+                items: const [
+                  M3EButtonGroupItem(value: ThemeMode.system, label: '列表'),
+                  M3EButtonGroupItem(value: ThemeMode.light, label: '网格'),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
+
+  static void _noop(ThemeMode _) {}
 }
 
 class _Swatch extends StatelessWidget {

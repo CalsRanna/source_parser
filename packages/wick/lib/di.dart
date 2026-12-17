@@ -28,7 +28,6 @@ import 'package:wick/page/setting/setting_view_model.dart';
 import 'package:wick/page/source_form_page.dart/source_form_debug_view_model.dart';
 import 'package:wick/page/source_form_page.dart/source_form_view_model.dart';
 import 'package:wick/page/source_page/source_view_model.dart';
-import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/view_model/app_setting_view_model.dart';
 import 'package:wick/view_model/app_sources_view_model.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
@@ -39,6 +38,7 @@ import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick/view_model/file_view_model.dart';
 import 'package:wick/view_model/layout_view_model.dart';
 import 'package:wick/view_model/reader_helper_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 
 class DI {
   static void ensureInitialized() {

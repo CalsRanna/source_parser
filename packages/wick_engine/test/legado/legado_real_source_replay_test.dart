@@ -15,12 +15,13 @@ void main() {
 
   final engine = LegadoSourceEngine.instance;
   final fixtureDir = Directory('test/legado/corpus/replay');
-  final files = fixtureDir
-      .listSync()
-      .whereType<File>()
-      .where((file) => file.path.endsWith('.json'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      fixtureDir
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.json'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   test('真实书源回放夹具数量不少于 12 个', () {
     expect(files.length, greaterThanOrEqualTo(12));
@@ -121,8 +122,9 @@ void main() {
             if (exploreFirstName != null) {
               expect(firstBook.name, exploreFirstName, reason: '发现首本书名');
             }
-            final exploreFirstNameContains =
-                stringValue('exploreFirstNameContains');
+            final exploreFirstNameContains = stringValue(
+              'exploreFirstNameContains',
+            );
             if (exploreFirstNameContains != null) {
               expect(firstBook.name, contains(exploreFirstNameContains));
             }
@@ -178,7 +180,8 @@ void main() {
             expect(book.catalogueUrl, expectedCatalogueUrl, reason: '目录地址');
           }
 
-          final tocUrl = expectedCatalogueUrl ??
+          final tocUrl =
+              expectedCatalogueUrl ??
               (book.catalogueUrl.isNotEmpty ? book.catalogueUrl : bookUrl);
           final chapters = await runner.getChapters(tocUrl, bookUrl: bookUrl);
           expect(chapters, isNotEmpty, reason: '目录为空');
@@ -231,7 +234,8 @@ void main() {
             expect(
               matched,
               isTrue,
-              reason: '未发出预期请求 $expected，实际请求: '
+              reason:
+                  '未发出预期请求 $expected，实际请求: '
                   '${adapter.requests.map((r) => r.toString()).toList()}',
             );
           }

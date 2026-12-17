@@ -8,48 +8,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wick/config/string_config.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
-import 'package:wick_engine/legado/net/legado_http_client.dart';
-import 'package:wick_engine/legado/net/legado_rate_limiter.dart';
 import 'package:wick/model/available_source_entity.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/chapter_entity.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/reader/local_reader_delegate.dart';
 import 'package:wick/page/reader/reader_view_model.dart';
-import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/router/router.dart';
 import 'package:wick/util/cache_network.dart';
 import 'package:wick/util/chapter_cache.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/net/legado_http_client.dart';
+import 'package:wick_engine/legado/net/legado_rate_limiter.dart';
 
 import 'corpus/replay_harness.dart';
 import 'quickjs_test_helper.dart';
-
-class _FakeThemeViewModel extends AppThemeViewModel {
-  @override
-  Future<void> initSignals() async {}
-}
-
-Map<String, Object?> legadoSourceJson(String url, String name) {
-  return {
-    'bookSourceUrl': url,
-    'bookSourceName': name,
-    'ruleContent': {'content': 'id.content@text'},
-  };
-}
-
-SourceEntity legadoSourceEntity({
-  required int id,
-  required String url,
-  required String name,
-}) {
-  return SourceEntity()
-    ..id = id
-    ..name = name
-    ..url = url
-    ..rawSource = jsonEncode(legadoSourceJson(url, name));
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,15 +44,15 @@ void main() {
     GetIt.instance.registerSingleton<AppThemeViewModel>(_FakeThemeViewModel());
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async {
-        if (call.method.contains('Cache') ||
-            call.method.contains('Directory')) {
-          return tempDir.path;
-        }
-        return tempDir.path;
-      },
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async {
+            if (call.method.contains('Cache') ||
+                call.method.contains('Directory')) {
+              return tempDir.path;
+            }
+            return tempDir.path;
+          },
+        );
   });
 
   tearDown(() async {
@@ -112,12 +87,13 @@ void main() {
 
   LocalReaderDelegate buildDelegate({BookEntity? book}) {
     return LocalReaderDelegate(
-      book: book ??
-          (BookEntity()
-            ..id = 7
-            ..name = '缓存测试书'
-            ..sourceId = 1),
-    )
+        book:
+            book ??
+            (BookEntity()
+              ..id = 7
+              ..name = '缓存测试书'
+              ..sourceId = 1),
+      )
       ..source = legadoSourceEntity(
         id: 1,
         url: 'https://txt.example',
@@ -308,20 +284,22 @@ void main() {
 
       await tester.runAsync(cacheOldChapter);
       viewModel.controller.isRotating = true;
-      final error = await tester.runAsync(() => viewModel.switchSource(
-        AvailableSourceEntity()
-          ..sourceId = 2
-          ..url = 'https://new.example/book'
-          ..name = '新书源'
-          ..bookId = 7,
-        catalogueUrlLoader: (_) async => 'https://new.example/toc',
-        chaptersLoader: () async => throw StateError('网络错误'),
-        sourceLoader: (_) async => legadoSourceEntity(
-          id: 2,
-          url: 'https://new.example',
-          name: '新书源',
+      final error = await tester.runAsync(
+        () => viewModel.switchSource(
+          AvailableSourceEntity()
+            ..sourceId = 2
+            ..url = 'https://new.example/book'
+            ..name = '新书源'
+            ..bookId = 7,
+          catalogueUrlLoader: (_) async => 'https://new.example/toc',
+          chaptersLoader: () async => throw StateError('网络错误'),
+          sourceLoader: (_) async => legadoSourceEntity(
+            id: 2,
+            url: 'https://new.example',
+            name: '新书源',
+          ),
         ),
-      ));
+      );
       await tester.pump();
 
       expect(error, StringConfig.switchSourceFailed);
@@ -346,20 +324,22 @@ void main() {
       );
 
       await tester.runAsync(cacheOldChapter);
-      final error = await tester.runAsync(() => viewModel.switchSource(
-        AvailableSourceEntity()
-          ..sourceId = 2
-          ..url = 'https://new.example/book'
-          ..name = '新书源'
-          ..bookId = 7,
-        catalogueUrlLoader: (_) async => 'https://new.example/toc',
-        chaptersLoader: () async => [],
-        sourceLoader: (_) async => legadoSourceEntity(
-          id: 2,
-          url: 'https://new.example',
-          name: '新书源',
+      final error = await tester.runAsync(
+        () => viewModel.switchSource(
+          AvailableSourceEntity()
+            ..sourceId = 2
+            ..url = 'https://new.example/book'
+            ..name = '新书源'
+            ..bookId = 7,
+          catalogueUrlLoader: (_) async => 'https://new.example/toc',
+          chaptersLoader: () async => [],
+          sourceLoader: (_) async => legadoSourceEntity(
+            id: 2,
+            url: 'https://new.example',
+            name: '新书源',
+          ),
         ),
-      ));
+      );
       await tester.pump();
 
       expect(error, StringConfig.chapterNotFound);
@@ -370,4 +350,29 @@ void main() {
       expect(viewModel.book.sourceId, 1);
     });
   });
+}
+
+SourceEntity legadoSourceEntity({
+  required int id,
+  required String url,
+  required String name,
+}) {
+  return SourceEntity()
+    ..id = id
+    ..name = name
+    ..url = url
+    ..rawSource = jsonEncode(legadoSourceJson(url, name));
+}
+
+Map<String, Object?> legadoSourceJson(String url, String name) {
+  return {
+    'bookSourceUrl': url,
+    'bookSourceName': name,
+    'ruleContent': {'content': 'id.content@text'},
+  };
+}
+
+class _FakeThemeViewModel extends AppThemeViewModel {
+  @override
+  Future<void> initSignals() async {}
 }

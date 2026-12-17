@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wick_engine/legado/flow/legado_flow_runner.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:wick_engine/legado/model/source.dart' as schema;
 import 'package:wick_engine/legado/rule/analyze_rule.dart';
 import 'package:wick_engine/legado/source_codec.dart';
 import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
-import 'package:wick_engine/legado/model/source.dart' as schema;
 
 import 'quickjs_test_helper.dart';
 
@@ -49,8 +49,9 @@ void main() {
     String name, {
     bool json = false,
   }) async {
-    response.headers.contentType =
-        json ? ContentType.json : ContentType('text', 'html', charset: 'utf-8');
+    response.headers.contentType = json
+        ? ContentType.json
+        : ContentType('text', 'html', charset: 'utf-8');
     response.write(responseText(name));
     await response.close();
   }
@@ -97,9 +98,7 @@ void main() {
           return;
         case '/api/url':
           response.headers.contentType = ContentType.json;
-          response.write(jsonEncode({
-            'url': '/search.php?q=ajax&page=1',
-          }));
+          response.write(jsonEncode({'url': '/search.php?q=ajax&page=1'}));
           await response.close();
           return;
         case '/static/lib.js':
@@ -130,9 +129,9 @@ void main() {
   });
 
   Map<String, dynamic> loadSourceMap(String name) {
-    final text = File('test/legado/corpus/sources/$name')
-        .readAsStringSync()
-        .replaceAll('{{BASE_URL}}', baseUrl);
+    final text = File(
+      'test/legado/corpus/sources/$name',
+    ).readAsStringSync().replaceAll('{{BASE_URL}}', baseUrl);
     return Map<String, dynamic>.from(jsonDecode(text) as Map);
   }
 
@@ -240,10 +239,7 @@ void main() {
       expect(results.map((r) => r.title).toList(), ['玄幻', '排行']);
       expect(results.first.books.first.name, '遮天');
       expect(results[1].books.first.name, '遮天');
-      expect(
-        requestsTo('/sort/xuanhuan').single['query'],
-        {'page': '3'},
-      );
+      expect(requestsTo('/sort/xuanhuan').single['query'], {'page': '3'});
     });
 
     test('详情字段与相对地址绝对化', () async {
@@ -293,10 +289,7 @@ void main() {
       final books = await runner.search('测试', page: 2);
       final request = lastRequest('/api/search');
       expect(request['method'], 'POST');
-      expect(
-        (request['headers'] as Map)['x-api'],
-        'v1',
-      );
+      expect((request['headers'] as Map)['x-api'], 'v1');
       expect(jsonDecode(request['body'] as String), {
         'keyword': '测试',
         'page': 2,
@@ -322,10 +315,7 @@ void main() {
       expect(results.single.books.single.name, '列表书');
       expect(results.single.books.single.author, '列表作者');
       expect(results.single.books.single.url, '$baseUrl/book/202');
-      expect(lastRequest('/api/list')['query'], {
-        'channel': 'a',
-        'page': '3',
-      });
+      expect(lastRequest('/api/list')['query'], {'channel': 'a', 'page': '3'});
     });
 
     test('JSON 详情、目录与分页正文', () async {
@@ -380,10 +370,7 @@ void main() {
       expect(book.catalogueUrl, '$baseUrl/xtoc/301.html');
 
       final chapters = await runner.getChapters('$baseUrl/xtoc/301.html');
-      expect(chapters.map((c) => c.name).toList(), [
-        '[1]第一章 星启',
-        '[2]第二章 月落',
-      ]);
+      expect(chapters.map((c) => c.name).toList(), ['[1]第一章 星启', '[2]第二章 月落']);
       expect(chapters.map((c) => c.url).toList(), [
         '$baseUrl/xchapter/first.html',
         '$baseUrl/xchapter/second.html',
@@ -453,16 +440,14 @@ void main() {
 
   group('补充兼容回归', () {
     test('class 选择器支持多个类名（如 class.dir clear）', () {
-      const html = '<div class="dir clear"><ul><li><a href="/1">第一章</a></li>'
+      const html =
+          '<div class="dir clear"><ul><li><a href="/1">第一章</a></li>'
           '<li><a href="/2">第二章</a></li></ul></div>';
       final rule = AnalyzeRule(content: html);
       final items = rule.getElements('class.dir clear@li');
       expect(items, hasLength(2));
       expect(rule.getString('a@text', content: items.first), '第一章');
-      expect(rule.getStringList('class.dir clear@tag.a@href'), [
-        '/1',
-        '/2',
-      ]);
+      expect(rule.getStringList('class.dir clear@tag.a@href'), ['/1', '/2']);
     });
 
     test('搜索地址 @js 调用 java.ajax 并重放', () async {
@@ -478,9 +463,9 @@ void main() {
 
     test('正文 WebView 请求在未指定 webJs 时回退到 contentRule.webJs', () async {
       webViewRunner.handler = (request) => LegadoWebViewResult(
-            url: request.url,
-            body: '<div id="content">WebView 回退正文。</div>',
-          );
+        url: request.url,
+        body: '<div id="content">WebView 回退正文。</div>',
+      );
       final map = loadSourceMap('biquge_html.json');
       (map['ruleToc'] as Map)['chapterUrl'] =
           'tag.a@href@js:result + \',{"webView":true}\'';
@@ -490,15 +475,19 @@ void main() {
       final runner = LegadoFlowRunner(engine: engine, source: source);
       final chapters = await runner.getChapters('$baseUrl/toc/1001.html');
       expect(
-          chapters.first.url, '$baseUrl/chapter/1001/1.html,{"webView":true}');
+        chapters.first.url,
+        '$baseUrl/chapter/1001/1.html,{"webView":true}',
+      );
       final content = await runner.getContent(
         url: chapters.first.url,
         title: chapters.first.name,
       );
       expect(content, contains('WebView 回退正文。'));
       final webRequest = webViewRunner.requests.single;
-      expect(webRequest.javaScript,
-          'document.querySelector("#content").innerHTML');
+      expect(
+        webRequest.javaScript,
+        'document.querySelector("#content").innerHTML',
+      );
       expect(webRequest.url, '$baseUrl/chapter/1001/1.html');
     });
   });
@@ -532,8 +521,9 @@ void main() {
       expect(search, hasLength(2));
       final info = await engine.getInformation(biquge, search.first.url);
       expect(info.catalogueUrl, '$baseUrl/toc/1001.html');
-      final chapters =
-          await engine.getChapters(biquge, info.catalogueUrl).toList();
+      final chapters = await engine
+          .getChapters(biquge, info.catalogueUrl)
+          .toList();
       expect(chapters, hasLength(3));
       final content = await engine.getContent(
         biquge,
@@ -566,10 +556,7 @@ class _ReplayWebViewRunner implements LegadoWebViewRunner {
     final callback = handler;
     if (callback != null) return callback(request);
     if (request.isRule) {
-      return LegadoWebViewResult(
-        url: request.url,
-        body: '由 WebView 脚本提取的正文。',
-      );
+      return LegadoWebViewResult(url: request.url, body: '由 WebView 脚本提取的正文。');
     }
     return LegadoWebViewResult(
       url: request.url,

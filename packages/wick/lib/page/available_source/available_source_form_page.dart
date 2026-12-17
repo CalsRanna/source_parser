@@ -17,30 +17,10 @@ class _AvailableSourceFormPageState extends State<AvailableSourceFormPage> {
   final focusNode = FocusNode();
 
   @override
-  void initState() {
-    super.initState();
-    focusNode.requestFocus();
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    focusNode.dispose();
-    super.dispose();
-  }
-
-  void handlePressed() {
-    Navigator.of(context).pop(controller.text);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('书源地址'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('书源地址')),
       body: SafeArea(
         child: M3EResponsiveContent(
           child: Padding(
@@ -87,5 +67,22 @@ class _AvailableSourceFormPageState extends State<AvailableSourceFormPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+
+  void handlePressed() {
+    Navigator.of(context).pop(controller.text);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    focusNode.requestFocus();
   }
 }

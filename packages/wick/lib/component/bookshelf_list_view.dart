@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/design/design.dart';
@@ -76,8 +75,7 @@ class BookshelfListView extends StatelessWidget {
   ) {
     final columns = M3EBreakpoints.gridColumns(width);
     const gap = 12.0;
-    final coverWidth =
-        (width - horizontal * 2 - gap * (columns - 1)) / columns;
+    final coverWidth = (width - horizontal * 2 - gap * (columns - 1)) / columns;
     final coverHeight = coverWidth * 4 / 3;
     const labelHeight = 68.0;
     return SliverPadding(
@@ -122,7 +120,9 @@ class BookshelfListView extends StatelessWidget {
             child: M3ESegmentedListTile(
               borderRadius: M3ERadius.forIndex(index, itemCount),
               onTap: () => onTap(index),
-              onLongPress: onLongPress != null ? () => onLongPress!(index) : null,
+              onLongPress: onLongPress != null
+                  ? () => onLongPress!(index)
+                  : null,
               padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
               leading: BookCover(
                 url: getCover(index),

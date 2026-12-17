@@ -1,9 +1,9 @@
 import 'package:shelf/shelf.dart';
 
 class LocalServerLogMiddleware {
-  const LocalServerLogMiddleware(this._log);
-
   final void Function(String message) _log;
+
+  const LocalServerLogMiddleware(this._log);
 
   Middleware get middleware => _createMiddleware();
 

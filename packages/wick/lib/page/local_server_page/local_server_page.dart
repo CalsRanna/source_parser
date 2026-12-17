@@ -24,57 +24,6 @@ class _SourceServerPageState extends State<LocalServerPage> {
   HttpServer? server;
 
   @override
-  void initState() {
-    super.initState();
-    _listenConnection();
-  }
-
-  void handlePop() {
-    if (!running) return;
-    DialogUtil.snackBar('请先关闭本地服务器');
-  }
-
-  Future<void> startServer() async {
-    server = await LocalSourceViewModel().serving();
-    if (mounted) setState(() {});
-  }
-
-  Future<void> stopServer() async {
-    await server?.close(force: true);
-    server = null;
-    if (mounted) setState(() {});
-  }
-
-  Future<void> toggleServer(bool value) async {
-    if (!connected) return;
-    setState(() => running = value);
-    if (value) {
-      await startServer();
-    } else {
-      await stopServer();
-    }
-  }
-
-  Future<void> _listenConnection() async {
-    final connectivity = Connectivity();
-    connectivity.onConnectivityChanged.listen((result) {
-      if (!mounted) return;
-      setState(() {
-        connected =
-            result.contains(ConnectivityResult.wifi) ||
-            result.contains(ConnectivityResult.ethernet);
-      });
-    });
-    final result = await connectivity.checkConnectivity();
-    if (!mounted) return;
-    setState(() {
-      connected =
-          result.contains(ConnectivityResult.wifi) ||
-          result.contains(ConnectivityResult.ethernet);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final String title;
@@ -132,8 +81,9 @@ class _SourceServerPageState extends State<LocalServerPage> {
                       Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: context.m3eText.headlineSmallEmphasized
-                            .copyWith(color: colors.onSurface),
+                        style: context.m3eText.headlineSmallEmphasized.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       SelectableText(
@@ -181,5 +131,56 @@ class _SourceServerPageState extends State<LocalServerPage> {
         ),
       ),
     );
+  }
+
+  void handlePop() {
+    if (!running) return;
+    DialogUtil.snackBar('请先关闭本地服务器');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _listenConnection();
+  }
+
+  Future<void> startServer() async {
+    server = await LocalSourceViewModel().serving();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> stopServer() async {
+    await server?.close(force: true);
+    server = null;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> toggleServer(bool value) async {
+    if (!connected) return;
+    setState(() => running = value);
+    if (value) {
+      await startServer();
+    } else {
+      await stopServer();
+    }
+  }
+
+  Future<void> _listenConnection() async {
+    final connectivity = Connectivity();
+    connectivity.onConnectivityChanged.listen((result) {
+      if (!mounted) return;
+      setState(() {
+        connected =
+            result.contains(ConnectivityResult.wifi) ||
+            result.contains(ConnectivityResult.ethernet);
+      });
+    });
+    final result = await connectivity.checkConnectivity();
+    if (!mounted) return;
+    setState(() {
+      connected =
+          result.contains(ConnectivityResult.wifi) ||
+          result.contains(ConnectivityResult.ethernet);
+    });
   }
 }

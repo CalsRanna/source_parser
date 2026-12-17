@@ -37,20 +37,14 @@ class DesignSheetDragHandleRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignSheetDragHandleRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
     return isDesignManagedPath(path);
-  }
-
-  void _check(ArgumentList arguments, AstNode node) {
-    final handle = namedArgumentValue(arguments, 'showDragHandle');
-    final enabled = handle is BooleanLiteral && handle.value;
-    if (!enabled) rule.reportAtNode(node);
   }
 
   @override
@@ -65,5 +59,11 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (!_isManaged) return;
     if (node.methodName.name != 'showModalBottomSheet') return;
     _check(node.argumentList, node);
+  }
+
+  void _check(ArgumentList arguments, AstNode node) {
+    final handle = namedArgumentValue(arguments, 'showDragHandle');
+    final enabled = handle is BooleanLiteral && handle.value;
+    if (!enabled) rule.reportAtNode(node);
   }
 }

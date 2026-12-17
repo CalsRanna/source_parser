@@ -5,12 +5,12 @@ import 'package:wick/design/design.dart';
 
 @RoutePage()
 class ReaderThemeEditorImageSelectorPage extends StatelessWidget {
-  const ReaderThemeEditorImageSelectorPage({super.key});
-
   static const _images = [
     'asset/image/kraft_paper.jpg',
     'asset/image/default_cover.jpg',
   ];
+
+  const ReaderThemeEditorImageSelectorPage({super.key});
 
   @override
   Widget build(BuildContext context) {

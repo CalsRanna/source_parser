@@ -37,10 +37,10 @@ class DesignNoLegacyBottomBarRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNoLegacyBottomBarRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';

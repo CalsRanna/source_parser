@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/database/source_service.dart';
-import 'package:wick_engine/legado/source_codec.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/dialog_util.dart';
+import 'package:wick_engine/legado/source_codec.dart';
 
 class SourceFormViewModel {
   final source = signal(SourceEntity());
@@ -26,17 +26,6 @@ class SourceFormViewModel {
 
   void navigateSourceFormDebugPage(BuildContext context) {
     SourceFormDebugRoute(source: source.value).push(context);
-  }
-
-  /// 保存对原始 JSON 的修改：以 `rawSource` 为权威数据回填冗余列。
-  void updateRawSource(String raw) {
-    try {
-      final updated = SourceCodec.updateRawSource(source.value, _decode(raw));
-      rawError.value = '';
-      source.value = updated;
-    } catch (_) {
-      rawError.value = 'JSON 格式错误';
-    }
   }
 
   Future<void> storeSource() async {
@@ -63,6 +52,17 @@ class SourceFormViewModel {
     source.value = SourceCodec.updateRawSource(source.value, {
       'enabledExplore': !source.value.exploreEnabled,
     });
+  }
+
+  /// 保存对原始 JSON 的修改：以 `rawSource` 为权威数据回填冗余列。
+  void updateRawSource(String raw) {
+    try {
+      final updated = SourceCodec.updateRawSource(source.value, _decode(raw));
+      rawError.value = '';
+      source.value = updated;
+    } catch (_) {
+      rawError.value = 'JSON 格式错误';
+    }
   }
 
   Map<String, dynamic> _decode(String raw) {

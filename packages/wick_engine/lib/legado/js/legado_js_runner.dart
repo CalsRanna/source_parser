@@ -9,10 +9,8 @@ import 'package:wick_engine/legado/rule/js_runtime.dart';
 import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 
 /// 交互式获取图片/文本验证码（`java.getVerificationCode`）。
-typedef LegadoVerificationCodeHandler = Future<String?> Function(
-  String url,
-  LegadoJsHost host,
-);
+typedef LegadoVerificationCodeHandler =
+    Future<String?> Function(String url, LegadoJsHost host);
 
 /// 把 JS 挂起的网络请求（`java.ajax`、`java.connect`、`java.get` 等）
 /// 解析为 [LegadoResponse]，供重放器写入 [LegadoJsHost] 的响应记忆表。
@@ -146,10 +144,7 @@ class LegadoJsNetworkResolver {
             socket.destroy();
             return <String, Object?>{'ok': true};
           } catch (error) {
-            return <String, Object?>{
-              'ok': false,
-              'error': error.toString(),
-            };
+            return <String, Object?>{'ok': false, 'error': error.toString()};
           }
         default:
           return _errorData(
@@ -195,10 +190,7 @@ class LegadoJsNetworkResolver {
       sourceKey: sourceKey,
       concurrentRate: sourceData?['concurrentRate']?.toString() ?? '',
       jsRuntime: jsRuntime,
-      jsBindings: {
-        if (sourceData != null) 'source': sourceData,
-        ...jsBindings,
-      },
+      jsBindings: {if (sourceData != null) 'source': sourceData, ...jsBindings},
       userAgent: userAgent ?? AnalyzeUrl.defaultUserAgent,
     );
     _mergeHeaders(analyzeUrl, sourceData?['loginHeader']);
@@ -304,10 +296,7 @@ class LegadoJsNetworkResolver {
       sourceKey: sourceKey,
       concurrentRate: sourceData?['concurrentRate']?.toString() ?? '',
       jsRuntime: jsRuntime,
-      jsBindings: {
-        if (sourceData != null) 'source': sourceData,
-        ...jsBindings,
-      },
+      jsBindings: {if (sourceData != null) 'source': sourceData, ...jsBindings},
       userAgent: userAgent ?? AnalyzeUrl.defaultUserAgent,
     );
     _mergeHeaders(analyzeUrl, sourceData?['loginHeader']);
@@ -392,8 +381,9 @@ class LegadoJsNetworkResolver {
     final rawBody = params['body'];
     List<int>? bodyBytes;
     if (rawBody is List) {
-      bodyBytes =
-          rawBody.map((item) => item is num ? item.toInt() & 0xFF : 0).toList();
+      bodyBytes = rawBody
+          .map((item) => item is num ? item.toInt() & 0xFF : 0)
+          .toList();
     } else if (rawBody != null && rawBody.toString().isNotEmpty) {
       bodyBytes = utf8.encode(rawBody.toString());
     }
@@ -429,8 +419,8 @@ class LegadoJsNetworkResolver {
       final cookieKey = key.isEmpty
           ? ''
           : (LegadoUrlUtils.baseUrlOf(key) != null
-              ? LegadoUrlUtils.subDomain(key)
-              : key);
+                ? LegadoUrlUtils.subDomain(key)
+                : key);
       if (cookieKey.isNotEmpty) {
         result.cookies.forEach((name, value) {
           if (name.trim().isNotEmpty) {
@@ -511,10 +501,14 @@ class LegadoJsNetworkResolver {
   }
 
   static void _setHeader(
-      Map<String, String> headers, String name, String value) {
+    Map<String, String> headers,
+    String name,
+    String value,
+  ) {
     final lower = name.toLowerCase();
-    final existing =
-        headers.keys.where((key) => key.toLowerCase() == lower).toList();
+    final existing = headers.keys
+        .where((key) => key.toLowerCase() == lower)
+        .toList();
     for (final key in existing) {
       if (key != name) headers.remove(key);
     }

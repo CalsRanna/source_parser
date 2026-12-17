@@ -114,14 +114,16 @@ class LegadoJsCache {
     if (file == null) return;
     try {
       file.parent.createSync(recursive: true);
-      file.writeAsStringSync(jsonEncode({
-        'entries': _entries.map(
-          (key, value) => MapEntry(
-            key,
-            {'value': value.value, 'deadline': value.deadline},
+      file.writeAsStringSync(
+        jsonEncode({
+          'entries': _entries.map(
+            (key, value) => MapEntry(key, {
+              'value': value.value,
+              'deadline': value.deadline,
+            }),
           ),
-        ),
-      }));
+        }),
+      );
     } catch (_) {
       // 持久化失败不影响 JS 执行。
     }

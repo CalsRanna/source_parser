@@ -23,10 +23,7 @@ class BookshelfRemoveBookDialog extends StatelessWidget {
       title: const Text('移出书架'),
       content: Text('确认将《${book.name}》移出书架？'),
       actions: [
-        TextButton(
-          onPressed: () => cancel(context),
-          child: const Text('取消'),
-        ),
+        TextButton(onPressed: () => cancel(context), child: const Text('取消')),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: colors.error,

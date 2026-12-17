@@ -8,11 +8,7 @@ class SettingClearCacheDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return AlertDialog(
-      icon: Icon(
-        HugeIcons.strokeRoundedClean,
-        size: 28,
-        color: colors.error,
-      ),
+      icon: Icon(HugeIcons.strokeRoundedClean, size: 28, color: colors.error),
       title: const Text('清空缓存'),
       content: const Text('确定清空所有已缓存的内容？'),
       actions: [

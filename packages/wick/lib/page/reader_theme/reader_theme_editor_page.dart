@@ -96,24 +96,6 @@ class _FieldDialogState extends State<_FieldDialog> {
   late final FocusNode focusNode;
 
   @override
-  void initState() {
-    super.initState();
-    controller = TextEditingController(text: widget.value);
-    focusNode = FocusNode()..requestFocus();
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    focusNode.dispose();
-    super.dispose();
-  }
-
-  void handleSubmit(String value) {
-    Navigator.of(context).pop(double.tryParse(value));
-  }
-
-  @override
   Widget build(BuildContext context) {
     final decimal = widget.value.contains('.');
     return AlertDialog(
@@ -137,129 +119,23 @@ class _FieldDialogState extends State<_FieldDialog> {
       ],
     );
   }
-}
-
-class _SheetTitle extends StatelessWidget {
-  final String title;
-  const _SheetTitle(this.title);
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      child: Text(
-        title,
-        style: context.m3eText.titleLargeEmphasized.copyWith(
-          color: context.colorScheme.onSurface,
-        ),
-      ),
-    );
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
+    super.dispose();
   }
-}
 
-class _SliderTile extends StatefulWidget {
-  final String label;
-  final double value;
-  final void Function(double)? onChanged;
-  final double min;
-  final double max;
-  final int fractionDigits;
-
-  const _SliderTile({
-    required this.label,
-    required this.value,
-    this.onChanged,
-    this.min = 0.0,
-    this.max = 1.0,
-    this.fractionDigits = 2,
-  });
-
-  @override
-  State<_SliderTile> createState() => _SliderTileState();
-}
-
-class _SliderTileState extends State<_SliderTile> {
-  late double sliderValue;
+  void handleSubmit(String value) {
+    Navigator.of(context).pop(double.tryParse(value));
+  }
 
   @override
   void initState() {
     super.initState();
-    sliderValue = widget.value.clamp(widget.min, widget.max);
-  }
-
-  @override
-  void didUpdateWidget(covariant _SliderTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.value != widget.value) {
-      sliderValue = widget.value.clamp(widget.min, widget.max);
-    }
-  }
-
-  void handleChanged(double value) {
-    setState(() => sliderValue = value);
-    widget.onChanged?.call(value);
-  }
-
-  Future<void> showFieldDialog() async {
-    final text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    final value = await showDialog<double>(
-      context: context,
-      builder: (_) => _FieldDialog(label: widget.label, value: text),
-    );
-    if (value == null) return;
-    final clamped = value.clamp(widget.min, widget.max);
-    setState(() => sliderValue = clamped);
-    widget.onChanged?.call(clamped);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              M3EInkWell(
-                onTap: showFieldDialog,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    sliderValue.toStringAsFixed(widget.fractionDigits),
-                    style: context.m3eText.labelLargeEmphasized.copyWith(
-                      color: colors.onSecondaryContainer,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Slider(
-            value: sliderValue,
-            onChanged: handleChanged,
-            max: widget.max,
-            min: widget.min,
-          ),
-        ],
-      ),
-    );
+    controller = TextEditingController(text: widget.value);
+    focusNode = FocusNode()..requestFocus();
   }
 }
 
@@ -269,26 +145,6 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
   var size = Size.zero;
 
   final viewModel = GetIt.instance.get<ReaderThemeEditorViewModel>();
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.theme);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      text = LoremIpsum.content();
-      _initContentText();
-    });
-  }
-
-  @override
-  void dispose() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -333,10 +189,7 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
                         ),
                       ),
                       const Spacer(),
-                      M3EBadge(
-                        widget.theme.name,
-                        tone: M3EBadgeTone.secondary,
-                      ),
+                      M3EBadge(widget.theme.name, tone: M3EBadgeTone.secondary),
                     ],
                   ),
                 ),
@@ -373,6 +226,15 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     );
   }
 
+  @override
+  void dispose() {
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+    super.dispose();
+  }
+
   Future<void> handleTap() async {
     await showModalBottomSheet(
       showDragHandle: true,
@@ -381,19 +243,25 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     );
   }
 
-  void updateTheme() {
-    viewModel.storeTheme();
-    context.router.maybePop();
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.theme);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      text = LoremIpsum.content();
+      _initContentText();
+    });
   }
 
   void showChapterSheet() => showSheet(_buildChapterStyleSheet);
+
   void showContentPaddingSheet() => showSheet(_buildContentPaddingSheet);
   void showContentSheet() => showSheet(_buildContentStyleSheet);
   void showFooterPaddingSheet() => showSheet(_buildFooterPaddingSheet);
   void showFooterSheet() => showSheet(_buildFooterStyleSheet);
   void showHeaderPaddingSheet() => showSheet(_buildHeaderPaddingSheet);
   void showHeaderSheet() => showSheet(_buildHeaderStyleSheet);
-
   void showSheet(Widget Function() builder) {
     showModalBottomSheet(
       context: context,
@@ -402,142 +270,9 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     );
   }
 
-  Widget _styleTile({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return M3ESegmentedListTile(
-      leading: M3ESegmentedLead(icon: icon),
-      titleText: title,
-      trailing: Icon(
-        HugeIcons.strokeRoundedArrowRight01,
-        size: 18,
-        color: context.colorScheme.onSurfaceVariant,
-      ),
-      onTap: onTap,
-    );
-  }
-
-  Widget _buildSettingSheet() {
-    return Watch((context) {
-      final theme = viewModel.theme.value;
-      final background = theme.backgroundColor.toColor();
-      return ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          const _SheetTitle('外观设置'),
-          M3ESegmentedListSection(
-            padding: EdgeInsets.zero,
-            children: [
-              M3ESegmentedListTile(
-                leading: const M3ESegmentedLead(
-                  icon: HugeIcons.strokeRoundedColors,
-                ),
-                titleText: '背景颜色',
-                trailing: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: background,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: context.colorScheme.outlineVariant,
-                    ),
-                  ),
-                ),
-                onTap: () async {
-                  final result = await ReaderThemeEditorColorPickerRoute(
-                    initialColor: background,
-                  ).push<Color>(context);
-                  if (result != null) {
-                    viewModel.updateBackgroundColor(result);
-                  }
-                },
-              ),
-              M3ESegmentedListTile(
-                leading: const M3ESegmentedLead(
-                  icon: HugeIcons.strokeRoundedImage01,
-                ),
-                titleText: '背景图片',
-                trailing: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    theme.backgroundImage.isEmpty
-                        ? 'asset/image/kraft_paper.jpg'
-                        : theme.backgroundImage,
-                    fit: BoxFit.cover,
-                    height: 28,
-                    width: 28,
-                  ),
-                ),
-                onTap: () async {
-                  final result = await ReaderThemeEditorImageSelectorRoute()
-                      .push<String>(context);
-                  if (result != null && result.isNotEmpty) {
-                    viewModel.updateBackgroundImage(result);
-                  }
-                },
-              ),
-            ],
-          ),
-          M3ESectionLabel(
-            '版式样式',
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-          ),
-          M3ESegmentedListSection(
-            padding: EdgeInsets.zero,
-            children: [
-              _styleTile(
-                icon: HugeIcons.strokeRoundedTextFont,
-                title: '页头样式',
-                onTap: showHeaderSheet,
-              ),
-              _styleTile(
-                icon: HugeIcons.strokeRoundedTextFont,
-                title: '正文样式',
-                onTap: showContentSheet,
-              ),
-              _styleTile(
-                icon: HugeIcons.strokeRoundedTextFont,
-                title: '标题样式',
-                onTap: showChapterSheet,
-              ),
-              _styleTile(
-                icon: HugeIcons.strokeRoundedTextFont,
-                title: '页脚样式',
-                onTap: showFooterSheet,
-              ),
-            ],
-          ),
-          M3ESectionLabel(
-            '页边距',
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-          ),
-          M3ESegmentedListSection(
-            padding: EdgeInsets.zero,
-            children: [
-              _styleTile(
-                icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                title: '页头边距',
-                onTap: showHeaderPaddingSheet,
-              ),
-              _styleTile(
-                icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                title: '正文边距',
-                onTap: showContentPaddingSheet,
-              ),
-              _styleTile(
-                icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                title: '页脚边距',
-                onTap: showFooterPaddingSheet,
-              ),
-            ],
-          ),
-        ],
-      );
-    });
+  void updateTheme() {
+    viewModel.storeTheme();
+    context.router.maybePop();
   }
 
   Widget _buildChapterStyleSheet() {
@@ -810,6 +545,127 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     );
   }
 
+  Widget _buildSettingSheet() {
+    return Watch((context) {
+      final theme = viewModel.theme.value;
+      final background = theme.backgroundColor.toColor();
+      return ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          const _SheetTitle('外观设置'),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedColors,
+                ),
+                titleText: '背景颜色',
+                trailing: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: background,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: context.colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                onTap: () async {
+                  final result = await ReaderThemeEditorColorPickerRoute(
+                    initialColor: background,
+                  ).push<Color>(context);
+                  if (result != null) {
+                    viewModel.updateBackgroundColor(result);
+                  }
+                },
+              ),
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedImage01,
+                ),
+                titleText: '背景图片',
+                trailing: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    theme.backgroundImage.isEmpty
+                        ? 'asset/image/kraft_paper.jpg'
+                        : theme.backgroundImage,
+                    fit: BoxFit.cover,
+                    height: 28,
+                    width: 28,
+                  ),
+                ),
+                onTap: () async {
+                  final result = await ReaderThemeEditorImageSelectorRoute()
+                      .push<String>(context);
+                  if (result != null && result.isNotEmpty) {
+                    viewModel.updateBackgroundImage(result);
+                  }
+                },
+              ),
+            ],
+          ),
+          M3ESectionLabel(
+            '版式样式',
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          ),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '页头样式',
+                onTap: showHeaderSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '正文样式',
+                onTap: showContentSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '标题样式',
+                onTap: showChapterSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '页脚样式',
+                onTap: showFooterSheet,
+              ),
+            ],
+          ),
+          M3ESectionLabel(
+            '页边距',
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          ),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '页头边距',
+                onTap: showHeaderPaddingSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '正文边距',
+                onTap: showContentPaddingSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '页脚边距',
+                onTap: showFooterPaddingSheet,
+              ),
+            ],
+          ),
+        ],
+      );
+    });
+  }
+
   Future<void> _initContentText() async {
     final mediaQueryData = MediaQuery.of(context);
     final contentPaddingHorizontal =
@@ -844,5 +700,146 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     setState(() {
       contentText = pages.first;
     });
+  }
+
+  Widget _styleTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return M3ESegmentedListTile(
+      leading: M3ESegmentedLead(icon: icon),
+      titleText: title,
+      trailing: Icon(
+        HugeIcons.strokeRoundedArrowRight01,
+        size: 18,
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _SheetTitle extends StatelessWidget {
+  final String title;
+  const _SheetTitle(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Text(
+        title,
+        style: context.m3eText.titleLargeEmphasized.copyWith(
+          color: context.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class _SliderTile extends StatefulWidget {
+  final String label;
+  final double value;
+  final void Function(double)? onChanged;
+  final double min;
+  final double max;
+  final int fractionDigits;
+
+  const _SliderTile({
+    required this.label,
+    required this.value,
+    this.onChanged,
+    this.min = 0.0,
+    this.max = 1.0,
+    this.fractionDigits = 2,
+  });
+
+  @override
+  State<_SliderTile> createState() => _SliderTileState();
+}
+
+class _SliderTileState extends State<_SliderTile> {
+  late double sliderValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              M3EInkWell(
+                onTap: showFieldDialog,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    sliderValue.toStringAsFixed(widget.fractionDigits),
+                    style: context.m3eText.labelLargeEmphasized.copyWith(
+                      color: colors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: sliderValue,
+            onChanged: handleChanged,
+            max: widget.max,
+            min: widget.min,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _SliderTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      sliderValue = widget.value.clamp(widget.min, widget.max);
+    }
+  }
+
+  void handleChanged(double value) {
+    setState(() => sliderValue = value);
+    widget.onChanged?.call(value);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    sliderValue = widget.value.clamp(widget.min, widget.max);
+  }
+
+  Future<void> showFieldDialog() async {
+    final text = sliderValue.toStringAsFixed(widget.fractionDigits);
+    final value = await showDialog<double>(
+      context: context,
+      builder: (_) => _FieldDialog(label: widget.label, value: text),
+    );
+    if (value == null) return;
+    final clamped = value.clamp(widget.min, widget.max);
+    setState(() => sliderValue = clamped);
+    widget.onChanged?.call(clamped);
   }
 }

@@ -20,19 +20,10 @@ class _ReaderReplacementPageState extends State<ReaderReplacementPage> {
   final viewModel = GetIt.instance.get<ReaderReplacementViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.book.id);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('替换规则'),
-      ),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('替换规则')),
       body: Watch((_) {
         final replacements = viewModel.replacements.value;
         if (replacements.isEmpty) {
@@ -43,7 +34,8 @@ class _ReaderReplacementPageState extends State<ReaderReplacementPage> {
             action: M3EExpressiveButton(
               label: '新增规则',
               icon: HugeIcons.strokeRoundedAdd01,
-              onPressed: () => viewModel.addReplacement(context, widget.book.id),
+              onPressed: () =>
+                  viewModel.addReplacement(context, widget.book.id),
             ),
           );
         }
@@ -86,5 +78,11 @@ class _ReaderReplacementPageState extends State<ReaderReplacementPage> {
         child: const Icon(HugeIcons.strokeRoundedAdd01),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.book.id);
   }
 }

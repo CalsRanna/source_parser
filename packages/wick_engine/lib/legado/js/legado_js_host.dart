@@ -17,16 +17,15 @@ import 'package:wick_engine/legado/rule/js_runtime.dart';
 /// 解析一次挂起请求并返回响应数据（写入响应记忆表）。
 ///
 /// [host] 为当前 JS 宿主，可从中读取 `source` 绑定信息（headers、cookie 开关等）。
-typedef LegadoJsRequestResolver = Future<Map<String, Object?>> Function(
-  LegadoJsPendingRequest request,
-  LegadoJsHost host,
-);
+typedef LegadoJsRequestResolver =
+    Future<Map<String, Object?>> Function(
+      LegadoJsPendingRequest request,
+      LegadoJsHost host,
+    );
 
 /// 宿主向应用层派发的 UI 动作（搜索、打开浏览器、打开发现页、复制文本等）。
-typedef LegadoJsUiActionHandler = void Function(
-  String action,
-  Map<String, Object?> params,
-);
+typedef LegadoJsUiActionHandler =
+    void Function(String action, Map<String, Object?> params);
 
 /// Legado JS 运行时的 Dart 宿主。
 ///
@@ -80,10 +79,11 @@ class LegadoJsHost {
     this.onSourceChanged,
     this.uiHandler,
     Directory? fileDirectory,
-  })  : cookieStore = cookieStore ?? LegadoCookieStore(),
-        cache = cache ?? LegadoJsCache(),
-        fileDirectory = fileDirectory ??
-            Directory(p.join(Directory.systemTemp.path, 'legado_js_files'));
+  }) : cookieStore = cookieStore ?? LegadoCookieStore(),
+       cache = cache ?? LegadoJsCache(),
+       fileDirectory =
+           fileDirectory ??
+           Directory(p.join(Directory.systemTemp.path, 'legado_js_files'));
 
   Map<String, Object?> get bookData => _dataOf('book');
 
@@ -94,15 +94,10 @@ class LegadoJsHost {
   /// 处理 JS 最后一次宿主调用，返回值会被 quickjs 转换为 JS 对象。
   Map<String, Object?> call(String name, List<Object?> args) {
     try {
-      final result = _dispatch(
-        name,
-        args.map(_normalizeJavaArg).toList(),
-      );
+      final result = _dispatch(name, args.map(_normalizeJavaArg).toList());
       return {'value': _normalizeHostResult(result)};
     } on _SuspendResult catch (e) {
-      return {
-        'suspend': e.requests.map((item) => item.toJson()).toList(),
-      };
+      return {'suspend': e.requests.map((item) => item.toJson()).toList()};
     } on _UnsupportedError catch (e) {
       return {'unsupported': e.message};
     } catch (e) {
@@ -184,11 +179,7 @@ class LegadoJsHost {
   Object? _cacheCall(String method, List<Object?> args) {
     switch (method) {
       case 'put':
-        cache.put(
-          _str(args, 0),
-          _arg(args, 1),
-          _arg(args, 2),
-        );
+        cache.put(_str(args, 0), _arg(args, 1), _arg(args, 2));
         return null;
       case 'get':
         return cache.get(_str(args, 0), _arg(args, 1));
@@ -224,12 +215,18 @@ class LegadoJsHost {
         final cookie = cookieStore.getCookie(LegadoUrlUtils.subDomain(url));
         return _cookieStringToMap(cookie)[key] ?? '';
       case 'setCookie':
-        _applyCookie(_str(args, 0), _arg(args, 1)?.toString() ?? '',
-            replace: false);
+        _applyCookie(
+          _str(args, 0),
+          _arg(args, 1)?.toString() ?? '',
+          replace: false,
+        );
         return null;
       case 'replaceCookie':
-        _applyCookie(_str(args, 0), _arg(args, 1)?.toString() ?? '',
-            replace: true);
+        _applyCookie(
+          _str(args, 0),
+          _arg(args, 1)?.toString() ?? '',
+          replace: true,
+        );
         return null;
       case 'removeCookie':
         cookieStore.clear(LegadoUrlUtils.subDomain(_str(args, 0)));
@@ -253,57 +250,6 @@ class LegadoJsHost {
     return _lastScopeData[kind] ??
         _emptyScope[kind] ??
         const <String, Object?>{};
-  }
-
-  Object? _normalizeHostResult(Object? value) {
-    if (value is Uint8List) return value.toList(growable: false);
-    final nodeId = jsoup.tryRegisterNode(value);
-    if (nodeId != null) {
-      return {
-        '__legado_jsoup_kind__': 'node',
-        '__legado_jsoup_id__': nodeId,
-      };
-    }
-    if (value is List) {
-      return value.map(_normalizeHostResult).toList();
-    }
-    return value;
-  }
-
-  static Object? _normalizeJavaArg(Object? value) {
-    if (value is Map) {
-      if (value['__legado_javastring__'] == true) {
-        return value['_value']?.toString() ?? '';
-      }
-      if (value['__legado_javacharset__'] == true) {
-        return value['_name']?.toString() ?? '';
-      }
-      if (value['__legado_javabiginteger__'] == true) {
-        return value['_decimal']?.toString() ?? '0';
-      }
-      if (value['__legado_javastringbuilder__'] == true) {
-        return value['_value']?.toString() ?? '';
-      }
-      if (value['__legado_javalist__'] == true) {
-        return _normalizeJavaArg(value['_items']);
-      }
-      if (value['__legado_javamap__'] == true) {
-        final raw = value['_map'];
-        if (raw is Map) {
-          return raw.map(
-            (key, item) => MapEntry(key.toString(), _normalizeJavaArg(item)),
-          );
-        }
-        return const <String, Object?>{};
-      }
-      final result = <String, Object?>{};
-      value.forEach((key, item) {
-        result[key.toString()] = _normalizeJavaArg(item);
-      });
-      return result;
-    }
-    if (value is List) return value.map(_normalizeJavaArg).toList();
-    return value;
   }
 
   Object? _dispatch(String name, List<Object?> args) {
@@ -338,6 +284,24 @@ class LegadoJsHost {
       return _scopeCall('chapter', name.substring(8), args);
     }
     throw _UnsupportedError('未知的宿主调用: $name');
+  }
+
+  Map<String, String> _effectiveHeaderMap(Map<String, Object?> data) {
+    final headers = <String, String>{};
+    void merge(Object? raw) {
+      _jsonMap(raw).forEach((key, value) {
+        if (value != null) headers[key] = value.toString();
+      });
+    }
+
+    merge(data['header']);
+    merge(data['loginHeader']);
+    final sourceUrl = data['bookSourceUrl']?.toString() ?? '';
+    if (data['enabledCookieJar'] == true && sourceUrl.isNotEmpty) {
+      final cookie = cookieStore.getCookie(LegadoUrlUtils.subDomain(sourceUrl));
+      if (cookie.isNotEmpty) headers.putIfAbsent('Cookie', () => cookie);
+    }
+    return headers;
   }
 
   // ---------------------------------------------------------------------------
@@ -386,8 +350,9 @@ class LegadoJsHost {
       case 'base64EncodeToByteArray':
         final rawFlags = _int(args, 1) ?? 2;
         final data = LegadoJsCrypto.toBytes(_arg(args, 0));
-        var encoded =
-            (rawFlags & 8) != 0 ? base64Url.encode(data) : base64.encode(data);
+        var encoded = (rawFlags & 8) != 0
+            ? base64Url.encode(data)
+            : base64.encode(data);
         if ((rawFlags & 1) != 0) {
           encoded = encoded.replaceAll('=', '');
         }
@@ -453,10 +418,7 @@ class LegadoJsHost {
         if (second is String) {
           return LegadoJsCrypto.base64Decode(_str(args, 0), charset: second);
         }
-        return LegadoJsCrypto.base64Decode(
-          _str(args, 0),
-          charset: null,
-        );
+        return LegadoJsCrypto.base64Decode(_str(args, 0), charset: null);
       case 'base64DecodeToByteArray':
         final input = _str(args, 0);
         if (input.trim().isEmpty) return null;
@@ -554,12 +516,14 @@ class LegadoJsHost {
           data: _str(args, 0),
         );
       case 'aesEncodeToBase64ByteArray':
-        return utf8.encode(LegadoJsCrypto.symmetricEncryptBase64(
-          transformation: _str(args, 2),
-          key: _arg(args, 1),
-          iv: _arg(args, 3),
-          data: _str(args, 0),
-        ));
+        return utf8.encode(
+          LegadoJsCrypto.symmetricEncryptBase64(
+            transformation: _str(args, 2),
+            key: _arg(args, 1),
+            iv: _arg(args, 3),
+            data: _str(args, 0),
+          ),
+        );
       case 'aesEncodeArgsBase64Str':
         return LegadoJsCrypto.symmetricEncryptBase64(
           transformation: 'AES/${_str(args, 2)}/${_str(args, 3)}',
@@ -687,9 +651,7 @@ class LegadoJsHost {
         });
         return null;
       case 'upLoginData':
-        _notifyUi('upLoginData', {
-          'data': _arg(args, 0),
-        });
+        _notifyUi('upLoginData', {'data': _arg(args, 0)});
         return null;
       case 'copyText':
         _notifyUi('copyText', {'text': _str(args, 0)});
@@ -826,10 +788,7 @@ class LegadoJsHost {
         );
       case 'setContent':
         final bridge = _requireBridge('java.setContent');
-        bridge.setContent(
-          _arg(args, 0),
-          baseUrl: _arg(args, 1)?.toString(),
-        );
+        bridge.setContent(_arg(args, 0), baseUrl: _arg(args, 1)?.toString());
         return null;
       case 'jsonPath':
         final source = _arg(args, 0);
@@ -863,67 +822,16 @@ class LegadoJsHost {
         return 0;
       case 'toNumChapter':
         final text = _str(args, 0);
-        return text.replaceAllMapped(
-          RegExp(r'第([零〇一二两三四五六七八九十百千万]+)章'),
-          (match) {
-            final number = _parseChineseNumber(match.group(1)!);
-            if (number == null) return match.group(0)!;
-            return '第$number章';
-          },
-        );
+        return text.replaceAllMapped(RegExp(r'第([零〇一二两三四五六七八九十百千万]+)章'), (
+          match,
+        ) {
+          final number = _parseChineseNumber(match.group(1)!);
+          if (number == null) return match.group(0)!;
+          return '第$number章';
+        });
       default:
         throw _UnsupportedError('java.$method 暂不支持');
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // 网络请求（挂起或读取记忆表）
-  // ---------------------------------------------------------------------------
-
-  static int? _parseChineseNumber(String text) {
-    const digits = {
-      '零': 0,
-      '〇': 0,
-      '一': 1,
-      '二': 2,
-      '两': 2,
-      '三': 3,
-      '四': 4,
-      '五': 5,
-      '六': 6,
-      '七': 7,
-      '八': 8,
-      '九': 9,
-    };
-    const units = {'十': 10, '百': 100, '千': 1000, '万': 10000};
-    if (text.isEmpty) return null;
-    var total = 0;
-    var section = 0;
-    var number = 0;
-    var hasDigit = false;
-    for (final char in text.split('')) {
-      final digit = digits[char];
-      if (digit != null) {
-        number = digit;
-        hasDigit = true;
-        continue;
-      }
-      final unit = units[char];
-      if (unit == null) return null;
-      hasDigit = true;
-      if (unit == 10000) {
-        section = (section + number) * unit;
-        total += section;
-        section = 0;
-        number = 0;
-      } else {
-        if (number == 0) number = 1;
-        section += number * unit;
-        number = 0;
-      }
-    }
-    if (!hasDigit) return null;
-    return total + section + number;
   }
 
   Object? _javaAjax(List<Object?> args) {
@@ -948,8 +856,9 @@ class LegadoJsHost {
 
   Object? _javaAjaxAll(List<Object?> args) {
     final rawUrls = _arg(args, 0);
-    final urls =
-        rawUrls is List ? rawUrls : (rawUrls == null ? const [] : [rawUrls]);
+    final urls = rawUrls is List
+        ? rawUrls
+        : (rawUrls == null ? const [] : [rawUrls]);
     final missing = <LegadoJsPendingRequest>[];
     final results = <Map<String, Object?>>[];
     for (final rawUrl in urls) {
@@ -972,8 +881,9 @@ class LegadoJsHost {
 
   Object? _javaAjaxTestAll(List<Object?> args) {
     final rawUrls = _arg(args, 0);
-    final urls =
-        rawUrls is List ? rawUrls : (rawUrls == null ? const [] : [rawUrls]);
+    final urls = rawUrls is List
+        ? rawUrls
+        : (rawUrls == null ? const [] : [rawUrls]);
     final timeout = _int(args, 1);
     final missing = <LegadoJsPendingRequest>[];
     final results = <Map<String, Object?>>[];
@@ -1090,6 +1000,61 @@ class LegadoJsHost {
     );
     final data = _memo[request.id];
     if (data == null) throw _SuspendResult([request]);
+    return data;
+  }
+
+  Object? _javaStartBrowserAwait(List<Object?> args) {
+    final rawUrl = _str(args, 0).trim();
+    if (rawUrl.isEmpty) {
+      throw StateError('startBrowserAwait 缺少 URL');
+    }
+    var url = rawUrl;
+    Map<String, Object?>? options;
+    if (!rawUrl.toLowerCase().startsWith('data:')) {
+      final comma = rawUrl.indexOf(',');
+      if (comma > 0) {
+        final rest = rawUrl.substring(comma + 1).trim();
+        if (rest.startsWith('{')) {
+          try {
+            final decoded = jsonDecode(rest);
+            if (decoded is Map) {
+              options = decoded.map(
+                (key, value) => MapEntry(key.toString(), value),
+              );
+              url = rawUrl.substring(0, comma).trim();
+            }
+          } catch (_) {
+            // 保留完整 URL。
+          }
+        }
+      }
+    }
+    final title = args.length > 1 ? _str(args, 1) : '';
+    final refetch = args.length > 2 ? _asBool(_arg(args, 2)) : true;
+    final html = args.length > 3 ? _str(args, 3) : '';
+    final headers = options == null
+        ? null
+        : _normalizeHeaders(options['headers']);
+    final params = <String, Object?>{
+      'url': url,
+      'title': title,
+      'html': html,
+      'refetch': refetch,
+      if (headers != null) 'headers': headers,
+      if (options != null && options['method'] != null)
+        'method': options['method'].toString(),
+      if (options != null && options['body'] != null)
+        'body': options['body'].toString(),
+    };
+    final request = LegadoJsPendingRequest(
+      id: LegadoJsPendingRequest.buildId('browser', params),
+      kind: 'browser',
+      params: params,
+    );
+    final data = _memo[request.id];
+    if (data == null) throw _SuspendResult([request]);
+    final error = data['error'];
+    if (error != null) throw StateError(error.toString());
     return data;
   }
 
@@ -1223,9 +1188,37 @@ class LegadoJsHost {
     return {'__raw__': text};
   }
 
+  Object? _normalizeHostResult(Object? value) {
+    if (value is Uint8List) return value.toList(growable: false);
+    final nodeId = jsoup.tryRegisterNode(value);
+    if (nodeId != null) {
+      return {'__legado_jsoup_kind__': 'node', '__legado_jsoup_id__': nodeId};
+    }
+    if (value is List) {
+      return value.map(_normalizeHostResult).toList();
+    }
+    return value;
+  }
+
   void _notifyScopeChanged(String kind) {
     if (kind != 'source') return;
     onSourceChanged?.call(_dataOf('source'));
+  }
+
+  void _notifyUi(String action, Map<String, Object?> params) {
+    final handler = uiHandler;
+    if (handler == null) return;
+    final enriched = <String, Object?>{
+      ...params,
+      'source': sourceData,
+      'book': bookData,
+      'chapter': chapterData,
+    };
+    try {
+      handler(action, enriched);
+    } catch (error) {
+      logger?.call('UI 动作 $action 执行失败: $error');
+    }
   }
 
   LegadoJsRuleBridge _requireBridge(String method) {
@@ -1351,8 +1344,9 @@ class LegadoJsHost {
         return _jsonMap(data['loginInfo']);
       case 'putLoginInfo':
         final value = _arg(args, 0);
-        data['loginInfo'] =
-            value is String ? value : jsonEncode(value ?? const {});
+        data['loginInfo'] = value is String
+            ? value
+            : jsonEncode(value ?? const {});
         _notifyScopeChanged(kind);
         return null;
       case 'removeLoginInfo':
@@ -1463,94 +1457,6 @@ class LegadoJsHost {
       default:
         throw _UnsupportedError('java 对称加密操作暂不支持: $op');
     }
-  }
-
-  void _notifyUi(String action, Map<String, Object?> params) {
-    final handler = uiHandler;
-    if (handler == null) return;
-    final enriched = <String, Object?>{
-      ...params,
-      'source': sourceData,
-      'book': bookData,
-      'chapter': chapterData,
-    };
-    try {
-      handler(action, enriched);
-    } catch (error) {
-      logger?.call('UI 动作 $action 执行失败: $error');
-    }
-  }
-
-  Map<String, String> _effectiveHeaderMap(Map<String, Object?> data) {
-    final headers = <String, String>{};
-    void merge(Object? raw) {
-      _jsonMap(raw).forEach((key, value) {
-        if (value != null) headers[key] = value.toString();
-      });
-    }
-
-    merge(data['header']);
-    merge(data['loginHeader']);
-    final sourceUrl = data['bookSourceUrl']?.toString() ?? '';
-    if (data['enabledCookieJar'] == true && sourceUrl.isNotEmpty) {
-      final cookie = cookieStore.getCookie(LegadoUrlUtils.subDomain(sourceUrl));
-      if (cookie.isNotEmpty) headers.putIfAbsent('Cookie', () => cookie);
-    }
-    return headers;
-  }
-
-  Object? _javaStartBrowserAwait(List<Object?> args) {
-    final rawUrl = _str(args, 0).trim();
-    if (rawUrl.isEmpty) {
-      throw StateError('startBrowserAwait 缺少 URL');
-    }
-    var url = rawUrl;
-    Map<String, Object?>? options;
-    if (!rawUrl.toLowerCase().startsWith('data:')) {
-      final comma = rawUrl.indexOf(',');
-      if (comma > 0) {
-        final rest = rawUrl.substring(comma + 1).trim();
-        if (rest.startsWith('{')) {
-          try {
-            final decoded = jsonDecode(rest);
-            if (decoded is Map) {
-              options = decoded.map(
-                (key, value) => MapEntry(key.toString(), value),
-              );
-              url = rawUrl.substring(0, comma).trim();
-            }
-          } catch (_) {
-            // 保留完整 URL。
-          }
-        }
-      }
-    }
-    final title = args.length > 1 ? _str(args, 1) : '';
-    final refetch = args.length > 2 ? _asBool(_arg(args, 2)) : true;
-    final html = args.length > 3 ? _str(args, 3) : '';
-    final headers =
-        options == null ? null : _normalizeHeaders(options['headers']);
-    final params = <String, Object?>{
-      'url': url,
-      'title': title,
-      'html': html,
-      'refetch': refetch,
-      if (headers != null) 'headers': headers,
-      if (options != null && options['method'] != null)
-        'method': options['method'].toString(),
-      if (options != null && options['body'] != null)
-        'body': options['body'].toString(),
-    };
-    final request = LegadoJsPendingRequest(
-      id: LegadoJsPendingRequest.buildId('browser', params),
-      kind: 'browser',
-      params: params,
-    );
-    final data = _memo[request.id];
-    if (data == null) throw _SuspendResult([request]);
-    final error = data['error'];
-    if (error != null) throw StateError(error.toString());
-    return data;
   }
 
   // ---------------------------------------------------------------------------
@@ -1679,21 +1585,6 @@ class LegadoJsHost {
     return <String, Object?>{};
   }
 
-  static Map<String, Object?> _readConfigMap(Map<String, Object?> data) {
-    final raw = data['readConfig'];
-    if (raw is Map) {
-      final map = raw.map((key, value) => MapEntry(key.toString(), value));
-      data['readConfig'] = map;
-      return map;
-    }
-    final map = <String, Object?>{
-      'useReplaceRule': false,
-      'reverseToc': false,
-    };
-    data['readConfig'] = map;
-    return map;
-  }
-
   static bool _looksLikeHex(String value) {
     if (value.isEmpty || value.length.isOdd) return false;
     return RegExp(r'^[0-9a-fA-F]+$').hasMatch(value);
@@ -1704,6 +1595,104 @@ class LegadoJsHost {
     return lower.startsWith('http://') ||
         lower.startsWith('https://') ||
         lower.startsWith('//');
+  }
+
+  static Object? _normalizeJavaArg(Object? value) {
+    if (value is Map) {
+      if (value['__legado_javastring__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
+      if (value['__legado_javacharset__'] == true) {
+        return value['_name']?.toString() ?? '';
+      }
+      if (value['__legado_javabiginteger__'] == true) {
+        return value['_decimal']?.toString() ?? '0';
+      }
+      if (value['__legado_javastringbuilder__'] == true) {
+        return value['_value']?.toString() ?? '';
+      }
+      if (value['__legado_javalist__'] == true) {
+        return _normalizeJavaArg(value['_items']);
+      }
+      if (value['__legado_javamap__'] == true) {
+        final raw = value['_map'];
+        if (raw is Map) {
+          return raw.map(
+            (key, item) => MapEntry(key.toString(), _normalizeJavaArg(item)),
+          );
+        }
+        return const <String, Object?>{};
+      }
+      final result = <String, Object?>{};
+      value.forEach((key, item) {
+        result[key.toString()] = _normalizeJavaArg(item);
+      });
+      return result;
+    }
+    if (value is List) return value.map(_normalizeJavaArg).toList();
+    return value;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 网络请求（挂起或读取记忆表）
+  // ---------------------------------------------------------------------------
+
+  static int? _parseChineseNumber(String text) {
+    const digits = {
+      '零': 0,
+      '〇': 0,
+      '一': 1,
+      '二': 2,
+      '两': 2,
+      '三': 3,
+      '四': 4,
+      '五': 5,
+      '六': 6,
+      '七': 7,
+      '八': 8,
+      '九': 9,
+    };
+    const units = {'十': 10, '百': 100, '千': 1000, '万': 10000};
+    if (text.isEmpty) return null;
+    var total = 0;
+    var section = 0;
+    var number = 0;
+    var hasDigit = false;
+    for (final char in text.split('')) {
+      final digit = digits[char];
+      if (digit != null) {
+        number = digit;
+        hasDigit = true;
+        continue;
+      }
+      final unit = units[char];
+      if (unit == null) return null;
+      hasDigit = true;
+      if (unit == 10000) {
+        section = (section + number) * unit;
+        total += section;
+        section = 0;
+        number = 0;
+      } else {
+        if (number == 0) number = 1;
+        section += number * unit;
+        number = 0;
+      }
+    }
+    if (!hasDigit) return null;
+    return total + section + number;
+  }
+
+  static Map<String, Object?> _readConfigMap(Map<String, Object?> data) {
+    final raw = data['readConfig'];
+    if (raw is Map) {
+      final map = raw.map((key, value) => MapEntry(key.toString(), value));
+      data['readConfig'] = map;
+      return map;
+    }
+    final map = <String, Object?>{'useReplaceRule': false, 'reverseToc': false};
+    data['readConfig'] = map;
+    return map;
   }
 
   static String _str(List<Object?> args, int index) {
@@ -1736,15 +1725,17 @@ class LegadoJsHost {
   static Map<String, String> _variableMap(Map<String, Object?> data) {
     final raw = data['variable'];
     if (raw is Map) {
-      return raw
-          .map((key, value) => MapEntry(key.toString(), value.toString()));
+      return raw.map(
+        (key, value) => MapEntry(key.toString(), value.toString()),
+      );
     }
     if (raw is String && raw.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
-          return decoded
-              .map((key, value) => MapEntry(key.toString(), value.toString()));
+          return decoded.map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          );
         }
       } catch (_) {
         // 非 JSON 变量字符串。

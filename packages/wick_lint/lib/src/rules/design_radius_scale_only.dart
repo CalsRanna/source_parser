@@ -35,12 +35,12 @@ class DesignRadiusScaleOnlyRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
+  static const _scale = {0, 4, 8, 12, 16, 20, 28, 9999};
 
   final DesignRadiusScaleOnlyRule rule;
   final RuleContext context;
 
-  static const _scale = {0, 4, 8, 12, 16, 20, 28, 9999};
+  _Visitor(this.rule, this.context);
 
   @override
   void visitMethodInvocation(MethodInvocation node) {

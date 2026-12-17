@@ -1,26 +1,21 @@
 import 'package:flutter/material.dart';
 
-/// M3 Window Size Classes（DESIGN.md §5.2）。
-enum M3EWindowSize { compact, medium, expanded }
-
 class M3EBreakpoints {
   static const double medium = 600;
   static const double expanded = 840;
   static const double expandedContentMaxWidth = 840;
   static const double mediumContentMaxWidth = 720;
 
-  static M3EWindowSize of(double width) {
-    if (width >= expanded) return M3EWindowSize.expanded;
-    if (width >= medium) return M3EWindowSize.medium;
-    return M3EWindowSize.compact;
-  }
-
-  static M3EWindowSize ofContext(BuildContext context) =>
-      of(MediaQuery.sizeOf(context).width);
-
-  /// 页面左右安全边距：Compact 16dp / Medium & Expanded 24dp。
-  static double horizontalPadding(double width) {
-    return of(width) == M3EWindowSize.compact ? 16 : 24;
+  /// 列表/表单页面内容最大宽度（Compact 不限宽）。
+  static double? contentMaxWidth(double width) {
+    switch (of(width)) {
+      case M3EWindowSize.compact:
+        return null;
+      case M3EWindowSize.medium:
+        return mediumContentMaxWidth;
+      case M3EWindowSize.expanded:
+        return expandedContentMaxWidth;
+    }
   }
 
   /// 书架网格列数：Compact 3 / Medium 5 / Expanded 自适应约 116dp 一列（6~8）。
@@ -36,17 +31,19 @@ class M3EBreakpoints {
     }
   }
 
-  /// 列表/表单页面内容最大宽度（Compact 不限宽）。
-  static double? contentMaxWidth(double width) {
-    switch (of(width)) {
-      case M3EWindowSize.compact:
-        return null;
-      case M3EWindowSize.medium:
-        return mediumContentMaxWidth;
-      case M3EWindowSize.expanded:
-        return expandedContentMaxWidth;
-    }
+  /// 页面左右安全边距：Compact 16dp / Medium & Expanded 24dp。
+  static double horizontalPadding(double width) {
+    return of(width) == M3EWindowSize.compact ? 16 : 24;
   }
+
+  static M3EWindowSize of(double width) {
+    if (width >= expanded) return M3EWindowSize.expanded;
+    if (width >= medium) return M3EWindowSize.medium;
+    return M3EWindowSize.compact;
+  }
+
+  static M3EWindowSize ofContext(BuildContext context) =>
+      of(MediaQuery.sizeOf(context).width);
 }
 
 class M3EResponsiveContent extends StatelessWidget {
@@ -68,3 +65,6 @@ class M3EResponsiveContent extends StatelessWidget {
     );
   }
 }
+
+/// M3 Window Size Classes（DESIGN.md §5.2）。
+enum M3EWindowSize { compact, medium, expanded }

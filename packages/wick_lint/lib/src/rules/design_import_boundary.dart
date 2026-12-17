@@ -38,16 +38,22 @@ class DesignImportBoundaryRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
-  final DesignImportBoundaryRule rule;
-  final RuleContext context;
-
   static const _blocked = [
     'package:material_new_shapes/',
     'package:motor/',
     'package:dynamic_color/',
   ];
+
+  final DesignImportBoundaryRule rule;
+  final RuleContext context;
+
+  _Visitor(this.rule, this.context);
+
+  @override
+  void visitExportDirective(ExportDirective node) => _check(node);
+
+  @override
+  void visitImportDirective(ImportDirective node) => _check(node);
 
   void _check(UriBasedDirective node) {
     final path = context.currentUnit?.file.path ?? '';
@@ -66,10 +72,4 @@ class _Visitor extends SimpleAstVisitor<void> {
       rule.reportAtNode(node, arguments: [uri]);
     }
   }
-
-  @override
-  void visitImportDirective(ImportDirective node) => _check(node);
-
-  @override
-  void visitExportDirective(ExportDirective node) => _check(node);
 }

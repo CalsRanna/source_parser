@@ -308,10 +308,7 @@ class AnalyzeByJsoup {
     // 部分书源在列表项字段上直接写从文档根开始的绝对 CSS 选择器，
     // 例如 `html > body > div.searchbook > ...`。列表项元素已位于
     // 该路径末端，去掉公共 html/body 前缀后从当前元素重新选择。
-    final prefix = RegExp(
-      r'^html\s*>\s*body\s*>\s*',
-      caseSensitive: false,
-    );
+    final prefix = RegExp(r'^html\s*>\s*body\s*>\s*', caseSensitive: false);
     final match = prefix.firstMatch(trimmed);
     if (match == null) return matched;
     final reduced = trimmed.substring(match.end).trim();
@@ -321,14 +318,6 @@ class AnalyzeByJsoup {
 
   static bool _hasCssPrefix(String rule) =>
       rule.trim().toLowerCase().startsWith('@css:');
-
-  static String _stripCssPrefix(String rule) {
-    final trimmed = rule.trim();
-    if (trimmed.toLowerCase().startsWith('@css:')) {
-      return trimmed.substring(5).trim();
-    }
-    return trimmed;
-  }
 
   static dom.Element _parse(Object doc) {
     if (doc is dom.Element) return doc;
@@ -350,6 +339,14 @@ class AnalyzeByJsoup {
 
   static dom.Element _rootOf(dom.Document document) {
     return document.documentElement ?? dom.Element.tag('html');
+  }
+
+  static String _stripCssPrefix(String rule) {
+    final trimmed = rule.trim();
+    if (trimmed.toLowerCase().startsWith('@css:')) {
+      return trimmed.substring(5).trim();
+    }
+    return trimmed;
   }
 }
 
@@ -442,8 +439,9 @@ class _ElementsSingle {
     }
 
     // 阅读原有写法：tag.li.0、tag.li.-1:3、tag.li!0:3
-    final suffix =
-        RegExp(r'([.!])\s*(-?\d+(?:\s*:\s*-?\d+)*)\s*$').firstMatch(rus);
+    final suffix = RegExp(
+      r'([.!])\s*(-?\d+(?:\s*:\s*-?\d+)*)\s*$',
+    ).firstMatch(rus);
     if (suffix != null) {
       split = suffix.group(1)!;
       beforeRule = rus.substring(0, suffix.start);
@@ -477,8 +475,9 @@ class _ElementsSingle {
               .where((item) => item.isNotEmpty)
               .toList();
           final matched = _inclusive(temp, (e) {
-            final ownClasses =
-                e.className.split(RegExp(r'\s+')).where((c) => c.isNotEmpty);
+            final ownClasses = e.className
+                .split(RegExp(r'\s+'))
+                .where((c) => c.isNotEmpty);
             return classes.every(ownClasses.contains);
           });
           return matched;

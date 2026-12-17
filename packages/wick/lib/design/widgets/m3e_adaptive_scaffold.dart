@@ -3,18 +3,6 @@ import 'package:flutter/material.dart';
 import '../foundation/m3e_breakpoints.dart';
 import '../foundation/m3e_context_ext.dart';
 
-class M3EDestination {
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-
-  const M3EDestination({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-  });
-}
-
 /// 响应式导航外壳（DESIGN.md §5.2 / §7.1）：
 /// Compact 底部 NavigationBar（带标签）；Medium/Expanded 左侧 NavigationRail。
 class M3EAdaptiveScaffold extends StatelessWidget {
@@ -84,4 +72,16 @@ class M3EAdaptiveScaffold extends StatelessWidget {
       floatingActionButton: floatingActionButton,
     );
   }
+}
+
+class M3EDestination {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+
+  const M3EDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
 }

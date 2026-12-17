@@ -1,59 +1,8 @@
 import 'dart:convert';
 
-import 'package:shelf/shelf.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shelf/shelf.dart';
 import 'package:wick_source/wick_source.dart';
-
-class _MemorySourceRepository implements SourceRepository {
-  final Map<int, Map<String, dynamic>> _store = {};
-  int _nextId = 1;
-
-  @override
-  Future<List<Map<String, dynamic>>> getAllSources() async =>
-      _store.values.toList();
-
-  @override
-  Future<bool> existsById(int id) async => _store.containsKey(id);
-
-  @override
-  Future<bool> existsByNameAndUrl(String name, String url) async =>
-      _store.values.any((s) => s['name'] == name && s['url'] == url);
-
-  @override
-  Future<Map<String, dynamic>> getSourceById(int id) async =>
-      Map<String, dynamic>.from(_store[id]!);
-
-  @override
-  Future<Map<String, dynamic>> addSource(Map<String, dynamic> json) async {
-    final id = _nextId++;
-    final stored = {...json, 'id': id};
-    _store[id] = stored;
-    return stored;
-  }
-
-  @override
-  Future<Map<String, dynamic>> updateSource(
-    int id,
-    Map<String, dynamic> json,
-  ) async {
-    final updated = {..._store[id]!, ...json, 'id': id};
-    _store[id] = updated;
-    return updated;
-  }
-
-  @override
-  Future<void> deleteSource(int id) async {
-    _store.remove(id);
-  }
-}
-
-Request _request(String method, String path, {Object? body}) {
-  return Request(
-    method,
-    Uri.parse('http://localhost:8080$path'),
-    body: body == null ? null : jsonEncode(body),
-  );
-}
 
 void main() {
   late _MemorySourceRepository repository;
@@ -69,10 +18,11 @@ void main() {
 
   test('CRUD /api/source', () async {
     final created = await handler(
-      _request('POST', '/api/source', body: {
-        'name': '测试源',
-        'url': 'https://example.com',
-      }),
+      _request(
+        'POST',
+        '/api/source',
+        body: {'name': '测试源', 'url': 'https://example.com'},
+      ),
     );
     expect(created.statusCode, 201);
     final createdJson = jsonDecode(await created.readAsString()) as Map;
@@ -80,16 +30,16 @@ void main() {
     expect(createdJson['name'], '测试源');
 
     final duplicate = await handler(
-      _request('POST', '/api/source', body: {
-        'name': '测试源',
-        'url': 'https://example.com',
-      }),
+      _request(
+        'POST',
+        '/api/source',
+        body: {'name': '测试源', 'url': 'https://example.com'},
+      ),
     );
     expect(duplicate.statusCode, 500);
-    expect(
-      jsonDecode(await duplicate.readAsString()),
-      {'message': 'Source already exists'},
-    );
+    expect(jsonDecode(await duplicate.readAsString()), {
+      'message': 'Source already exists',
+    });
 
     final list = await handler(_request('GET', '/api/source'));
     expect(list.statusCode, 200);
@@ -114,10 +64,9 @@ void main() {
 
     final deleteMissing = await handler(_request('DELETE', '/api/source/1'));
     expect(deleteMissing.statusCode, 500);
-    expect(
-      jsonDecode(await deleteMissing.readAsString()),
-      {'message': 'Source not found'},
-    );
+    expect(jsonDecode(await deleteMissing.readAsString()), {
+      'message': 'Source not found',
+    });
   });
 
   test('CORS 响应头与 OPTIONS 预检', () async {
@@ -126,4 +75,55 @@ void main() {
     expect(response.headers['access-control-allow-origin'], '*');
     expect(response.headers['access-control-allow-methods'], contains('POST'));
   });
+}
+
+Request _request(String method, String path, {Object? body}) {
+  return Request(
+    method,
+    Uri.parse('http://localhost:8080$path'),
+    body: body == null ? null : jsonEncode(body),
+  );
+}
+
+class _MemorySourceRepository implements SourceRepository {
+  final Map<int, Map<String, dynamic>> _store = {};
+  int _nextId = 1;
+
+  @override
+  Future<Map<String, dynamic>> addSource(Map<String, dynamic> json) async {
+    final id = _nextId++;
+    final stored = {...json, 'id': id};
+    _store[id] = stored;
+    return stored;
+  }
+
+  @override
+  Future<void> deleteSource(int id) async {
+    _store.remove(id);
+  }
+
+  @override
+  Future<bool> existsById(int id) async => _store.containsKey(id);
+
+  @override
+  Future<bool> existsByNameAndUrl(String name, String url) async =>
+      _store.values.any((s) => s['name'] == name && s['url'] == url);
+
+  @override
+  Future<List<Map<String, dynamic>>> getAllSources() async =>
+      _store.values.toList();
+
+  @override
+  Future<Map<String, dynamic>> getSourceById(int id) async =>
+      Map<String, dynamic>.from(_store[id]!);
+
+  @override
+  Future<Map<String, dynamic>> updateSource(
+    int id,
+    Map<String, dynamic> json,
+  ) async {
+    final updated = {..._store[id]!, ...json, 'id': id};
+    _store[id] = updated;
+    return updated;
+  }
 }

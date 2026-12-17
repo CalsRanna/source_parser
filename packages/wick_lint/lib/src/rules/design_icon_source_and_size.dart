@@ -37,27 +37,16 @@ class DesignIconSourceAndSizeRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
+  static const _sizeScale = {14, 16, 18, 20, 24, 28, 32};
 
   final DesignIconSourceAndSizeRule rule;
   final RuleContext context;
 
-  static const _sizeScale = {14, 16, 18, 20, 24, 28, 32};
+  _Visitor(this.rule, this.context);
 
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
     return isDesignManagedPath(path);
-  }
-
-  @override
-  void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (!_isManaged) return;
-    if (node.prefix.name == 'Icons' || node.prefix.name == 'CupertinoIcons') {
-      rule.reportAtNode(
-        node,
-        arguments: ['使用了 ${node.prefix.name}.${node.identifier.name}'],
-      );
-    }
   }
 
   @override
@@ -71,6 +60,17 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (value == null) return;
     if (!_sizeScale.contains(value)) {
       rule.reportAtNode(size, arguments: ['图标尺寸 $value 不在标准阶梯内']);
+    }
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (!_isManaged) return;
+    if (node.prefix.name == 'Icons' || node.prefix.name == 'CupertinoIcons') {
+      rule.reportAtNode(
+        node,
+        arguments: ['使用了 ${node.prefix.name}.${node.identifier.name}'],
+      );
     }
   }
 }

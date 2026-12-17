@@ -34,10 +34,10 @@ class DesignNavLabelsVisibleRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
   final DesignNavLabelsVisibleRule rule;
+
   final RuleContext context;
+  _Visitor(this.rule, this.context);
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {

@@ -66,13 +66,13 @@ class AnalyzeRule implements LegadoJsRuleBridge {
     Map<String, Object?> jsBindings = const {},
     Map<String, String> context = const {},
     String jsLib = '',
-  })  : _content = content ?? '',
-        _baseUrl = baseUrl,
-        variables = variables ?? LegadoVariableStore(),
-        _jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
-        _jsBindings = Map<String, Object?>.from(jsBindings),
-        _context = Map<String, String>.from(context),
-        _jsLib = jsLib {
+  }) : _content = content ?? '',
+       _baseUrl = baseUrl,
+       variables = variables ?? LegadoVariableStore(),
+       _jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
+       _jsBindings = Map<String, Object?>.from(jsBindings),
+       _context = Map<String, String>.from(context),
+       _jsLib = jsLib {
     _isJson = _detectJson(_content);
   }
 
@@ -533,8 +533,11 @@ class AnalyzeRule implements LegadoJsRuleBridge {
         }
       }
       ruleList.add(
-        _SourceRule(matcher.group(2) ?? matcher.group(1) ?? '', AnalyzeMode.js,
-            _isJson),
+        _SourceRule(
+          matcher.group(2) ?? matcher.group(1) ?? '',
+          AnalyzeMode.js,
+          _isJson,
+        ),
       );
       start = matcher.end;
     }
@@ -547,8 +550,9 @@ class AnalyzeRule implements LegadoJsRuleBridge {
           ruleList.add(_SourceRule(tmp, mMode, _isJson));
         }
       }
-      ruleList
-          .add(_SourceRule(matcher.group(1) ?? '', AnalyzeMode.webJs, _isJson));
+      ruleList.add(
+        _SourceRule(matcher.group(1) ?? '', AnalyzeMode.webJs, _isJson),
+      );
       start = matcher.end;
     }
 
@@ -566,9 +570,7 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   String _webJsResult(String jsStr, Object? result) {
     final runtime = _jsRuntime;
     if (runtime is! LegadoJsReplayMemo) {
-      throw const LegadoJsUnsupportedException(
-        '当前 JS 运行时暂不支持 @webJs 规则',
-      );
+      throw const LegadoJsUnsupportedException('当前 JS 运行时暂不支持 @webJs 规则');
     }
     final replay = runtime as LegadoJsReplayMemo;
     final params = <String, Object?>{
@@ -705,7 +707,10 @@ class AnalyzeRule implements LegadoJsRuleBridge {
   }
 
   static String _replaceAllWith(
-      RegExp regex, String input, String replacement) {
+    RegExp regex,
+    String input,
+    String replacement,
+  ) {
     return input.replaceAllMapped(
       regex,
       (match) => _expandReplacement(match, replacement),
@@ -804,8 +809,11 @@ class _SourceRule {
   final Map<String, String> putMap = {};
   final List<String> ruleParam = [];
   final List<int> ruleType = [];
-  _SourceRule(String ruleStr,
-      [AnalyzeMode mode = AnalyzeMode.defaultMode, bool isJson = false]) {
+  _SourceRule(
+    String ruleStr, [
+    AnalyzeMode mode = AnalyzeMode.defaultMode,
+    bool isJson = false,
+  ]) {
     var currentMode = mode;
     var rule = '';
     if (currentMode == AnalyzeMode.js || currentMode == AnalyzeMode.regex) {
@@ -895,7 +903,7 @@ class _SourceRule {
           final param = ruleParam[index];
           if (_isRule(param)) {
             final ruleList = [
-              _SourceRule(param, AnalyzeMode.defaultMode, analyzeRule._isJson)
+              _SourceRule(param, AnalyzeMode.defaultMode, analyzeRule._isJson),
             ];
             pieces.add(analyzeRule._getStringByRules(ruleList));
           } else {

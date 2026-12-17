@@ -27,25 +27,6 @@ class ExploreListViewModel {
     hasMore.value = books.isNotEmpty && exploreUrlSupportsPaging(categoryKey);
   }
 
-  /// 重新加载第一页，返回是否成功。
-  Future<bool> reload() async {
-    final loader = _loader;
-    if (loader == null || _categoryKey.isEmpty) return false;
-    loadingMore.value = true;
-    try {
-      final firstPage = await loader(_categoryKey, 1);
-      if (firstPage.isEmpty) return false;
-      books.value = List.of(firstPage);
-      currentPage = 1;
-      hasMore.value = hasMore.value || exploreUrlSupportsPaging(_categoryKey);
-      return true;
-    } catch (_) {
-      return false;
-    } finally {
-      loadingMore.value = false;
-    }
-  }
-
   /// 加载下一页，返回是否仍有更多数据。
   Future<bool> loadMore() async {
     final loader = _loader;
@@ -74,6 +55,25 @@ class ExploreListViewModel {
       return hasMore.value;
     } catch (_) {
       return hasMore.value;
+    } finally {
+      loadingMore.value = false;
+    }
+  }
+
+  /// 重新加载第一页，返回是否成功。
+  Future<bool> reload() async {
+    final loader = _loader;
+    if (loader == null || _categoryKey.isEmpty) return false;
+    loadingMore.value = true;
+    try {
+      final firstPage = await loader(_categoryKey, 1);
+      if (firstPage.isEmpty) return false;
+      books.value = List.of(firstPage);
+      currentPage = 1;
+      hasMore.value = hasMore.value || exploreUrlSupportsPaging(_categoryKey);
+      return true;
+    } catch (_) {
+      return false;
     } finally {
       loadingMore.value = false;
     }

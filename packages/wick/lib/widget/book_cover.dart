@@ -27,34 +27,6 @@ class _BookCoverState extends State<BookCover> {
   Future<Uint8List?>? _decodedFuture;
 
   @override
-  void initState() {
-    super.initState();
-    _prepareDecoder();
-  }
-
-  @override
-  void didUpdateWidget(covariant BookCover oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final url = widget.url.trim();
-    if (oldWidget.url != widget.url ||
-        (_decodedFuture == null &&
-            url.isNotEmpty &&
-            LegadoSourceEngine.instance.hasCoverDecoder(url))) {
-      _prepareDecoder();
-    }
-  }
-
-  void _prepareDecoder() {
-    final url = widget.url.trim();
-    final engine = LegadoSourceEngine.instance;
-    if (url.isNotEmpty && engine.hasCoverDecoder(url)) {
-      _decodedFuture = engine.loadCoverBytes(url);
-    } else {
-      _decodedFuture = null;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final defaultCover = Image.asset(
@@ -108,5 +80,33 @@ class _BookCoverState extends State<BookCover> {
         ),
       ),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant BookCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final url = widget.url.trim();
+    if (oldWidget.url != widget.url ||
+        (_decodedFuture == null &&
+            url.isNotEmpty &&
+            LegadoSourceEngine.instance.hasCoverDecoder(url))) {
+      _prepareDecoder();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _prepareDecoder();
+  }
+
+  void _prepareDecoder() {
+    final url = widget.url.trim();
+    final engine = LegadoSourceEngine.instance;
+    if (url.isNotEmpty && engine.hasCoverDecoder(url)) {
+      _decodedFuture = engine.loadCoverBytes(url);
+    } else {
+      _decodedFuture = null;
+    }
   }
 }

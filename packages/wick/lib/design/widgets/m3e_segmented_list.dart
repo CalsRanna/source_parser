@@ -4,18 +4,83 @@ import '../foundation/m3e_color_tokens.dart';
 import '../foundation/m3e_context_ext.dart';
 import '../foundation/m3e_shapes.dart';
 
+class M3EBadge extends StatelessWidget {
+  final String label;
+  final M3EBadgeTone tone;
+  final bool tiny;
+  final Widget? leadingIcon;
+
+  const M3EBadge(
+    this.label, {
+    super.key,
+    this.tone = M3EBadgeTone.tertiary,
+    this.tiny = false,
+    this.leadingIcon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    late final Color bg;
+    late final Color fg;
+    switch (tone) {
+      case M3EBadgeTone.primary:
+        bg = colors.primaryContainer;
+        fg = colors.onPrimaryContainer;
+      case M3EBadgeTone.secondary:
+        bg = colors.secondaryContainer;
+        fg = colors.onSecondaryContainer;
+      case M3EBadgeTone.tertiary:
+        bg = colors.tertiaryContainer;
+        fg = colors.onTertiaryContainer;
+      case M3EBadgeTone.error:
+        bg = colors.errorContainer;
+        fg = colors.onErrorContainer;
+      case M3EBadgeTone.neutral:
+        bg = motion.eInk ? colors.surface : colors.surfaceContainerHigh;
+        fg = colors.onSurfaceVariant;
+    }
+    final style =
+        (tiny
+                ? context.m3eText.labelSmallEmphasized
+                : context.m3eText.labelMediumEmphasized)
+            .copyWith(color: fg);
+    return Container(
+      height: tiny ? 18 : 22,
+      padding: EdgeInsets.symmetric(horizontal: tiny ? 6 : 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(9999),
+        border: motion.eInk ? Border.all(color: colors.outline) : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leadingIcon != null) ...[
+            IconTheme.merge(
+              data: IconThemeData(color: fg, size: 14),
+              child: leadingIcon!,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Text(label, style: style, maxLines: 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// 胶囊/徽章（Badge 等价物，带 Emphasized 文字）。
+enum M3EBadgeTone { primary, secondary, tertiary, neutral, error }
+
 /// 设计规范眉标（labelLargeEmphasized + primary）。
 class M3ESectionLabel extends StatelessWidget {
   final String label;
   final Widget? trailing;
   final EdgeInsetsGeometry? padding;
 
-  const M3ESectionLabel(
-    this.label, {
-    super.key,
-    this.trailing,
-    this.padding,
-  });
+  const M3ESectionLabel(this.label, {super.key, this.trailing, this.padding});
 
   @override
   Widget build(BuildContext context) {
@@ -27,13 +92,50 @@ class M3ESectionLabel extends StatelessWidget {
     return Padding(
       padding:
           padding ??
-          EdgeInsets.fromLTRB(context.m3eHorizontalPadding, 18, context.m3eHorizontalPadding, 8),
+          EdgeInsets.fromLTRB(
+            context.m3eHorizontalPadding,
+            18,
+            context.m3eHorizontalPadding,
+            8,
+          ),
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
           if (trailing != null) trailing!,
         ],
       ),
+    );
+  }
+}
+
+/// 列表项统一的前置圆形图标底托（seg-lead）。
+class M3ESegmentedLead extends StatelessWidget {
+  final IconData icon;
+  final bool selected;
+  final double size;
+
+  const M3ESegmentedLead({
+    super.key,
+    required this.icon,
+    this.selected = false,
+    this.size = 38,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final fg = selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+    final bg = selected
+        ? M3EColorTokens.applyOpacity(colors.onSecondaryContainer, 0.14)
+        : (motion.eInk
+              ? M3EColorTokens.transparent
+              : M3EColorTokens.applyOpacity(colors.onSurface, 0.05));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(icon, size: 20, color: fg),
     );
   }
 }
@@ -72,9 +174,7 @@ class M3ESegmentedListSection extends StatelessWidget {
       if (child is M3ESegmentedListTile) {
         tiles.add(child._withShape(radius));
       } else {
-        tiles.add(
-          ClipRRect(borderRadius: radius, child: child),
-        );
+        tiles.add(ClipRRect(borderRadius: radius, child: child));
       }
     }
     final list = Column(
@@ -146,6 +246,9 @@ class M3ESegmentedListTile extends StatefulWidget {
     this.minHeight = 56,
   }) : borderRadius = borderRadius;
 
+  @override
+  State<M3ESegmentedListTile> createState() => _M3ESegmentedListTileState();
+
   M3ESegmentedListTile _withShape(BorderRadius radius) {
     return M3ESegmentedListTile._shape(
       borderRadius: radius,
@@ -162,9 +265,64 @@ class M3ESegmentedListTile extends StatefulWidget {
       minHeight: minHeight,
     );
   }
+}
+
+/// 通用小卡片容器（大圆角 + Surface 层级 + E-Ink 1dp 描边）。
+class M3ESurfaceCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+  final Color? color;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final bool selected;
+
+  const M3ESurfaceCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin,
+    this.radius = M3ERadius.largeIncreased,
+    this.color,
+    this.onTap,
+    this.onLongPress,
+    this.selected = false,
+  });
 
   @override
-  State<M3ESegmentedListTile> createState() => _M3ESegmentedListTileState();
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final bg =
+        color ??
+        (selected
+            ? colors.secondaryContainer
+            : (motion.eInk ? colors.surface : colors.surfaceContainerLow));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: motion.eInk
+          ? BorderSide(color: colors.outline, width: 1)
+          : BorderSide.none,
+    );
+    final content = Padding(padding: padding, child: child);
+    final card = Material(
+      color: bg,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      child: onTap == null && onLongPress == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              borderRadius: BorderRadius.circular(radius),
+              child: content,
+            ),
+    );
+    if (margin != null) return Padding(padding: margin!, child: card);
+    return card;
+  }
 }
 
 class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
@@ -182,7 +340,9 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
     final background = selected
         ? colors.secondaryContainer
         : (eInk ? colors.surface : colors.surfaceContainerLow);
-    final foreground = selected ? colors.onSecondaryContainer : colors.onSurface;
+    final foreground = selected
+        ? colors.onSecondaryContainer
+        : colors.onSurface;
     final secondary = selected
         ? colors.onSecondaryContainer
         : colors.onSurfaceVariant;
@@ -194,7 +354,8 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
     final hasSubtitle = widget.subtitle != null || widget.subtitleText != null;
     final titleWidget =
         widget.title ?? Text(widget.titleText ?? '', style: titleStyle);
-    final subtitleWidget = widget.subtitle ??
+    final subtitleWidget =
+        widget.subtitle ??
         (widget.subtitleText != null
             ? Text(widget.subtitleText!, style: subStyle)
             : null);
@@ -233,7 +394,9 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
 
     final body = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: hasSubtitle ? (widget.minHeight < 72 ? 72 : widget.minHeight) : widget.minHeight,
+        minHeight: hasSubtitle
+            ? (widget.minHeight < 72 ? 72 : widget.minHeight)
+            : widget.minHeight,
       ),
       child: Padding(
         padding:
@@ -274,163 +437,5 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
       ),
     );
     return decorated;
-  }
-}
-
-/// 列表项统一的前置圆形图标底托（seg-lead）。
-class M3ESegmentedLead extends StatelessWidget {
-  final IconData icon;
-  final bool selected;
-  final double size;
-
-  const M3ESegmentedLead({
-    super.key,
-    required this.icon,
-    this.selected = false,
-    this.size = 38,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final fg = selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
-    final bg = selected
-        ? M3EColorTokens.applyOpacity(colors.onSecondaryContainer, 0.14)
-        : (motion.eInk
-              ? M3EColorTokens.transparent
-              : M3EColorTokens.applyOpacity(colors.onSurface, 0.05));
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-      child: Icon(icon, size: 20, color: fg),
-    );
-  }
-}
-
-/// 通用小卡片容器（大圆角 + Surface 层级 + E-Ink 1dp 描边）。
-class M3ESurfaceCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final EdgeInsetsGeometry? margin;
-  final double radius;
-  final Color? color;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  final bool selected;
-
-  const M3ESurfaceCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.margin,
-    this.radius = M3ERadius.largeIncreased,
-    this.color,
-    this.onTap,
-    this.onLongPress,
-    this.selected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    final bg = color ??
-        (selected
-            ? colors.secondaryContainer
-            : (motion.eInk ? colors.surface : colors.surfaceContainerLow));
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-      side: motion.eInk
-          ? BorderSide(color: colors.outline, width: 1)
-          : BorderSide.none,
-    );
-    final content = Padding(padding: padding, child: child);
-    final card = Material(
-      color: bg,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      child: onTap == null && onLongPress == null
-          ? content
-          : InkWell(
-              onTap: onTap,
-              onLongPress: onLongPress,
-              borderRadius: BorderRadius.circular(radius),
-              child: content,
-            ),
-    );
-    if (margin != null) return Padding(padding: margin!, child: card);
-    return card;
-  }
-}
-
-/// 胶囊/徽章（Badge 等价物，带 Emphasized 文字）。
-enum M3EBadgeTone { primary, secondary, tertiary, neutral, error }
-
-class M3EBadge extends StatelessWidget {
-  final String label;
-  final M3EBadgeTone tone;
-  final bool tiny;
-  final Widget? leadingIcon;
-
-  const M3EBadge(
-    this.label, {
-    super.key,
-    this.tone = M3EBadgeTone.tertiary,
-    this.tiny = false,
-    this.leadingIcon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final motion = context.m3eMotion;
-    late final Color bg;
-    late final Color fg;
-    switch (tone) {
-      case M3EBadgeTone.primary:
-        bg = colors.primaryContainer;
-        fg = colors.onPrimaryContainer;
-      case M3EBadgeTone.secondary:
-        bg = colors.secondaryContainer;
-        fg = colors.onSecondaryContainer;
-      case M3EBadgeTone.tertiary:
-        bg = colors.tertiaryContainer;
-        fg = colors.onTertiaryContainer;
-      case M3EBadgeTone.error:
-        bg = colors.errorContainer;
-        fg = colors.onErrorContainer;
-      case M3EBadgeTone.neutral:
-        bg = motion.eInk ? colors.surface : colors.surfaceContainerHigh;
-        fg = colors.onSurfaceVariant;
-    }
-    final style = (tiny
-            ? context.m3eText.labelSmallEmphasized
-            : context.m3eText.labelMediumEmphasized)
-        .copyWith(color: fg);
-    return Container(
-      height: tiny ? 18 : 22,
-      padding: EdgeInsets.symmetric(horizontal: tiny ? 6 : 8),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(9999),
-        border: motion.eInk ? Border.all(color: colors.outline) : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (leadingIcon != null) ...[
-            IconTheme.merge(
-              data: IconThemeData(color: fg, size: 14),
-              child: leadingIcon!,
-            ),
-            const SizedBox(width: 4),
-          ],
-          Text(label, style: style, maxLines: 1),
-        ],
-      ),
-    );
   }
 }

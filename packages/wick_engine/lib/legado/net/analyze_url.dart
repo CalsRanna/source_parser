@@ -82,10 +82,10 @@ class AnalyzeUrl {
     Map<String, String> extraParams = const {},
     this.userAgent = defaultUserAgent,
     this.jsLib = '',
-  })  : baseUrl = _stripUrlOptions(baseUrl),
-        jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
-        jsBindings = Map<String, Object?>.from(jsBindings),
-        extraParams = Map<String, String>.from(extraParams) {
+  }) : baseUrl = _stripUrlOptions(baseUrl),
+       jsRuntime = jsRuntime ?? const LegadoExpressionJsRuntime(),
+       jsBindings = Map<String, Object?>.from(jsBindings),
+       extraParams = Map<String, String>.from(extraParams) {
     _parseSourceHeader(header);
     _initUrl(rawUrl);
   }
@@ -145,8 +145,9 @@ class AnalyzeUrl {
 
   void _analyzeUrl() {
     final urlMatcher = _paramPattern.firstMatch(ruleUrl);
-    final urlNoOption =
-        urlMatcher != null ? ruleUrl.substring(0, urlMatcher.start) : ruleUrl;
+    final urlNoOption = urlMatcher != null
+        ? ruleUrl.substring(0, urlMatcher.start)
+        : ruleUrl;
     url = LegadoUrlUtils.absoluteUrl(baseUrl, urlNoOption);
     final parsedBase = LegadoUrlUtils.baseUrlOf(url);
     if (parsedBase != null) baseUrl = parsedBase;
@@ -162,8 +163,9 @@ class AnalyzeUrl {
       } catch (_) {
         // 选项 JSON 损坏时按普通 URL 处理。
       }
-      final parsedOption =
-          optionJson == null ? null : LegadoUrlOption.fromJson(optionJson);
+      final parsedOption = optionJson == null
+          ? null
+          : LegadoUrlOption.fromJson(optionJson);
       if (parsedOption != null) {
         option = parsedOption;
         final optionMethod = parsedOption.method;
@@ -214,8 +216,11 @@ class AnalyzeUrl {
     } else {
       final pos = url.indexOf('?');
       if (pos != -1) {
-        encodedQuery =
-            _encodeParams(url.substring(pos + 1), charset, isQuery: true);
+        encodedQuery = _encodeParams(
+          url.substring(pos + 1),
+          charset,
+          isQuery: true,
+        );
         urlNoQuery = url.substring(0, pos);
       }
     }
@@ -408,7 +413,8 @@ class AnalyzeUrl {
     final sb = StringBuffer();
     for (final rune in query.runes) {
       final char = String.fromCharCode(rune);
-      final kept = (rune < 128 &&
+      final kept =
+          (rune < 128 &&
               (_isAlnum(rune) ||
                   '-._~'.contains(char) ||
                   _rfc3986KeptRunes.contains(char))) ||
@@ -619,8 +625,10 @@ class LegadoUrlOption {
     if (text.isEmpty) return null;
     final ms = int.tryParse(text);
     if (ms != null) return Duration(milliseconds: ms);
-    final match =
-        RegExp(r'^(\d+(?:\.\d+)?)\s*s$', caseSensitive: false).firstMatch(text);
+    final match = RegExp(
+      r'^(\d+(?:\.\d+)?)\s*s$',
+      caseSensitive: false,
+    ).firstMatch(text);
     if (match != null) {
       return Duration(
         milliseconds: (double.parse(match.group(1)!) * 1000).round(),

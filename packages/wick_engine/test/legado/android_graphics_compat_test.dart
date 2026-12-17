@@ -61,45 +61,42 @@ void main() {
 ''',
       {'result': png.toList()},
     );
-    expect(
-      result,
-      [
-        4,
-        2,
-        255,
-        0,
-        0,
-        255,
-        0,
-        255,
-        0,
-        255,
-        0,
-        0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        0,
-        0,
-        0,
-        255,
-        128,
-        64,
-        32,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-      ],
-    );
+    expect(result, [
+      4,
+      2,
+      255,
+      0,
+      0,
+      255,
+      0,
+      255,
+      0,
+      255,
+      0,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      0,
+      0,
+      0,
+      255,
+      128,
+      64,
+      32,
+      255,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+    ]);
   });
 
   test('BitmapFactory.decodeStream 从 ByteArrayInputStream 解码', () {
@@ -125,15 +122,12 @@ void main() {
 
   test('BitmapFactory 对非法数据返回 null', () {
     final runtime = createRuntime();
-    final result = runtime.evaluate(
-      r'''
+    final result = runtime.evaluate(r'''
 (function(){
   return Packages.android.graphics.BitmapFactory.decodeByteArray(
     [1, 2, 3, 4], 0, 4);
 })()
-''',
-      {},
-    );
+''', {});
     expect(result, isNull);
   });
 
@@ -185,8 +179,9 @@ void main() {
     expect(raw, isA<List>());
     final list = raw as List;
     expect(list[0], isTrue);
-    final outputBytes =
-        (list[1] as List).map((item) => (item as num).toInt() & 255).toList();
+    final outputBytes = (list[1] as List)
+        .map((item) => (item as num).toInt() & 255)
+        .toList();
     final decoded = img.decodeImage(Uint8List.fromList(outputBytes));
     expect(decoded, isNotNull);
     expect(decoded!.width, 2);
@@ -238,8 +233,7 @@ void main() {
 
   test('Bitmap copy/recycle/isRecycled 与 setPixel 兼容', () {
     final runtime = createRuntime();
-    final result = runtime.evaluate(
-      r'''
+    final result = runtime.evaluate(r'''
 (function(){
   var bmp = Packages.android.graphics.Bitmap.createBitmap(
     2, 2, Packages.android.graphics.Bitmap.Config.ARGB_8888);
@@ -256,10 +250,7 @@ void main() {
     recycled, bmp.isRecycled()
   ];
 })()
-''',
-      {},
-    );
+''', {});
     expect(result, [255, 0, 0, 255, 0, 0, true, true]);
   });
-
 }

@@ -15,6 +15,52 @@ class ProfileView extends StatefulWidget {
   State<ProfileView> createState() => _ProfileViewState();
 }
 
+class _ProfileHero extends StatelessWidget {
+  final int bookCount;
+  final int readChapters;
+  final double hours;
+  final int finished;
+
+  const _ProfileHero({
+    required this.bookCount,
+    required this.readChapters,
+    required this.hours,
+    required this.finished,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return M3ESurfaceCard(
+      color: colors.primaryContainer,
+      radius: M3ERadius.extraLarge,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: _Stat(value: '$bookCount', unit: '本', label: '在架藏书'),
+          ),
+          Expanded(
+            child: _Stat(value: '$readChapters', unit: '章', label: '已读章节'),
+          ),
+          Expanded(
+            child: _Stat(
+              value: hours >= 10
+                  ? hours.toStringAsFixed(0)
+                  : hours.toStringAsFixed(1),
+              unit: 'h',
+              label: '阅读时长',
+            ),
+          ),
+          Expanded(
+            child: _Stat(value: '$finished', unit: '本', label: '已读完'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileViewState extends State<ProfileView> {
   final viewModel = GetIt.instance.get<ProfileViewModel>();
   final bookshelfViewModel = GetIt.instance.get<BookshelfViewModel>();
@@ -29,7 +75,8 @@ class _ProfileViewState extends State<ProfileView> {
         (sum, book) => sum + (book.chapterIndex + 1),
       );
       final finished = books.where((book) {
-        return book.chapterCount > 0 && book.chapterIndex + 1 >= book.chapterCount;
+        return book.chapterCount > 0 &&
+            book.chapterIndex + 1 >= book.chapterCount;
       }).length;
       final hours = readChapters * 3 / 60;
 
@@ -106,7 +153,8 @@ class _ProfileViewState extends State<ProfileView> {
                       icon: HugeIcons.strokeRoundedLibrary,
                       title: '云阅读',
                       subtitle: '共享同一套书架、弹层与波浪进度',
-                      onTap: () => const CloudReaderBookshelfRoute().push(context),
+                      onTap: () =>
+                          const CloudReaderBookshelfRoute().push(context),
                     ),
                     _profileTile(
                       context,
@@ -169,6 +217,15 @@ class _ProfileViewState extends State<ProfileView> {
     });
   }
 
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+    if (bookshelfViewModel.books.value.isEmpty) {
+      bookshelfViewModel.initSignals();
+    }
+  }
+
   Widget _profileTile(
     BuildContext context, {
     required IconData icon,
@@ -188,56 +245,6 @@ class _ProfileViewState extends State<ProfileView> {
       onTap: onTap,
     );
   }
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-    if (bookshelfViewModel.books.value.isEmpty) {
-      bookshelfViewModel.initSignals();
-    }
-  }
-}
-
-class _ProfileHero extends StatelessWidget {
-  final int bookCount;
-  final int readChapters;
-  final double hours;
-  final int finished;
-
-  const _ProfileHero({
-    required this.bookCount,
-    required this.readChapters,
-    required this.hours,
-    required this.finished,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    return M3ESurfaceCard(
-      color: colors.primaryContainer,
-      radius: M3ERadius.extraLarge,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(child: _Stat(value: '$bookCount', unit: '本', label: '在架藏书')),
-          Expanded(
-            child: _Stat(value: '$readChapters', unit: '章', label: '已读章节'),
-          ),
-          Expanded(
-            child: _Stat(
-              value: hours >= 10 ? hours.toStringAsFixed(0) : hours.toStringAsFixed(1),
-              unit: 'h',
-              label: '阅读时长',
-            ),
-          ),
-          Expanded(child: _Stat(value: '$finished', unit: '本', label: '已读完')),
-        ],
-      ),
-    );
-  }
-
 }
 
 class _Stat extends StatelessWidget {

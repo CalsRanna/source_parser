@@ -6,6 +6,101 @@ import 'package:dio/dio.dart';
 import 'package:wick_engine/legado/model/book_source.dart';
 import 'package:wick_engine/legado/net/charset_detector.dart';
 
+/// 从 JSON 文件加载的离线书源 + 响应夹具。
+class ReplayBundle {
+  final String name;
+  final int sourceIndex;
+  final Map<String, dynamic> sourceJson;
+  final Map<String, dynamic> expect;
+  final List<ReplayRoute> routes;
+
+  const ReplayBundle({
+    required this.name,
+    required this.sourceIndex,
+    required this.sourceJson,
+    required this.expect,
+    required this.routes,
+  });
+
+  factory ReplayBundle.fromFile(String path) {
+    final decoded = jsonDecode(File(path).readAsStringSync());
+    final map = Map<String, dynamic>.from(decoded as Map);
+    final rawSource = Map<String, dynamic>.from(map['source'] as Map);
+    final routes = <ReplayRoute>[];
+    final rawRoutes = map['responses'] as List? ?? const [];
+    for (final item in rawRoutes) {
+      routes.add(ReplayRoute.fromJson(Map<String, dynamic>.from(item as Map)));
+    }
+    final rawExpect = map['expect'];
+    return ReplayBundle(
+      name: map['name']?.toString() ?? path,
+      sourceIndex: (map['corpusIndex'] as num?)?.toInt() ?? -1,
+      sourceJson: rawSource,
+      expect: rawExpect is Map
+          ? Map<String, dynamic>.from(rawExpect)
+          : const <String, dynamic>{},
+      routes: routes,
+    );
+  }
+
+  LegadoBookSource toBookSource() => LegadoBookSource.fromJson(sourceJson);
+}
+
+/// Dio 离线回放适配器：按夹具路由返回响应，绝不访问真实网络。
+class ReplayHttpAdapter implements HttpClientAdapter {
+  final List<ReplayRoute> routes;
+  final List<ReplayRequest> requests = [];
+  final List<ReplayRequest> unmatched = [];
+
+  ReplayHttpAdapter(this.routes);
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final bytes = <int>[];
+    if (requestStream != null) {
+      await for (final chunk in requestStream) {
+        bytes.addAll(chunk);
+      }
+    }
+    final headers = <String, String>{};
+    options.headers.forEach((key, value) {
+      if (value != null) headers[key.toLowerCase()] = value.toString();
+    });
+    final uri = Uri.parse(options.uri.toString());
+    final request = ReplayRequest(
+      method: options.method.toUpperCase(),
+      url: options.uri.toString(),
+      headers: headers,
+      body: utf8.decode(bytes, allowMalformed: true),
+      uri: uri,
+    );
+    requests.add(request);
+    for (final route in routes) {
+      if (!route.matches(request)) continue;
+      return ResponseBody.fromBytes(
+        route.bytes,
+        route.status,
+        headers: route.headers,
+      );
+    }
+    unmatched.add(request);
+    return ResponseBody.fromBytes(
+      utf8.encode('未匹配回放夹具: ${request.method} ${request.url}'),
+      404,
+      headers: const {
+        'content-type': ['text/plain; charset=utf-8'],
+      },
+    );
+  }
+}
+
 /// 一次回放请求的快照（供测试断言方法、URL、Header 与请求体）。
 class ReplayRequest {
   final String method;
@@ -22,9 +117,9 @@ class ReplayRequest {
     required this.uri,
   });
 
-  String get path => uri.path;
-
   String get host => uri.host;
+
+  String get path => uri.path;
 
   Map<String, String> get query {
     return uri.queryParameters;
@@ -145,99 +240,4 @@ class ReplayRoute {
     }
     return true;
   }
-}
-
-/// 从 JSON 文件加载的离线书源 + 响应夹具。
-class ReplayBundle {
-  final String name;
-  final int sourceIndex;
-  final Map<String, dynamic> sourceJson;
-  final Map<String, dynamic> expect;
-  final List<ReplayRoute> routes;
-
-  const ReplayBundle({
-    required this.name,
-    required this.sourceIndex,
-    required this.sourceJson,
-    required this.expect,
-    required this.routes,
-  });
-
-  factory ReplayBundle.fromFile(String path) {
-    final decoded = jsonDecode(File(path).readAsStringSync());
-    final map = Map<String, dynamic>.from(decoded as Map);
-    final rawSource = Map<String, dynamic>.from(map['source'] as Map);
-    final routes = <ReplayRoute>[];
-    final rawRoutes = map['responses'] as List? ?? const [];
-    for (final item in rawRoutes) {
-      routes.add(ReplayRoute.fromJson(Map<String, dynamic>.from(item as Map)));
-    }
-    final rawExpect = map['expect'];
-    return ReplayBundle(
-      name: map['name']?.toString() ?? path,
-      sourceIndex: (map['corpusIndex'] as num?)?.toInt() ?? -1,
-      sourceJson: rawSource,
-      expect: rawExpect is Map
-          ? Map<String, dynamic>.from(rawExpect)
-          : const <String, dynamic>{},
-      routes: routes,
-    );
-  }
-
-  LegadoBookSource toBookSource() => LegadoBookSource.fromJson(sourceJson);
-}
-
-/// Dio 离线回放适配器：按夹具路由返回响应，绝不访问真实网络。
-class ReplayHttpAdapter implements HttpClientAdapter {
-  final List<ReplayRoute> routes;
-  final List<ReplayRequest> requests = [];
-  final List<ReplayRequest> unmatched = [];
-
-  ReplayHttpAdapter(this.routes);
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    final bytes = <int>[];
-    if (requestStream != null) {
-      await for (final chunk in requestStream) {
-        bytes.addAll(chunk);
-      }
-    }
-    final headers = <String, String>{};
-    options.headers.forEach((key, value) {
-      if (value != null) headers[key.toLowerCase()] = value.toString();
-    });
-    final uri = Uri.parse(options.uri.toString());
-    final request = ReplayRequest(
-      method: options.method.toUpperCase(),
-      url: options.uri.toString(),
-      headers: headers,
-      body: utf8.decode(bytes, allowMalformed: true),
-      uri: uri,
-    );
-    requests.add(request);
-    for (final route in routes) {
-      if (!route.matches(request)) continue;
-      return ResponseBody.fromBytes(
-        route.bytes,
-        route.status,
-        headers: route.headers,
-      );
-    }
-    unmatched.add(request);
-    return ResponseBody.fromBytes(
-      utf8.encode('未匹配回放夹具: ${request.method} ${request.url}'),
-      404,
-      headers: const {
-        'content-type': ['text/plain; charset=utf-8'],
-      },
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
 }

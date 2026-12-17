@@ -1,3 +1,7 @@
+/// 交互式 WebView 展示回调：用于 `startBrowserAwait` 等需要用户操作后返回的流程。
+typedef LegadoInteractiveWebViewHandler =
+    Future<LegadoWebViewResult> Function(LegadoWebViewRequest request);
+
 /// WebView 执行失败。
 class LegadoWebViewException implements Exception {
   final String message;
@@ -56,11 +60,6 @@ class LegadoWebViewRequest {
     this.interactive = false,
   });
 }
-
-/// 交互式 WebView 展示回调：用于 `startBrowserAwait` 等需要用户操作后返回的流程。
-typedef LegadoInteractiveWebViewHandler = Future<LegadoWebViewResult> Function(
-  LegadoWebViewRequest request,
-);
 
 /// WebView 加载/脚本执行结果。
 class LegadoWebViewResult {

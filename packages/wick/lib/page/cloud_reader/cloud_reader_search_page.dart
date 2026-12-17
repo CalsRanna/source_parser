@@ -24,27 +24,6 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
   final scrollController = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    scrollController.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (!scrollController.hasClients) return;
-    if (scrollController.position.pixels >=
-        scrollController.position.maxScrollExtent - 240) {
-      viewModel.loadMore();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final header = Watch(
       (_) => M3ESearchHeader(
@@ -118,6 +97,27 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!scrollController.hasClients) return;
+    if (scrollController.position.pixels >=
+        scrollController.position.maxScrollExtent - 240) {
+      viewModel.loadMore();
+    }
   }
 
   Widget _resultTile(BuildContext context, int index) {

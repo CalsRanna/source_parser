@@ -39,14 +39,15 @@ class LegadoHttpClient {
     this.webViewFetcher,
     this.webViewRunner,
     LegadoRequestRateLimiter? rateLimiter,
-  })  : rateLimiter = rateLimiter ?? LegadoRequestRateLimiter(),
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                responseType: ResponseType.bytes,
-                validateStatus: (_) => true,
-              ),
-            );
+  }) : rateLimiter = rateLimiter ?? LegadoRequestRateLimiter(),
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               responseType: ResponseType.bytes,
+               validateStatus: (_) => true,
+             ),
+           );
 
   /// 清空缓存。
   Future<void> clearCache() async {
@@ -90,6 +91,14 @@ class LegadoHttpClient {
     return _requestHttp(analyzeUrl, useCache: useCache, reacquire: reacquire);
   }
 
+  Future<void> _acquireRateLimit(AnalyzeUrl analyzeUrl) {
+    if (analyzeUrl.concurrentRate.trim().isEmpty) return Future<void>.value();
+    final key = analyzeUrl.sourceKey.isNotEmpty
+        ? analyzeUrl.sourceKey
+        : analyzeUrl.cookieKey;
+    return rateLimiter.acquire(key, analyzeUrl.concurrentRate);
+  }
+
   List<int>? _buildBodyBytes(
     AnalyzeUrl analyzeUrl,
     LegadoRequestMethod method,
@@ -99,7 +108,8 @@ class LegadoHttpClient {
     final effectiveMethod = methodName ?? _methodName(method);
     final hasBody =
         analyzeUrl.body != null && analyzeUrl.body!.trim().isNotEmpty;
-    final isPost = method == LegadoRequestMethod.post ||
+    final isPost =
+        method == LegadoRequestMethod.post ||
         effectiveMethod == 'POST' ||
         effectiveMethod == 'PUT' ||
         effectiveMethod == 'PATCH' ||
@@ -110,20 +120,25 @@ class LegadoHttpClient {
     if (effectiveMethod != 'POST' && (body == null || body.trim().isEmpty)) {
       return null;
     }
-    final useForm = (encodedForm != null && encodedForm.isNotEmpty) ||
+    final useForm =
+        (encodedForm != null && encodedForm.isNotEmpty) ||
         body == null ||
         body.trim().isEmpty;
     if (useForm) {
       if ((_getHeader(headers, 'content-type') ?? '').isEmpty) {
         _setHeader(
-            headers, 'Content-Type', 'application/x-www-form-urlencoded');
+          headers,
+          'Content-Type',
+          'application/x-www-form-urlencoded',
+        );
       }
       return utf8.encode(encodedForm ?? '');
     }
     final contentType = _getHeader(headers, 'content-type');
     if (contentType != null && contentType.isNotEmpty) {
-      final charsetName =
-          LegadoCharsetDetector.charsetFromContentType(contentType);
+      final charsetName = LegadoCharsetDetector.charsetFromContentType(
+        contentType,
+      );
       return LegadoCharsetDetector.encode(body, charsetName);
     }
     _setHeader(headers, 'Content-Type', 'application/json');
@@ -139,8 +154,8 @@ class LegadoHttpClient {
     final bytes = data is Uint8List
         ? data.toList()
         : (data is List<int>
-            ? data
-            : (data is String ? utf8.encode(data) : const <int>[]));
+              ? data
+              : (data is String ? utf8.encode(data) : const <int>[]));
 
     final headers = <String, List<String>>{};
     response.headers.map.forEach((key, value) {
@@ -177,7 +192,8 @@ class LegadoHttpClient {
       headers: headers,
       callTimeMs: callTimeMs,
       bytes: bytes,
-      charset: analyzeUrl.charset ??
+      charset:
+          analyzeUrl.charset ??
           LegadoCharsetDetector.charsetFromContentType(contentType),
     );
   }
@@ -281,7 +297,8 @@ class LegadoHttpClient {
         stopwatch.stop();
         final statusCode = response.statusCode ?? 0;
         final isLastAttempt = attempt == attempts - 1;
-        final success = (statusCode >= 200 && statusCode < 300) ||
+        final success =
+            (statusCode >= 200 && statusCode < 300) ||
             (statusCode >= 300 && statusCode < 400);
         if (!success && !isLastAttempt) {
           continue;
@@ -372,14 +389,6 @@ class LegadoHttpClient {
     return response;
   }
 
-  Future<void> _acquireRateLimit(AnalyzeUrl analyzeUrl) {
-    if (analyzeUrl.concurrentRate.trim().isEmpty) return Future<void>.value();
-    final key = analyzeUrl.sourceKey.isNotEmpty
-        ? analyzeUrl.sourceKey
-        : analyzeUrl.cookieKey;
-    return rateLimiter.acquire(key, analyzeUrl.concurrentRate);
-  }
-
   void _saveResponseCookies(AnalyzeUrl analyzeUrl, LegadoResponse response) {
     if (!analyzeUrl.enabledCookieJar || cookieStore == null) return;
     final setCookies = <String>[];
@@ -401,15 +410,17 @@ class LegadoHttpClient {
     try {
       final file = File(p.join(dir.path, 'legado_http', '$key.json'));
       await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode({
-        'savedAt': entry.savedAt.millisecondsSinceEpoch,
-        'url': response.url,
-        'statusCode': response.statusCode,
-        'body': response.body,
-        'headers': response.headers,
-        'callTimeMs': response.callTimeMs,
-        'charset': response.charset,
-      }));
+      await file.writeAsString(
+        jsonEncode({
+          'savedAt': entry.savedAt.millisecondsSinceEpoch,
+          'url': response.url,
+          'statusCode': response.statusCode,
+          'body': response.body,
+          'headers': response.headers,
+          'callTimeMs': response.callTimeMs,
+          'charset': response.charset,
+        }),
+      );
     } catch (_) {
       // 缓存写入失败不影响请求结果。
     }
@@ -422,10 +433,9 @@ class LegadoHttpClient {
     Map<String, String> headers,
     List<int>? bodyBytes,
   ) {
-    final headerEntries = headers.entries
-        .map((e) => '${e.key.toLowerCase()}=${e.value}')
-        .toList()
-      ..sort();
+    final headerEntries =
+        headers.entries.map((e) => '${e.key.toLowerCase()}=${e.value}').toList()
+          ..sort();
     final buffer = StringBuffer()
       ..writeln(_methodName(method))
       ..writeln(url)
@@ -506,10 +516,14 @@ class LegadoHttpClient {
   }
 
   static void _setHeader(
-      Map<String, String> headers, String name, String value) {
+    Map<String, String> headers,
+    String name,
+    String value,
+  ) {
     final lower = name.toLowerCase();
-    final existing =
-        headers.keys.where((key) => key.toLowerCase() == lower).toList();
+    final existing = headers.keys
+        .where((key) => key.toLowerCase() == lower)
+        .toList();
     for (final key in existing) {
       headers.remove(key);
     }

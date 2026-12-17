@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:wick/database/source_service.dart';
-import 'package:wick_engine/legado/legado_source_engine.dart';
 import 'package:wick/model/available_source_entity.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/cover_entity.dart';
@@ -10,6 +9,7 @@ import 'package:wick/model/source_entity.dart';
 import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/semaphore.dart';
 import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 /// 按书名在所有已启用的 Legado 书源中搜索，供“可用书源/封面选择”使用。
 class ParserUtil {

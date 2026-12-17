@@ -7,21 +7,6 @@ import 'm3e_motion.dart';
 import 'm3e_shapes.dart';
 import 'm3e_typography.dart';
 
-class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
-  const _NoAnimationPageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return child;
-  }
-}
-
 /// ThemeData 总工厂（DESIGN.md §2~§8）。
 class AppThemeFactory {
   static const List<TargetPlatform> _allPlatforms = [
@@ -33,13 +18,6 @@ class AppThemeFactory {
     TargetPlatform.fuchsia,
   ];
 
-  static ThemeData buildLight(
-    AppThemeConfig config, {
-    ColorScheme? dynamicScheme,
-  }) {
-    return _build(config, Brightness.light, dynamicScheme);
-  }
-
   static ThemeData buildDark(
     AppThemeConfig config, {
     ColorScheme? dynamicScheme,
@@ -47,28 +25,11 @@ class AppThemeFactory {
     return _build(config, Brightness.dark, dynamicScheme);
   }
 
-  static ColorScheme _resolveScheme(
-    AppThemeConfig config,
-    Brightness brightness,
+  static ThemeData buildLight(
+    AppThemeConfig config, {
     ColorScheme? dynamicScheme,
-  ) {
-    if (config.eInkMode) {
-      return ColorScheme.fromSeed(
-        seedColor: const Color(0xFF000000),
-        brightness: Brightness.light,
-        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
-        contrastLevel: 1.0,
-      );
-    }
-    if (config.useDynamicColor && dynamicScheme != null) {
-      return dynamicScheme;
-    }
-    return ColorScheme.fromSeed(
-      seedColor: config.seedColor,
-      brightness: brightness,
-      dynamicSchemeVariant: config.schemeVariant,
-      contrastLevel: 0.0,
-    );
+  }) {
+    return _build(config, Brightness.light, dynamicScheme);
   }
 
   static ThemeData _build(
@@ -164,7 +125,10 @@ class AppThemeFactory {
         titleSpacing: 8,
         titleTextStyle: titleLargeEmph,
         iconTheme: IconThemeData(color: colors.onSurface, size: 24),
-        actionsIconTheme: IconThemeData(color: colors.onSurfaceVariant, size: 24),
+        actionsIconTheme: IconThemeData(
+          color: colors.onSurfaceVariant,
+          size: 24,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
@@ -367,10 +331,7 @@ class AppThemeFactory {
         subtitleTextStyle: text.bodySmall?.copyWith(
           color: colors.onSurfaceVariant,
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 4,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
@@ -395,8 +356,47 @@ class AppThemeFactory {
       ],
     );
   }
+
+  static ColorScheme _resolveScheme(
+    AppThemeConfig config,
+    Brightness brightness,
+    ColorScheme? dynamicScheme,
+  ) {
+    if (config.eInkMode) {
+      return ColorScheme.fromSeed(
+        seedColor: const Color(0xFF000000),
+        brightness: Brightness.light,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+        contrastLevel: 1.0,
+      );
+    }
+    if (config.useDynamicColor && dynamicScheme != null) {
+      return dynamicScheme;
+    }
+    return ColorScheme.fromSeed(
+      seedColor: config.seedColor,
+      brightness: brightness,
+      dynamicSchemeVariant: config.schemeVariant,
+      contrastLevel: 0.0,
+    );
+  }
 }
 
 class MotionExtensionsHolder {
   static ThemeExtension asExtension(M3EMotionTheme motion) => motion;
+}
+
+class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoAnimationPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return child;
+  }
 }

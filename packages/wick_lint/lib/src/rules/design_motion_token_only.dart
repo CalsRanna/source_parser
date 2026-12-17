@@ -39,27 +39,19 @@ class DesignMotionTokenOnlyRule extends AnalysisRule {
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.context);
-
-  final DesignMotionTokenOnlyRule rule;
-  final RuleContext context;
-
   static const _singleAnimated = {
     'AnimationController',
     'TweenAnimationBuilder',
   };
 
+  final DesignMotionTokenOnlyRule rule;
+  final RuleContext context;
+
+  _Visitor(this.rule, this.context);
+
   bool get _isManaged {
     final path = context.currentUnit?.file.path ?? '';
     return isDesignManagedPath(path);
-  }
-
-  @override
-  void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (!_isManaged) return;
-    if (node.prefix.name == 'Curves') {
-      rule.reportAtNode(node, arguments: ['Curves.${node.identifier.name}']);
-    }
   }
 
   @override
@@ -73,6 +65,14 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (duration is InstanceCreationExpression &&
         createdTypeName(duration) == 'Duration') {
       rule.reportAtNode(node, arguments: ['$name 的固定 Duration']);
+    }
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (!_isManaged) return;
+    if (node.prefix.name == 'Curves') {
+      rule.reportAtNode(node, arguments: ['Curves.${node.identifier.name}']);
     }
   }
 }

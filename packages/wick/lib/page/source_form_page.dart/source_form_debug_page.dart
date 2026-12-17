@@ -23,12 +23,6 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
   final viewModel = GetIt.instance.get<SourceFormDebugViewModel>();
 
   @override
-  void initState() {
-    super.initState();
-    viewModel.source.value = widget.source;
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -96,6 +90,12 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
       ),
     );
   }
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.source.value = widget.source;
+  }
 }
 
 class _Tile extends StatelessWidget {
@@ -112,10 +112,7 @@ class _Tile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        M3ESectionLabel(
-          title,
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-        ),
+        M3ESectionLabel(title, padding: const EdgeInsets.fromLTRB(4, 4, 4, 8)),
         M3ESegmentedListSection(
           padding: EdgeInsets.zero,
           children: [

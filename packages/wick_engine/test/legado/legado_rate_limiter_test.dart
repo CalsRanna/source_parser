@@ -40,7 +40,7 @@ void main() {
         '1/0',
         '0/1000',
         'abc',
-        '1/2/3'
+        '1/2/3',
       ]) {
         expect(parseLegadoConcurrentRate(value), isNull, reason: value);
       }
@@ -133,12 +133,18 @@ void main() {
         cacheDuration: Duration.zero,
       );
       await client.request(
-        AnalyzeUrl('$base/a',
-            sourceKey: source.bookSourceUrl, concurrentRate: '1/1000'),
+        AnalyzeUrl(
+          '$base/a',
+          sourceKey: source.bookSourceUrl,
+          concurrentRate: '1/1000',
+        ),
       );
       await client.request(
-        AnalyzeUrl('$base/b',
-            sourceKey: source.bookSourceUrl, concurrentRate: '1/1000'),
+        AnalyzeUrl(
+          '$base/b',
+          sourceKey: source.bookSourceUrl,
+          concurrentRate: '1/1000',
+        ),
       );
       expect(waits, [1000]);
     });

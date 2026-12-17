@@ -11,13 +11,15 @@ void main() {
 
   test('AiConfig.isConfigured 需要非空 apiKey', () {
     expect(
-      const AiConfig(apiKey: '', baseUrl: 'https://a', model: 'm')
-          .isConfigured,
+      const AiConfig(apiKey: '', baseUrl: 'https://a', model: 'm').isConfigured,
       isFalse,
     );
     expect(
-      const AiConfig(apiKey: 'k', baseUrl: 'https://a', model: 'm')
-          .isConfigured,
+      const AiConfig(
+        apiKey: 'k',
+        baseUrl: 'https://a',
+        model: 'm',
+      ).isConfigured,
       isTrue,
     );
   });

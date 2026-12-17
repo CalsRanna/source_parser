@@ -17,30 +17,23 @@ void main() {
 }
 
 @reflectiveTest
-class DesignLayerIsolationTest extends AnalysisRuleTest {
+class DesignImportBoundaryDynamicColorTest extends AnalysisRuleTest {
   @override
-  String get testFileName => 'design/widgets/sample.dart';
+  String get testFileName => 'page/sample.dart';
 
   @override
   void setUp() {
-    rule = DesignLayerIsolationRule();
-    newPackage('get_it')..addFile('lib/get_it.dart', 'class GetIt {}');
-    newPackage('wick')..addFile('lib/model/book.dart', 'class Book {}');
-    newPackage('wick')..addFile('lib/design/design.dart', 'class Design {}');
+    rule = DesignImportBoundaryRule();
+    newPackage('dynamic_color')
+      ..addFile('lib/dynamic_color.dart', 'class DynamicColor {}');
     super.setUp();
   }
 
-  void test_blocksGetIt() async {
-    const code = "import 'package:get_it/get_it.dart';\nGetIt? g;\n";
+  void test_blocksDynamicColorInBusinessUi() async {
+    const code =
+        "import 'package:dynamic_color/dynamic_color.dart';\nDynamicColor? d;\n";
     await assertDiagnostics(code, [
-      lint(0, code.indexOf(';') + 1, messageContainsAll: ['get_it']),
-    ]);
-  }
-
-  void test_blocksBusinessModel() async {
-    const code = "import 'package:wick/model/book.dart';\nBook? b;\n";
-    await assertDiagnostics(code, [
-      lint(0, code.indexOf(';') + 1, messageContainsAll: ['model/book.dart']),
+      lint(0, code.indexOf(';') + 1, messageContainsAll: ['dynamic_color']),
     ]);
   }
 }
@@ -80,22 +73,30 @@ Icon? i;
 }
 
 @reflectiveTest
-class DesignThemeFactoryOnlyTest extends AnalysisRuleTest {
+class DesignLayerIsolationTest extends AnalysisRuleTest {
   @override
-  String get testFileName => 'page/sample.dart';
+  String get testFileName => 'design/widgets/sample.dart';
 
   @override
   void setUp() {
-    rule = DesignThemeFactoryOnlyRule();
+    rule = DesignLayerIsolationRule();
+    newPackage('get_it')..addFile('lib/get_it.dart', 'class GetIt {}');
+    newPackage('wick')..addFile('lib/model/book.dart', 'class Book {}');
+    newPackage('wick')..addFile('lib/design/design.dart', 'class Design {}');
     super.setUp();
   }
 
-  void test_flagsThemeDataOutsideFactory() async {
-    const code =
-        'class ThemeData { ThemeData(); }\nObject f() => ThemeData();\n';
-    const expr = 'ThemeData()';
+  void test_blocksBusinessModel() async {
+    const code = "import 'package:wick/model/book.dart';\nBook? b;\n";
     await assertDiagnostics(code, [
-      lint(code.lastIndexOf(expr), expr.length),
+      lint(0, code.indexOf(';') + 1, messageContainsAll: ['model/book.dart']),
+    ]);
+  }
+
+  void test_blocksGetIt() async {
+    const code = "import 'package:get_it/get_it.dart';\nGetIt? g;\n";
+    await assertDiagnostics(code, [
+      lint(0, code.indexOf(';') + 1, messageContainsAll: ['get_it']),
     ]);
   }
 }
@@ -119,6 +120,25 @@ class DesignThemeFactoryAllowedTest extends AnalysisRuleTest {
 }
 
 @reflectiveTest
+class DesignThemeFactoryOnlyTest extends AnalysisRuleTest {
+  @override
+  String get testFileName => 'page/sample.dart';
+
+  @override
+  void setUp() {
+    rule = DesignThemeFactoryOnlyRule();
+    super.setUp();
+  }
+
+  void test_flagsThemeDataOutsideFactory() async {
+    const code =
+        'class ThemeData { ThemeData(); }\nObject f() => ThemeData();\n';
+    const expr = 'ThemeData()';
+    await assertDiagnostics(code, [lint(code.lastIndexOf(expr), expr.length)]);
+  }
+}
+
+@reflectiveTest
 class DesignTokensViaThemeExtensionTest extends AnalysisRuleTest {
   @override
   String get testFileName => 'page/sample.dart';
@@ -129,40 +149,18 @@ class DesignTokensViaThemeExtensionTest extends AnalysisRuleTest {
     super.setUp();
   }
 
-  void test_flagsLegacyStaticMotion() async {
-    const code =
-        'class M3EMotion { static Object standard = Object(); }\n'
-        'Object f() => M3EMotion.standard;\n';
-    const expr = 'M3EMotion.standard';
-    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
-  }
-
   void test_allowsContextExtension() async {
     await assertNoDiagnostics('''
 class BuildContext { Object get m3eMotion => Object(); }
 Object f(BuildContext context) => context.m3eMotion;
 ''');
   }
-}
 
-@reflectiveTest
-class DesignImportBoundaryDynamicColorTest extends AnalysisRuleTest {
-  @override
-  String get testFileName => 'page/sample.dart';
-
-  @override
-  void setUp() {
-    rule = DesignImportBoundaryRule();
-    newPackage('dynamic_color')
-      ..addFile('lib/dynamic_color.dart', 'class DynamicColor {}');
-    super.setUp();
-  }
-
-  void test_blocksDynamicColorInBusinessUi() async {
+  void test_flagsLegacyStaticMotion() async {
     const code =
-        "import 'package:dynamic_color/dynamic_color.dart';\nDynamicColor? d;\n";
-    await assertDiagnostics(code, [
-      lint(0, code.indexOf(';') + 1, messageContainsAll: ['dynamic_color']),
-    ]);
+        'class M3EMotion { static Object standard = Object(); }\n'
+        'Object f() => M3EMotion.standard;\n';
+    const expr = 'M3EMotion.standard';
+    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
   }
 }

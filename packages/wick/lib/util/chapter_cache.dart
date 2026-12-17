@@ -13,10 +13,6 @@ class ChapterCache {
 
   static String contentKey(String url) => '$keyPrefix$url';
 
-  static CachedNetwork network(String bookName, {Directory? cacheDirectory}) {
-    return CachedNetwork(prefix: bookName, cacheDirectory: cacheDirectory);
-  }
-
   /// 章节正文是否已缓存。
   static Future<bool> isCached(
     String bookName,
@@ -33,5 +29,9 @@ class ChapterCache {
     } catch (_) {
       return false;
     }
+  }
+
+  static CachedNetwork network(String bookName, {Directory? cacheDirectory}) {
+    return CachedNetwork(prefix: bookName, cacheDirectory: cacheDirectory);
   }
 }
