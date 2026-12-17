@@ -131,8 +131,8 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
     MaterialShapes.softBurst,
   ];
   late final AnimationController _controller;
-
   late final List<Morph> _morphs;
+  bool _animating = false;
 
   @override
   Widget build(BuildContext context) {
@@ -154,20 +154,27 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
         ),
       );
     }
+    final primary = widget.color ?? colors.primary;
+    final base = widget.baseColor ?? colors.secondaryContainer;
     if (!motion.enabled) {
-      return SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: Center(
-          child: CircularProgressIndicator(
-            strokeWidth: 3,
-            color: widget.color ?? colors.primary,
+      return Semantics(
+        label: '加载中',
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: CustomPaint(
+            painter: _LoadingPainter(
+              morph: _morphs.first,
+              progress: 0,
+              rotation: 0,
+              scale: 1,
+              primary: primary,
+              base: base,
+            ),
           ),
         ),
       );
     }
-    final primary = widget.color ?? colors.primary;
-    final base = widget.baseColor ?? colors.secondaryContainer;
     return SizedBox(
       width: widget.size,
       height: widget.size,
@@ -196,6 +203,20 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = context.m3eMotion;
+    final shouldAnimate = motion.enabled && !motion.eInk;
+    if (shouldAnimate && !_animating) {
+      _controller.repeat();
+      _animating = true;
+    } else if (!shouldAnimate && _animating) {
+      _controller.stop();
+      _animating = false;
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -212,13 +233,13 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
       for (var i = 0; i < _shapes.length - 1; i++)
         Morph(_shapes[i], _shapes[i + 1]),
     ];
-    _controller.repeat();
   }
 }
 
 class _M3EWavyProgressIndicatorState extends State<M3EWavyProgressIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  bool _animating = false;
 
   @override
   Widget build(BuildContext context) {
@@ -249,6 +270,30 @@ class _M3EWavyProgressIndicatorState extends State<M3EWavyProgressIndicator>
         ),
       );
     }
+    if (!motion.enabled) {
+      final ratio = (widget.value ?? 0.5).clamp(0.0, 1.0);
+      return Semantics(
+        label: '进度',
+        value: '${(ratio * 100).round()}%',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            height: widget.height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: colors.surfaceContainerHighest),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: ratio,
+                  child: ColoredBox(color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: widget.height,
       width: double.infinity,
@@ -269,6 +314,20 @@ class _M3EWavyProgressIndicatorState extends State<M3EWavyProgressIndicator>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = context.m3eMotion;
+    final shouldAnimate = motion.enabled && !motion.eInk;
+    if (shouldAnimate && !_animating) {
+      _controller.repeat();
+      _animating = true;
+    } else if (!shouldAnimate && _animating) {
+      _controller.stop();
+      _animating = false;
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -280,7 +339,7 @@ class _M3EWavyProgressIndicatorState extends State<M3EWavyProgressIndicator>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
-    )..repeat();
+    );
   }
 }
 

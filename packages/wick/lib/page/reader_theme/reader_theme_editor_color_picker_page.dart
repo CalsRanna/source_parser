@@ -24,34 +24,22 @@ class _HexColor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        prefixText: 'HEX',
+        prefixStyle: context.m3eText.labelMediumEmphasized.copyWith(
+          color: colors.primary,
+        ),
+        hintText: '#RRGGBBAA',
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
       ),
-      child: Row(
-        children: [
-          Text(
-            'HEX',
-            style: context.m3eText.labelMediumEmphasized.copyWith(
-              color: colors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              decoration: const InputDecoration.collapsed(
-                hintText: '#RRGGBBAA',
-              ),
-              style: context.textTheme.bodyMedium,
-              onSubmitted: handleSubmitted,
-            ),
-          ),
-        ],
-      ),
+      style: context.textTheme.bodyMedium,
+      onSubmitted: handleSubmitted,
     );
   }
 
@@ -82,27 +70,33 @@ class _HueSlider extends StatelessWidget {
       width: 8,
       height: 32,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(M3ERadius.extraSmall),
         color: colors.surface,
         border: Border.all(color: colors.outline),
       ),
     );
-    final customPaint = CustomPaint(
-      painter: _HueSliderPainter(),
-      child: SizedBox(
-        width: width,
-        height: 32,
-        child: Stack(
-          children: [Positioned(left: left, child: indicator)],
-        ),
-      ),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+    return SizedBox(
+      width: width,
+      height: 48,
       child: M3EGestureRegion(
         onPanUpdate: (details) => _update(details.localPosition.dx),
         onTapDown: (details) => _update(details.localPosition.dx),
-        child: customPaint,
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 8,
+              height: 32,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(M3ERadius.small),
+                child: CustomPaint(painter: _HueSliderPainter()),
+              ),
+            ),
+            Positioned(left: left, top: 8, child: indicator),
+          ],
+        ),
       ),
     );
   }
@@ -166,7 +160,12 @@ class _ReaderThemeEditorColorPickerPageState
       body: SafeArea(
         child: M3EResponsiveContent(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: EdgeInsets.fromLTRB(
+              context.m3eHorizontalPadding,
+              8,
+              context.m3eHorizontalPadding,
+              24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -196,10 +195,8 @@ class _ReaderThemeEditorColorPickerPageState
                             const SizedBox(height: 4),
                             Text(
                               hex,
-                              style: context.textTheme.titleMedium?.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: context.m3eText.titleMediumEmphasized
+                                  .copyWith(color: colors.onSurface),
                             ),
                           ],
                         ),
@@ -403,34 +400,21 @@ class _RgbColor extends StatelessWidget {
     String label,
   ) {
     final colors = context.colorScheme;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+    return TextField(
+      controller: controller,
+      textAlign: TextAlign.center,
+      decoration: InputDecoration(
+        prefixText: label,
+        prefixStyle: context.m3eText.labelMediumEmphasized.copyWith(
+          color: colors.primary,
+        ),
+        hintText: label,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       ),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: context.m3eText.labelMediumEmphasized.copyWith(
-              color: colors.primary,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textAlign: TextAlign.center,
-              decoration: InputDecoration.collapsed(hintText: label),
-              style: context.textTheme.bodyMedium,
-              keyboardType: TextInputType.number,
-              onSubmitted: (value) => handleSubmitted(value),
-            ),
-          ),
-        ],
-      ),
+      style: context.textTheme.bodyMedium,
+      keyboardType: TextInputType.number,
+      onSubmitted: (value) => handleSubmitted(value),
     );
   }
 }

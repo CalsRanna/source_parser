@@ -14,7 +14,6 @@ class BookshelfListView extends StatelessWidget {
   final String? Function(int index)? getUnreadBadge;
   final void Function(int index) onTap;
   final void Function(int index)? onLongPress;
-  final void Function(int index)? onMore;
   final Widget? emptyWidget;
   final Widget? header;
   final Future<void> Function()? onRefresh;
@@ -31,7 +30,6 @@ class BookshelfListView extends StatelessWidget {
     this.getUnreadBadge,
     required this.onTap,
     this.onLongPress,
-    this.onMore,
     this.emptyWidget,
     this.header,
     this.onRefresh,
@@ -39,45 +37,55 @@ class BookshelfListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final horizontal = M3EBreakpoints.horizontalPadding(width);
-    final slivers = <Widget>[
-      if (header != null) SliverToBoxAdapter(child: header),
-      if (itemCount == 0)
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child:
-              emptyWidget ??
-              const M3EEmptyState(
-                title: '书架空空如也',
-                subtitle: '去发现页逛逛，或搜索喜欢的作品',
-                icon: HugeIcons.strokeRoundedBookOpen02,
-              ),
-        )
-      else if (mode == 'grid')
-        _buildGridSliver(context, width, horizontal)
-      else
-        _buildListSliver(context, horizontal),
-      const SliverToBoxAdapter(child: SizedBox(height: 24)),
-    ];
-    final scrollView = CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: slivers,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layoutWidth = constraints.maxWidth;
+        final windowWidth = MediaQuery.sizeOf(context).width;
+        final horizontal = M3EBreakpoints.horizontalPadding(windowWidth);
+        final slivers = <Widget>[
+          if (header != null) SliverToBoxAdapter(child: header),
+          if (itemCount == 0)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child:
+                  emptyWidget ??
+                  const M3EEmptyState(
+                    title: '书架空空如也',
+                    subtitle: '去发现页逛逛，或搜索喜欢的作品',
+                    icon: HugeIcons.strokeRoundedBookOpen02,
+                  ),
+            )
+          else if (mode == 'grid')
+            _buildGridSliver(context, layoutWidth, windowWidth, horizontal)
+          else
+            _buildListSliver(context, horizontal),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        ];
+        final scrollView = CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: slivers,
+        );
+        if (onRefresh == null) return scrollView;
+        return M3ERefreshIndicator(onRefresh: onRefresh!, child: scrollView);
+      },
     );
-    if (onRefresh == null) return scrollView;
-    return RefreshIndicator(onRefresh: onRefresh!, child: scrollView);
   }
 
   SliverPadding _buildGridSliver(
     BuildContext context,
-    double width,
+    double layoutWidth,
+    double windowWidth,
     double horizontal,
   ) {
-    final columns = M3EBreakpoints.gridColumns(width);
+    final columns = M3EBreakpoints.gridColumns(windowWidth);
     const gap = 12.0;
-    final coverWidth = (width - horizontal * 2 - gap * (columns - 1)) / columns;
+    final coverWidth =
+        (layoutWidth - horizontal * 2 - gap * (columns - 1)) / columns;
     final coverHeight = coverWidth * 4 / 3;
-    const labelHeight = 68.0;
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 2.0);
+    final labelHeight = 68.0 * textScale;
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(horizontal, 4, horizontal, 0),
       sliver: SliverGrid(
@@ -96,7 +104,6 @@ class BookshelfListView extends StatelessWidget {
             coverHeight: coverHeight,
             onTap: () => onTap(index),
             onLongPress: onLongPress != null ? () => onLongPress!(index) : null,
-            onMore: onMore != null ? () => onMore!(index) : null,
           ),
           childCount: itemCount,
         ),
@@ -128,7 +135,7 @@ class BookshelfListView extends StatelessWidget {
                 url: getCover(index),
                 width: 46,
                 height: 61,
-                borderRadius: 12,
+                borderRadius: M3ERadius.small,
               ),
               title: Row(
                 children: [
@@ -180,17 +187,6 @@ class BookshelfListView extends StatelessWidget {
                   M3EProgressBar(value: progress / 100, height: 4),
                 ],
               ),
-              trailing: onMore == null
-                  ? null
-                  : IconButton(
-                      tooltip: '书籍操作',
-                      onPressed: () => onMore!(index),
-                      icon: Icon(
-                        HugeIcons.strokeRoundedMoreVertical,
-                        size: 20,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
             ),
           );
         },
@@ -215,7 +211,6 @@ class _BookshelfGridTile extends StatelessWidget {
   final double coverHeight;
   final void Function()? onTap;
   final void Function()? onLongPress;
-  final void Function()? onMore;
 
   const _BookshelfGridTile({
     required this.name,
@@ -225,50 +220,25 @@ class _BookshelfGridTile extends StatelessWidget {
     required this.coverHeight,
     this.onTap,
     this.onLongPress,
-    this.onMore,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final coverWidget = Stack(
-      children: [
-        BookCover(
-          url: cover,
-          width: coverWidth,
-          height: coverHeight,
-          borderRadius: 12,
-        ),
-        if (onMore != null)
-          Positioned(
-            top: 4,
-            right: 4,
-            child: IconButton(
-              tooltip: '书籍操作',
-              onPressed: onMore,
-              style: IconButton.styleFrom(
-                backgroundColor: M3EColorTokens.applyOpacity(
-                  M3EColorTokens.coverScrim,
-                  0.5,
-                ),
-                foregroundColor: M3EColorTokens.coverForeground,
-                minimumSize: const Size(36, 36),
-                padding: EdgeInsets.zero,
-                fixedSize: const Size(36, 36),
-              ),
-              icon: const Icon(HugeIcons.strokeRoundedMoreVertical, size: 16),
-            ),
-          ),
-      ],
-    );
     return M3EInkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(12),
+      pressedScale: 0.97,
+      borderRadius: BorderRadius.circular(M3ERadius.medium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          coverWidget,
+          BookCover(
+            url: cover,
+            width: coverWidth,
+            height: coverHeight,
+            borderRadius: M3ERadius.medium,
+          ),
           const SizedBox(height: 8),
           Text(
             name,

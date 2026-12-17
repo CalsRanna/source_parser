@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/catalogue_list_view.dart';
@@ -31,7 +32,14 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
       appBar: AppBar(scrolledUnderElevation: 0, title: const Text('目录')),
       body: Watch((context) {
         if (viewModel.isLoading.value) {
-          return const Center(child: M3ELoadingIndicator(size: 40));
+          return const Center(child: M3ELoadingIndicator(size: 48));
+        }
+        if (viewModel.chapters.value.isEmpty) {
+          return const M3EEmptyState(
+            title: '还没有目录',
+            subtitle: '云端目录为空，请稍后重试。',
+            icon: HugeIcons.strokeRoundedMenu01,
+          );
         }
         return CatalogueListView(
           itemCount: viewModel.chapters.value.length,

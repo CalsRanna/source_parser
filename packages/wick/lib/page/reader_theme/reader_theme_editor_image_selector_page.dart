@@ -14,6 +14,12 @@ class ReaderThemeEditorImageSelectorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = switch (M3EBreakpoints.of(width)) {
+      M3EWindowSize.compact => 2,
+      M3EWindowSize.medium => 3,
+      M3EWindowSize.expanded => 4,
+    };
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
@@ -21,12 +27,17 @@ class ReaderThemeEditorImageSelectorPage extends StatelessWidget {
       ),
       body: M3EResponsiveContent(
         child: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
+          padding: EdgeInsets.fromLTRB(
+            context.m3eHorizontalPadding,
+            8,
+            context.m3eHorizontalPadding,
+            24,
+          ),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
             childAspectRatio: 3 / 4,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
           ),
           itemCount: _images.length,
           itemBuilder: (context, index) {
@@ -34,6 +45,7 @@ class ReaderThemeEditorImageSelectorPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(M3ERadius.large),
               child: M3EInkWell(
                 onTap: () => Navigator.of(context).pop(_images[index]),
+                borderRadius: BorderRadius.circular(M3ERadius.large),
                 child: Image.asset(
                   _images[index],
                   fit: BoxFit.cover,

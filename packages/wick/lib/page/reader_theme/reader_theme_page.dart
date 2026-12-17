@@ -82,7 +82,7 @@ class _ReaderThemePageState extends State<ReaderThemePage> {
   }
 }
 
-class _ThemeCard extends StatelessWidget {
+class _ThemeCard extends StatefulWidget {
   final Theme theme;
   final bool selected;
   final void Function()? onDelete;
@@ -94,102 +94,157 @@ class _ThemeCard extends StatelessWidget {
   });
 
   @override
+  State<_ThemeCard> createState() => _ThemeCardState();
+}
+
+class _ThemeCardState extends State<_ThemeCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final theme = widget.theme;
     final colors = context.colorScheme;
+    final motion = context.m3eMotion;
     final background = theme.backgroundColor.toColor() ?? colors.surface;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(M3ERadius.large),
-      child: M3EInkWell(
-        onLongPress: () => handleLongPress(context),
-        onTap: () => handleTap(context),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: background),
-            if (theme.backgroundImage.isNotEmpty)
-              Image.asset(theme.backgroundImage, fit: BoxFit.cover),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    M3EColorTokens.transparent,
-                    M3EColorTokens.applyOpacity(
-                      M3EColorTokens.coverScrim,
-                      0.28,
-                    ),
-                  ],
+    final showMore = _hovered || context.m3eIsDesktop;
+    final radius = BorderRadius.circular(M3ERadius.largeIncreased);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: motion.fastDuration,
+        curve: motion.fastSpatialCurve,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: radius,
+          border: widget.selected || motion.eInk
+              ? Border.all(
+                  color: widget.selected ? colors.primary : colors.outline,
+                  width: widget.selected ? 2 : 1,
+                )
+              : null,
+        ),
+        child: M3EInkWell(
+          borderRadius: radius,
+          onLongPress: () => handleLongPress(context),
+          onTap: () => handleTap(context),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: background),
+              if (theme.backgroundImage.isNotEmpty)
+                Image.asset(theme.backgroundImage, fit: BoxFit.cover),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      M3EColorTokens.transparent,
+                      M3EColorTokens.applyOpacity(
+                        M3EColorTokens.coverScrim,
+                        0.28,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(M3ERadius.medium),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: background,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.outlineVariant),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(M3ERadius.medium),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: background,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        theme.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          theme.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.m3eText.titleSmallEmphasized.copyWith(
+                            color: colors.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.selected)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Semantics(
+                    label: '使用中',
+                    child: M3EShapeClip(
+                      shape: M3EExpressiveShape.cookie,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        color: colors.primary,
+                        child: Icon(
+                          HugeIcons.strokeRoundedTick02,
+                          size: 18,
+                          color: colors.onPrimary,
                         ),
                       ),
                     ),
-                    if (selected)
-                      Icon(
-                        HugeIcons.strokeRoundedTick02,
-                        size: 16,
-                        color: colors.primary,
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            if (selected)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: M3EBadge('使用中', tone: M3EBadgeTone.primary, tiny: true),
-              ),
-          ],
+              if (showMore)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: AnimatedOpacity(
+                    opacity: showMore ? 1 : 0,
+                    duration: motion.fastDuration,
+                    curve: motion.fastEffectsCurve,
+                    child: IconButton.filledTonal(
+                      tooltip: '主题操作',
+                      onPressed: () => handleLongPress(context),
+                      icon: const Icon(
+                        HugeIcons.strokeRoundedMoreVertical,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void handleLongPress(BuildContext context) {
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     DialogUtil.openBottomSheet(
-      ReaderThemeBottomSheet(theme: theme, onDelete: onDelete),
+      ReaderThemeBottomSheet(theme: widget.theme, onDelete: widget.onDelete),
     );
   }
 
   void handleTap(BuildContext context) async {
     final themeViewModel = GetIt.instance.get<AppThemeViewModel>();
-    await themeViewModel.selectTheme(theme);
+    await themeViewModel.selectTheme(widget.theme);
   }
 }

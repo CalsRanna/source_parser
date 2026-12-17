@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:motor/motor.dart';
 
 import '../foundation/m3e_color_tokens.dart';
 import '../foundation/m3e_context_ext.dart';
+import '../components/m3e_focus_ring.dart';
+import '../components/m3e_ink_well.dart';
 import '../foundation/m3e_shapes.dart';
 
 class M3EBadge extends StatelessWidget {
@@ -200,7 +203,7 @@ class M3ESegmentedListSection extends StatelessWidget {
   }
 }
 
-/// 分组列表项：内置 Material + InkWell 状态层，圆角由所属 Section 计算。
+/// 分组列表项：内置 M3EInkWell 状态层，圆角由所属 Section 计算。
 class M3ESegmentedListTile extends StatefulWidget {
   final Widget? leading;
   final Widget? title;
@@ -214,6 +217,9 @@ class M3ESegmentedListTile extends StatefulWidget {
   final EdgeInsetsGeometry? padding;
   final double minHeight;
   final BorderRadius? borderRadius;
+
+  /// 是否显示按压/悬停状态层（默认 true）。
+  final bool showInkFeedback;
 
   const M3ESegmentedListTile({
     super.key,
@@ -229,6 +235,7 @@ class M3ESegmentedListTile extends StatefulWidget {
     this.padding,
     this.minHeight = 56,
     this.borderRadius,
+    this.showInkFeedback = true,
   });
 
   const M3ESegmentedListTile._shape({
@@ -244,6 +251,7 @@ class M3ESegmentedListTile extends StatefulWidget {
     this.onLongPress,
     this.padding,
     this.minHeight = 56,
+    this.showInkFeedback = true,
   }) : borderRadius = borderRadius;
 
   @override
@@ -263,12 +271,14 @@ class M3ESegmentedListTile extends StatefulWidget {
       onLongPress: onLongPress,
       padding: padding,
       minHeight: minHeight,
+      showInkFeedback: showInkFeedback,
     );
   }
 }
 
-/// 通用小卡片容器（大圆角 + Surface 层级 + E-Ink 1dp 描边）。
-class M3ESurfaceCard extends StatelessWidget {
+/// 通用小卡片容器（大圆角 + Surface 层级 + E-Ink 1dp 描边）；
+/// 可点击时支持 fastSpatial 弹簧按压缩放与键盘焦点环。
+class M3ESurfaceCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
@@ -291,42 +301,82 @@ class M3ESurfaceCard extends StatelessWidget {
   });
 
   @override
+  State<M3ESurfaceCard> createState() => _M3ESurfaceCardState();
+}
+
+class _M3ESurfaceCardState extends State<M3ESurfaceCard> {
+  bool _pressed = false;
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final motion = context.m3eMotion;
     final bg =
-        color ??
-        (selected
+        widget.color ??
+        (widget.selected
             ? colors.secondaryContainer
             : (motion.eInk ? colors.surface : colors.surfaceContainerLow));
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(widget.radius),
       side: motion.eInk
           ? BorderSide(color: colors.outline, width: 1)
           : BorderSide.none,
     );
-    final content = Padding(padding: padding, child: child);
-    final card = Material(
+    final content = Padding(padding: widget.padding, child: widget.child);
+    final interactive = widget.onTap != null || widget.onLongPress != null;
+    Widget card = Material(
       color: bg,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      child: onTap == null && onLongPress == null
-          ? content
-          : InkWell(
-              onTap: onTap,
-              onLongPress: onLongPress,
-              borderRadius: BorderRadius.circular(radius),
+      child: interactive
+          ? M3EInkWell(
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              borderRadius: BorderRadius.circular(widget.radius),
+              onHighlightChanged: (pressed) {
+                if (pressed == _pressed) return;
+                setState(() => _pressed = pressed);
+              },
+              onFocusChange: (focused) {
+                if (focused == _focused) return;
+                setState(() => _focused = focused);
+              },
+              showFocusRing: false,
+              stateLayerColor: widget.selected
+                  ? colors.onSecondaryContainer
+                  : colors.onSurface,
               child: content,
-            ),
+            )
+          : content,
     );
-    if (margin != null) return Padding(padding: margin!, child: card);
+    if (interactive) {
+      card = M3EFocusRing(
+        focused: showM3EFocusRing(_focused),
+        borderRadius: BorderRadius.circular(widget.radius),
+        child: SingleMotionBuilder(
+          motion: motion.fastSpatial,
+          value: _pressed && motion.enabled ? 1.0 : 0.0,
+          active: motion.enabled,
+          builder: (context, t, child) {
+            final scale = (1 - 0.015 * t).clamp(0.97, 1.01);
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: card,
+        ),
+      );
+    }
+    if (widget.margin != null) {
+      return Padding(padding: widget.margin!, child: card);
+    }
     return card;
   }
 }
 
 class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
   bool _pressed = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -334,12 +384,7 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
     final motion = context.m3eMotion;
     final eInk = motion.eInk;
     final selected = widget.selected;
-    final radius = selected
-        ? M3ERadius.segmentedSelected
-        : (widget.borderRadius ?? M3ERadius.segmentedSingle);
-    final background = selected
-        ? colors.secondaryContainer
-        : (eInk ? colors.surface : colors.surfaceContainerLow);
+    final baseRadius = widget.borderRadius ?? M3ERadius.segmentedSingle;
     final foreground = selected
         ? colors.onSecondaryContainer
         : colors.onSurface;
@@ -406,36 +451,70 @@ class _M3ESegmentedListTileState extends State<M3ESegmentedListTile> {
       ),
     );
 
-    final decorated = AnimatedContainer(
-      duration: motion.defaultDuration,
-      curve: motion.defaultSpatialCurve,
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: radius,
-        border: eInk
-            ? Border.all(
-                color: selected ? colors.onSurface : colors.outline,
-                width: selected ? 1.5 : 1,
-              )
-            : null,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: widget.onTap,
-          onLongPress: widget.onLongPress,
-          onHighlightChanged: (v) => setState(() => _pressed = v),
-          borderRadius: radius,
-          child: AnimatedScale(
-            scale: _pressed && motion.enabled ? 0.985 : 1,
-            duration: motion.fastDuration,
-            curve: motion.fastSpatialCurve,
-            child: body,
-          ),
-        ),
-      ),
+    final baseBg = eInk ? colors.surface : colors.surfaceContainerLow;
+    final selectedBg = colors.secondaryContainer;
+    final showFocus = showM3EFocusRing(_focused);
+
+    return SingleMotionBuilder(
+      motion: motion.defaultSpatial,
+      value: selected ? 1.0 : 0.0,
+      active: motion.enabled,
+      builder: (context, selectedT, _) {
+        final selectedProgress = selectedT.clamp(0.0, 1.0);
+        final radius = BorderRadius.lerp(
+          baseRadius,
+          M3ERadius.segmentedSelected,
+          selectedProgress,
+        )!;
+        final background = Color.lerp(baseBg, selectedBg, selectedProgress)!;
+        return SingleMotionBuilder(
+          motion: motion.fastSpatial,
+          value: _pressed && motion.enabled ? 1.0 : 0.0,
+          active: motion.enabled,
+          builder: (context, pressedT, child) {
+            final scale = (1 - 0.015 * pressedT).clamp(0.97, 1.01);
+            final border = showFocus
+                ? Border.all(color: colors.secondary, width: 2)
+                : (eInk
+                      ? Border.all(
+                          color: selected ? colors.onSurface : colors.outline,
+                          width: selected ? 1.5 : 1,
+                        )
+                      : null);
+            return Transform.scale(
+              scale: scale,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: radius,
+                  border: border,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: M3EInkWell(
+                  onTap: widget.onTap,
+                  onLongPress: widget.onLongPress,
+                  showInkFeedback: widget.showInkFeedback,
+                  onHighlightChanged: (pressed) {
+                    if (pressed == _pressed) return;
+                    setState(() => _pressed = pressed);
+                  },
+                  onFocusChange: (focused) {
+                    if (focused == _focused) return;
+                    setState(() => _focused = focused);
+                  },
+                  showFocusRing: false,
+                  borderRadius: radius,
+                  stateLayerColor: selected
+                      ? colors.onSecondaryContainer
+                      : colors.onSurface,
+                  child: child!,
+                ),
+              ),
+            );
+          },
+          child: body,
+        );
+      },
     );
-    return decorated;
   }
 }

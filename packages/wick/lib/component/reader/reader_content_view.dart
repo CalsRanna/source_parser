@@ -195,30 +195,20 @@ class _Content extends StatelessWidget {
     }
 
     if (errorMessage != null) {
-      var textStyle = ReaderTextStyle.errorStyle(theme);
-      var text = Text(
-        errorMessage!.isEmpty ? StringConfig.loadingFailed : errorMessage!,
-        style: textStyle,
-        locale: renderConfig.locale,
-        textDirection: renderConfig.textDirection,
-        textHeightBehavior: renderConfig.textHeightBehavior,
-        textScaler: renderConfig.textScaler,
-        textWidthBasis: renderConfig.textWidthBasis,
-      );
-      if (onRetry == null) return Center(child: text);
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            text,
-            const SizedBox(height: 16),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(HugeIcons.strokeRoundedRefresh),
-              label: const Text(StringConfig.retry),
-            ),
-          ],
-        ),
+      final message = errorMessage!.isEmpty
+          ? StringConfig.loadingFailed
+          : errorMessage!;
+      return M3EEmptyState(
+        title: message,
+        icon: HugeIcons.strokeRoundedAlertCircle,
+        action: onRetry == null
+            ? null
+            : M3EExpressiveButton(
+                label: StringConfig.retry,
+                icon: HugeIcons.strokeRoundedRefresh,
+                variant: M3EButtonVariant.tonal,
+                onPressed: onRetry,
+              ),
       );
     }
 

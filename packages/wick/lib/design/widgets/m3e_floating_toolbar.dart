@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/m3e_ink_well.dart';
 import '../foundation/m3e_context_ext.dart';
 
 /// 悬浮底部工具栏容器（带安全区与居中定位）。
@@ -11,11 +12,14 @@ class M3EDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-      child: child,
+    final content = SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: child,
+      ),
     );
-    if (!animate) return SafeArea(top: false, child: content);
+    if (!animate) return content;
     return M3EDockEntrance(child: content);
   }
 }
@@ -265,13 +269,12 @@ class _ToolbarButtonState extends State<_ToolbarButton> {
                   : null,
             ),
             clipBehavior: Clip.antiAlias,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: widget.onTap,
-                onHighlightChanged: (v) => setState(() => _pressed = v),
-                child: Icon(widget.icon, size: 24, color: fg),
-              ),
+            child: M3EInkWell(
+              onTap: widget.onTap,
+              borderRadius: BorderRadius.circular(radius),
+              stateLayerColor: fg,
+              onHighlightChanged: (v) => setState(() => _pressed = v),
+              child: Icon(widget.icon, size: 24, color: fg),
             ),
           ),
         ),
@@ -329,13 +332,12 @@ class _ToolbarFabButtonState extends State<_ToolbarFabButton> {
                   : null,
             ),
             clipBehavior: Clip.antiAlias,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: widget.onTap,
-                onHighlightChanged: (v) => setState(() => _pressed = v),
-                child: Icon(widget.icon, size: 24, color: widget.foreground),
-              ),
+            child: M3EInkWell(
+              onTap: widget.onTap,
+              borderRadius: BorderRadius.circular(radius),
+              stateLayerColor: widget.foreground,
+              onHighlightChanged: (v) => setState(() => _pressed = v),
+              child: Icon(widget.icon, size: 24, color: widget.foreground),
             ),
           ),
         ),

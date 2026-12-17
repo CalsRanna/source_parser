@@ -29,31 +29,38 @@ class _BookshelfViewState extends State<BookshelfView>
     return Watch((_) {
       final books = viewModel.books.value;
       final mode = viewModel.shelfMode.value;
-      return SafeArea(
-        bottom: false,
-        child: BookshelfListView(
-          itemCount: books.length,
-          mode: mode,
-          header: _buildHeader(context, books, mode),
-          getName: (i) => books[i].name,
-          getCover: (i) => books[i].cover,
-          getSubtitle: (i) => _subtitle(books[i]),
-          getTrailing: (i) => books[i].updatedAt,
-          getProgress: (i) => _progress(books[i]),
-          getUnreadBadge: (i) => _unread(books[i]),
-          onTap: (i) => viewModel.navigateInformationPage(context, books[i]),
-          onLongPress: (i) => viewModel.openBookBottomSheet(context, books[i]),
-          onMore: (i) => viewModel.openBookBottomSheet(context, books[i]),
-          onRefresh: () => viewModel.refreshSignals(context),
-          emptyWidget: M3EEmptyState(
-            title: '书架空空如也',
-            subtitle: '去发现页逛逛，或搜索喜欢的作品',
-            icon: HugeIcons.strokeRoundedBookOpen02,
-            action: M3EExpressiveButton(
-              label: '去搜索',
-              icon: HugeIcons.strokeRoundedSearch01,
-              variant: M3EButtonVariant.tonal,
-              onPressed: () => SearchRoute().push(context),
+      return Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          titleSpacing: context.m3eHorizontalPadding,
+          title: const Text('书架'),
+          actions: _buildActions(context, mode),
+        ),
+        body: M3EResponsiveContent(
+          child: BookshelfListView(
+            itemCount: books.length,
+            mode: mode,
+            header: _buildHeader(context, books),
+            getName: (i) => books[i].name,
+            getCover: (i) => books[i].cover,
+            getSubtitle: (i) => _subtitle(books[i]),
+            getTrailing: (i) => books[i].updatedAt,
+            getProgress: (i) => _progress(books[i]),
+            getUnreadBadge: (i) => _unread(books[i]),
+            onTap: (i) => viewModel.navigateInformationPage(context, books[i]),
+            onLongPress: (i) =>
+                viewModel.openBookBottomSheet(context, books[i]),
+            onRefresh: () => viewModel.refreshSignals(context),
+            emptyWidget: M3EEmptyState(
+              title: '书架空空如也',
+              subtitle: '去发现页逛逛，或搜索喜欢的作品',
+              icon: HugeIcons.strokeRoundedBookOpen02,
+              action: M3EExpressiveButton(
+                label: '去搜索',
+                icon: HugeIcons.strokeRoundedSearch01,
+                variant: M3EButtonVariant.tonal,
+                onPressed: () => SearchRoute().push(context),
+              ),
             ),
           ),
         ),
@@ -67,87 +74,66 @@ class _BookshelfViewState extends State<BookshelfView>
     viewModel.initSignals();
   }
 
-  Future<void> _addBook(BuildContext context) async {
-    final url = await const BookFormRoute().push<String?>(context);
-    if (url == null || url.isEmpty) return;
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('正在处理书籍地址…'),
+  List<Widget> _buildActions(BuildContext context, String mode) {
+    return [
+      M3EButtonGroup<String>(
+        compact: true,
+        height: 48,
+        selected: mode,
+        onChanged: viewModel.updateShelfMode,
+        items: const [
+          M3EButtonGroupItem(
+            value: 'list',
+            label: '列表',
+            icon: HugeIcons.strokeRoundedListView,
+          ),
+          M3EButtonGroupItem(
+            value: 'grid',
+            label: '网格',
+            icon: HugeIcons.strokeRoundedGridView,
+          ),
+        ],
       ),
-    );
+      const SizedBox(width: 8),
+      IconButton.filledTonal(
+        tooltip: '搜索',
+        onPressed: () => SearchRoute().push(context),
+        icon: const Icon(HugeIcons.strokeRoundedSearch01, size: 20),
+      ),
+      SizedBox(width: context.m3eHorizontalPadding),
+    ];
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    List<BookEntity> books,
-    String mode,
-  ) {
+  Widget _buildHeader(BuildContext context, List<BookEntity> books) {
     final reading = _readingBook(books);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        M3EBigHeader(
-          eyebrow: '静默画布 · 元夕书架',
-          title: '书架',
-          actions: [
-            M3EButtonGroup<String>(
-              compact: true,
-              height: 40,
-              selected: mode,
-              onChanged: viewModel.updateShelfMode,
-              items: const [
-                M3EButtonGroupItem(
-                  value: 'list',
-                  label: '列表',
-                  icon: HugeIcons.strokeRoundedListView,
-                ),
-                M3EButtonGroupItem(
-                  value: 'grid',
-                  label: '网格',
-                  icon: HugeIcons.strokeRoundedGridView,
-                ),
-              ],
-            ),
-            IconButton.filledTonal(
-              tooltip: '搜索',
-              onPressed: () => SearchRoute().push(context),
-              icon: const Icon(HugeIcons.strokeRoundedSearch01, size: 20),
-            ),
-            IconButton.filledTonal(
-              tooltip: '新增书籍',
-              onPressed: () => _addBook(context),
-              icon: const Icon(HugeIcons.strokeRoundedAdd01, size: 20),
-            ),
-          ],
-        ),
         if (reading != null)
-          _ContinueCard(
-            book: reading,
-            progress: _progress(reading),
-            onTap: () => viewModel.navigateReaderPage(context, reading),
+          M3ESpringEntrance(
+            offsetY: 0.05,
+            child: _ContinueCard(
+              book: reading,
+              progress: _progress(reading),
+              onTap: () => viewModel.navigateReaderPage(context, reading),
+            ),
           ),
         if (books.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '全部藏书 · ${books.length} 本',
-                    style: context.m3eText.labelLargeEmphasized.copyWith(
-                      color: context.colorScheme.primary,
-                    ),
-                  ),
-                ),
-                Text(
-                  '点封面进详情 · 点 ··· 管理',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.outline,
-                  ),
-                ),
-              ],
+            padding: EdgeInsets.fromLTRB(
+              context.m3eHorizontalPadding,
+              16,
+              context.m3eHorizontalPadding,
+              8,
+            ),
+            child: Text(
+              '全部藏书 · ${books.length} 本',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.m3eText.labelLargeEmphasized.copyWith(
+                color: context.colorScheme.primary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
       ],
@@ -205,11 +191,16 @@ class _ContinueCard extends StatelessWidget {
       child: M3ESurfaceCard(
         color: colors.primaryContainer,
         radius: M3ERadius.largeIncreased,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Row(
           children: [
-            BookCover(url: book.cover, width: 48, height: 64, borderRadius: 12),
+            BookCover(
+              url: book.cover,
+              width: 48,
+              height: 64,
+              borderRadius: M3ERadius.small,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -219,9 +210,9 @@ class _ContinueCard extends StatelessWidget {
                     progress > 0
                         ? '上次阅读 · 读到 ${progress.round()}%'
                         : '开始阅读 · 第一本',
-                    style: context.textTheme.bodySmall?.copyWith(
+                    style: context.m3eText.bodySmallEmphasized.copyWith(
                       color: fg,
-                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -229,9 +220,8 @@ class _ContinueCard extends StatelessWidget {
                     '《${book.name}》',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.m3eText.titleSmallEmphasized.copyWith(
+                    style: context.m3eText.titleMediumEmphasized.copyWith(
                       color: fg,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -239,10 +229,7 @@ class _ContinueCard extends StatelessWidget {
                     book.latestChapter.isEmpty ? '尚未开始阅读' : book.latestChapter,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: context.textTheme.bodySmall?.copyWith(color: fg),
                   ),
                   const SizedBox(height: 8),
                   M3EProgressBar(
@@ -255,14 +242,16 @@ class _ContinueCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-              child: Icon(
-                HugeIcons.strokeRoundedPlay,
-                size: 24,
-                color: colors.primaryContainer,
+            ExcludeSemantics(
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+                child: Icon(
+                  HugeIcons.strokeRoundedPlay,
+                  size: 24,
+                  color: colors.primaryContainer,
+                ),
               ),
             ),
           ],

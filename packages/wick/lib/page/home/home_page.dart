@@ -44,7 +44,7 @@ class _HomePageState extends State<HomePage> {
       return M3EAdaptiveScaffold(
         destinations: _destinations,
         selectedIndex: viewModel.index.value,
-        onDestinationSelected: viewModel.selectDestination,
+        onDestinationSelected: _selectDestination,
         body: PageView(
           controller: viewModel.controller,
           onPageChanged: viewModel.changePage,
@@ -59,5 +59,10 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     viewModel.dispose();
     super.dispose();
+  }
+
+  void _selectDestination(int index) {
+    M3EHaptics.selection();
+    viewModel.selectDestination(index);
   }
 }

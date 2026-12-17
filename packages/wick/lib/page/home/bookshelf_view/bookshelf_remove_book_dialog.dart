@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 
 class BookshelfRemoveBookDialog extends StatelessWidget {
@@ -13,7 +14,7 @@ class BookshelfRemoveBookDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colorScheme;
     return AlertDialog(
       icon: Icon(
         HugeIcons.strokeRoundedDelete02,
@@ -40,7 +41,7 @@ class BookshelfRemoveBookDialog extends StatelessWidget {
     Navigator.of(context).pop();
   }
 
-  void confirm(BuildContext context) async {
+  void confirm(BuildContext context) {
     Navigator.of(context).pop();
     onConfirmed?.call();
   }

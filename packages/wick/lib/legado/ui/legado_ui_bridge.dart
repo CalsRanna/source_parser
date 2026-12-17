@@ -38,6 +38,38 @@ class LegadoUiBridge {
 
   final List<Future<void> Function()> _loginRefreshHandlers = [];
 
+  int _quietDepth = 0;
+
+  /// 后台批量任务（如全源搜索）进行中时为 true，此时不弹出提示、不跳转页面。
+  bool get isQuiet => _quietDepth > 0;
+
+  /// 在后台任务期间静默执行 [action]：抑制 toast、验证码弹窗、WebView
+  /// 与登录页等交互动作，避免批量书源并发时打断用户。
+  Future<T> runQuietly<T>(Future<T> Function() action) async {
+    _quietDepth++;
+    try {
+      return await action();
+    } finally {
+      if (_quietDepth > 0) _quietDepth--;
+    }
+  }
+
+  /// 静默期间直接忽略的动作。
+  static const Set<String> _quietSuppressedActions = {
+    'toast',
+    'longToast',
+    'copyText',
+    'searchBook',
+    'startBrowser',
+    'showBrowser',
+    'showReadingBrowser',
+    'reLoginView',
+    'reUiView',
+    'open',
+    'openUrl',
+    'refreshExplore',
+  };
+
   LegadoUiBridge({
     required this.navigatorKey,
     LegadoSourceEngine? engine,
@@ -67,6 +99,7 @@ class LegadoUiBridge {
   }
 
   Future<void> handle(String action, Map<String, Object?> params) async {
+    if (isQuiet && _quietSuppressedActions.contains(action)) return;
     switch (action) {
       case 'toast':
       case 'longToast':
@@ -123,6 +156,7 @@ class LegadoUiBridge {
 
   /// 弹出验证码输入框（`java.getVerificationCode`）。
   Future<String?> promptVerificationCode(String url, LegadoJsHost host) async {
+    if (isQuiet) return '';
     final context = _navigatorContext();
     if (context == null) return '';
     try {
@@ -377,6 +411,7 @@ class LegadoUiBridge {
   }
 
   void _showMessage(String message, {bool long = false}) {
+    if (isQuiet) return;
     if (message.trim().isEmpty) return;
     final context = _navigatorContext();
     if (context == null) return;

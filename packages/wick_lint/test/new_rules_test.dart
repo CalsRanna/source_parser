@@ -12,6 +12,7 @@ import 'package:wick_lint/src/rules/design_no_inline_eink_branch.dart';
 import 'package:wick_lint/src/rules/design_no_legacy_bottom_bar.dart';
 import 'package:wick_lint/src/rules/design_no_raw_empty_state.dart';
 import 'package:wick_lint/src/rules/design_no_raw_gesture_detector.dart';
+import 'package:wick_lint/src/rules/design_no_raw_ink_well.dart';
 import 'package:wick_lint/src/rules/design_no_raw_text_style.dart';
 import 'package:wick_lint/src/rules/design_no_shrink_tap_target.dart';
 import 'package:wick_lint/src/rules/design_radius_scale_only.dart';
@@ -39,6 +40,7 @@ void main() {
     defineReflectiveTests(DesignRawTextStyleExtendedTest);
     defineReflectiveTests(DesignImportBoundaryDesignSubpathTest);
     defineReflectiveTests(DesignRawGestureDetectorExtendedTest);
+    defineReflectiveTests(DesignNoRawInkWellTest);
   });
 }
 
@@ -423,6 +425,38 @@ class DesignRawGestureDetectorExtendedTest extends _PageRuleTest {
         'Object f() => RawGestureDetector(child: 1);\n';
     const expr = 'RawGestureDetector(child: 1)';
     await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
+  }
+}
+
+@reflectiveTest
+class DesignNoRawInkWellTest extends _PageRuleTest {
+  @override
+  void setUp() {
+    rule = DesignNoRawInkWellRule();
+    super.setUp();
+  }
+
+  void test_flagsRawInkWell() async {
+    const code =
+        'class InkWell { InkWell({Object? child, Object? onTap}); }\n'
+        'Object f() => InkWell(child: 1);\n';
+    const expr = 'InkWell(child: 1)';
+    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
+  }
+
+  void test_flagsRawInkResponse() async {
+    const code =
+        'class InkResponse { InkResponse({Object? child}); }\n'
+        'Object f() => InkResponse(child: 1);\n';
+    const expr = 'InkResponse(child: 1)';
+    await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
+  }
+
+  void test_allowsM3EInkWell() async {
+    await assertNoDiagnostics(
+      'class M3EInkWell { M3EInkWell({Object? child}); }\n'
+      'Object f() => M3EInkWell(child: 1);\n',
+    );
   }
 }
 

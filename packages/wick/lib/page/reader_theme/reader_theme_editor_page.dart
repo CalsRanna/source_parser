@@ -239,7 +239,7 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     await showModalBottomSheet(
       showDragHandle: true,
       context: context,
-      builder: (_) => _buildSettingSheet(),
+      builder: (_) => SafeArea(top: false, child: _buildSettingSheet()),
     );
   }
 
@@ -266,7 +266,13 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      builder: (_) => Watch((_) => builder()),
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Watch((_) => builder()),
+        ),
+      ),
     );
   }
 
@@ -277,270 +283,252 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
 
   Widget _buildChapterStyleSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('标题样式'),
-        _SliderTile(
-          label: '字体大小',
-          value: theme.chapterFontSize,
-          max: 48.0,
-          min: 12.0,
-          onChanged: viewModel.updateChapterFontSize,
-        ),
-        _SliderTile(
-          label: '字重',
-          value: theme.chapterFontWeight.toDouble(),
-          max: 9.0,
-          min: 1.0,
-          fractionDigits: 0,
-          onChanged: viewModel.updateChapterFontWeight,
-        ),
-        _SliderTile(
-          label: '行高',
-          value: theme.chapterHeight,
-          max: 4.0,
-          min: 1.0,
-          onChanged: viewModel.updateChapterHeight,
-        ),
-        _SliderTile(
-          label: '字间距',
-          value: theme.chapterLetterSpacing,
-          onChanged: viewModel.updateChapterLetterSpacing,
-        ),
-        _SliderTile(
-          label: '词间距',
-          value: theme.chapterWordSpacing,
-          onChanged: viewModel.updateChapterWordSpacing,
-        ),
-      ],
-    );
+    return _buildStyleSheet('标题样式', [
+      _SliderTile(
+        label: '字体大小',
+        value: theme.chapterFontSize,
+        max: 48.0,
+        min: 12.0,
+        onChanged: viewModel.updateChapterFontSize,
+      ),
+      _SliderTile(
+        label: '字重',
+        value: theme.chapterFontWeight.toDouble(),
+        max: 9.0,
+        min: 1.0,
+        fractionDigits: 0,
+        onChanged: viewModel.updateChapterFontWeight,
+      ),
+      _SliderTile(
+        label: '行高',
+        value: theme.chapterHeight,
+        max: 4.0,
+        min: 1.0,
+        onChanged: viewModel.updateChapterHeight,
+      ),
+      _SliderTile(
+        label: '字间距',
+        value: theme.chapterLetterSpacing,
+        onChanged: viewModel.updateChapterLetterSpacing,
+      ),
+      _SliderTile(
+        label: '词间距',
+        value: theme.chapterWordSpacing,
+        onChanged: viewModel.updateChapterWordSpacing,
+      ),
+    ]);
   }
 
   Widget _buildContentPaddingSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('正文边距'),
-        _SliderTile(
-          label: '上边距',
-          value: theme.contentPaddingTop,
-          max: 64.0,
-          onChanged: viewModel.updateContentPaddingTop,
-        ),
-        _SliderTile(
-          label: '下边距',
-          value: theme.contentPaddingBottom,
-          max: 64.0,
-          onChanged: viewModel.updateContentPaddingBottom,
-        ),
-        _SliderTile(
-          label: '左边距',
-          value: theme.contentPaddingLeft,
-          max: 64.0,
-          onChanged: viewModel.updateContentPaddingLeft,
-        ),
-        _SliderTile(
-          label: '右边距',
-          value: theme.contentPaddingRight,
-          max: 64.0,
-          onChanged: viewModel.updateContentPaddingRight,
-        ),
-      ],
-    );
+    return _buildStyleSheet('正文边距', [
+      _SliderTile(
+        label: '上边距',
+        value: theme.contentPaddingTop,
+        max: 64.0,
+        onChanged: viewModel.updateContentPaddingTop,
+      ),
+      _SliderTile(
+        label: '下边距',
+        value: theme.contentPaddingBottom,
+        max: 64.0,
+        onChanged: viewModel.updateContentPaddingBottom,
+      ),
+      _SliderTile(
+        label: '左边距',
+        value: theme.contentPaddingLeft,
+        max: 64.0,
+        onChanged: viewModel.updateContentPaddingLeft,
+      ),
+      _SliderTile(
+        label: '右边距',
+        value: theme.contentPaddingRight,
+        max: 64.0,
+        onChanged: viewModel.updateContentPaddingRight,
+      ),
+    ]);
   }
 
   Widget _buildContentStyleSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('正文样式'),
-        _SliderTile(
-          label: '字体大小',
-          value: theme.contentFontSize,
-          max: 48.0,
-          min: 12.0,
-          onChanged: viewModel.updateContentFontSize,
-        ),
-        _SliderTile(
-          label: '字重',
-          value: theme.contentFontWeight.toDouble(),
-          max: 9.0,
-          min: 1.0,
-          fractionDigits: 0,
-          onChanged: viewModel.updateContentFontWeight,
-        ),
-        _SliderTile(
-          label: '行高',
-          value: theme.contentHeight,
-          max: 4.0,
-          min: 1.0,
-          onChanged: viewModel.updateContentHeight,
-        ),
-        _SliderTile(
-          label: '字间距',
-          value: theme.contentLetterSpacing,
-          onChanged: viewModel.updateContentLetterSpacing,
-        ),
-        _SliderTile(
-          label: '词间距',
-          value: theme.contentWordSpacing,
-          onChanged: viewModel.updateContentWordSpacing,
-        ),
-      ],
-    );
+    return _buildStyleSheet('正文样式', [
+      _SliderTile(
+        label: '字体大小',
+        value: theme.contentFontSize,
+        max: 48.0,
+        min: 12.0,
+        onChanged: viewModel.updateContentFontSize,
+      ),
+      _SliderTile(
+        label: '字重',
+        value: theme.contentFontWeight.toDouble(),
+        max: 9.0,
+        min: 1.0,
+        fractionDigits: 0,
+        onChanged: viewModel.updateContentFontWeight,
+      ),
+      _SliderTile(
+        label: '行高',
+        value: theme.contentHeight,
+        max: 4.0,
+        min: 1.0,
+        onChanged: viewModel.updateContentHeight,
+      ),
+      _SliderTile(
+        label: '字间距',
+        value: theme.contentLetterSpacing,
+        onChanged: viewModel.updateContentLetterSpacing,
+      ),
+      _SliderTile(
+        label: '词间距',
+        value: theme.contentWordSpacing,
+        onChanged: viewModel.updateContentWordSpacing,
+      ),
+    ]);
   }
 
   Widget _buildFooterPaddingSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('页脚边距'),
-        _SliderTile(
-          label: '上边距',
-          value: theme.footerPaddingTop,
-          max: 64.0,
-          onChanged: viewModel.updateFooterPaddingTop,
-        ),
-        _SliderTile(
-          label: '下边距',
-          value: theme.footerPaddingBottom,
-          max: 64.0,
-          onChanged: viewModel.updateFooterPaddingBottom,
-        ),
-        _SliderTile(
-          label: '左边距',
-          value: theme.footerPaddingLeft,
-          max: 64.0,
-          onChanged: viewModel.updateFooterPaddingLeft,
-        ),
-        _SliderTile(
-          label: '右边距',
-          value: theme.footerPaddingRight,
-          max: 64.0,
-          onChanged: viewModel.updateFooterPaddingRight,
-        ),
-      ],
-    );
+    return _buildStyleSheet('页脚边距', [
+      _SliderTile(
+        label: '上边距',
+        value: theme.footerPaddingTop,
+        max: 64.0,
+        onChanged: viewModel.updateFooterPaddingTop,
+      ),
+      _SliderTile(
+        label: '下边距',
+        value: theme.footerPaddingBottom,
+        max: 64.0,
+        onChanged: viewModel.updateFooterPaddingBottom,
+      ),
+      _SliderTile(
+        label: '左边距',
+        value: theme.footerPaddingLeft,
+        max: 64.0,
+        onChanged: viewModel.updateFooterPaddingLeft,
+      ),
+      _SliderTile(
+        label: '右边距',
+        value: theme.footerPaddingRight,
+        max: 64.0,
+        onChanged: viewModel.updateFooterPaddingRight,
+      ),
+    ]);
   }
 
   Widget _buildFooterStyleSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('页脚样式'),
-        _SliderTile(
-          label: '字体大小',
-          value: theme.footerFontSize,
-          max: 24.0,
-          min: 10.0,
-          onChanged: viewModel.updateFooterFontSize,
-        ),
-        _SliderTile(
-          label: '字重',
-          value: theme.footerFontWeight.toDouble(),
-          max: 9.0,
-          min: 1.0,
-          fractionDigits: 0,
-          onChanged: viewModel.updateFooterFontWeight,
-        ),
-        _SliderTile(
-          label: '行高',
-          value: theme.footerHeight,
-          max: 4.0,
-          min: 1.0,
-          onChanged: viewModel.updateFooterHeight,
-        ),
-        _SliderTile(
-          label: '字间距',
-          value: theme.footerLetterSpacing,
-          onChanged: viewModel.updateFooterLetterSpacing,
-        ),
-        _SliderTile(
-          label: '词间距',
-          value: theme.footerWordSpacing,
-          onChanged: viewModel.updateFooterWordSpacing,
-        ),
-      ],
-    );
+    return _buildStyleSheet('页脚样式', [
+      _SliderTile(
+        label: '字体大小',
+        value: theme.footerFontSize,
+        max: 24.0,
+        min: 10.0,
+        onChanged: viewModel.updateFooterFontSize,
+      ),
+      _SliderTile(
+        label: '字重',
+        value: theme.footerFontWeight.toDouble(),
+        max: 9.0,
+        min: 1.0,
+        fractionDigits: 0,
+        onChanged: viewModel.updateFooterFontWeight,
+      ),
+      _SliderTile(
+        label: '行高',
+        value: theme.footerHeight,
+        max: 4.0,
+        min: 1.0,
+        onChanged: viewModel.updateFooterHeight,
+      ),
+      _SliderTile(
+        label: '字间距',
+        value: theme.footerLetterSpacing,
+        onChanged: viewModel.updateFooterLetterSpacing,
+      ),
+      _SliderTile(
+        label: '词间距',
+        value: theme.footerWordSpacing,
+        onChanged: viewModel.updateFooterWordSpacing,
+      ),
+    ]);
   }
 
   Widget _buildHeaderPaddingSheet() {
     final theme = viewModel.theme.value;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        const _SheetTitle('页头边距'),
-        _SliderTile(
-          label: '上边距',
-          value: theme.headerPaddingTop,
-          max: 64.0,
-          onChanged: viewModel.updateHeaderPaddingTop,
-        ),
-        _SliderTile(
-          label: '下边距',
-          value: theme.headerPaddingBottom,
-          max: 64.0,
-          onChanged: viewModel.updateHeaderPaddingBottom,
-        ),
-        _SliderTile(
-          label: '左边距',
-          value: theme.headerPaddingLeft,
-          max: 64.0,
-          onChanged: viewModel.updateHeaderPaddingLeft,
-        ),
-        _SliderTile(
-          label: '右边距',
-          value: theme.headerPaddingRight,
-          max: 64.0,
-          onChanged: viewModel.updateHeaderPaddingRight,
-        ),
-      ],
-    );
+    return _buildStyleSheet('页头边距', [
+      _SliderTile(
+        label: '上边距',
+        value: theme.headerPaddingTop,
+        max: 64.0,
+        onChanged: viewModel.updateHeaderPaddingTop,
+      ),
+      _SliderTile(
+        label: '下边距',
+        value: theme.headerPaddingBottom,
+        max: 64.0,
+        onChanged: viewModel.updateHeaderPaddingBottom,
+      ),
+      _SliderTile(
+        label: '左边距',
+        value: theme.headerPaddingLeft,
+        max: 64.0,
+        onChanged: viewModel.updateHeaderPaddingLeft,
+      ),
+      _SliderTile(
+        label: '右边距',
+        value: theme.headerPaddingRight,
+        max: 64.0,
+        onChanged: viewModel.updateHeaderPaddingRight,
+      ),
+    ]);
   }
 
   Widget _buildHeaderStyleSheet() {
     final theme = viewModel.theme.value;
+    return _buildStyleSheet('页头样式', [
+      _SliderTile(
+        label: '字体大小',
+        value: theme.headerFontSize,
+        max: 24.0,
+        min: 10.0,
+        onChanged: viewModel.updateHeaderFontSize,
+      ),
+      _SliderTile(
+        label: '字重',
+        value: theme.headerFontWeight.toDouble(),
+        max: 9.0,
+        min: 1.0,
+        fractionDigits: 0,
+        onChanged: viewModel.updateHeaderFontWeight,
+      ),
+      _SliderTile(
+        label: '行高',
+        value: theme.headerHeight,
+        max: 4.0,
+        min: 1.0,
+        onChanged: viewModel.updateHeaderHeight,
+      ),
+      _SliderTile(
+        label: '字间距',
+        value: theme.headerLetterSpacing,
+        onChanged: viewModel.updateHeaderLetterSpacing,
+      ),
+      _SliderTile(
+        label: '词间距',
+        value: theme.headerWordSpacing,
+        onChanged: viewModel.updateHeaderWordSpacing,
+      ),
+    ]);
+  }
+
+  Widget _buildStyleSheet(String title, List<Widget> sliders) {
     return ListView(
       shrinkWrap: true,
       children: [
-        const _SheetTitle('页头样式'),
-        _SliderTile(
-          label: '字体大小',
-          value: theme.headerFontSize,
-          max: 24.0,
-          min: 10.0,
-          onChanged: viewModel.updateHeaderFontSize,
-        ),
-        _SliderTile(
-          label: '字重',
-          value: theme.headerFontWeight.toDouble(),
-          max: 9.0,
-          min: 1.0,
-          fractionDigits: 0,
-          onChanged: viewModel.updateHeaderFontWeight,
-        ),
-        _SliderTile(
-          label: '行高',
-          value: theme.headerHeight,
-          max: 4.0,
-          min: 1.0,
-          onChanged: viewModel.updateHeaderHeight,
-        ),
-        _SliderTile(
-          label: '字间距',
-          value: theme.headerLetterSpacing,
-          onChanged: viewModel.updateHeaderLetterSpacing,
-        ),
-        _SliderTile(
-          label: '词间距',
-          value: theme.headerWordSpacing,
-          onChanged: viewModel.updateHeaderWordSpacing,
-        ),
+        _SheetTitle(title),
+        M3ESegmentedListSection(padding: EdgeInsets.zero, children: sliders),
       ],
     );
   }
@@ -727,7 +715,7 @@ class _SheetTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Text(
         title,
         style: context.m3eText.titleLargeEmphasized.copyWith(
@@ -765,49 +753,61 @@ class _SliderTileState extends State<_SliderTile> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              M3EInkWell(
-                onTap: showFieldDialog,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+    final motion = context.m3eMotion;
+    return Material(
+      color: motion.eInk ? colors.surface : colors.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
                   child: Text(
-                    sliderValue.toStringAsFixed(widget.fractionDigits),
-                    style: context.m3eText.labelLargeEmphasized.copyWith(
-                      color: colors.onSecondaryContainer,
+                    widget.label,
+                    style: context.m3eText.bodyMediumEmphasized.copyWith(
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          Slider(
-            value: sliderValue,
-            onChanged: handleChanged,
-            max: widget.max,
-            min: widget.min,
-          ),
-        ],
+                SizedBox(
+                  width: 72,
+                  height: 48,
+                  child: M3EInkWell(
+                    onTap: showFieldDialog,
+                    borderRadius: BorderRadius.circular(M3ERadius.full),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      child: Container(
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: colors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(M3ERadius.full),
+                        ),
+                        child: Text(
+                          sliderValue.toStringAsFixed(widget.fractionDigits),
+                          style: context.m3eText.labelLargeEmphasized.copyWith(
+                            color: colors.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              value: sliderValue,
+              onChanged: handleChanged,
+              max: widget.max,
+              min: widget.min,
+            ),
+          ],
+        ),
       ),
     );
   }

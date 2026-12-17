@@ -47,7 +47,7 @@ class ReaderView extends StatelessWidget {
   Widget build(BuildContext context) {
     controller.updatePageCount(pageCount);
     if (errorText != null) {
-      return M3EInkWell(
+      return M3EGestureRegion(
         onTapUp: onTapUp,
         child: ReaderContentView.error(
           errorText: errorText!,
@@ -57,7 +57,7 @@ class ReaderView extends StatelessWidget {
       );
     }
     if (isLoading) {
-      return M3EInkWell(
+      return M3EGestureRegion(
         onTapUp: onTapUp,
         child: IgnorePointer(
           child: ReaderContentView.loading(renderConfig: renderConfig),

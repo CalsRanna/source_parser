@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/design/design.dart';
 
-class ReaderCacheSheet extends StatelessWidget {
+class ReaderCacheSheet extends StatefulWidget {
   final void Function(int)? onCached;
   const ReaderCacheSheet({super.key, this.onCached});
+
+  @override
+  State<ReaderCacheSheet> createState() => _ReaderCacheSheetState();
+}
+
+class _ReaderCacheSheetState extends State<ReaderCacheSheet> {
+  int selected = 50;
 
   @override
   Widget build(BuildContext context) {
@@ -25,44 +32,36 @@ class ReaderCacheSheet extends StatelessWidget {
                 ),
               ),
             ),
-            M3ESegmentedListSection(
-              padding: EdgeInsets.zero,
-              children: [
-                _option(context, 50, '缓存 50 章', '从下一章开始缓存 50 章'),
-                _option(context, 100, '缓存 100 章', '从下一章开始缓存 100 章'),
-                _option(context, 200, '缓存 200 章', '从下一章开始缓存 200 章'),
-                _option(context, 0, '缓存全部', '缓存当前章节之后的全部章节'),
+            Text(
+              '从下一章开始缓存，选择缓存范围：',
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            M3EButtonGroup<int>(
+              expanded: true,
+              height: 48,
+              selected: selected,
+              onChanged: (value) => setState(() => selected = value),
+              items: const [
+                M3EButtonGroupItem(value: 50, label: '后 50 章'),
+                M3EButtonGroupItem(value: 100, label: '后 100 章'),
+                M3EButtonGroupItem(value: 0, label: '全部'),
               ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                widget.onCached?.call(selected);
+                Navigator.of(context).pop();
+              },
+              icon: const Icon(HugeIcons.strokeRoundedInboxDownload, size: 18),
+              label: Text(selected == 0 ? '缓存全部' : '缓存后 $selected 章'),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  void handleTap(BuildContext context, int count) {
-    onCached?.call(count);
-    Navigator.of(context).pop();
-  }
-
-  Widget _option(
-    BuildContext context,
-    int count,
-    String title,
-    String subtitle,
-  ) {
-    return M3ESegmentedListTile(
-      leading: const M3ESegmentedLead(
-        icon: HugeIcons.strokeRoundedInboxDownload,
-      ),
-      titleText: title,
-      subtitleText: subtitle,
-      trailing: Icon(
-        HugeIcons.strokeRoundedArrowRight01,
-        size: 18,
-        color: context.colorScheme.onSurfaceVariant,
-      ),
-      onTap: () => handleTap(context, count),
     );
   }
 }

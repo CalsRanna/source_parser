@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../components/m3e_gesture_region.dart';
+import '../components/m3e_ink_well.dart';
 import '../foundation/m3e_context_ext.dart';
+import '../foundation/m3e_shapes.dart';
 
 /// M3E FAB Menu（DESIGN.md §7.4）：主 FAB 展开 2~6 个胶囊动作项 + 遮罩。
 class M3EFabMenu extends StatefulWidget {
@@ -73,8 +76,10 @@ class _FabMenuItemButton extends StatelessWidget {
                   : BorderSide.none,
             ),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
+            child: M3EInkWell(
               onTap: onTap,
+              borderRadius: BorderRadius.circular(M3ERadius.full),
+              stateLayerColor: colors.onSecondaryContainer,
               child: SizedBox(
                 height: 48,
                 child: Padding(
@@ -118,11 +123,11 @@ class _M3EFabMenuState extends State<M3EFabMenu> {
             opacity: _open ? 1 : 0,
             duration: motion.defaultDuration,
             curve: motion.defaultEffectsCurve,
-            child: Material(
-              color: const Color(0x57000000),
-              child: InkWell(
-                onTap: () => _setOpen(false),
-                child: const SizedBox.expand(),
+            child: M3EGestureRegion(
+              onTap: () => _setOpen(false),
+              child: const Material(
+                color: Color(0x57000000),
+                child: SizedBox.expand(),
               ),
             ),
           ),
@@ -169,23 +174,26 @@ class _M3EFabMenuState extends State<M3EFabMenu> {
                         : null,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      onTap: () => _setOpen(!_open),
-                      child: AnimatedRotation(
-                        turns: _open ? 0.125 : 0,
-                        duration: motion.defaultDuration,
-                        curve: motion.defaultSpatialCurve,
-                        child: Icon(
-                          widget.icon,
-                          size: 28,
-                          color: _open
-                              ? colors.onPrimary
-                              : (motion.eInk
-                                    ? colors.onSurface
-                                    : colors.onPrimaryContainer),
-                        ),
+                  child: M3EInkWell(
+                    onTap: () => _setOpen(!_open),
+                    borderRadius: BorderRadius.circular(M3ERadius.full),
+                    stateLayerColor: _open
+                        ? colors.onPrimary
+                        : (motion.eInk
+                              ? colors.onSurface
+                              : colors.onPrimaryContainer),
+                    child: AnimatedRotation(
+                      turns: _open ? 0.125 : 0,
+                      duration: motion.defaultDuration,
+                      curve: motion.defaultSpatialCurve,
+                      child: Icon(
+                        widget.icon,
+                        size: 28,
+                        color: _open
+                            ? colors.onPrimary
+                            : (motion.eInk
+                                  ? colors.onSurface
+                                  : colors.onPrimaryContainer),
                       ),
                     ),
                   ),

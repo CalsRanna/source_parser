@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/component/catalogue_list_view.dart';
-import 'package:wick/config/string_config.dart';
 import 'package:wick/database/book_service.dart';
 import 'package:wick/database/chapter_service.dart';
 import 'package:wick/database/source_service.dart';
@@ -16,7 +15,7 @@ import 'package:wick/util/parser.dart' show Parser;
 class CatalogueViewModel {
   final book = signal(BookEntity());
   final chapters = signal(<ChapterEntity>[]);
-  final position = signal(StringConfig.toBottom);
+  final reversed = signal(false);
   final listKey = GlobalKey<CatalogueListViewState>();
 
   Future<bool> checkChapter(int index) async {
@@ -60,14 +59,8 @@ class CatalogueViewModel {
     }
   }
 
-  void updatePosition() {
-    var position = this.position.value == StringConfig.toTop
-        ? CatalogueScrollPosition.top
-        : CatalogueScrollPosition.center;
-    listKey.currentState?.scrollToPosition(position);
-    this.position.value = this.position.value == StringConfig.toTop
-        ? StringConfig.toBottom
-        : StringConfig.toTop;
+  void toggleReversed() {
+    reversed.value = !reversed.value;
   }
 
   Future<List<ChapterEntity>> _getRemoteChapters(

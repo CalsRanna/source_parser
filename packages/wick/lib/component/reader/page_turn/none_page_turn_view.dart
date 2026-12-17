@@ -21,7 +21,7 @@ class NonePageTurnView extends StatefulWidget {
 class _NonePageTurnViewState extends State<NonePageTurnView> {
   @override
   Widget build(BuildContext context) {
-    return M3EInkWell(
+    return M3EGestureRegion(
       onTapUp: widget.onTapUp,
       child: widget.pageBuilder(widget.controller.currentIndex),
     );

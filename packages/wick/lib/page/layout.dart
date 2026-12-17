@@ -140,25 +140,16 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
               top: false,
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '布局预览',
-                            style: context.m3eText.titleMediumEmphasized
-                                .copyWith(color: colors.onSurface),
-                          ),
-                        ),
-                        M3EFloatingToolbar(
-                          actions: [
-                            _slotAction(context, layout.slot0, 0),
-                            _slotAction(context, layout.slot1, 1),
-                          ],
-                        ),
-                      ],
-                    ),
+                  AppBar(
+                    primary: false,
+                    automaticallyImplyLeading: false,
+                    scrolledUnderElevation: 0,
+                    toolbarHeight: 64,
+                    title: const Text('布局预览'),
+                    actions: [
+                      _slotAppBarAction(context, layout.slot0, 0),
+                      _slotAppBarAction(context, layout.slot1, 1),
+                    ],
                   ),
                   Expanded(
                     child: Center(
@@ -255,6 +246,14 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
       icon: _iconForSlotName(slot),
       label: _labelForSlotName(slot),
       onTap: () => showSlotSheet(context, index),
+    );
+  }
+
+  Widget _slotAppBarAction(BuildContext context, String slot, int index) {
+    return IconButton(
+      tooltip: _labelForSlotName(slot),
+      onPressed: () => showSlotSheet(context, index),
+      icon: Icon(_iconForSlotName(slot), size: 24),
     );
   }
 }

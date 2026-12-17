@@ -12,6 +12,7 @@ import 'package:wick/page/source_parser/source_parser.dart';
 import 'package:wick/router/router.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +22,12 @@ void main() async {
   LegadoSourceEngine.instance.configureStorage(supportDir);
   LegadoSourceEngine.instance.configure(
     webViewRunner: WebViewFlutterLegadoRunner(
-      interactiveHandler: (request) =>
-          presentLegadoWebViewPage(globalKey, request),
+      interactiveHandler: (request) {
+        if (LegadoUiBridge.instance?.isQuiet ?? false) {
+          throw const LegadoWebViewException('后台任务进行中，已跳过交互式 WebView');
+        }
+        return presentLegadoWebViewPage(globalKey, request);
+      },
     ),
   );
   final uiBridge = LegadoUiBridge(navigatorKey: globalKey);

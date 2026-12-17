@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 class M3EGestureRegion extends StatelessWidget {
   final Widget child;
 
+  final GestureTapCallback? onTap;
   final GestureTapUpCallback? onTapUp;
   final GestureTapDownCallback? onTapDown;
   final GestureDragUpdateCallback? onPanUpdate;
@@ -15,6 +16,7 @@ class M3EGestureRegion extends StatelessWidget {
   const M3EGestureRegion({
     super.key,
     required this.child,
+    this.onTap,
     this.onTapUp,
     this.onTapDown,
     this.onPanUpdate,
@@ -28,6 +30,7 @@ class M3EGestureRegion extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: onTap,
       onTapUp: onTapUp,
       onTapDown: onTapDown,
       onPanUpdate: onPanUpdate,

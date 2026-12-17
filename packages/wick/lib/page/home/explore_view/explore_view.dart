@@ -43,13 +43,32 @@ class ExploreView extends StatefulWidget {
   State<ExploreView> createState() => _ExploreViewState();
 }
 
-class _Banner extends StatefulWidget {
+class _Banner extends StatelessWidget {
   final List<Book> books;
 
   const _Banner({required this.books});
 
   @override
-  State<_Banner> createState() => _BannerState();
+  Widget build(BuildContext context) {
+    final items = books.take(6).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    final horizontal = context.m3eHorizontalPadding;
+    return SizedBox(
+      height: 208,
+      child: CarouselView.weighted(
+        flexWeights: items.length == 1 ? const [1] : const [3, 1],
+        backgroundColor: M3EColorTokens.transparent,
+        elevation: 0,
+        enableSplash: false,
+        itemClipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(M3ERadius.extraLarge),
+        ),
+        padding: EdgeInsets.fromLTRB(horizontal, 4, horizontal, 8),
+        children: [for (final book in items) _BannerCard(book: book)],
+      ),
+    );
+  }
 }
 
 class _BannerCard extends StatelessWidget {
@@ -69,6 +88,7 @@ class _BannerCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(M3ERadius.extraLarge),
       child: M3EInkWell(
         borderRadius: BorderRadius.circular(M3ERadius.extraLarge),
+        pressedScale: 0.985,
         onTap: () => _openBook(context, book),
         child: Stack(
           fit: StackFit.expand,
@@ -87,7 +107,7 @@ class _BannerCard extends StatelessWidget {
                   colors: [
                     M3EColorTokens.applyOpacity(scrim, 0),
                     M3EColorTokens.applyOpacity(scrim, 0.35),
-                    M3EColorTokens.applyOpacity(scrim, 0.82),
+                    M3EColorTokens.applyOpacity(scrim, 0.65),
                   ],
                   stops: const [0.3, 0.65, 1],
                 ),
@@ -108,7 +128,7 @@ class _BannerCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: M3EColorTokens.applyOpacity(scrim, 0.45),
-                        borderRadius: BorderRadius.circular(9999),
+                        borderRadius: BorderRadius.circular(M3ERadius.full),
                       ),
                       child: Text(
                         book.category,
@@ -147,45 +167,6 @@ class _BannerCard extends StatelessWidget {
   }
 }
 
-class _BannerState extends State<_Banner> {
-  late final PageController _controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final books = widget.books.take(6).toList();
-    if (books.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: 200,
-      child: PageView.builder(
-        controller: _controller,
-        clipBehavior: Clip.none,
-        itemCount: books.length,
-        itemBuilder: (context, index) => Padding(
-          padding: EdgeInsets.only(
-            left: index == 0 ? context.m3eHorizontalPadding : 4,
-            right: index == books.length - 1 ? context.m3eHorizontalPadding : 4,
-            top: 4,
-            bottom: 8,
-          ),
-          child: _BannerCard(book: books[index]),
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = PageController(viewportFraction: 0.88);
-  }
-}
-
 class _BookGridSection extends StatelessWidget {
   final List<Book> books;
   final String title;
@@ -214,6 +195,7 @@ class _BookGridSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           M3ESurfaceCard(
+            radius: M3ERadius.extraLarge,
             padding: const EdgeInsets.all(12),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -265,28 +247,74 @@ class _BookListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itemCount = min(books.length, 3);
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionHeader(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.m3eHorizontalPadding,
+          ),
+          child: _SectionHeader(
             title: title,
             icon: icon,
             onMore: () => _openMore(context),
           ),
-          const SizedBox(height: 8),
-          M3ESurfaceCard(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                for (var i = 0; i < itemCount; i++) ...[
-                  if (i > 0) const SizedBox(height: 4),
-                  _ExploreBookRow(book: books[i]),
-                ],
-              ],
+        ),
+        const SizedBox(height: 8),
+        M3ESegmentedListSection(
+          children: [
+            for (var i = 0; i < itemCount; i++)
+              _buildBookRow(context, books[i]),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBookRow(BuildContext context, Book book) {
+    final colors = context.colorScheme;
+    final subtitle = _subtitle(book);
+    final intro = book.introduction.replaceAll(RegExp(r'\s+'), '');
+    return M3ESegmentedListTile(
+      onTap: () => _openBook(context, book),
+      padding: const EdgeInsets.all(12),
+      leading: BookCover(
+        url: book.cover,
+        width: 60,
+        height: 80,
+        borderRadius: M3ERadius.medium,
+      ),
+      title: Text(
+        book.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.m3eText.titleMediumEmphasized.copyWith(
+          color: colors.onSurface,
+        ),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (subtitle.isNotEmpty)
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-          ),
+          if (intro.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              intro,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -298,70 +326,6 @@ class _BookListSection extends StatelessWidget {
       title: title,
       categoryKey: categoryKey,
     ).push(context);
-  }
-}
-
-class _ExploreBookRow extends StatelessWidget {
-  final Book book;
-
-  const _ExploreBookRow({required this.book});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final subtitle = _subtitle(book);
-    final intro = book.introduction.replaceAll(RegExp(r'\s+'), '');
-    return M3EInkWell(
-      borderRadius: BorderRadius.circular(M3ERadius.medium),
-      onTap: () => _openBook(context, book),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            BookCover(url: book.cover, width: 60, height: 80, borderRadius: 12),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    book.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.m3eText.titleMediumEmphasized.copyWith(
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  if (intro.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      intro,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -377,7 +341,10 @@ class _ExploreSection extends StatelessWidget {
     final books = result.books;
     if (books.isEmpty) return const SizedBox.shrink();
     return switch (layout) {
-      'banner' => _Banner(books: books),
+      'banner' => M3ESpringEntrance(
+        offsetY: 0.04,
+        child: _Banner(books: books),
+      ),
       'card' => _BookListSection(
         books: books,
         title: result.title,
@@ -423,39 +390,29 @@ class _ExploreViewState extends State<ExploreView>
       final selectedId =
           exploreViewModel.settingViewModel.setting.value?.exploreSource ?? 0;
       final sources = exploreViewModel.settingViewModel.sources.value;
-      final selectedSource = sources
-          .where((source) => source.id == selectedId)
-          .firstOrNull;
-      final eyebrow = selectedSource != null
-          ? '${selectedSource.name} · 发现'
-          : '书海拾遗 · 发现';
-
-      return SafeArea(
-        bottom: false,
-        child: M3EResponsiveContent(
-          child: RefreshIndicator(
+      return Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          titleSpacing: context.m3eHorizontalPadding,
+          title: const Text('发现'),
+          actions: [
+            IconButton.filledTonal(
+              tooltip: '刷新发现',
+              onPressed: _handleRefresh,
+              icon: const Icon(HugeIcons.strokeRoundedRefresh, size: 20),
+            ),
+            const SizedBox(width: 8),
+            const SearchButton(),
+            SizedBox(width: context.m3eHorizontalPadding),
+          ],
+        ),
+        body: M3EResponsiveContent(
+          child: M3ERefreshIndicator(
             onRefresh: _handleRefresh,
             child: CustomScrollView(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(
-                  child: M3EBigHeader(
-                    eyebrow: eyebrow,
-                    title: '发现',
-                    actions: [
-                      IconButton.filledTonal(
-                        tooltip: '刷新发现',
-                        onPressed: _handleRefresh,
-                        icon: const Icon(
-                          HugeIcons.strokeRoundedRefresh,
-                          size: 20,
-                        ),
-                      ),
-                      const SearchButton(),
-                    ],
-                  ),
-                ),
                 if (sources.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _SourceChips(
@@ -467,7 +424,7 @@ class _ExploreViewState extends State<ExploreView>
                 if (loading && results.isEmpty)
                   const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Center(child: M3ELoadingIndicator(size: 40)),
+                    child: Center(child: M3ELoadingIndicator(size: 48)),
                   )
                 else if (sources.isEmpty)
                   SliverFillRemaining(
@@ -484,7 +441,7 @@ class _ExploreViewState extends State<ExploreView>
                     ),
                   )
                 else if (selectedId == 0)
-                  SliverFillRemaining(
+                  const SliverFillRemaining(
                     hasScrollBody: false,
                     child: M3EEmptyState(
                       title: '选择一个发现源',
@@ -524,10 +481,10 @@ class _ExploreViewState extends State<ExploreView>
                     const SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Center(child: M3ELoadingIndicator(size: 28)),
+                        child: Center(child: M3ELoadingIndicator(size: 36)),
                       ),
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 ],
               ],
             ),
@@ -582,6 +539,7 @@ class _GridTile extends StatelessWidget {
     final subtitle = _subtitle(book);
     return M3EInkWell(
       borderRadius: BorderRadius.circular(M3ERadius.medium),
+      pressedScale: 0.97,
       onTap: () => _openBook(context, book),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -592,7 +550,7 @@ class _GridTile extends StatelessWidget {
               url: book.cover,
               width: double.infinity,
               height: double.infinity,
-              borderRadius: 12,
+              borderRadius: M3ERadius.medium,
             ),
           ),
           const SizedBox(height: 8),
@@ -600,10 +558,8 @@ class _GridTile extends StatelessWidget {
             book.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: context.textTheme.bodyMedium?.copyWith(
+            style: context.m3eText.titleSmallEmphasized.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w700,
-              height: 1.25,
             ),
           ),
           const SizedBox(height: 2),
@@ -613,6 +569,7 @@ class _GridTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: context.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -634,17 +591,26 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colorScheme;
     return Row(
       children: [
-        M3EShapeAvatar(shape: M3EExpressiveShape.burst, icon: icon, size: 32),
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: colors.secondaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 18, color: colors.onSecondaryContainer),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.m3eText.titleLargeEmphasized.copyWith(
-              color: context.colorScheme.onSurface,
+            style: context.m3eText.titleMediumEmphasized.copyWith(
+              color: colors.onSurface,
             ),
           ),
         ),
@@ -652,7 +618,7 @@ class _SectionHeader extends StatelessWidget {
         M3EExpressiveButton(
           label: '更多',
           variant: M3EButtonVariant.text,
-          height: 36,
+          height: 48,
           trailingIcon: HugeIcons.strokeRoundedArrowRight01,
           onPressed: onMore,
         ),
@@ -685,13 +651,14 @@ class _SourceChips extends StatelessWidget {
           final source = sources[index];
           final selected = source.id == selectedId;
           return Center(
-            child: M3EExpressiveButton(
-              label: source.name,
-              height: 40,
-              variant: selected
-                  ? M3EButtonVariant.filled
-                  : M3EButtonVariant.tonal,
-              onPressed: () => onSelected(source.id),
+            child: FilterChip(
+              label: Text(source.name),
+              selected: selected,
+              onSelected: (_) {
+                M3EHaptics.selection();
+                onSelected(source.id);
+              },
+              materialTapTargetSize: MaterialTapTargetSize.padded,
             ),
           );
         },

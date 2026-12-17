@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -45,12 +46,29 @@ class AppThemeFactory {
       eInk: eInk,
     );
 
+    // 统一点击反馈基调（DESIGN.md §6.2）：水波纹使用 InkRipple（InkSparkle 仅
+    // 适用于 Android 12 强调场景，全平台使用会闪烁且脏），按压/悬停/聚焦
+    // 状态层使用低透明度 onSurface / primary，E-Ink 下全部关闭。
+    final splashColor = eInk
+        ? Colors.transparent
+        : M3EColorTokens.applyOpacity(colors.primary, 0.10);
+    final hoverColor = eInk
+        ? Colors.transparent
+        : M3EColorTokens.applyOpacity(colors.onSurface, 0.08);
+    final focusColor = eInk
+        ? Colors.transparent
+        : M3EColorTokens.applyOpacity(colors.onSurface, 0.10);
+
     final base = ThemeData(
       useMaterial3: true,
       brightness: eInk ? Brightness.light : brightness,
       colorScheme: colors,
       visualDensity: VisualDensity.standard,
-      splashFactory: eInk ? NoSplash.splashFactory : InkSparkle.splashFactory,
+      splashFactory: eInk ? NoSplash.splashFactory : InkRipple.splashFactory,
+      splashColor: splashColor,
+      highlightColor: Colors.transparent,
+      hoverColor: hoverColor,
+      focusColor: focusColor,
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (_) =>
             const Icon(HugeIcons.strokeRoundedArrowLeft01, size: 24),
@@ -64,12 +82,23 @@ class AppThemeFactory {
                   platform: const _NoAnimationPageTransitionsBuilder(),
               },
             )
-          : null,
+          : PageTransitionsTheme(
+              builders: {
+                for (final platform in _allPlatforms)
+                  platform: _expressiveTransition(platform),
+              },
+            ),
     );
 
     final text = base.textTheme;
     final typography = M3ETypography.fromTextTheme(text);
-    final titleLargeEmph = typography.titleLargeEmphasized.copyWith(
+    // AppBar 标题组件 token（DESIGN.md §3.2 / §7.2）：M3 small top app bar
+    // 基线是 titleLarge（22sp），中文方块字字面率高，22sp 视觉上偏大；收紧到
+    // 20sp 并保留 Emphasized w600，使页面标题低于内容 Hero 大标题（headlineSmall
+    // 24sp 以上）、高于页内分区标题（titleMediumEmphasized 16sp）。
+    final appBarTitle = typography.titleLargeEmphasized.copyWith(
+      fontSize: 20,
+      height: 1.4,
       color: colors.onSurface,
     );
     final headlineSmallEmph = typography.headlineSmallEmphasized.copyWith(
@@ -123,7 +152,7 @@ class AppThemeFactory {
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleSpacing: 8,
-        titleTextStyle: titleLargeEmph,
+        titleTextStyle: appBarTitle,
         iconTheme: IconThemeData(color: colors.onSurface, size: 24),
         actionsIconTheme: IconThemeData(
           color: colors.onSurfaceVariant,
@@ -384,6 +413,14 @@ class AppThemeFactory {
 
 class MotionExtensionsHolder {
   static ThemeExtension asExtension(M3EMotionTheme motion) => motion;
+}
+
+PageTransitionsBuilder _expressiveTransition(TargetPlatform platform) {
+  return switch (platform) {
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS => const CupertinoPageTransitionsBuilder(),
+    _ => const FadeForwardsPageTransitionsBuilder(),
+  };
 }
 
 class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {

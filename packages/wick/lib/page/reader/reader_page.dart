@@ -77,12 +77,10 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Widget _buildReaderOverlay() {
     final c = viewModel.controller;
-    if (!c.showOverlay.value) {
-      return const SizedBox();
-    }
     return ReaderOverlayView(
       book: widget.book,
       isDarkMode: c.isDarkMode.value,
+      visible: c.showOverlay.value,
       onBarrierTap: c.hideUiOverlays,
       onCached: (amount) => viewModel.downloadChapters(context, amount),
       onCatalogue: () => viewModel.navigateCataloguePage(context),

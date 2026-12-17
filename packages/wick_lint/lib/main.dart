@@ -16,6 +16,7 @@ import 'src/rules/design_no_legacy_bottom_bar.dart';
 import 'src/rules/design_no_raw_divider.dart';
 import 'src/rules/design_no_raw_empty_state.dart';
 import 'src/rules/design_no_raw_gesture_detector.dart';
+import 'src/rules/design_no_raw_ink_well.dart';
 import 'src/rules/design_no_raw_progress_indicator.dart';
 import 'src/rules/design_no_raw_text_style.dart';
 import 'src/rules/design_no_shrink_tap_target.dart';
@@ -40,6 +41,7 @@ class WickDesignPlugin extends Plugin {
     registry.registerLintRule(DesignNoBoxShadowRule());
     registry.registerLintRule(DesignNoRawDividerRule());
     registry.registerLintRule(DesignNoRawGestureDetectorRule());
+    registry.registerLintRule(DesignNoRawInkWellRule());
     registry.registerLintRule(DesignNoRawProgressIndicatorRule());
     registry.registerLintRule(DesignNoRawTextStyleRule());
     registry.registerLintRule(DesignNoSurfaceTintRule());

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:motor/motor.dart';
 
 import '../foundation/m3e_breakpoints.dart';
 import '../foundation/m3e_context_ext.dart';
@@ -34,11 +35,17 @@ class M3EAdaptiveScaffold extends StatelessWidget {
           onDestinationSelected: onDestinationSelected,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
-            for (final destination in destinations)
+            for (var i = 0; i < destinations.length; i++)
               NavigationDestination(
-                icon: Icon(destination.icon, size: 24),
-                selectedIcon: Icon(destination.selectedIcon, size: 24),
-                label: destination.label,
+                icon: _NavIcon(
+                  icon: destinations[i].icon,
+                  selected: i == selectedIndex,
+                ),
+                selectedIcon: _NavIcon(
+                  icon: destinations[i].selectedIcon,
+                  selected: i == selectedIndex,
+                ),
+                label: destinations[i].label,
               ),
           ],
         ),
@@ -58,11 +65,17 @@ class M3EAdaptiveScaffold extends StatelessWidget {
                 : NavigationRailLabelType.selected,
             backgroundColor: context.colorScheme.surfaceContainerLowest,
             destinations: [
-              for (final destination in destinations)
+              for (var i = 0; i < destinations.length; i++)
                 NavigationRailDestination(
-                  icon: Icon(destination.icon, size: 24),
-                  selectedIcon: Icon(destination.selectedIcon, size: 24),
-                  label: Text(destination.label),
+                  icon: _NavIcon(
+                    icon: destinations[i].icon,
+                    selected: i == selectedIndex,
+                  ),
+                  selectedIcon: _NavIcon(
+                    icon: destinations[i].selectedIcon,
+                    selected: i == selectedIndex,
+                  ),
+                  label: Text(destinations[i].label),
                 ),
             ],
           ),
@@ -70,6 +83,29 @@ class M3EAdaptiveScaffold extends StatelessWidget {
         ],
       ),
       floatingActionButton: floatingActionButton,
+    );
+  }
+}
+
+/// 顶层导航图标：选中态沿 fastSpatial 弹簧微放大 1.0 → 1.08（DESIGN.md §7.1）。
+class _NavIcon extends StatelessWidget {
+  final IconData icon;
+  final bool selected;
+
+  const _NavIcon({required this.icon, required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = context.m3eMotion;
+    return SingleMotionBuilder(
+      motion: motion.fastSpatial,
+      value: selected ? 1.0 : 0.0,
+      active: motion.enabled,
+      builder: (context, t, child) {
+        final scale = 1 + 0.08 * t.clamp(0.0, 1.15);
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Icon(icon, size: 24),
     );
   }
 }

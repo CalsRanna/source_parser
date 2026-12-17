@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:wick/design/design.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class BookCover extends StatefulWidget {
@@ -28,7 +27,6 @@ class _BookCoverState extends State<BookCover> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
     final defaultCover = Image.asset(
       'asset/image/default_cover.jpg',
       fit: BoxFit.cover,
@@ -65,19 +63,12 @@ class _BookCoverState extends State<BookCover> {
       );
     }
     final radius = widget.width <= 48 ? 8.0 : widget.borderRadius;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colors.outlineVariant, width: 0.5),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          width: widget.width,
-          height: widget.height,
-          child: image,
-        ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: image,
       ),
     );
   }

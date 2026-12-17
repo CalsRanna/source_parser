@@ -39,40 +39,37 @@ class _AboutPageState extends State<AboutPage> {
             child: Column(
               children: [
                 const SizedBox(height: 24),
-                M3EInkWell(
+                M3ESurfaceCard(
+                  padding: const EdgeInsets.all(24),
+                  radius: M3ERadius.extraLarge,
+                  color: colors.primaryContainer,
                   onLongPress: () {
                     HapticFeedback.heavyImpact();
                     context.router.maybePop(true);
                   },
-                  borderRadius: BorderRadius.circular(28),
-                  child: M3ESurfaceCard(
-                    padding: const EdgeInsets.all(24),
-                    radius: M3ERadius.extraLarge,
-                    color: colors.primaryContainer,
-                    child: Column(
-                      children: [
-                        Image.asset(
-                          'asset/image/name.jpg',
-                          height: 80,
-                          width: 80,
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        'asset/image/name.jpg',
+                        height: 80,
+                        width: 80,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        '元夕',
+                        style: context.m3eText.headlineSmallEmphasized
+                            .copyWith(color: colors.onPrimaryContainer),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '凤箫声动，玉壶光转，一夜鱼龙舞。',
+                        textAlign: TextAlign.center,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: colors.onPrimaryContainer,
+                          height: 1.6,
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          '元夕',
-                          style: context.m3eText.headlineMediumEmphasized
-                              .copyWith(color: colors.onPrimaryContainer),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '凤箫声动，玉壶光转，一夜鱼龙舞。',
-                          textAlign: TextAlign.center,
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            color: colors.onPrimaryContainer,
-                            height: 1.6,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

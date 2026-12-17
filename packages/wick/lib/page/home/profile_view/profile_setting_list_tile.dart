@@ -2,29 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/design/design.dart';
 
-class ProfileSettingListTile extends StatelessWidget {
-  final IconData? icon;
-  final void Function()? onTap;
-  final String title;
-
-  const ProfileSettingListTile({
+/// “我的”页分组设置项：继承自 [M3ESegmentedListTile]，
+/// 以便 `M3ESegmentedListSection` 正确计算首/中/末项圆角。
+class ProfileSettingListTile extends M3ESegmentedListTile {
+  ProfileSettingListTile({
     super.key,
-    this.icon,
-    this.onTap,
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return M3ESegmentedListTile(
-      leading: icon == null ? null : M3ESegmentedLead(icon: icon!),
-      titleText: title,
-      trailing: Icon(
-        HugeIcons.strokeRoundedArrowRight01,
-        size: 18,
-        color: context.colorScheme.onSurfaceVariant,
-      ),
-      onTap: onTap,
-    );
-  }
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    super.onTap,
+  }) : super(
+         leading: M3ESegmentedLead(icon: icon),
+         titleText: title,
+         subtitleText: subtitle,
+         trailing: const Icon(HugeIcons.strokeRoundedArrowRight01, size: 16),
+       );
 }

@@ -14,6 +14,7 @@ class CatalogueListView extends StatefulWidget {
   final bool reversed;
   final CatalogueScrollPosition scrollPosition;
   final GlobalKey<CatalogueListViewState>? globalKey;
+  final double bottomInset;
 
   const CatalogueListView({
     super.key,
@@ -26,6 +27,7 @@ class CatalogueListView extends StatefulWidget {
     this.reversed = false,
     this.scrollPosition = CatalogueScrollPosition.center,
     this.globalKey,
+    this.bottomInset = 24,
   });
 
   @override
@@ -33,21 +35,42 @@ class CatalogueListView extends StatefulWidget {
 }
 
 class CatalogueListViewState extends State<CatalogueListView> {
-  static const double itemExtent = 56;
+  static const double _estimatedItemExtent = 56;
+
   final controller = ScrollController();
+  bool _refreshing = false;
 
   @override
   Widget build(BuildContext context) {
     final listView = ListView.builder(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.paddingOf(context).bottom + widget.bottomInset,
+      ),
       itemBuilder: (_, index) => _buildItem(index),
       itemCount: widget.itemCount,
-      itemExtent: itemExtent,
     );
-    final child = widget.onRefresh != null
-        ? RefreshIndicator(onRefresh: widget.onRefresh!, child: listView)
-        : listView;
+    Widget child = listView;
+    if (widget.onRefresh != null) {
+      child = Stack(
+        children: [
+          RefreshIndicator.noSpinner(
+            onRefresh: _handleRefresh,
+            child: listView,
+          ),
+          if (_refreshing)
+            Positioned(
+              top: 8,
+              left: context.m3eHorizontalPadding,
+              right: context.m3eHorizontalPadding,
+              child: const IgnorePointer(
+                child: M3EWavyProgressIndicator(height: 4),
+              ),
+            ),
+        ],
+      );
+    }
     return M3EResponsiveContent(
       child: Scrollbar(controller: controller, child: child),
     );
@@ -62,9 +85,18 @@ class CatalogueListViewState extends State<CatalogueListView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _scrollToInitialIndex(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((i) {
+      if (!mounted) return;
+      _scrollToInitialIndex();
+    });
+  }
+
+  void scrollToCurrent() {
+    if (widget.itemCount == 0 || !controller.hasClients) return;
+    final listIndex = widget.reversed
+        ? widget.itemCount - 1 - widget.initialIndex
+        : widget.initialIndex;
+    _scrollToIndex(listIndex, center: true);
   }
 
   void scrollToPosition(CatalogueScrollPosition position) {
@@ -80,6 +112,15 @@ class CatalogueListViewState extends State<CatalogueListView> {
       curve: motion.defaultSpatialCurve,
       duration: motion.defaultDuration,
     );
+  }
+
+  Future<void> _handleRefresh() async {
+    setState(() => _refreshing = true);
+    try {
+      await widget.onRefresh?.call();
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   Widget _buildItem(int index) {
@@ -107,22 +148,42 @@ class CatalogueListViewState extends State<CatalogueListView> {
   }
 
   void _scrollToInitialIndex() {
-    if (widget.itemCount == 0) return;
-    if (!controller.hasClients) return;
+    if (widget.itemCount == 0 || !controller.hasClients) return;
+    final listIndex = widget.reversed
+        ? widget.itemCount - 1 - widget.initialIndex
+        : widget.initialIndex;
+    _scrollToIndex(
+      listIndex,
+      center: widget.scrollPosition == CatalogueScrollPosition.center,
+      animate: false,
+    );
+  }
+
+  void _scrollToIndex(int index, {required bool center, bool animate = true}) {
+    if (widget.itemCount == 0 || !controller.hasClients) return;
     final maxScrollExtent = controller.position.maxScrollExtent;
-    var offset = widget.initialIndex * itemExtent;
-    if (widget.scrollPosition == CatalogueScrollPosition.center) {
+    var offset = index * _estimatedItemExtent;
+    if (center) {
       final size = MediaQuery.of(context).size;
       final padding = MediaQuery.of(context).padding;
       final listViewHeight = size.height - padding.vertical - kToolbarHeight;
       offset = max(0, offset - listViewHeight / 2);
     }
-    offset = offset.clamp(0, maxScrollExtent);
-    controller.jumpTo(offset);
+    offset = offset.clamp(0.0, maxScrollExtent).toDouble();
+    if (animate) {
+      final motion = context.m3eMotion;
+      controller.animateTo(
+        offset,
+        curve: motion.defaultSpatialCurve,
+        duration: motion.defaultDuration,
+      );
+    } else {
+      controller.jumpTo(offset);
+    }
   }
 }
 
-enum CatalogueScrollPosition { top, center }
+enum CatalogueScrollPosition { top, center, bottom }
 
 class _CatalogueTile extends StatelessWidget {
   final int index;
@@ -144,11 +205,28 @@ class _CatalogueTile extends StatelessWidget {
     final colors = context.colorScheme;
     final motion = context.m3eMotion;
     final bg = isActive
-        ? colors.primaryContainer
+        ? colors.secondaryContainer
         : (motion.eInk ? colors.surface : colors.surfaceContainerLow);
     final titleColor = isActive
-        ? colors.onPrimaryContainer
+        ? colors.onSecondaryContainer
         : (isCached ? colors.onSurface : colors.onSurfaceVariant);
+    final titleStyle =
+        (isActive
+                ? context.m3eText.bodyMediumEmphasized
+                : context.textTheme.bodyMedium)
+            ?.copyWith(color: titleColor);
+    final indexStyle =
+        (isActive
+                ? context.m3eText.labelMediumEmphasized
+                : context.textTheme.labelMedium)
+            ?.copyWith(
+              color: isActive
+                  ? colors.onSecondaryContainer
+                  : colors.onSurfaceVariant,
+            );
+    final radius = BorderRadius.circular(
+      isActive ? M3ERadius.large : M3ERadius.medium,
+    );
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: context.m3eHorizontalPadding,
@@ -157,7 +235,7 @@ class _CatalogueTile extends StatelessWidget {
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(M3ERadius.medium),
+          borderRadius: radius,
           side: motion.eInk
               ? BorderSide(
                   color: isActive ? colors.primary : colors.outlineVariant,
@@ -165,51 +243,46 @@ class _CatalogueTile extends StatelessWidget {
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: M3EInkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 36,
-                  child: Text(
-                    '$index',
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: isActive
-                          ? colors.onPrimaryContainer
-                          : colors.onSurfaceVariant,
-                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+          borderRadius: radius,
+          stateLayerColor: isActive
+              ? colors.onSecondaryContainer
+              : colors.onSurface,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    child: isActive
+                        ? Icon(
+                            HugeIcons.strokeRoundedBookOpen02,
+                            size: 18,
+                            color: colors.onSecondaryContainer,
+                          )
+                        : Text('$index', style: indexStyle),
+                  ),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: titleStyle,
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: titleColor,
-                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  if (isCached && !isActive) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      HugeIcons.strokeRoundedInboxDownload,
+                      size: 16,
+                      color: colors.onSurfaceVariant,
                     ),
-                  ),
-                ),
-                if (isActive) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    HugeIcons.strokeRoundedBookOpen02,
-                    size: 18,
-                    color: colors.primary,
-                  ),
-                ] else if (isCached) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    HugeIcons.strokeRoundedInboxDownload,
-                    size: 16,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

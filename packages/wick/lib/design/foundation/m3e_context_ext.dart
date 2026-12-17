@@ -22,8 +22,16 @@ extension M3EContextExt on BuildContext {
       Theme.of(this).platform == TargetPlatform.windows ||
       Theme.of(this).platform == TargetPlatform.linux;
 
-  M3EMotionTheme get m3eMotion =>
-      Theme.of(this).extension<M3EMotionTheme>() ?? const M3EMotionTheme();
+  /// 系统“减弱动画”辅助功能开关。
+  bool get m3eReduceMotion => MediaQuery.maybeDisableAnimationsOf(this) ?? false;
+
+  /// 动效 Token：墨水屏或系统减弱动画开启时自动禁用所有弹簧动效。
+  M3EMotionTheme get m3eMotion {
+    final base =
+        Theme.of(this).extension<M3EMotionTheme>() ?? const M3EMotionTheme();
+    if (!base.enabled || !m3eReduceMotion) return base;
+    return base.copyWith(enabled: false);
+  }
 
   /// 墨水屏无动画/单色模式（页面请勿直接判断 isEInk，改用主题与动效 token）。
   bool get m3eStatic => !m3eMotion.enabled;

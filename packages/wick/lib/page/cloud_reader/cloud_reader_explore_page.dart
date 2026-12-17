@@ -322,7 +322,7 @@ class _Grid extends StatelessWidget {
         children: [
           Text(
             title,
-            style: context.m3eText.titleLargeEmphasized.copyWith(
+            style: context.m3eText.titleMediumEmphasized.copyWith(
               color: context.colorScheme.onSurface,
             ),
           ),
@@ -431,7 +431,7 @@ class _List extends StatelessWidget {
         children: [
           Text(
             title,
-            style: context.m3eText.titleLargeEmphasized.copyWith(
+            style: context.m3eText.titleMediumEmphasized.copyWith(
               color: context.colorScheme.onSurface,
             ),
           ),

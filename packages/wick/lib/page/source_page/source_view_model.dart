@@ -32,9 +32,11 @@ class SourceViewModel {
   void createSource(BuildContext context) {
     SourceFormRoute().push(context);
   }
+
   void editSource(BuildContext context, SourceEntity source) async {
     SourceFormRoute(source: source).push(context);
   }
+
   void exportSources(BuildContext context) => _exportSource(context);
   void importLocalSource(BuildContext context) => _importLocalSource(context);
 

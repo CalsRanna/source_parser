@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../components/m3e_ink_well.dart';
 import '../foundation/m3e_context_ext.dart';
+import '../foundation/m3e_shapes.dart';
 import 'm3e_expressive_button.dart';
 
 /// M3E 分裂按钮（DESIGN.md §7.4）：主动作 + 下拉附按钮。
@@ -50,8 +52,10 @@ class M3ESplitButton extends StatelessWidget {
       color: bg,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: M3EInkWell(
         onTap: onPressed,
+        borderRadius: BorderRadius.circular(M3ERadius.full),
+        stateLayerColor: fg,
         child: SizedBox(
           height: 48,
           child: Padding(
@@ -92,9 +96,11 @@ class M3ESplitButton extends StatelessWidget {
           color: bg,
           shape: shape,
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
+          child: M3EInkWell(
             onTap: () =>
                 controller.isOpen ? controller.close() : controller.open(),
+            borderRadius: BorderRadius.circular(M3ERadius.full),
+            stateLayerColor: fg,
             child: SizedBox(
               width: 48,
               height: 48,

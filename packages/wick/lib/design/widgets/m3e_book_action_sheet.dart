@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../components/m3e_ink_well.dart';
 import '../foundation/m3e_context_ext.dart';
+import '../foundation/m3e_shapes.dart';
 
 class M3EBookAction {
   final IconData icon;
@@ -54,7 +56,7 @@ class M3EBookActionSheet extends StatelessWidget {
               children: [
                 if (cover != null) ...[
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(M3ERadius.medium),
                     child: SizedBox(width: 56, height: 75, child: cover),
                   ),
                   const SizedBox(width: 12),
@@ -88,13 +90,17 @@ class M3EBookActionSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 4,
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 0.98,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                mainAxisExtent:
+                    76 *
+                    MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0),
+              ),
               children: [
                 for (final action in actions)
                   _ActionTile(action: action, eInk: motion.eInk),
@@ -129,11 +135,13 @@ class _ActionTile extends StatelessWidget {
         side: eInk ? BorderSide(color: colors.outline) : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: M3EInkWell(
         onTap: () {
           Navigator.of(context).pop();
           action.onTap?.call();
         },
+        borderRadius: BorderRadius.circular(M3ERadius.large),
+        stateLayerColor: fg,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -143,10 +151,7 @@ class _ActionTile extends StatelessWidget {
               action.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelMedium?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-              ),
+              style: context.m3eText.labelMediumEmphasized.copyWith(color: fg),
             ),
           ],
         ),

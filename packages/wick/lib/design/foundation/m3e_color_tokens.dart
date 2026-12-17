@@ -47,6 +47,7 @@ class M3EColorTokens {
   /// 为背景蒙层/状态层叠加透明度（仅供设计规范允许的 scrim/overlay 场景）。
   static Color applyOpacity(Color color, double opacity) =>
       color.withValues(alpha: opacity);
+
   /// 基于封面主色生成局部 ColorScheme（保持当前明暗与 expressive 风格）。
   static ColorScheme coverScheme({
     required Color seed,

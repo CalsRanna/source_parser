@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lpinyin/lpinyin.dart';
 import 'package:signals/signals.dart';
 import 'package:wick/database/book_service.dart';
 import 'package:wick/database/chapter_service.dart';
 import 'package:wick/database/source_service.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/legado/flow/legado_entity_mapper.dart';
 import 'package:wick/legado/flow/legado_source_events.dart';
 import 'package:wick/model/book_entity.dart';
@@ -55,7 +55,7 @@ class BookshelfViewModel {
   }
 
   void openBookBottomSheet(BuildContext context, BookEntity book) {
-    HapticFeedback.heavyImpact();
+    M3EHaptics.heavy();
     var bottomSheet = BookshelfBottomSheet(
       book: book,
       onArchive: () => _archiveBook(book),

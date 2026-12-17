@@ -89,11 +89,11 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
 | 角色（Baseline / Emphasized） | 字号 | 行高 | Baseline 字重 | Emphasized 字重 | 元夕典型场景 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `displaySmall` / `Emphasized` | 36 | 44 (1.22) | w400 | **w700** | 数据统计大数字（如分析书架总阅读字数/册数） |
-| `headlineLarge` / `Emphasized` | 32 | 40 (1.25) | w400 | **w700** | 折叠前 Large AppBar 标题 |
-| `headlineMedium` / `Emphasized` | 28 | 36 (1.28) | w400 | **w700** | 折叠前 Medium AppBar 标题（书架、发现、我的） |
-| `headlineSmall` / `Emphasized` | 24 | 32 (1.33) | w400 | **w700** | 书籍详情页大书名、弹窗主标题、空状态主标题 |
-| `titleLarge` / `Emphasized` | 22 | 28 (1.27) | w400 | **w600** | 折叠后 AppBar 标题、发现页榜单分区标题 |
-| `titleMedium` / `Emphasized` | 16 | 24 (1.50) | w500 | **w600** | 书架列表书名、Segmented List 列表项标题、卡片标题 |
+| `headlineLarge` / `Emphasized` | 32 | 40 (1.25) | w400 | **w700** | 预留：页面内超大内容标题（不使用 Medium / Large AppBar） |
+| `headlineMedium` / `Emphasized` | 28 | 36 (1.28) | w400 | **w700** | 预留：页面内大型内容展示标题（非 AppBar） |
+| `headlineSmall` / `Emphasized` | 24 | 32 (1.33) | w400 | **w700** | 书籍详情页大书名、关于页品牌卡片标题、弹窗主标题、空状态主标题 |
+| `titleLarge` / `Emphasized` | 22 | 28 (1.27) | w400 | **w600** | 底部弹窗标题、阅读器菜单分组标题（AppBar 标题见 §3.2 组件 token） |
+| `titleMedium` / `Emphasized` | 16 | 24 (1.50) | w500 | **w600** | 书架列表书名、Segmented List 列表项标题、卡片标题、发现页 / 云书海榜单分区标题 |
 | `titleSmall` / `Emphasized` | 14 | 20 (1.43) | w500 | **w600** | 书架网格书名（最多 2 行）、弹窗副标题、小节眉标 |
 | `bodyLarge` / `Emphasized` | 16 | 24 (1.50) | w400 | **w500** | 书籍简介正文、弹窗说明文案、输入框内容 |
 | `bodyMedium` / `Emphasized` | 14 | 20 (1.43) | w400 | **w500** | 发现页简介摘要、目录章节名、设置项副标题 |
@@ -104,6 +104,7 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
 
 ### 3.2 排版使用约定
 
+- **AppBar 标题组件 token**：所有 `AppBar` / `SliverAppBar` 标题统一使用主题 `appBarTheme.titleTextStyle`（`titleLargeEmphasized` 收紧为 **20sp / 行高 28 / w600**，`onSurface`）。中文方块字字面率高于拉丁字母，22sp 基线在中文界面下偏大；统一收紧到 20sp 后，层级关系为 **AppBar 标题（20 / w600）> 页内分区标题（`titleMediumEmphasized` 16 / w600）**，内容 Hero 大标题（`headlineSmallEmphasized` 24 / w700）仅用于不与顶栏标题重复的场景。
 - **数字对齐**：章节数、缓存进度、字数、版本号等动态数字统一启用 `fontFeatures: [FontFeature.tabularFigures()]`，防止数字跳动抖动布局。
 - **省略与截断**：列表书名限 1 行，网格书名限 2 行，简介摘要限 2~3 行，一律配 `TextOverflow.ellipsis`；使用 `StrutStyle` 仅限等高网格严格对齐场景。
 
@@ -217,9 +218,10 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
 - **选中态强化**：选中时图标与标签切为 `onSecondaryContainer` + `labelMediumEmphasized`，未选中为 `onSurfaceVariant` + `labelMedium`。
 - **3 大核心目的地**：书架、发现、我的（图标在选中态尽量使用实心/强调样式或微放大弹簧动效 `1.0 → 1.08 → 1.0`）。
 
-### 7.2 顶栏与搜索（`SliverAppBar` / `SearchBar`）
-- **一级页面（书架、发现、我的）**：采用 `SliverAppBar.medium`（展开时使用 `headlineMediumEmphasized` 左对齐标题，滚动折叠后平滑过渡到 `titleLargeEmphasized`）。
+### 7.2 顶栏与搜索（`AppBar` / `SearchBar`）
+- **一级页面（书架、发现、我的）**：采用固定标准 `AppBar` 左对齐标题，不使用随滚动折叠的大标题头。
 - **二级页面（设置、书源、目录、换源等）**：标准 `AppBar`，`scrolledUnderElevation: 0`，滚动后底色平滑过渡至 `surfaceContainer`。
+- **标题字号层级**：所有页面 `AppBar` 标题统一由主题 `appBarTitle` token 控制（20sp / w600，见 §3.2），不因页面级别变化；页内分区标题（如发现页 / 云书海榜单分区）使用 `titleMediumEmphasized`（16sp / w600），**不得**复用 AppBar 标题字号。书籍详情页等带 Hero 大标题的页面，Hero 书名（`headlineSmallEmphasized`）与顶栏书名互斥出现：Hero 书名滚出视口后顶栏才渐显书名，避免同屏重复。
 - **搜索页**：采用标准胶囊 `SearchBar`（高 `56dp`，`surfaceContainerHigh`，`full` 圆角）；搜索进行中紧贴搜索栏底部展示 `M3EWavyProgressIndicator`（波浪进度线）。
 
 ### 7.3 分组圆角列表（`M3ESegmentedList`）
@@ -229,7 +231,7 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
   - 项间缝隙：`2dp` 透明间距（**禁用 `Divider`**）
   - 单项高度：单行 `≥ 56dp`，双行 `≥ 72dp`，内边距 `horizontal: 16, vertical: 12`
   - 圆角规则：首项 `top: 20, bottom: 4`；中项 `all: 4`；末项 `top: 4, bottom: 20`；唯一项 `all: 20`
-  - 交互反馈：内置 `Material` + `InkWell`，带圆角裁剪的完整水波纹与按压状态层。
+  - 交互反馈：内置 `M3EInkWell` 前景状态层（pressed 10% / focus 10% / hover 8%，圆角随形变同步），水波纹默认关闭、仅强调场景按需开启。
 
 ### 7.4 按钮体系、按钮组与 FAB Menu
 - **层级分配（同一视觉区域最多 1 个 `FilledButton` 主按钮）**：
@@ -251,13 +253,13 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
   - **Standard（默认）**：工具栏底色 `surfaceContainerHigh`，图标 `onSurfaceVariant`（激活态如夜间模式开启时切为 `secondaryContainer` 圆形胶囊）。
   - **Vibrant（高表现力可选）**：工具栏底色 `primaryContainer`，图标 `onPrimaryContainer`。
 - **进出场动画**：呼出浮层时，顶栏从上方、Floating Toolbar 与 FAB 从下方沿 Y 轴带微弹跳（`defaultSpatial`）滑入，背景淡入轻遮罩；关闭时快速回弹退出。
-- **编辑页镜像一致**：`ReaderLayoutPage`（功能布局编辑页）必须渲染完全相同的 `M3EFloatingToolbar + 独立 FAB` 结构，做到所见即所得。
+- **顶部使用标准 Small App Bar（`AppBar`）**：按 M3 Expressive 组件规范，`App Bar` 与 `Toolbar` 是两类独立组件，没有所谓 Floating App Bar。阅读器浮层顶部使用 `toolbarHeight: 64`、`scrolledUnderElevation: 0` 的标准 `AppBar`：书名使用统一 `appBarTitle` 样式（20sp / w600，见 §3.2）左对齐单行省略，`slot0 ~ slot1` 作为 `48×48dp` 图标按钮放在 `actions` 中；**禁止**把标题与顶部操作拆成独立胶囊。
+- **编辑页镜像一致**：`ReaderLayoutPage`（功能布局编辑页）必须渲染完全相同的 `AppBar + M3EFloatingToolbar + 独立 FAB` 结构，做到所见即所得。
 
 ### 7.6 书籍展示形态（Cover / List / Grid / Carousel）
 - **封面组件（`BookCover`）**：
   - 标准宽高比：`3 : 4`
   - 圆角：小尺寸（宽 ≤ 48dp）用 `small (8dp)`，常规尺寸用 `medium (12dp)`
-  - 细描边：外层叠加 `0.5dp` `outlineVariant` 边框，防止浅色封面融入浅色背景
 - **发现页轮播（Hero Carousel）**：使用原生 `CarouselView.weighted`，主卡片占宽约 `75%`、相邻预露卡片占宽约 `25%`，圆角 `extraLarge (28dp)`，底部轻暗幕展示书名与分类。
 
 ### 7.7 加载与进度反馈

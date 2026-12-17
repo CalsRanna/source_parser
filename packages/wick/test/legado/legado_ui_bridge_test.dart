@@ -70,6 +70,36 @@ void main() {
     expect(opened, ['https://example.com/book/1']);
   });
 
+  test('runQuietly 期间忽略 Toast、外部跳转与验证码弹窗', () async {
+    final opened = <String>[];
+    final bridge = LegadoUiBridge(
+      navigatorKey: GlobalKey<NavigatorState>(),
+      engine: engine,
+      openExternalUrl: (url) async {
+        opened.add(url);
+        return true;
+      },
+    );
+    expect(bridge.isQuiet, isFalse);
+    await bridge.runQuietly(() async {
+      expect(bridge.isQuiet, isTrue);
+      await bridge.handle('openUrl', {'url': 'https://example.com/quiet'});
+      await bridge.handle('toast', {'text': '搜索中'});
+      expect(await bridge.promptVerificationCode('', LegadoJsHost()), '');
+    });
+    expect(bridge.isQuiet, isFalse);
+    expect(opened, isEmpty);
+
+    await expectLater(
+      bridge.runQuietly<void>(() async => throw StateError('boom')),
+      throwsStateError,
+    );
+    expect(bridge.isQuiet, isFalse);
+
+    await bridge.handle('openUrl', {'url': 'https://example.com/after'});
+    expect(opened, ['https://example.com/after']);
+  });
+
   testWidgets('promptVerificationCode 弹出输入框并返回输入内容', (tester) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     final bridge = LegadoUiBridge(navigatorKey: navigatorKey, engine: engine);

@@ -5,7 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/design/design.dart';
 import 'package:wick/widget/book_cover.dart';
 
-class InformationListView extends StatelessWidget {
+class InformationListView extends StatefulWidget {
   final String name;
   final String author;
   final String cover;
@@ -32,21 +32,67 @@ class InformationListView extends StatelessWidget {
   });
 
   @override
+  State<InformationListView> createState() => _InformationListViewState();
+}
+
+class _InformationListViewState extends State<InformationListView> {
+  /// Hero 书名区域滚入顶栏下方后顶栏才显示书名，避免与 Hero 大标题重复。
+  static const double _titleRevealOffset = 200;
+
+  final ScrollController _scrollController = ScrollController();
+  bool _showTitle = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_handleScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _handleScroll() {
+    final showTitle = _scrollController.offset > _titleRevealOffset;
+    if (showTitle != _showTitle) {
+      setState(() => _showTitle = showTitle);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final horizontal = context.m3eHorizontalPadding;
+    final motion = context.m3eMotion;
     return Scaffold(
-      bottomNavigationBar: bottomBar,
+      bottomNavigationBar: widget.bottomBar,
       body: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           SliverAppBar(
             pinned: true,
             scrolledUnderElevation: 0,
-            title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            title: AnimatedOpacity(
+              opacity: _showTitle ? 1 : 0,
+              duration: motion.fastDuration,
+              curve: motion.fastEffectsCurve,
+              child: ExcludeSemantics(
+                excluding: !_showTitle,
+                child: Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
             actions: [
-              if (onCoverLongPress != null)
+              if (widget.onCoverLongPress != null)
                 IconButton(
                   tooltip: '更换封面',
-                  onPressed: onCoverLongPress,
+                  onPressed: widget.onCoverLongPress,
                   icon: const Icon(
                     HugeIcons.strokeRoundedPencilEdit02,
                     size: 20,
@@ -57,13 +103,13 @@ class InformationListView extends StatelessWidget {
           SliverToBoxAdapter(
             child: M3EResponsiveContent(
               child: _HeroHeader(
-                name: name,
-                author: author,
-                cover: cover,
-                category: category,
-                status: status,
-                onAuthorTap: onAuthorTap,
-                onCoverLongPress: onCoverLongPress,
+                name: widget.name,
+                author: widget.author,
+                cover: widget.cover,
+                category: widget.category,
+                status: widget.status,
+                onAuthorTap: widget.onAuthorTap,
+                onCoverLongPress: widget.onCoverLongPress,
               ),
             ),
           ),
@@ -74,12 +120,14 @@ class InformationListView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (introduction.isNotEmpty)
-                      _InformationDescription(introduction: introduction),
-                    for (var i = 0; i < children.length; i++) ...[
-                      if (introduction.isNotEmpty || i > 0)
+                    if (widget.introduction.isNotEmpty)
+                      _InformationDescription(
+                        introduction: widget.introduction,
+                      ),
+                    for (var i = 0; i < widget.children.length; i++) ...[
+                      if (widget.introduction.isNotEmpty || i > 0)
                         const SizedBox(height: 12),
-                      children[i],
+                      widget.children[i],
                     ],
                   ],
                 ),

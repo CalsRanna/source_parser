@@ -46,18 +46,15 @@ class _SearchPageState extends State<SearchPage> {
         onTap: (result) => viewModel.navigateInformationPage(context, result),
       ),
     );
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        body: SafeArea(
-          child: M3EResponsiveContent(
-            child: Column(
-              children: [
-                header,
-                progress,
-                Expanded(child: body),
-              ],
-            ),
+    return Scaffold(
+      body: SafeArea(
+        child: M3EResponsiveContent(
+          child: Column(
+            children: [
+              header,
+              progress,
+              Expanded(child: body),
+            ],
           ),
         ),
       ),

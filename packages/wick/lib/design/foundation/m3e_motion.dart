@@ -1,4 +1,3 @@
-import 'package:flutter/animation.dart';
 import 'package:flutter/material.dart';
 import 'package:motor/motor.dart';
 
@@ -22,6 +21,7 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
   static const zero = Duration.zero;
 
   final M3EMotionScheme scheme;
+
   /// false 时表示墨水屏或用户要求减少动画：所有动画时长归零。
   final bool enabled;
 
@@ -93,6 +93,7 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
       snapToEnd: true,
     );
   }
+
   Curve get fastSpatialCurve => _curve(fastSpatial);
 
   Duration get slowDuration =>
@@ -115,6 +116,7 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
       snapToEnd: true,
     );
   }
+
   Curve get slowSpatialCurve => _curve(slowSpatial);
   bool get _expressive => scheme == M3EMotionScheme.expressive;
 
@@ -143,8 +145,64 @@ class M3EMotionTheme extends ThemeExtension<M3EMotionTheme> {
   }
 }
 
-/// 屏幕上滑 + 淡入的弹簧进场包装器（用于浮层、面板、工具栏）。
-class M3ESpringEntrance extends StatefulWidget {
+
+/// 供业务层使用的弹簧 Token 选择器（避免页面直接导入 motor）。
+enum M3ESpringToken {
+  fastSpatial,
+  defaultSpatial,
+  slowSpatial,
+  fastEffects,
+  defaultEffects,
+  slowEffects,
+}
+
+/// 弹簧数值门面：按 Token 驱动任意由 [t] 派生的视觉属性，
+/// 自动响应 E-Ink 与系统“减弱动画”。
+class M3ESpringValue extends StatelessWidget {
+  final double value;
+  final double? from;
+  final M3ESpringToken token;
+  final Widget Function(BuildContext context, double t) builder;
+
+  const M3ESpringValue({
+    super.key,
+    required this.value,
+    required this.token,
+    required this.builder,
+    this.from,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final base =
+        Theme.of(context).extension<M3EMotionTheme>() ??
+        const M3EMotionTheme();
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final motion = (reduceMotion && base.enabled)
+        ? base.copyWith(enabled: false)
+        : base;
+    if (!motion.enabled) return builder(context, value);
+    final spring = switch (token) {
+      M3ESpringToken.fastSpatial => motion.fastSpatial,
+      M3ESpringToken.defaultSpatial => motion.defaultSpatial,
+      M3ESpringToken.slowSpatial => motion.slowSpatial,
+      M3ESpringToken.fastEffects => motion.fastEffects,
+      M3ESpringToken.defaultEffects => motion.defaultEffects,
+      M3ESpringToken.slowEffects => motion.slowEffects,
+    };
+    return SingleMotionBuilder(
+      motion: spring,
+      value: value,
+      from: from,
+      builder: (context, t, _) => builder(context, t),
+    );
+  }
+}
+
+/// 屏幕上滑 + 淡入的弹簧进场包装器（用于浮层、面板、工具栏、卡片入场）。
+///
+/// 直接由 motor 弹簧物理驱动，可中断并自动响应 E-Ink 与系统“减弱动画”。
+class M3ESpringEntrance extends StatelessWidget {
   final Widget child;
   final bool visible;
   final double offsetY;
@@ -159,78 +217,27 @@ class M3ESpringEntrance extends StatefulWidget {
   });
 
   @override
-  State<M3ESpringEntrance> createState() => _M3ESpringEntranceState();
-}
-
-class _M3ESpringEntranceState extends State<M3ESpringEntrance>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late Animation<double> _curve;
-  bool _initialized = false;
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _curve.value;
-        final dy = (1 - t) * widget.offsetY * (widget.fromTop ? -1 : 1);
+    final base =
+        Theme.of(context).extension<M3EMotionTheme>() ??
+        const M3EMotionTheme();
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final motion = (reduceMotion && base.enabled)
+        ? base.copyWith(enabled: false)
+        : base;
+    if (!motion.enabled) return child;
+    return SingleMotionBuilder(
+      motion: motion.defaultSpatial,
+      value: visible ? 1.0 : 0.0,
+      from: 0.0,
+      builder: (context, t, child) {
+        final dy = (1 - t) * offsetY * (fromTop ? -1 : 1) * 240;
         return Opacity(
           opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(offset: Offset(0, dy * 240), child: child),
+          child: Transform.translate(offset: Offset(0, dy), child: child),
         );
       },
+      child: child,
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      _initialized = true;
-      final motion = Theme.of(context).extension<M3EMotionTheme>();
-      final enabled = motion?.enabled ?? true;
-      _controller.duration = motion?.defaultDuration ?? Duration.zero;
-      final curved = motion?.defaultSpatialCurve;
-      if (curved != null && enabled) {
-        _curve = CurvedAnimation(parent: _controller, curve: curved);
-      } else {
-        _curve = CurvedAnimation(parent: _controller, curve: Curves.linear);
-      }
-      _controller.value = widget.visible ? 1 : 0;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant M3ESpringEntrance oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final motion = Theme.of(context).extension<M3EMotionTheme>();
-    final duration = motion?.defaultDuration ?? Duration.zero;
-    _controller.duration = duration;
-    if (widget.visible && _controller.value < 1) {
-      _controller.animateTo(1);
-    } else if (!widget.visible && _controller.value > 0) {
-      _controller.animateBack(
-        0,
-        duration: motion?.fastDuration ?? Duration.zero,
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
-    );
-    if (widget.visible) _controller.value = 1;
   }
 }
