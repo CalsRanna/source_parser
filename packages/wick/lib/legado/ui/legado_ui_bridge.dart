@@ -38,37 +38,21 @@ class LegadoUiBridge {
 
   final List<Future<void> Function()> _loginRefreshHandlers = [];
 
-  int _quietDepth = 0;
+  Future<void> _uiQueue = Future<void>.value();
 
-  /// 后台批量任务（如全源搜索）进行中时为 true，此时不弹出提示、不跳转页面。
-  bool get isQuiet => _quietDepth > 0;
-
-  /// 在后台任务期间静默执行 [action]：抑制 toast、验证码弹窗、WebView
-  /// 与登录页等交互动作，避免批量书源并发时打断用户。
-  Future<T> runQuietly<T>(Future<T> Function() action) async {
-    _quietDepth++;
-    try {
-      return await action();
-    } finally {
-      if (_quietDepth > 0) _quietDepth--;
-    }
+  /// 串行执行需要用户交互的 UI 动作（WebView、登录页、验证码弹窗），
+  /// 保证同一时间只展示一个页面或弹窗，其余排队等待。
+  Future<T> runExclusive<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _uiQueue = _uiQueue.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
   }
-
-  /// 静默期间直接忽略的动作。
-  static const Set<String> _quietSuppressedActions = {
-    'toast',
-    'longToast',
-    'copyText',
-    'searchBook',
-    'startBrowser',
-    'showBrowser',
-    'showReadingBrowser',
-    'reLoginView',
-    'reUiView',
-    'open',
-    'openUrl',
-    'refreshExplore',
-  };
 
   LegadoUiBridge({
     required this.navigatorKey,
@@ -99,7 +83,6 @@ class LegadoUiBridge {
   }
 
   Future<void> handle(String action, Map<String, Object?> params) async {
-    if (isQuiet && _quietSuppressedActions.contains(action)) return;
     switch (action) {
       case 'toast':
       case 'longToast':
@@ -156,18 +139,19 @@ class LegadoUiBridge {
 
   /// 弹出验证码输入框（`java.getVerificationCode`）。
   Future<String?> promptVerificationCode(String url, LegadoJsHost host) async {
-    if (isQuiet) return '';
-    final context = _navigatorContext();
-    if (context == null) return '';
-    try {
-      final result = await showDialog<String>(
-        context: context,
-        builder: (_) => _VerificationCodeDialog(url: url.trim()),
-      );
-      return result ?? '';
-    } catch (_) {
-      return '';
-    }
+    return runExclusive(() async {
+      final context = _navigatorContext();
+      if (context == null) return '';
+      try {
+        final result = await showDialog<String>(
+          context: context,
+          builder: (_) => _VerificationCodeDialog(url: url.trim()),
+        );
+        return result ?? '';
+      } catch (_) {
+        return '';
+      }
+    });
   }
 
   void removeLoginRefreshHandler(Future<void> Function() handler) {
@@ -341,22 +325,24 @@ class LegadoUiBridge {
     String html = '',
     String? javaScript,
   }) async {
-    final navigator = _navigatorState();
-    if (navigator == null) return;
     final request = _buildWebViewRequest(
       params,
       html: html,
       javaScript: javaScript,
     );
     if (request.url.trim().isEmpty && request.html.trim().isEmpty) return;
-    final result = await navigator.push<LegadoWebViewResult>(
-      MaterialPageRoute(builder: (_) => LegadoWebViewPage(request: request)),
-    );
-    if (result == null) return;
-    final source = _sourceFromParams(params);
-    if (source != null && result.cookies.isNotEmpty) {
-      loginManager.saveCookies(source, result.cookies);
-    }
+    await runExclusive(() async {
+      final navigator = _navigatorState();
+      if (navigator == null) return;
+      final result = await navigator.push<LegadoWebViewResult>(
+        MaterialPageRoute(builder: (_) => LegadoWebViewPage(request: request)),
+      );
+      if (result == null) return;
+      final source = _sourceFromParams(params);
+      if (source != null && result.cookies.isNotEmpty) {
+        loginManager.saveCookies(source, result.cookies);
+      }
+    });
   }
 
   Future<void> _openLoginPage(Map<String, Object?> params) async {
@@ -365,11 +351,13 @@ class LegadoUiBridge {
       _showMessage('当前上下文缺少书源信息');
       return;
     }
-    final navigator = _navigatorState();
-    if (navigator == null) return;
-    await navigator.push<bool>(
-      MaterialPageRoute(builder: (_) => SourceLoginPage(source: entity)),
-    );
+    await runExclusive(() async {
+      final navigator = _navigatorState();
+      if (navigator == null) return;
+      await navigator.push<bool>(
+        MaterialPageRoute(builder: (_) => SourceLoginPage(source: entity)),
+      );
+    });
   }
 
   Future<void> _openSearch(String keyword, Map<String, Object?> params) async {
@@ -411,13 +399,12 @@ class LegadoUiBridge {
   }
 
   void _showMessage(String message, {bool long = false}) {
-    if (isQuiet) return;
     if (message.trim().isEmpty) return;
     final context = _navigatorContext();
     if (context == null) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
+    // 不打断当前提示，交给 ScaffoldMessenger 按队列逐条展示。
     messenger.showSnackBar(
       SnackBar(
         content: Text(message),

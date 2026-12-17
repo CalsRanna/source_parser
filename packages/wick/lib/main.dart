@@ -23,10 +23,10 @@ void main() async {
   LegadoSourceEngine.instance.configure(
     webViewRunner: WebViewFlutterLegadoRunner(
       interactiveHandler: (request) {
-        if (LegadoUiBridge.instance?.isQuiet ?? false) {
-          throw const LegadoWebViewException('后台任务进行中，已跳过交互式 WebView');
-        }
-        return presentLegadoWebViewPage(globalKey, request);
+        Future<LegadoWebViewResult> present() =>
+            presentLegadoWebViewPage(globalKey, request);
+        final bridge = LegadoUiBridge.instance;
+        return bridge == null ? present() : bridge.runExclusive(present);
       },
     ),
   );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -70,34 +71,34 @@ void main() {
     expect(opened, ['https://example.com/book/1']);
   });
 
-  test('runQuietly 期间忽略 Toast、外部跳转与验证码弹窗', () async {
-    final opened = <String>[];
+  test('runExclusive 串行执行交互动作，异常后队列继续', () async {
     final bridge = LegadoUiBridge(
       navigatorKey: GlobalKey<NavigatorState>(),
       engine: engine,
-      openExternalUrl: (url) async {
-        opened.add(url);
-        return true;
-      },
     );
-    expect(bridge.isQuiet, isFalse);
-    await bridge.runQuietly(() async {
-      expect(bridge.isQuiet, isTrue);
-      await bridge.handle('openUrl', {'url': 'https://example.com/quiet'});
-      await bridge.handle('toast', {'text': '搜索中'});
-      expect(await bridge.promptVerificationCode('', LegadoJsHost()), '');
+    final log = <String>[];
+    final firstGate = Completer<void>();
+    final first = bridge.runExclusive(() async {
+      log.add('start-1');
+      await firstGate.future;
+      log.add('end-1');
     });
-    expect(bridge.isQuiet, isFalse);
-    expect(opened, isEmpty);
+    final second = bridge.runExclusive(() async {
+      log.add('start-2');
+      log.add('end-2');
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(log, ['start-1']);
+
+    firstGate.complete();
+    await Future.wait([first, second]);
+    expect(log, ['start-1', 'end-1', 'start-2', 'end-2']);
 
     await expectLater(
-      bridge.runQuietly<void>(() async => throw StateError('boom')),
+      bridge.runExclusive<void>(() async => throw StateError('boom')),
       throwsStateError,
     );
-    expect(bridge.isQuiet, isFalse);
-
-    await bridge.handle('openUrl', {'url': 'https://example.com/after'});
-    expect(opened, ['https://example.com/after']);
+    expect(await bridge.runExclusive(() async => 42), 42);
   });
 
   testWidgets('promptVerificationCode 弹出输入框并返回输入内容', (tester) async {
