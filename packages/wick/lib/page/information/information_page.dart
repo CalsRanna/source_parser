@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/information_list_view.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/information_entity.dart';
 import 'package:wick/page/information/information_archive_view.dart';
 import 'package:wick/page/information/information_available_source_view.dart';
@@ -29,38 +30,7 @@ class _InformationPageState extends State<InformationPage> {
   @override
   Widget build(BuildContext context) {
     return Watch((_) {
-      var book = viewModel.book.value;
-      var catalogue = Watch(
-        (_) => InformationCatalogueView(
-          book: viewModel.book.value,
-          chapters: viewModel.chapters.value,
-          loading: viewModel.isLoading.value,
-          onTap: () => viewModel.navigateCataloguePage(context),
-        ),
-      );
-      var availableSource = Watch(
-        (_) => InformationAvailableSourceView(
-          availableSources: viewModel.availableSources.value,
-          source: viewModel.source.value,
-          onTap: () => viewModel.navigateAvailableSourcePage(context),
-        ),
-      );
-      var archive = Watch(
-        (_) => InformationArchiveView(
-          isArchive: viewModel.book.value.archive,
-          onTap: viewModel.toggleArchive,
-        ),
-      );
-      var bottomBar = Watch(
-        (_) => InformationBottomView(
-          book: viewModel.book.value,
-          isInShelf: viewModel.isInShelf.value,
-          onIsInShelfChanged: () =>
-              viewModel.changeIsInShelf(viewModel.book.value),
-          onReaderOpened: () =>
-              viewModel.navigateReaderPage(context, viewModel.book.value),
-        ),
-      );
+      final book = viewModel.book.value;
       return InformationListView(
         name: book.name,
         author: book.author,
@@ -73,8 +43,36 @@ class _InformationPageState extends State<InformationPage> {
           CoverSelectorRoute(book: book).push(context);
         },
         introduction: book.introduction,
-        bottomBar: bottomBar,
-        children: [catalogue, availableSource, archive],
+        bottomBar: InformationBottomView(
+          book: book,
+          isInShelf: viewModel.isInShelf.value,
+          onIsInShelfChanged: () =>
+              viewModel.changeIsInShelf(viewModel.book.value),
+          onReaderOpened: () =>
+              viewModel.navigateReaderPage(context, viewModel.book.value),
+        ),
+        children: [
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              InformationCatalogueView(
+                book: book,
+                chapters: viewModel.chapters.value,
+                loading: viewModel.isLoading.value,
+                onTap: () => viewModel.navigateCataloguePage(context),
+              ),
+              InformationAvailableSourceView(
+                availableSources: viewModel.availableSources.value,
+                source: viewModel.source.value,
+                onTap: () => viewModel.navigateAvailableSourcePage(context),
+              ),
+              InformationArchiveView(
+                isArchive: book.archive,
+                onTap: viewModel.toggleArchive,
+              ),
+            ],
+          ),
+        ],
       );
     });
   }

@@ -7,6 +7,7 @@ import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/util/dialog_util.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 /// Legado 书源登录页面。
@@ -39,13 +40,19 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
   Widget build(BuildContext context) {
     final actions = <Widget>[
       if (_mode == LegadoLoginMode.webView)
-        TextButton(onPressed: _finishWebViewLogin, child: const Text('完成'))
+        IconButton.filledTonal(
+          tooltip: '完成',
+          onPressed: _finishWebViewLogin,
+          icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
+        )
       else if (_mode == LegadoLoginMode.form || _mode == LegadoLoginMode.js)
-        TextButton(
+        IconButton.filledTonal(
+          tooltip: '登录',
           onPressed: _submitting || _loading ? null : _submitLogin,
-          child: const Text('登录'),
+          icon: const Icon(HugeIcons.strokeRoundedLogin03, size: 20),
         ),
       PopupMenuButton<String>(
+        tooltip: '更多',
         onSelected: (value) {
           if (value == 'logout') _logout();
         },
@@ -83,7 +90,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
 
   Widget _buildBody() {
     if (_loading) {
-      return const Center(child: LoadingIndicator());
+      return const Center(child: M3ELoadingIndicator(size: 40));
     }
     if (_mode == LegadoLoginMode.webView) {
       final controller = _webViewController;
@@ -101,7 +108,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
             ),
           Expanded(
             child: controller == null
-                ? const Center(child: LoadingIndicator())
+                ? const Center(child: M3ELoadingIndicator(size: 40))
                 : WebViewWidget(controller: controller),
           ),
         ],
@@ -121,20 +128,24 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
               ),
             ),
           ),
-        if (_mode == LegadoLoginMode.none) const Text('该书源未配置登录地址或登录表单。'),
+        if (_mode == LegadoLoginMode.none)
+          Text(
+            '该书源未配置登录地址或登录表单。',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         if (_mode == LegadoLoginMode.js)
-          const Text('该书源通过 JS 脚本登录，点击右上角“登录”执行。'),
+          Text(
+            '该书源通过 JS 脚本登录，点击右上角“登录”执行。',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ..._buildFields(),
         if (_mode == LegadoLoginMode.form && !hasActionButtons)
-          ElevatedButton(
+          M3EExpressiveButton(
+            label: _submitting ? '登录中…' : '登录',
+            icon: HugeIcons.strokeRoundedLogin03,
+            expanded: true,
+            large: true,
             onPressed: _submitting ? null : _submitLogin,
-            child: _submitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: LoadingIndicator(strokeWidth: 2),
-                  )
-                : const Text('登录'),
           ),
       ],
     );
@@ -147,7 +158,12 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         widgets.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(field.name),
+            child: Text(
+              field.name,
+              style: context.m3eText.titleSmallEmphasized.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+            ),
           ),
         );
         continue;
@@ -156,7 +172,10 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         widgets.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton(
+            child: M3EExpressiveButton(
+              label: field.name,
+              variant: M3EButtonVariant.outlined,
+              expanded: true,
               onPressed: _submitting
                   ? null
                   : () {
@@ -167,7 +186,6 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
                         _runFieldAction(field);
                       }
                     },
-              child: Text(field.name),
             ),
           ),
         );
@@ -183,10 +201,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: field.name,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: field.name),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: value,
@@ -221,7 +236,10 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         widgets.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton(
+            child: M3EExpressiveButton(
+              label: '${field.name}：$current',
+              variant: M3EButtonVariant.tonal,
+              expanded: true,
               onPressed: _submitting
                   ? null
                   : () {
@@ -229,7 +247,6 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
                       controller.text = options[(index + 1) % options.length];
                       setState(() {});
                     },
-              child: Text('${field.name}：$current'),
             ),
           ),
         );
@@ -244,7 +261,6 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
             obscureText: field.isPassword,
             decoration: InputDecoration(
               labelText: field.name,
-              border: const OutlineInputBorder(),
               suffixIcon: hasAction
                   ? IconButton(
                       tooltip: '执行',
@@ -317,12 +333,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
       await _captureCookies(controller);
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('已保存登录 Cookie'),
-      ),
-    );
+    DialogUtil.snackBar('已保存登录 Cookie');
     Navigator.of(context).pop(true);
   }
 
@@ -373,12 +384,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
 
   void _logout() {
     _manager.logout(_source);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('已清除登录信息'),
-      ),
-    );
+    DialogUtil.snackBar('已清除登录信息');
   }
 
   Future<void> _reloadLoginView() async {
@@ -434,12 +440,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         await _manager.login(_source, info: info);
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text('登录信息已保存'),
-        ),
-      );
+      DialogUtil.snackBar('登录信息已保存');
       Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {

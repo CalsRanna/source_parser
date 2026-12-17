@@ -1,14 +1,13 @@
-import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/bookshelf_list_view.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/home/bookshelf_view/bookshelf_view_model.dart';
-import 'package:wick/page/home/search_button.dart';
 import 'package:wick/router/router.gr.dart';
-import 'package:wick/widget/loading.dart';
+import 'package:wick/widget/book_cover.dart';
 
 class BookshelfView extends StatefulWidget {
   const BookshelfView({super.key});
@@ -27,25 +26,39 @@ class _BookshelfViewState extends State<BookshelfView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    var modeSelector = Watch(
-      (_) => _ShelfModeSelector(
-        mode: viewModel.shelfMode.value,
-        onModeChanged: viewModel.updateShelfMode,
-      ),
-    );
-    var actions = [SearchButton(), modeSelector];
-    var appBar = AppBar(
-      scrolledUnderElevation: 0,
-      actions: actions,
-      centerTitle: true,
-      title: Text('书架'),
-    );
-    var easyRefresh = EasyRefresh(
-      onRefresh: () => viewModel.refreshSignals(context),
-      child: Watch((_) => _buildView()),
-    );
-    var scaffold = Scaffold(appBar: appBar, body: easyRefresh);
-    return ScaffoldMessenger(child: scaffold);
+    return Watch((_) {
+      final books = viewModel.books.value;
+      final mode = viewModel.shelfMode.value;
+      return SafeArea(
+        bottom: false,
+        child: BookshelfListView(
+          itemCount: books.length,
+          mode: mode,
+          header: _buildHeader(context, books, mode),
+          getName: (i) => books[i].name,
+          getCover: (i) => books[i].cover,
+          getSubtitle: (i) => _subtitle(books[i]),
+          getTrailing: (i) => books[i].updatedAt,
+          getProgress: (i) => _progress(books[i]),
+          getUnreadBadge: (i) => _unread(books[i]),
+          onTap: (i) => viewModel.navigateInformationPage(context, books[i]),
+          onLongPress: (i) => viewModel.openBookBottomSheet(context, books[i]),
+          onMore: (i) => viewModel.openBookBottomSheet(context, books[i]),
+          onRefresh: () => viewModel.refreshSignals(context),
+          emptyWidget: M3EEmptyState(
+            title: '书架空空如也',
+            subtitle: '去发现页逛逛，或搜索喜欢的作品',
+            icon: HugeIcons.strokeRoundedBookOpen02,
+            action: M3EExpressiveButton(
+              label: '去搜索',
+              icon: HugeIcons.strokeRoundedSearch01,
+              variant: M3EButtonVariant.tonal,
+              onPressed: () => SearchRoute().push(context),
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   @override
@@ -54,107 +67,211 @@ class _BookshelfViewState extends State<BookshelfView>
     viewModel.initSignals();
   }
 
-  String? _buildSubtitle(BookEntity book) {
-    final chapters = book.chapterCount - (book.chapterIndex + 1);
-    if (chapters > 0) return '$chapters章未读';
-    if (chapters == 0) return '已读完';
-    return '未找到章节';
+  double _progress(BookEntity book) {
+    if (book.chapterCount <= 0) return 0;
+    if (book.chapterIndex == 0 && book.pageIndex == 0) return 0;
+    final ratio = (book.chapterIndex + 1) / book.chapterCount;
+    return (ratio * 100).clamp(0, 100);
   }
 
-  String? _buildTrailing(BookEntity book) {
-    if (book.updatedAt.isNotEmpty) return book.updatedAt;
-    return null;
+  String _unread(BookEntity book) {
+    if (book.chapterCount <= 0) return '未找到章节';
+    final unread = book.chapterCount - (book.chapterIndex + 1);
+    if (unread <= 0) return '已读完';
+    return '$unread章未读';
   }
 
-  Widget _buildView() {
-    final books = viewModel.books.value;
-    return BookshelfListView(
-      itemCount: books.length,
-      mode: viewModel.shelfMode.value,
-      getName: (i) => books[i].name,
-      getCover: (i) => books[i].cover,
-      getSubtitle: (i) => _buildSubtitle(books[i]),
-      getTrailing: (i) => _buildTrailing(books[i]),
-      onTap: (i) => viewModel.navigateReaderPage(context, books[i]),
-      onLongPress: (i) => viewModel.openBookBottomSheet(context, books[i]),
+  String _subtitle(BookEntity book) {
+    if (book.chapterIndex > 0 || book.pageIndex > 0) {
+      if (book.latestChapter.isNotEmpty) return book.latestChapter;
+      return '读到 ${_progress(book).round()}%';
+    }
+    return '尚未开始阅读 · ${book.category.isEmpty ? '未分类' : book.category}';
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    List<BookEntity> books,
+    String mode,
+  ) {
+    final reading = _readingBook(books);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        M3EBigHeader(
+          eyebrow: '静默画布 · 元夕书架',
+          title: '书架',
+          actions: [
+            M3EButtonGroup<String>(
+              compact: true,
+              height: 40,
+              selected: mode,
+              onChanged: viewModel.updateShelfMode,
+              items: const [
+                M3EButtonGroupItem(
+                  value: 'list',
+                  label: '列表',
+                  icon: HugeIcons.strokeRoundedListView,
+                ),
+                M3EButtonGroupItem(
+                  value: 'grid',
+                  label: '网格',
+                  icon: HugeIcons.strokeRoundedGridView,
+                ),
+              ],
+            ),
+            IconButton.filledTonal(
+              tooltip: '搜索',
+              onPressed: () => SearchRoute().push(context),
+              icon: const Icon(HugeIcons.strokeRoundedSearch01, size: 20),
+            ),
+            IconButton.filledTonal(
+              tooltip: '新增书籍',
+              onPressed: () => _addBook(context),
+              icon: const Icon(HugeIcons.strokeRoundedAdd01, size: 20),
+            ),
+          ],
+        ),
+        if (reading != null) _ContinueCard(
+          book: reading,
+          progress: _progress(reading),
+          onTap: () => viewModel.navigateReaderPage(context, reading),
+        ),
+        if (books.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '全部藏书 · ${books.length} 本',
+                    style: context.m3eText.labelLargeEmphasized.copyWith(
+                      color: context.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                Text(
+                  '点封面进详情 · 点 ··· 管理',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.outline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  BookEntity? _readingBook(List<BookEntity> books) {
+    if (books.isEmpty) return null;
+    final inProgress = books.where((book) => _progress(book) > 0).toList()
+      ..sort((a, b) => _progress(b).compareTo(_progress(a)));
+    if (inProgress.isNotEmpty) return inProgress.first;
+    return books.first;
+  }
+
+  Future<void> _addBook(BuildContext context) async {
+    final url = await const BookFormRoute().push<String?>(context);
+    if (url == null || url.isEmpty) return;
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('正在处理书籍地址…'),
+      ),
     );
   }
 }
 
-class _ShelfModeSelector extends StatelessWidget {
-  final String mode;
-  final void Function(String)? onModeChanged;
-  const _ShelfModeSelector({required this.mode, this.onModeChanged});
+class _ContinueCard extends StatelessWidget {
+  final BookEntity book;
+  final double progress;
+  final VoidCallback onTap;
 
-  Future<void> addBook(BuildContext context) async {
-    var route = BookFormRoute();
-    var url = await route.push<String?>(context);
-    if (url == null) return;
-    if (url.isEmpty) return;
-    if (!context.mounted) return;
-    var messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentMaterialBanner();
-    var sizedBox = SizedBox(height: 16, width: 16, child: LoadingIndicator());
-    var materialBanner = MaterialBanner(
-      actions: [TextButton(onPressed: null, child: Text('取消'))],
-      content: Text('正在添加书籍'),
-      leading: sizedBox,
-    );
-    messenger.showMaterialBanner(materialBanner);
-    try {
-      // var provider = booksProvider;
-      // var notifier = ref.read(provider.notifier);
-      // await notifier.addBook(url);
-      messenger.hideCurrentMaterialBanner();
-    } on Exception catch (e) {
-      messenger.hideCurrentMaterialBanner();
-      var snackBar = SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(e.toString()),
-        duration: const Duration(seconds: 1),
-      );
-      messenger.showSnackBar(snackBar);
-    }
-  }
+  const _ContinueCard({
+    required this.book,
+    required this.progress,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MenuAnchor(
-      alignmentOffset: Offset(-132, 12),
-      builder: (_, controller, __) => _builder(controller),
-      menuChildren: _buildMenuChildren(context),
-      style: MenuStyle(alignment: Alignment.bottomRight),
+    final colors = context.colorScheme;
+    final fg = colors.onPrimaryContainer;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+      child: M3ESurfaceCard(
+        color: colors.primaryContainer,
+        radius: M3ERadius.largeIncreased,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        onTap: onTap,
+        child: Row(
+          children: [
+            BookCover(
+              url: book.cover,
+              width: 48,
+              height: 64,
+              borderRadius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    progress > 0
+                        ? '上次阅读 · 读到 ${progress.round()}%'
+                        : '开始阅读 · 第一本',
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '《${book.name}》',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.m3eText.titleSmallEmphasized.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    book.latestChapter.isEmpty ? '尚未开始阅读' : book.latestChapter,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  M3EProgressBar(
+                    value: progress / 100,
+                    height: 4,
+                    color: fg,
+                    trackColor: M3EColorTokens.applyOpacity(fg, 0.16),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+              child: Icon(
+                HugeIcons.strokeRoundedPlay,
+                size: 24,
+                color: colors.primaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-  }
-
-  void handleTap(MenuController controller) {
-    if (controller.isOpen) return controller.close();
-    controller.open();
-  }
-
-  Widget _builder(MenuController controller) {
-    return IconButton(
-      tooltip: '更多',
-      onPressed: () => handleTap(controller),
-      icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
-    );
-  }
-
-  List<Widget> _buildMenuChildren(BuildContext context) {
-    var modeIcon = Icon(HugeIcons.strokeRoundedMenuCircle);
-    if (mode == 'grid') modeIcon = Icon(HugeIcons.strokeRoundedMenu01);
-    var text = Text(mode == 'grid' ? '列表模式' : '网格模式');
-    var modeButton = MenuItemButton(
-      leadingIcon: modeIcon,
-      onPressed: () => onModeChanged?.call(mode == 'grid' ? 'list' : 'grid'),
-      child: text,
-    );
-    var additionIcon = Icon(HugeIcons.strokeRoundedAdd01);
-    var additionButton = MenuItemButton(
-      leadingIcon: additionIcon,
-      onPressed: () => addBook(context),
-      child: Text('新增书籍'),
-    );
-    return [modeButton, additionButton];
   }
 }

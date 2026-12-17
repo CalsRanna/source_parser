@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   battery_plus
   connectivity_plus
+  dynamic_color
   quickjs_engine
   share_plus
   sqlite3_flutter_libs

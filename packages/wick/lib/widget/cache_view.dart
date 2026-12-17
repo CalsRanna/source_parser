@@ -29,40 +29,46 @@ class _CacheViewState extends State<CacheView> {
 
   @override
   Widget build(BuildContext context) {
-    final width = (MediaQuery.of(context).size.width - 64) / 3;
-    final ratio = width / (width + 52);
-    List<Widget>? actions = [];
-    final iconButton = IconButton(
-      tooltip: '返回上级',
-      onPressed: backward,
-      icon: const Icon(HugeIcons.strokeRoundedArrowUp01),
-    );
-    if (!isRoot) actions = [iconButton];
-    final delegate = SliverGridDelegateWithFixedCrossAxisCount(
-      childAspectRatio: ratio,
-      crossAxisCount: 3,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-    );
-    final gridView = GridView.builder(
-      gridDelegate: delegate,
-      itemBuilder: (context, index) =>
-          _itemBuilder(context, files[index], width),
-      itemCount: files.length,
-      padding: const EdgeInsets.all(16),
-    );
+    List<Widget> actions = [];
+    if (!isRoot) {
+      actions = [
+        IconButton(
+          tooltip: '返回上级',
+          onPressed: backward,
+          icon: const Icon(HugeIcons.strokeRoundedArrowUp01, size: 24),
+        ),
+      ];
+    }
+    final body = files.isEmpty
+        ? const M3EEmptyState(
+            title: '缓存目录为空',
+            subtitle: '阅读产生的缓存文件会显示在这里',
+            icon: HugeIcons.strokeRoundedFolder01,
+          )
+        : GridView.builder(
+            padding: EdgeInsets.all(context.m3eHorizontalPadding),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 140,
+              childAspectRatio: 0.78,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: files.length,
+            itemBuilder: (context, index) => _itemBuilder(context, files[index]),
+          );
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
         actions: actions,
-        title: const Text('Cached View'),
+        title: const Text('缓存文件'),
       ),
-      body: gridView,
+      body: body,
     );
   }
 
   void fetchFiles() async {
     final cacheDirectory = await getApplicationCacheDirectory();
+    if (!mounted) return;
     setState(() {
       directory = cacheDirectory;
       files = cacheDirectory.listSync();
@@ -107,32 +113,47 @@ class _CacheViewState extends State<CacheView> {
     return stat.type == FileSystemEntityType.directory;
   }
 
-  Widget _itemBuilder(
-    BuildContext context,
-    FileSystemEntity entity,
-    double width,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    IconData icon = HugeIcons.strokeRoundedFile01;
-    String name = getName(entity);
-    String date = getDate(entity);
-    String size = getSize(entity);
-    if (isDirectory(entity)) icon = HugeIcons.strokeRoundedFolder01;
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: colorScheme.onSurfaceVariant,
+  Widget _itemBuilder(BuildContext context, FileSystemEntity entity) {
+    final colors = context.colorScheme;
+    final directoryFlag = isDirectory(entity);
+    final icon = directoryFlag
+        ? HugeIcons.strokeRoundedFolder01
+        : HugeIcons.strokeRoundedFile01;
+    final name = getName(entity);
+    final meta = directoryFlag
+        ? '文件夹'
+        : '${getDate(entity)} · ${getSize(entity)}';
+    final subStyle = context.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
     );
-    final children = [
-      Icon(icon, color: colorScheme.onSurfaceVariant, size: width),
-      Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      if (!isDirectory(entity)) Text(date, maxLines: 1, style: style),
-      if (!isDirectory(entity)) Text(size, maxLines: 1, style: style),
-    ];
-    final child = DefaultTextStyle.merge(
-      style: theme.textTheme.bodyMedium?.copyWith(height: 1),
-      textAlign: TextAlign.center,
-      child: Column(children: children),
+    return M3ESurfaceCard(
+      padding: const EdgeInsets.all(12),
+      radius: M3ERadius.large,
+      onTap: () => forward(entity),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 32, color: colors.primary),
+          const SizedBox(height: 8),
+          Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: context.m3eText.titleSmallEmphasized.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            meta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: subStyle,
+          ),
+        ],
+      ),
     );
-    return M3EInkWell(onTap: () => forward(entity), child: child);
   }
 }

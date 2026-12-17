@@ -58,6 +58,9 @@ dependencies:
   wick_ai: any
   xpath_selector: ^3.0.1
   xpath_selector_html_parser: ^3.0.0
+  dynamic_color: ^2.1.0
+  material_new_shapes: ^1.0.0
+  motor: ^2.0.0
 
 dev_dependencies:
   flutter_test:

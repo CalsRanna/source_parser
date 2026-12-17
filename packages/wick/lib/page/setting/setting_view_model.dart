@@ -32,7 +32,7 @@ class SettingViewModel {
 
   Future<void> openCacheDurationBottomSheet(BuildContext context) async {
     final hour = await showModalBottomSheet(
-      builder: (_) => SettingCacheDurationBottomSheet(),
+      builder: (_) => SettingCacheDurationBottomSheet(selected: cacheDuration.value),
       context: context,
       showDragHandle: true,
     );
@@ -53,7 +53,7 @@ class SettingViewModel {
 
   Future<void> openMaxConcurrentBottomSheet(BuildContext context) async {
     final concurrent = await showModalBottomSheet(
-      builder: (_) => SettingMaxConcurrentBottomSheet(),
+      builder: (_) => SettingMaxConcurrentBottomSheet(selected: maxConcurrent.value),
       context: context,
       showDragHandle: true,
     );
@@ -64,7 +64,7 @@ class SettingViewModel {
 
   Future<void> openTimeoutBottomSheet(BuildContext context) async {
     final seconds = await showModalBottomSheet(
-      builder: (_) => SettingTimeoutBottomSheet(),
+      builder: (_) => SettingTimeoutBottomSheet(selected: timeout.value),
       context: context,
       showDragHandle: true,
     );

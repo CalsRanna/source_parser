@@ -9,16 +9,16 @@ import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/reader/layout/reader_layout_config.dart';
 import 'package:wick/component/reader/layout/reader_render_config.dart';
 import 'package:wick/component/reader/reader_content_view.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/page/reader_theme/reader_theme_editor_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/theme.dart' as schema;
 import 'package:wick/util/splitter.dart';
 import 'package:wick/util/string_extension.dart';
-import 'package:wick/design/design.dart';
 
 class LoremIpsum {
-  static const int startCode = 0x4E00; // 中文汉字的起始码位
-  static const int endCode = 0x9FFF; // 中文汉字的结束码位
+  static const int startCode = 0x4E00;
+  static const int endCode = 0x9FFF;
 
   static String content() {
     final random = Random();
@@ -96,30 +96,10 @@ class _FieldDialogState extends State<_FieldDialog> {
   late final FocusNode focusNode;
 
   @override
-  Widget build(BuildContext context) {
-    var decimal = widget.value.contains('.');
-    var decoration = InputDecoration(
-      border: OutlineInputBorder(),
-      hintText: widget.label,
-    );
-    var textField = TextField(
-      focusNode: focusNode,
-      decoration: decoration,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      controller: controller,
-      onSubmitted: handleSubmit,
-    );
-    var cancelButton = TextButton(onPressed: handleCancel, child: Text('取消'));
-    var confirmButton = TextButton(
-      onPressed: () => handleSubmit(controller.text),
-      child: Text('确定'),
-    );
-    var actions = [cancelButton, confirmButton];
-    return AlertDialog(
-      actions: actions,
-      content: textField,
-      title: Text(widget.label),
-    );
+  void initState() {
+    super.initState();
+    controller = TextEditingController(text: widget.value);
+    focusNode = FocusNode()..requestFocus();
   }
 
   @override
@@ -129,489 +109,32 @@ class _FieldDialogState extends State<_FieldDialog> {
     super.dispose();
   }
 
-  void handleCancel() {
-    Navigator.of(context).pop();
-  }
-
   void handleSubmit(String value) {
     Navigator.of(context).pop(double.tryParse(value));
   }
 
   @override
-  void initState() {
-    super.initState();
-    controller = TextEditingController(text: widget.value);
-    focusNode = FocusNode()..requestFocus();
-  }
-}
-
-class _ListTile extends StatelessWidget {
-  final void Function()? onTap;
-  final String title;
-  const _ListTile({this.onTap, required this.title});
-
-  @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      title: Text(title),
-      trailing: Icon(HugeIcons.strokeRoundedArrowRight01),
-    );
-  }
-}
-
-class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
-  var text = '';
-  var contentText = '';
-  var size = Size.zero;
-
-  final viewModel = GetIt.instance.get<ReaderThemeEditorViewModel>();
-
-  @override
-  Widget build(BuildContext context) {
-    var readerView = Watch(
-      (_) => ReaderContentView(
-        pageProgressText: '1/10 25.25%',
-        headerText: '小说名称',
-        contentText: contentText,
-        isFirstPage: true,
-        renderConfig: ReaderRenderConfig(
-          theme: viewModel.theme.value,
-          layout: ReaderLayoutConfig(
-            locale: Localizations.maybeLocaleOf(context),
-            textDirection: Directionality.of(context),
-            textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
-            textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-          ),
+    final decimal = widget.value.contains('.');
+    return AlertDialog(
+      title: Text(widget.label),
+      content: TextField(
+        focusNode: focusNode,
+        controller: controller,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        onSubmitted: handleSubmit,
+        decoration: InputDecoration(hintText: widget.label),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
         ),
-      ),
-    );
-    var children = [readerView, _buildOverlay()];
-    return PopScope(
-      child: Scaffold(body: Stack(children: children)),
-    );
-  }
-
-  @override
-  void dispose() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
-    super.dispose();
-  }
-
-  Future<void> handleTap() async {
-    await showModalBottomSheet(
-      showDragHandle: true,
-      context: context,
-      builder: (_) => _buildSettingSheet(),
-    );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals(widget.theme);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      text = LoremIpsum.content();
-      _initContentText();
-    });
-  }
-
-  void showChapterSheet() => showSheet(_buildChapterStyleSheet);
-  void showContentPaddingSheet() => showSheet(_buildContentPaddingSheet);
-  void showContentSheet() => showSheet(_buildContentStyleSheet);
-  void showFooterPaddingSheet() => showSheet(_buildFooterPaddingSheet);
-  void showFooterSheet() => showSheet(_buildFooterStyleSheet);
-  void showHeaderPaddingSheet() => showSheet(_buildHeaderPaddingSheet);
-  void showHeaderSheet() => showSheet(_buildHeaderStyleSheet);
-
-  void showSheet(Widget Function() builder) {
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => Watch((_) => builder()),
-    );
-  }
-
-  void updateTheme() {
-    viewModel.storeTheme();
-    context.router.maybePop();
-  }
-
-  Widget _buildChapterStyleSheet() {
-    var children = [
-      _SheetTitle('标题样式'),
-      _SliderTile(
-        label: '字体大小',
-        value: viewModel.theme.value.chapterFontSize,
-        max: 48.0,
-        min: 12.0,
-        onChanged: viewModel.updateChapterFontSize,
-      ),
-      _SliderTile(
-        label: '字重',
-        value: viewModel.theme.value.chapterFontWeight.toDouble(),
-        max: 9.0,
-        min: 1.0,
-        fractionDigits: 0,
-        onChanged: viewModel.updateChapterFontWeight,
-      ),
-      _SliderTile(
-        label: '行高',
-        value: viewModel.theme.value.chapterHeight,
-        max: 4.0,
-        min: 1.0,
-        onChanged: viewModel.updateChapterHeight,
-      ),
-      _SliderTile(
-        label: '字间距',
-        value: viewModel.theme.value.chapterLetterSpacing,
-        onChanged: viewModel.updateChapterLetterSpacing,
-      ),
-      _SliderTile(
-        label: '词间距',
-        value: viewModel.theme.value.chapterWordSpacing,
-        onChanged: viewModel.updateChapterWordSpacing,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildContentPaddingSheet() {
-    var children = [
-      _SheetTitle('正文边距'),
-      _SliderTile(
-        label: '上边距',
-        value: viewModel.theme.value.contentPaddingTop,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateContentPaddingTop,
-      ),
-      _SliderTile(
-        label: '下边距',
-        value: viewModel.theme.value.contentPaddingBottom,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateContentPaddingBottom,
-      ),
-      _SliderTile(
-        label: '左边距',
-        value: viewModel.theme.value.contentPaddingLeft,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateContentPaddingLeft,
-      ),
-      _SliderTile(
-        label: '右边距',
-        value: viewModel.theme.value.contentPaddingRight,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateContentPaddingRight,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildContentStyleSheet() {
-    var children = [
-      _SheetTitle('正文样式'),
-      _SliderTile(
-        label: '字体大小',
-        value: viewModel.theme.value.contentFontSize,
-        max: 48.0,
-        min: 12.0,
-        onChanged: viewModel.updateContentFontSize,
-      ),
-      _SliderTile(
-        label: '字重',
-        value: viewModel.theme.value.contentFontWeight.toDouble(),
-        max: 9.0,
-        min: 1.0,
-        fractionDigits: 0,
-        onChanged: viewModel.updateContentFontWeight,
-      ),
-      _SliderTile(
-        label: '行高',
-        value: viewModel.theme.value.contentHeight,
-        max: 4.0,
-        min: 1.0,
-        onChanged: viewModel.updateContentHeight,
-      ),
-      _SliderTile(
-        label: '字间距',
-        value: viewModel.theme.value.contentLetterSpacing,
-        onChanged: viewModel.updateContentLetterSpacing,
-      ),
-      _SliderTile(
-        label: '词间距',
-        value: viewModel.theme.value.contentWordSpacing,
-        onChanged: viewModel.updateContentWordSpacing,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildFooterPaddingSheet() {
-    var children = [
-      _SheetTitle('页脚边距'),
-      _SliderTile(
-        label: '上边距',
-        value: viewModel.theme.value.footerPaddingTop,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateFooterPaddingTop,
-      ),
-      _SliderTile(
-        label: '下边距',
-        value: viewModel.theme.value.footerPaddingBottom,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateFooterPaddingBottom,
-      ),
-      _SliderTile(
-        label: '左边距',
-        value: viewModel.theme.value.footerPaddingLeft,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateFooterPaddingLeft,
-      ),
-      _SliderTile(
-        label: '右边距',
-        value: viewModel.theme.value.footerPaddingRight,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateFooterPaddingRight,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildFooterStyleSheet() {
-    var children = [
-      _SheetTitle('页脚样式'),
-      _SliderTile(
-        label: '字体大小',
-        value: viewModel.theme.value.footerFontSize,
-        max: 24.0,
-        min: 10.0,
-        onChanged: viewModel.updateFooterFontSize,
-      ),
-      _SliderTile(
-        label: '字重',
-        value: viewModel.theme.value.footerFontWeight.toDouble(),
-        max: 9.0,
-        min: 1.0,
-        fractionDigits: 0,
-        onChanged: viewModel.updateFooterFontWeight,
-      ),
-      _SliderTile(
-        label: '行高',
-        value: viewModel.theme.value.footerHeight,
-        max: 4.0,
-        min: 1.0,
-        onChanged: viewModel.updateFooterHeight,
-      ),
-      _SliderTile(
-        label: '字间距',
-        value: viewModel.theme.value.footerLetterSpacing,
-        onChanged: viewModel.updateFooterLetterSpacing,
-      ),
-      _SliderTile(
-        label: '词间距',
-        value: viewModel.theme.value.footerWordSpacing,
-        onChanged: viewModel.updateFooterWordSpacing,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildHeaderPaddingSheet() {
-    var children = [
-      _SheetTitle('页头边距'),
-      _SliderTile(
-        label: '上边距',
-        value: viewModel.theme.value.headerPaddingTop,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateHeaderPaddingTop,
-      ),
-      _SliderTile(
-        label: '下边距',
-        value: viewModel.theme.value.headerPaddingBottom,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateHeaderPaddingBottom,
-      ),
-      _SliderTile(
-        label: '左边距',
-        value: viewModel.theme.value.headerPaddingLeft,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateHeaderPaddingLeft,
-      ),
-      _SliderTile(
-        label: '右边距',
-        value: viewModel.theme.value.headerPaddingRight,
-        max: 64.0,
-        min: 0.0,
-        onChanged: viewModel.updateHeaderPaddingRight,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildHeaderStyleSheet() {
-    var children = [
-      _SheetTitle('页头样式'),
-      _SliderTile(
-        label: '字体大小',
-        value: viewModel.theme.value.headerFontSize,
-        max: 24.0,
-        min: 10.0,
-        onChanged: viewModel.updateHeaderFontSize,
-      ),
-      _SliderTile(
-        label: '字重',
-        value: viewModel.theme.value.headerFontWeight.toDouble(),
-        max: 9.0,
-        min: 1.0,
-        fractionDigits: 0,
-        onChanged: viewModel.updateHeaderFontWeight,
-      ),
-      _SliderTile(
-        label: '行高',
-        value: viewModel.theme.value.headerHeight,
-        max: 4.0,
-        min: 1.0,
-        onChanged: viewModel.updateHeaderHeight,
-      ),
-      _SliderTile(
-        label: '字间距',
-        value: viewModel.theme.value.headerLetterSpacing,
-        onChanged: viewModel.updateHeaderLetterSpacing,
-      ),
-      _SliderTile(
-        label: '词间距',
-        value: viewModel.theme.value.headerWordSpacing,
-        onChanged: viewModel.updateHeaderWordSpacing,
-      ),
-    ];
-    return ListView(children: children);
-  }
-
-  Widget _buildOverlay() {
-    var floatingActionButton = Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FloatingActionButton(
-          heroTag: 'update theme button',
-          onPressed: updateTheme,
-          shape: CircleBorder(),
-          child: const Icon(HugeIcons.strokeRoundedTick02),
-        ),
-        SizedBox(height: 16),
-        FloatingActionButton(
-          onPressed: handleTap,
-          child: const Icon(HugeIcons.strokeRoundedPaintBoard),
+        FilledButton(
+          onPressed: () => handleSubmit(controller.text),
+          child: const Text('确定'),
         ),
       ],
-    );
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: floatingActionButton,
-    );
-  }
-
-  Widget _buildSettingSheet() {
-    var children = [
-      _SheetLabel('背景'),
-      ListTile(
-        onTap: () => ReaderThemeEditorColorPickerRoute().push(context),
-        title: Text('颜色'),
-        trailing: Container(
-          decoration: BoxDecoration(
-            color: viewModel.theme.value.backgroundColor.toColor(),
-            shape: BoxShape.circle,
-          ),
-          height: 32,
-          width: 32,
-        ),
-      ),
-      ListTile(
-        onTap: () => ReaderThemeEditorImageSelectorRoute().push(context),
-        title: Text('图片'),
-        trailing: ClipOval(
-          child: Image.asset(
-            'asset/image/kraft_paper.jpg',
-            fit: BoxFit.cover,
-            height: 32,
-            width: 32,
-          ),
-        ),
-      ),
-      _SheetLabel('样式'),
-      _ListTile(onTap: showHeaderSheet, title: '页头样式'),
-      _ListTile(onTap: showContentSheet, title: '正文样式'),
-      _ListTile(onTap: showChapterSheet, title: '标题样式'),
-      _ListTile(onTap: showFooterSheet, title: '页脚样式'),
-      _SheetLabel('边距'),
-      _ListTile(onTap: showHeaderPaddingSheet, title: '页头边距'),
-      _ListTile(onTap: showContentPaddingSheet, title: '正文边距'),
-      _ListTile(onTap: showFooterPaddingSheet, title: '页脚边距'),
-    ];
-    return ListView(children: children);
-  }
-
-  Future<void> _initContentText() async {
-    var mediaQueryData = MediaQuery.of(context);
-    var contentPaddingHorizontal =
-        viewModel.theme.value.contentPaddingLeft +
-        viewModel.theme.value.contentPaddingRight;
-    var width = mediaQueryData.size.width - contentPaddingHorizontal;
-    var contentPaddingVertical =
-        viewModel.theme.value.contentPaddingTop +
-        viewModel.theme.value.contentPaddingBottom;
-    var height = mediaQueryData.size.height - contentPaddingVertical;
-    var headerPaddingVertical =
-        viewModel.theme.value.headerPaddingTop +
-        viewModel.theme.value.headerPaddingBottom;
-    height -=
-        (headerPaddingVertical +
-        viewModel.theme.value.headerHeight *
-            viewModel.theme.value.headerFontSize);
-    var footerPaddingVertical =
-        viewModel.theme.value.footerPaddingTop +
-        viewModel.theme.value.footerPaddingBottom;
-    height -=
-        (footerPaddingVertical +
-        viewModel.theme.value.footerHeight *
-            viewModel.theme.value.footerFontSize);
-    setState(() {
-      size = Size(width, height);
-    });
-    var pages = Splitter(
-      size: size,
-      renderConfig: ReaderRenderConfig(theme: viewModel.theme.value),
-    ).split(text);
-    setState(() {
-      contentText = pages.first;
-    });
-  }
-}
-
-class _SheetLabel extends StatelessWidget {
-  final String label;
-  const _SheetLabel(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Text(label, style: Theme.of(context).textTheme.labelMedium),
     );
   }
 }
@@ -623,8 +146,13 @@ class _SheetTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Text(
+        title,
+        style: context.m3eText.titleLargeEmphasized.copyWith(
+          color: context.colorScheme.onSurface,
+        ),
+      ),
     );
   }
 }
@@ -636,6 +164,7 @@ class _SliderTile extends StatefulWidget {
   final double min;
   final double max;
   final int fractionDigits;
+
   const _SliderTile({
     required this.label,
     required this.value,
@@ -653,53 +182,667 @@ class _SliderTileState extends State<_SliderTile> {
   late double sliderValue;
 
   @override
-  Widget build(BuildContext context) {
-    var leading = Text(widget.label);
-    var slider = Slider(
-      value: sliderValue,
-      onChanged: handleChanged,
-      onChangeEnd: handleChangeEnd,
-      max: widget.max,
-      min: widget.min,
-    );
-    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    var trailing = M3EInkWell(onTap: showFieldDialog, child: Text(text));
-    var children = [
-      SizedBox(width: 64, child: leading),
-      Expanded(child: slider),
-      SizedBox(width: 48, child: trailing),
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(children: children),
-    );
-  }
-
-  void handleChanged(double value) {
-    setState(() {
-      sliderValue = value;
-    });
-  }
-
-  void handleChangeEnd(double value) {
-    widget.onChanged?.call(value);
-  }
-
-  @override
   void initState() {
     super.initState();
     sliderValue = widget.value.clamp(widget.min, widget.max);
   }
 
+  @override
+  void didUpdateWidget(covariant _SliderTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      sliderValue = widget.value.clamp(widget.min, widget.max);
+    }
+  }
+
+  void handleChanged(double value) {
+    setState(() => sliderValue = value);
+    widget.onChanged?.call(value);
+  }
+
   Future<void> showFieldDialog() async {
-    var text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    var fieldDialog = _FieldDialog(label: widget.label, value: text);
-    var value = await showDialog(context: context, builder: (_) => fieldDialog);
+    final text = sliderValue.toStringAsFixed(widget.fractionDigits);
+    final value = await showDialog<double>(
+      context: context,
+      builder: (_) => _FieldDialog(label: widget.label, value: text),
+    );
     if (value == null) return;
-    var clampedValue = value.clamp(widget.min, widget.max);
-    setState(() {
-      sliderValue = clampedValue;
+    final clamped = value.clamp(widget.min, widget.max);
+    setState(() => sliderValue = clamped);
+    widget.onChanged?.call(clamped);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              M3EInkWell(
+                onTap: showFieldDialog,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    sliderValue.toStringAsFixed(widget.fractionDigits),
+                    style: context.m3eText.labelLargeEmphasized.copyWith(
+                      color: colors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: sliderValue,
+            onChanged: handleChanged,
+            max: widget.max,
+            min: widget.min,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
+  var text = '';
+  var contentText = '';
+  var size = Size.zero;
+
+  final viewModel = GetIt.instance.get<ReaderThemeEditorViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals(widget.theme);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      text = LoremIpsum.content();
+      _initContentText();
     });
-    widget.onChanged?.call(clampedValue);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final readerView = Watch(
+      (_) => ReaderContentView(
+        pageProgressText: '1/10 25.25%',
+        headerText: '小说名称',
+        contentText: contentText,
+        isFirstPage: true,
+        renderConfig: ReaderRenderConfig(
+          theme: viewModel.theme.value,
+          layout: ReaderLayoutConfig(
+            locale: Localizations.maybeLocaleOf(context),
+            textDirection: Directionality.of(context),
+            textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+            textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+          ),
+        ),
+      ),
+    );
+    return PopScope(
+      child: Scaffold(
+        body: Stack(
+          children: [
+            readerView,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Row(
+                    children: [
+                      IconButton.filledTonal(
+                        tooltip: '返回',
+                        onPressed: () => context.router.maybePop(),
+                        icon: const Icon(
+                          HugeIcons.strokeRoundedArrowLeft01,
+                          size: 20,
+                        ),
+                      ),
+                      const Spacer(),
+                      M3EBadge(
+                        widget.theme.name,
+                        tone: M3EBadgeTone.secondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 16,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    M3EExpressiveButton(
+                      label: '版式设置',
+                      icon: HugeIcons.strokeRoundedPaintBoard,
+                      variant: M3EButtonVariant.tonal,
+                      onPressed: handleTap,
+                    ),
+                    const SizedBox(height: 12),
+                    M3EExpressiveButton(
+                      label: '保存主题',
+                      icon: HugeIcons.strokeRoundedTick02,
+                      onPressed: updateTheme,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> handleTap() async {
+    await showModalBottomSheet(
+      showDragHandle: true,
+      context: context,
+      builder: (_) => _buildSettingSheet(),
+    );
+  }
+
+  void updateTheme() {
+    viewModel.storeTheme();
+    context.router.maybePop();
+  }
+
+  void showChapterSheet() => showSheet(_buildChapterStyleSheet);
+  void showContentPaddingSheet() => showSheet(_buildContentPaddingSheet);
+  void showContentSheet() => showSheet(_buildContentStyleSheet);
+  void showFooterPaddingSheet() => showSheet(_buildFooterPaddingSheet);
+  void showFooterSheet() => showSheet(_buildFooterStyleSheet);
+  void showHeaderPaddingSheet() => showSheet(_buildHeaderPaddingSheet);
+  void showHeaderSheet() => showSheet(_buildHeaderStyleSheet);
+
+  void showSheet(Widget Function() builder) {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => Watch((_) => builder()),
+    );
+  }
+
+  Widget _styleTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return M3ESegmentedListTile(
+      leading: M3ESegmentedLead(icon: icon),
+      titleText: title,
+      trailing: Icon(
+        HugeIcons.strokeRoundedArrowRight01,
+        size: 18,
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+      onTap: onTap,
+    );
+  }
+
+  Widget _buildSettingSheet() {
+    return Watch((context) {
+      final theme = viewModel.theme.value;
+      final background = theme.backgroundColor.toColor();
+      return ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          const _SheetTitle('外观设置'),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedColors,
+                ),
+                titleText: '背景颜色',
+                trailing: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: background,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: context.colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                onTap: () async {
+                  final result = await ReaderThemeEditorColorPickerRoute(
+                    initialColor: background,
+                  ).push<Color>(context);
+                  if (result != null) {
+                    viewModel.updateBackgroundColor(result);
+                  }
+                },
+              ),
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedImage01,
+                ),
+                titleText: '背景图片',
+                trailing: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    theme.backgroundImage.isEmpty
+                        ? 'asset/image/kraft_paper.jpg'
+                        : theme.backgroundImage,
+                    fit: BoxFit.cover,
+                    height: 28,
+                    width: 28,
+                  ),
+                ),
+                onTap: () async {
+                  final result = await ReaderThemeEditorImageSelectorRoute()
+                      .push<String>(context);
+                  if (result != null && result.isNotEmpty) {
+                    viewModel.updateBackgroundImage(result);
+                  }
+                },
+              ),
+            ],
+          ),
+          M3ESectionLabel(
+            '版式样式',
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          ),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '页头样式',
+                onTap: showHeaderSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '正文样式',
+                onTap: showContentSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '标题样式',
+                onTap: showChapterSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedTextFont,
+                title: '页脚样式',
+                onTap: showFooterSheet,
+              ),
+            ],
+          ),
+          M3ESectionLabel(
+            '页边距',
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          ),
+          M3ESegmentedListSection(
+            padding: EdgeInsets.zero,
+            children: [
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '页头边距',
+                onTap: showHeaderPaddingSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '正文边距',
+                onTap: showContentPaddingSheet,
+              ),
+              _styleTile(
+                icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                title: '页脚边距',
+                onTap: showFooterPaddingSheet,
+              ),
+            ],
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _buildChapterStyleSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('标题样式'),
+        _SliderTile(
+          label: '字体大小',
+          value: theme.chapterFontSize,
+          max: 48.0,
+          min: 12.0,
+          onChanged: viewModel.updateChapterFontSize,
+        ),
+        _SliderTile(
+          label: '字重',
+          value: theme.chapterFontWeight.toDouble(),
+          max: 9.0,
+          min: 1.0,
+          fractionDigits: 0,
+          onChanged: viewModel.updateChapterFontWeight,
+        ),
+        _SliderTile(
+          label: '行高',
+          value: theme.chapterHeight,
+          max: 4.0,
+          min: 1.0,
+          onChanged: viewModel.updateChapterHeight,
+        ),
+        _SliderTile(
+          label: '字间距',
+          value: theme.chapterLetterSpacing,
+          onChanged: viewModel.updateChapterLetterSpacing,
+        ),
+        _SliderTile(
+          label: '词间距',
+          value: theme.chapterWordSpacing,
+          onChanged: viewModel.updateChapterWordSpacing,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContentPaddingSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('正文边距'),
+        _SliderTile(
+          label: '上边距',
+          value: theme.contentPaddingTop,
+          max: 64.0,
+          onChanged: viewModel.updateContentPaddingTop,
+        ),
+        _SliderTile(
+          label: '下边距',
+          value: theme.contentPaddingBottom,
+          max: 64.0,
+          onChanged: viewModel.updateContentPaddingBottom,
+        ),
+        _SliderTile(
+          label: '左边距',
+          value: theme.contentPaddingLeft,
+          max: 64.0,
+          onChanged: viewModel.updateContentPaddingLeft,
+        ),
+        _SliderTile(
+          label: '右边距',
+          value: theme.contentPaddingRight,
+          max: 64.0,
+          onChanged: viewModel.updateContentPaddingRight,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContentStyleSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('正文样式'),
+        _SliderTile(
+          label: '字体大小',
+          value: theme.contentFontSize,
+          max: 48.0,
+          min: 12.0,
+          onChanged: viewModel.updateContentFontSize,
+        ),
+        _SliderTile(
+          label: '字重',
+          value: theme.contentFontWeight.toDouble(),
+          max: 9.0,
+          min: 1.0,
+          fractionDigits: 0,
+          onChanged: viewModel.updateContentFontWeight,
+        ),
+        _SliderTile(
+          label: '行高',
+          value: theme.contentHeight,
+          max: 4.0,
+          min: 1.0,
+          onChanged: viewModel.updateContentHeight,
+        ),
+        _SliderTile(
+          label: '字间距',
+          value: theme.contentLetterSpacing,
+          onChanged: viewModel.updateContentLetterSpacing,
+        ),
+        _SliderTile(
+          label: '词间距',
+          value: theme.contentWordSpacing,
+          onChanged: viewModel.updateContentWordSpacing,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooterPaddingSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('页脚边距'),
+        _SliderTile(
+          label: '上边距',
+          value: theme.footerPaddingTop,
+          max: 64.0,
+          onChanged: viewModel.updateFooterPaddingTop,
+        ),
+        _SliderTile(
+          label: '下边距',
+          value: theme.footerPaddingBottom,
+          max: 64.0,
+          onChanged: viewModel.updateFooterPaddingBottom,
+        ),
+        _SliderTile(
+          label: '左边距',
+          value: theme.footerPaddingLeft,
+          max: 64.0,
+          onChanged: viewModel.updateFooterPaddingLeft,
+        ),
+        _SliderTile(
+          label: '右边距',
+          value: theme.footerPaddingRight,
+          max: 64.0,
+          onChanged: viewModel.updateFooterPaddingRight,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooterStyleSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('页脚样式'),
+        _SliderTile(
+          label: '字体大小',
+          value: theme.footerFontSize,
+          max: 24.0,
+          min: 10.0,
+          onChanged: viewModel.updateFooterFontSize,
+        ),
+        _SliderTile(
+          label: '字重',
+          value: theme.footerFontWeight.toDouble(),
+          max: 9.0,
+          min: 1.0,
+          fractionDigits: 0,
+          onChanged: viewModel.updateFooterFontWeight,
+        ),
+        _SliderTile(
+          label: '行高',
+          value: theme.footerHeight,
+          max: 4.0,
+          min: 1.0,
+          onChanged: viewModel.updateFooterHeight,
+        ),
+        _SliderTile(
+          label: '字间距',
+          value: theme.footerLetterSpacing,
+          onChanged: viewModel.updateFooterLetterSpacing,
+        ),
+        _SliderTile(
+          label: '词间距',
+          value: theme.footerWordSpacing,
+          onChanged: viewModel.updateFooterWordSpacing,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderPaddingSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('页头边距'),
+        _SliderTile(
+          label: '上边距',
+          value: theme.headerPaddingTop,
+          max: 64.0,
+          onChanged: viewModel.updateHeaderPaddingTop,
+        ),
+        _SliderTile(
+          label: '下边距',
+          value: theme.headerPaddingBottom,
+          max: 64.0,
+          onChanged: viewModel.updateHeaderPaddingBottom,
+        ),
+        _SliderTile(
+          label: '左边距',
+          value: theme.headerPaddingLeft,
+          max: 64.0,
+          onChanged: viewModel.updateHeaderPaddingLeft,
+        ),
+        _SliderTile(
+          label: '右边距',
+          value: theme.headerPaddingRight,
+          max: 64.0,
+          onChanged: viewModel.updateHeaderPaddingRight,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderStyleSheet() {
+    final theme = viewModel.theme.value;
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        const _SheetTitle('页头样式'),
+        _SliderTile(
+          label: '字体大小',
+          value: theme.headerFontSize,
+          max: 24.0,
+          min: 10.0,
+          onChanged: viewModel.updateHeaderFontSize,
+        ),
+        _SliderTile(
+          label: '字重',
+          value: theme.headerFontWeight.toDouble(),
+          max: 9.0,
+          min: 1.0,
+          fractionDigits: 0,
+          onChanged: viewModel.updateHeaderFontWeight,
+        ),
+        _SliderTile(
+          label: '行高',
+          value: theme.headerHeight,
+          max: 4.0,
+          min: 1.0,
+          onChanged: viewModel.updateHeaderHeight,
+        ),
+        _SliderTile(
+          label: '字间距',
+          value: theme.headerLetterSpacing,
+          onChanged: viewModel.updateHeaderLetterSpacing,
+        ),
+        _SliderTile(
+          label: '词间距',
+          value: theme.headerWordSpacing,
+          onChanged: viewModel.updateHeaderWordSpacing,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _initContentText() async {
+    final mediaQueryData = MediaQuery.of(context);
+    final contentPaddingHorizontal =
+        viewModel.theme.value.contentPaddingLeft +
+        viewModel.theme.value.contentPaddingRight;
+    final width = mediaQueryData.size.width - contentPaddingHorizontal;
+    final contentPaddingVertical =
+        viewModel.theme.value.contentPaddingTop +
+        viewModel.theme.value.contentPaddingBottom;
+    var height = mediaQueryData.size.height - contentPaddingVertical;
+    final headerPaddingVertical =
+        viewModel.theme.value.headerPaddingTop +
+        viewModel.theme.value.headerPaddingBottom;
+    height -=
+        (headerPaddingVertical +
+        viewModel.theme.value.headerHeight *
+            viewModel.theme.value.headerFontSize);
+    final footerPaddingVertical =
+        viewModel.theme.value.footerPaddingTop +
+        viewModel.theme.value.footerPaddingBottom;
+    height -=
+        (footerPaddingVertical +
+        viewModel.theme.value.footerHeight *
+            viewModel.theme.value.footerFontSize);
+    setState(() {
+      size = Size(width, height);
+    });
+    final pages = Splitter(
+      size: size,
+      renderConfig: ReaderRenderConfig(theme: viewModel.theme.value),
+    ).split(text);
+    setState(() {
+      contentText = pages.first;
+    });
   }
 }

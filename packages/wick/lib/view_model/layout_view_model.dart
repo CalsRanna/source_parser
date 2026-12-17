@@ -28,6 +28,19 @@ class LayoutViewModel {
     layout.value = currentLayout;
   }
 
+  Future<void> clearSlot({int index = 0}) async {
+    final currentLayout = layout.value;
+    if (index == 0) currentLayout.slot0 = '';
+    if (index == 1) currentLayout.slot1 = '';
+    if (index == 2) currentLayout.slot2 = '';
+    if (index == 3) currentLayout.slot3 = '';
+    if (index == 4) currentLayout.slot4 = '';
+    if (index == 5) currentLayout.slot5 = '';
+    if (index == 6) currentLayout.slot6 = '';
+    await _layoutService.updateLayout(currentLayout);
+    layout.value = currentLayout;
+  }
+
   Future<void> _loadLayout() async {
     var currentLayout = await _layoutService.getLayout();
     if (currentLayout == null) {

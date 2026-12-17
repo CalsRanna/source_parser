@@ -1,67 +1,93 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/router/router.dart';
-import 'package:wick/widget/loading.dart';
 
 /// A utility class for displaying various UI components such as dialogs, bottom sheets, and snack bars.
-///
-/// Provides a set of static methods to easily show common UI interaction components
-/// throughout the application, including confirmation dialogs, loading indicators,
-/// and bottom sheets. All methods use a global context, eliminating the need to manually
-/// pass a context parameter.
 class DialogUtil {
-  /// Displays a confirmation dialog and returns the user's choice.
-  ///
-  /// [message] The main content text to display in the dialog.
-  /// [title] Optional title text for the dialog.
-  ///
-  /// Returns a `Future<bool?>` that completes with true if the user confirms,
-  /// false if they cancel, or null if the dialog is dismissed another way.
-  static Future<bool?> confirm(String message, {String? title}) async {
-    var cancelTextButton = TextButton(
-      onPressed: () => Navigator.of(globalKey.currentContext!).pop(false),
+  static Future<bool?> confirm(
+    String message, {
+    String? title,
+    bool destructive = false,
+  }) async {
+    final context = globalKey.currentContext!;
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final cancel = TextButton(
+      onPressed: () => Navigator.of(context).pop(false),
       child: const Text('取消'),
     );
-    var confirmTextButton = TextButton(
-      onPressed: () => Navigator.of(globalKey.currentContext!).pop(true),
+    final confirmButton = FilledButton(
+      style: destructive
+          ? FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            )
+          : null,
+      onPressed: () => Navigator.of(context).pop(true),
       child: const Text('确定'),
     );
-    var actions = [cancelTextButton, confirmTextButton];
-    var alertDialog = AlertDialog(
-      actions: actions,
-      content: Text(message),
-      title: title != null ? Text(title) : null,
-    );
     return showDialog<bool>(
-      builder: (context) => alertDialog,
-      context: globalKey.currentContext!,
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(
+          destructive
+              ? HugeIcons.strokeRoundedAlert02
+              : HugeIcons.strokeRoundedAlertCircle,
+          size: 28,
+          color: destructive ? colors.error : colors.primary,
+        ),
+        title: title != null
+            ? Text(
+                title,
+                style: Theme.of(dialogContext).extension<M3ETypography>()
+                    ?.headlineSmallEmphasized,
+              )
+            : null,
+        content: Text(message, style: textTheme.bodyMedium),
+        actions: [cancel, confirmButton],
+      ),
     );
   }
 
-  /// Dismisses the currently displayed dialog or bottom sheet.
   static void dismiss() {
     Navigator.of(globalKey.currentContext!).pop();
   }
 
-  /// Displays a loading indicator dialog.
-  ///
-  /// Use this when waiting for an operation to complete to show a centered
-  /// circular progress indicator. Call [dismiss] to close this loading dialog.
-  static void loading() {
+  static void loading({String? message}) {
+    final context = globalKey.currentContext!;
     showDialog(
-      context: globalKey.currentContext!,
-      builder: (context) => const Center(child: LoadingIndicator()),
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final colors = Theme.of(dialogContext).colorScheme;
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const M3ELoadingIndicator(size: 48),
+                const SizedBox(height: 16),
+                Text(
+                  message ?? '加载中…',
+                  style: Theme.of(dialogContext).textTheme.bodyMedium
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
-  /// Opens a bottom sheet displaying the specified widget.
-  ///
-  /// [child] The widget to display in the bottom sheet.
-  /// The bottom sheet includes a drag handle that allows users to dismiss it by pulling down.
   static void openBottomSheet(Widget child) {
     showModalBottomSheet(
       builder: (context) => child,
       context: globalKey.currentContext!,
       showDragHandle: true,
+      isScrollControlled: true,
     );
   }
 
@@ -74,9 +100,11 @@ class DialogUtil {
   }
 
   static void snackBar(String message) {
-    final messenger = ScaffoldMessenger.of(globalKey.currentContext!);
+    final context = globalKey.currentContext!;
+    final messenger = ScaffoldMessenger.of(context);
     final snackBar = SnackBar(
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       content: Text(message),
       duration: const Duration(seconds: 1),
     );

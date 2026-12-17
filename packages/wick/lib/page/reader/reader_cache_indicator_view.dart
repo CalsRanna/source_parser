@@ -7,31 +7,32 @@ class ReaderCacheIndicatorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surfaceContainerHighest = colorScheme.surfaceContainerHighest;
-    final primary = colorScheme.primary;
-    final innerDecoration = BoxDecoration(color: primary);
-    final innerContainer = AnimatedContainer(
-      decoration: innerDecoration,
-      duration: M3EMotion.standard,
-      height: 160 * progress,
-      width: 8,
-    );
-    final outerDecoration = ShapeDecoration(
-      color: surfaceContainerHighest,
-      shape: const StadiumBorder(),
-    );
-    var outerContainer = Container(
-      alignment: Alignment.bottomCenter,
-      decoration: outerDecoration,
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final ratio = progress.clamp(0.0, 1.0);
+    return Container(
+      width: 12,
       height: 160,
-      width: 8,
-      child: innerContainer,
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: outerContainer,
+      alignment: Alignment.bottomCenter,
+      decoration: BoxDecoration(
+        color: motion.eInk ? colors.surface : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9999),
+        border: motion.eInk ? Border.all(color: colors.outline) : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedFractionallySizedBox(
+        duration: motion.fastDuration,
+        curve: motion.fastSpatialCurve,
+        alignment: Alignment.bottomCenter,
+        heightFactor: ratio,
+        widthFactor: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(9999),
+          ),
+        ),
+      ),
     );
   }
 }

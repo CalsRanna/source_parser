@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:wick/widget/book_cover.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/widget/book_cover.dart';
 
 class InformationListView extends StatelessWidget {
   final String name;
@@ -33,44 +33,254 @@ class InformationListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final horizontal = context.m3eHorizontalPadding;
     return Scaffold(
-      body: CustomScrollView(slivers: [_buildAppBar(context), _buildList()]),
       bottomNavigationBar: bottomBar,
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            scrolledUnderElevation: 0,
+            title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            actions: [
+              if (onCoverLongPress != null)
+                IconButton(
+                  tooltip: '更换封面',
+                  onPressed: onCoverLongPress,
+                  icon: const Icon(HugeIcons.strokeRoundedPencilEdit02, size: 20),
+                ),
+            ],
+          ),
+          SliverToBoxAdapter(
+            child: M3EResponsiveContent(
+              child: _HeroHeader(
+                name: name,
+                author: author,
+                cover: cover,
+                category: category,
+                status: status,
+                onAuthorTap: onAuthorTap,
+                onCoverLongPress: onCoverLongPress,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: M3EResponsiveContent(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  16,
+                  horizontal,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (introduction.isNotEmpty)
+                      _InformationDescription(introduction: introduction),
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (introduction.isNotEmpty || i > 0)
+                        const SizedBox(height: 12),
+                      children[i],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        ],
+      ),
     );
   }
+}
 
-  SliverAppBar _buildAppBar(BuildContext context) {
-    var metaView = _InformationHeader(
-      name: name,
-      author: author,
-      cover: cover,
-      category: category,
-      status: status,
-      onAuthorTap: onAuthorTap,
-      onCoverLongPress: onCoverLongPress,
-    );
-    var flexibleSpaceBar = FlexibleSpaceBar(
-      background: metaView,
-      collapseMode: CollapseMode.pin,
-    );
-    return SliverAppBar(
-      expandedHeight: 200,
-      flexibleSpace: flexibleSpaceBar,
-      pinned: true,
-      stretch: true,
-    );
-  }
+class _HeroHeader extends StatelessWidget {
+  final String name;
+  final String author;
+  final String cover;
+  final String? category;
+  final String? status;
+  final void Function()? onAuthorTap;
+  final void Function()? onCoverLongPress;
 
-  SliverList _buildList() {
-    var items = <Widget>[
-      if (introduction.isNotEmpty)
-        _InformationDescription(introduction: introduction),
-      for (var i = 0; i < children.length; i++) ...[
-        const SizedBox(height: 8),
-        children[i],
-      ],
+  const _HeroHeader({
+    required this.name,
+    required this.author,
+    required this.cover,
+    this.category,
+    this.status,
+    this.onAuthorTap,
+    this.onCoverLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final white = M3EColorTokens.coverForeground;
+    final scrim = M3EColorTokens.coverScrim;
+    final tags = <String>[
+      if (category != null && category!.isNotEmpty) category!,
+      if (status != null && status!.isNotEmpty) status!,
     ];
-    return SliverList(delegate: SliverChildListDelegate(items));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(M3ERadius.extraLarge),
+        ),
+        child: SizedBox(
+          height: 232,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
+                child: BookCover(
+                  url: cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  borderRadius: 0,
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      M3EColorTokens.applyOpacity(scrim, 0.5),
+                      M3EColorTokens.applyOpacity(scrim, 0.3),
+                      M3EColorTokens.applyOpacity(scrim, 0.78),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    M3EInkWell(
+                      onLongPress: onCoverLongPress,
+                      borderRadius: BorderRadius.circular(M3ERadius.medium),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(
+                            M3ERadius.medium,
+                          ),
+                          border: Border.all(
+                            color: M3EColorTokens.applyOpacity(white, 0.35),
+                          ),
+                        ),
+                        child: BookCover(
+                          url: cover,
+                          width: 92,
+                          height: 128,
+                          borderRadius: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (tags.isNotEmpty)
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final tag in tags)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: M3EColorTokens.applyOpacity(
+                                        scrim,
+                                        0.35,
+                                      ),
+                                      borderRadius: BorderRadius.circular(9999),
+                                      border: Border.all(
+                                        color: M3EColorTokens.applyOpacity(
+                                          white,
+                                          0.25,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: context
+                                          .m3eText
+                                          .labelSmallEmphasized
+                                          .copyWith(color: white),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          const SizedBox(height: 8),
+                          Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.m3eText.headlineSmallEmphasized
+                                .copyWith(color: white),
+                          ),
+                          if (author.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            M3EInkWell(
+                              onTap: onAuthorTap,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        author,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: M3EColorTokens.applyOpacity(
+                                                white,
+                                                0.9,
+                                              ),
+                                            ),
+                                      ),
+                                    ),
+                                    if (onAuthorTap != null) ...[
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        HugeIcons.strokeRoundedArrowRight01,
+                                        size: 14,
+                                        color: M3EColorTokens.applyOpacity(
+                                          white,
+                                          0.9,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -89,182 +299,62 @@ class _InformationDescriptionState extends State<_InformationDescription> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    var padding = Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: _buildStack(),
-    );
-    return Card(
-      color: colorScheme.surfaceContainerLow,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: const RoundedRectangleBorder(),
-      child: padding,
-    );
-  }
-
-  void handleTap() {
-    setState(() {
-      expanded = !expanded;
-    });
-  }
-
-  Widget _buildDescription() {
-    var description = widget.introduction;
-    description = description
+    final colors = context.colorScheme;
+    var description = widget.introduction
         .replaceAll(' ', '')
-        .replaceAll(RegExp(r'\u2003'), '')
-        .replaceAll(RegExp(r'\n+'), '\n\u2003\u2003')
+        .replaceAll(RegExp(r' '), '')
+        .replaceAll(RegExp(r'\n+'), '\n  ')
         .trim();
-    description = '\u2003\u2003$description';
-    var text = Text(
-      description,
-      maxLines: expanded ? null : 4,
-      overflow: expanded ? null : TextOverflow.ellipsis,
-    );
-    return M3EInkWell(
-      onTap: handleTap,
-      child: SizedBox(width: double.infinity, child: text),
-    );
-  }
-
-  Widget _buildExpandIcon() {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    var shapeDecoration = ShapeDecoration(
-      color: colorScheme.secondaryContainer,
-      shape: const StadiumBorder(),
-    );
-    var icon = Icon(
-      HugeIcons.strokeRoundedArrowDown01,
-      color: colorScheme.onSecondaryContainer,
-      size: 14,
-    );
-    return Container(
-      decoration: shapeDecoration,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: icon,
-    );
-  }
-
-  Widget _buildStack() {
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [_buildDescription()],
-    );
-    var expandIcon = _buildExpandIcon();
-    var children = [
-      column,
-      if (!expanded) Positioned(bottom: 8, right: 0, child: expandIcon),
-    ];
-    return Stack(children: children);
-  }
-}
-
-class _InformationHeader extends StatelessWidget {
-  final String name;
-  final String author;
-  final String cover;
-  final String? category;
-  final String? status;
-  final void Function()? onAuthorTap;
-  final void Function()? onCoverLongPress;
-
-  const _InformationHeader({
-    required this.name,
-    required this.author,
-    required this.cover,
-    this.category,
-    this.status,
-    this.onAuthorTap,
-    this.onCoverLongPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    var metaData = _buildMetaData(context);
-    var children = [
-      _buildImageFilter(),
-      _buildColorFilter(context),
-      Positioned(bottom: 16, left: 16, right: 16, child: metaData),
-    ];
-    return Stack(children: children);
-  }
-
-  Widget _buildColorFilter(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Container(color: colorScheme.secondaryContainer);
-  }
-
-  Widget _buildImageFilter() {
-    var bookCover = BookCover(
-      height: double.infinity,
-      url: cover,
-      width: double.infinity,
-    );
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
-      child: bookCover,
-    );
-  }
-
-  Widget _buildMetaData(BuildContext context) {
-    final theme = Theme.of(context);
-    final nameTextStyle = theme.textTheme.titleLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-      color: M3EColorTokens.coverForeground,
-    );
-    const icon = Icon(
-      HugeIcons.strokeRoundedArrowRight01,
-      color: M3EColorTokens.coverForeground,
-      size: 14,
-    );
-    final spanTextStyle = theme.textTheme.bodySmall?.copyWith(
-      color: M3EColorTokens.applyOpacity(M3EColorTokens.coverForeground, 0.85),
-    );
-    var authorRow = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(author), if (onAuthorTap != null) icon],
-    );
-    var gestureDetector = M3EInkWell(onTap: onAuthorTap, child: authorRow);
-    var columnChildren = [
-      Text(name, style: nameTextStyle),
-      gestureDetector,
-      Text(_buildSpan(), style: spanTextStyle),
-    ];
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: columnChildren,
-    );
-    var defaultTextStyle = DefaultTextStyle.merge(
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: M3EColorTokens.coverForeground,
-        height: 1.6,
+    description = '　　$description';
+    final isLong = description.length > 120;
+    return M3ESurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                HugeIcons.strokeRoundedBookOpen01,
+                size: 18,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '简介',
+                style: context.m3eText.labelLargeEmphasized.copyWith(
+                  color: colors.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            maxLines: expanded ? null : 5,
+            overflow: expanded ? null : TextOverflow.ellipsis,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.7,
+            ),
+          ),
+          if (isLong) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: M3EExpressiveButton(
+                label: expanded ? '收起' : '展开',
+                variant: M3EButtonVariant.text,
+                height: 36,
+                trailingIcon: expanded
+                    ? HugeIcons.strokeRoundedArrowUp01
+                    : HugeIcons.strokeRoundedArrowDown01,
+                onPressed: () => setState(() => expanded = !expanded),
+              ),
+            ),
+          ],
+        ],
       ),
-      child: column,
     );
-    var coverWidget = M3EInkWell(
-      onLongPress: onCoverLongPress,
-      child: BookCover(height: 120, url: cover, width: 90),
-    );
-    var rowChildren = [
-      coverWidget,
-      const SizedBox(width: 16),
-      Expanded(child: defaultTextStyle),
-    ];
-    return Row(children: rowChildren);
-  }
-
-  String _buildSpan() {
-    final spans = <String>[];
-    if (category != null && category!.isNotEmpty) {
-      spans.add(category!);
-    }
-    if (status != null && status!.isNotEmpty) {
-      spans.add(status!);
-    }
-    return spans.join(' · ');
   }
 }

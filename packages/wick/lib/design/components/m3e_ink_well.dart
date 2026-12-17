@@ -8,12 +8,14 @@ class M3EInkWell extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onTapUp,
+    this.borderRadius,
   });
 
   final Widget child;
   final GestureTapCallback? onTap;
   final GestureLongPressCallback? onLongPress;
   final GestureTapUpCallback? onTapUp;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +25,7 @@ class M3EInkWell extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         onTapUp: onTapUp,
+        borderRadius: borderRadius,
         child: child,
       ),
     );

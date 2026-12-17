@@ -1,23 +1,21 @@
 import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:wick/config/string_config.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/explore.dart';
 import 'package:wick/model/information_entity.dart';
 import 'package:wick/page/home/search_button.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/book.dart';
-import 'package:wick/schema/source.dart';
-import 'package:wick/view_model/app_setting_view_model.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/util/dialog_util.dart';
 import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick/widget/book_cover.dart';
-import 'package:wick/design/design.dart';
 
 class ExploreView extends StatefulWidget {
   const ExploreView({super.key});
@@ -26,70 +24,307 @@ class ExploreView extends StatefulWidget {
   State<ExploreView> createState() => _ExploreViewState();
 }
 
+class _ExploreViewState extends State<ExploreView>
+    with AutomaticKeepAliveClientMixin {
+  late final ExploreViewModel exploreViewModel;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    exploreViewModel = GetIt.instance.get<ExploreViewModel>();
+    exploreViewModel.initSignals();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 320) {
+      exploreViewModel.loadMore();
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    try {
+      await exploreViewModel.refresh();
+    } catch (_) {
+      if (!mounted) return;
+      DialogUtil.snackBar('刷新失败，请稍后重试');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Watch((_) {
+      final results = exploreViewModel.exploreBooks.value;
+      final loading = exploreViewModel.loading.value;
+      final loadingMore = exploreViewModel.loadingMore.value;
+      final selectedId =
+          exploreViewModel.settingViewModel.setting.value?.exploreSource ?? 0;
+      final sources = exploreViewModel.settingViewModel.sources.value;
+      final selectedSource = sources
+          .where((source) => source.id == selectedId)
+          .firstOrNull;
+      final eyebrow = selectedSource != null
+          ? '${selectedSource.name} · 发现'
+          : '书海拾遗 · 发现';
+
+      return SafeArea(
+        bottom: false,
+        child: M3EResponsiveContent(
+          child: RefreshIndicator(
+            onRefresh: _handleRefresh,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: M3EBigHeader(
+                    eyebrow: eyebrow,
+                    title: '发现',
+                    actions: [
+                      IconButton.filledTonal(
+                        tooltip: '刷新发现',
+                        onPressed: _handleRefresh,
+                        icon: const Icon(
+                          HugeIcons.strokeRoundedRefresh,
+                          size: 20,
+                        ),
+                      ),
+                      const SearchButton(),
+                    ],
+                  ),
+                ),
+                if (sources.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _SourceChips(
+                      sources: sources,
+                      selectedId: selectedId,
+                      onSelected: (id) => exploreViewModel.selectSource(id),
+                    ),
+                  ),
+                if (loading && results.isEmpty)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: M3ELoadingIndicator(size: 40)),
+                  )
+                else if (sources.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: M3EEmptyState(
+                      title: '还没有书源',
+                      subtitle: '导入 Legado 书源并选择发现地址，即可在这里探索书海。',
+                      icon: HugeIcons.strokeRoundedCompass,
+                      action: M3EExpressiveButton(
+                        label: '前往书源管理',
+                        icon: HugeIcons.strokeRoundedSourceCodeCircle,
+                        onPressed: () => const SourceRoute().push(context),
+                      ),
+                    ),
+                  )
+                else if (selectedId == 0)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: M3EEmptyState(
+                      title: '选择一个发现源',
+                      subtitle: '在上方书源列表中选择感兴趣的书源，开始探索。',
+                      icon: HugeIcons.strokeRoundedCompass01,
+                    ),
+                  )
+                else if (results.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: M3EEmptyState(
+                      title: '发现页空空如也',
+                      subtitle: '该发现源暂时没有返回内容，可以稍后刷新重试。',
+                      icon: HugeIcons.strokeRoundedInbox,
+                      action: M3EExpressiveButton(
+                        label: '重新加载',
+                        icon: HugeIcons.strokeRoundedRefresh,
+                        onPressed: _handleRefresh,
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverList(
+                    delegate: SliverChildListDelegate([
+                      for (var i = 0; i < results.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: _ExploreSection(
+                            key: ValueKey(results[i].title),
+                            result: results[i],
+                            index: i,
+                          ),
+                        ),
+                    ]),
+                  ),
+                  if (loadingMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(child: M3ELoadingIndicator(size: 28)),
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _SourceChips extends StatelessWidget {
+  final List<SourceEntity> sources;
+  final int selectedId;
+  final ValueChanged<int> onSelected;
+
+  const _SourceChips({
+    required this.sources,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(
+          horizontal: context.m3eHorizontalPadding,
+        ),
+        itemCount: sources.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final source = sources[index];
+          final selected = source.id == selectedId;
+          return Center(
+            child: M3EExpressiveButton(
+              label: source.name,
+              height: 40,
+              variant: selected
+                  ? M3EButtonVariant.filled
+                  : M3EButtonVariant.tonal,
+              onPressed: () => onSelected(source.id),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ExploreSection extends StatelessWidget {
+  final ExploreResult result;
+  final int index;
+
+  const _ExploreSection({super.key, required this.result, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = result.layout;
+    final books = result.books;
+    if (books.isEmpty) return const SizedBox.shrink();
+    return switch (layout) {
+      'banner' => _Banner(books: books),
+      'card' => _BookListSection(
+        books: books,
+        title: result.title,
+        categoryKey: result.key,
+        icon: _iconFor(index),
+      ),
+      'grid' => _BookGridSection(
+        books: books,
+        title: result.title,
+        categoryKey: result.key,
+        icon: _iconFor(index),
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+
+  IconData _iconFor(int index) {
+    const icons = [
+      HugeIcons.strokeRoundedFire,
+      HugeIcons.strokeRoundedBookOpen01,
+      HugeIcons.strokeRoundedAward01,
+      HugeIcons.strokeRoundedCompass,
+    ];
+    return icons[index % icons.length];
+  }
+}
+
 class _Banner extends StatefulWidget {
   final List<Book> books;
 
-  const _Banner({super.key, required this.books});
+  const _Banner({required this.books});
 
   @override
   State<_Banner> createState() => _BannerState();
 }
 
 class _BannerState extends State<_Banner> {
-  List<Book> books = [];
-  PageController controller = PageController();
-
-  @override
-  Widget build(BuildContext context) {
-    final pageView = PageView.builder(
-      controller: controller,
-      itemBuilder: (_, index) => _BannerTile(books[index]),
-      itemCount: books.length,
-    );
-    return SizedBox(height: 200, child: pageView);
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void handleTap(BuildContext context, int index) {
-    var bookEntity = BookEntity.fromJson(books[index].toJson());
-    var information = InformationEntity(
-      book: bookEntity,
-      chapters: [],
-      availableSources: [],
-      covers: [],
-    );
-    InformationRoute(information: information).push(context);
-  }
+  late final PageController _controller;
 
   @override
   void initState() {
     super.initState();
-    final itemCount = min(widget.books.length, 3);
-    if (itemCount == 0) return;
-    final limitedBooks = widget.books.sublist(0, itemCount);
-    books = [widget.books[itemCount - 1], ...limitedBooks, widget.books[0]];
-    controller.addListener(() {
-      if (controller.page == 0) {
-        controller.jumpToPage(books.length - 2);
-      }
-      if (controller.page == books.length - 1) {
-        controller.jumpToPage(1);
-      }
-    });
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      controller.jumpToPage(1);
-    });
+    _controller = PageController(viewportFraction: 0.88);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final books = widget.books.take(6).toList();
+    if (books.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 200,
+      child: PageView.builder(
+        controller: _controller,
+        clipBehavior: Clip.none,
+        itemCount: books.length,
+        itemBuilder: (context, index) => Padding(
+          padding: EdgeInsets.only(
+            left: index == 0 ? context.m3eHorizontalPadding : 4,
+            right: index == books.length - 1
+                ? context.m3eHorizontalPadding
+                : 4,
+            top: 4,
+            bottom: 8,
+          ),
+          child: _BannerCard(book: books[index]),
+        ),
+      ),
+    );
   }
 }
 
-class _BannerTile extends StatelessWidget {
+class _BannerCard extends StatelessWidget {
   final Book book;
-  const _BannerTile(this.book);
+
+  const _BannerCard({required this.book});
 
   @override
   Widget build(BuildContext context) {
@@ -97,200 +332,261 @@ class _BannerTile extends StatelessWidget {
       'asset/image/default_cover.jpg',
       fit: BoxFit.cover,
     );
-    final image = CachedNetworkImage(
-      fit: BoxFit.cover,
-      imageUrl: book.cover,
-      errorWidget: (context, url, error) => placeholder,
-      placeholder: (context, url) => placeholder,
+    final white = M3EColorTokens.coverForeground;
+    final scrim = M3EColorTokens.coverScrim;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(M3ERadius.extraLarge),
+      child: M3EInkWell(
+        borderRadius: BorderRadius.circular(M3ERadius.extraLarge),
+        onTap: () => _openBook(context, book),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedNetworkImage(
+              fit: BoxFit.cover,
+              imageUrl: book.cover,
+              errorWidget: (context, url, error) => placeholder,
+              placeholder: (context, url) => placeholder,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    M3EColorTokens.applyOpacity(scrim, 0),
+                    M3EColorTokens.applyOpacity(scrim, 0.35),
+                    M3EColorTokens.applyOpacity(scrim, 0.82),
+                  ],
+                  stops: const [0.3, 0.65, 1],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (book.category.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: M3EColorTokens.applyOpacity(scrim, 0.45),
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Text(
+                        book.category,
+                        style: context.m3eText.labelSmallEmphasized.copyWith(
+                          color: white,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    book.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.m3eText.headlineSmallEmphasized.copyWith(
+                      color: white,
+                    ),
+                  ),
+                  if (book.author.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      book.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: M3EColorTokens.applyOpacity(white, 0.86),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    final clip = ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: image,
-    );
-    const edgeInsets = EdgeInsets.symmetric(horizontal: 16);
-    return M3EInkWell(
-      onTap: () => handleTap(context),
-      child: Padding(padding: edgeInsets, child: clip),
-    );
-  }
-
-  void handleTap(BuildContext context) {
-    var bookEntity = BookEntity.fromJson(book.toJson());
-    var information = InformationEntity(
-      book: bookEntity,
-      chapters: [],
-      availableSources: [],
-      covers: [],
-    );
-    InformationRoute(information: information).push(context);
   }
 }
 
-class _ExploreViewState extends State<ExploreView>
-    with AutomaticKeepAliveClientMixin {
-  late ExploreViewModel exploreViewModel;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    var appBar = AppBar(
-      scrolledUnderElevation: 0,
-      actions: [SearchButton(), _SourceSelector()],
-      centerTitle: true,
-      title: Text('发现'),
-    );
-    var body = Watch((context) {
-      final results = exploreViewModel.exploreBooks.value;
-      final loading = exploreViewModel.loading.value;
-      if (loading) {
-        return _buildLoading();
-      }
-      if (exploreViewModel.settingViewModel.setting.value?.exploreSource == 0) {
-        return _buildData([]);
-      }
-      return _buildData(results);
-    });
-    return Scaffold(appBar: appBar, body: body);
-  }
-
-  Future<void> handleRefresh() async {
-    await exploreViewModel.refresh();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    exploreViewModel = GetIt.instance.get<ExploreViewModel>();
-    exploreViewModel.initSignals();
-  }
-
-  Widget _buildData(List<ExploreResult> results) {
-    if (results.isEmpty) return const M3EEmptyState(title: '空空如也');
-    final listView = ListView.separated(
-      itemBuilder: (context, index) => _itemBuilder(results[index]),
-      itemCount: results.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 16),
-    );
-    return EasyRefresh(
-      onRefresh: () => handleRefresh(),
-      onLoad: () async {
-        final hasMore = await exploreViewModel.loadMore();
-        return hasMore ? IndicatorResult.success : IndicatorResult.noMore;
-      },
-      child: listView,
-    );
-  }
-
-  Widget _buildLoading() => const Center(child: LoadingIndicator());
-
-  Widget _itemBuilder(ExploreResult result) {
-    final layout = result.layout;
-    final books = result.books;
-    final title = result.title;
-    final categoryKey = result.key;
-    return switch (layout) {
-      'banner' => _Banner(key: ValueKey(title), books: books),
-      'card' => _List(
-        key: ValueKey(title),
-        books: books,
-        title: title,
-        categoryKey: categoryKey,
-      ),
-      'grid' => _Grid(
-        key: ValueKey(title),
-        books: books,
-        title: title,
-        categoryKey: categoryKey,
-      ),
-      _ => const SizedBox(),
-    };
-  }
-}
-
-class _Grid extends StatelessWidget {
+class _BookListSection extends StatelessWidget {
   final List<Book> books;
   final String title;
   final String categoryKey;
-  const _Grid({
-    super.key,
+  final IconData icon;
+
+  const _BookListSection({
     required this.books,
     required this.title,
-    this.categoryKey = '',
+    required this.categoryKey,
+    required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surface = colorScheme.surface;
-    final textTheme = theme.textTheme;
-    final titleLarge = textTheme.titleLarge;
-    final itemCount = min(books.length, 4);
-    final mediaQueryData = MediaQuery.of(context);
-    final width = mediaQueryData.size.width;
-    final widthPerBookCover = ((width - 16 * 4 - 8 * 3) / 4);
-    final heightPerBookCover = widthPerBookCover * 4 / 3;
-    const heightPerBookName = 14 * 1.2 * 2; // extra 1 for line gap
-    const heightPerBookSpan = 12 * 1.2; // extra 1 for line gap
-    double heightPerBook = 0;
-    heightPerBook += heightPerBookCover;
-    heightPerBook += heightPerBookName;
-    heightPerBook += 8;
-    heightPerBook += heightPerBookSpan;
-    heightPerBook += 8;
-    final titleStyle = titleLarge?.copyWith(fontWeight: FontWeight.bold);
-    const edgeInsets = EdgeInsets.symmetric(horizontal: 16, vertical: 4);
-    const buttonStyle = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size.zero),
-      padding: WidgetStatePropertyAll(edgeInsets),
-    );
-    final outlinedButton = OutlinedButton(
-      style: buttonStyle,
-      onPressed: () => handleTap(context),
-      child: const Text(StringConfig.more),
-    );
-    final titleChildren = [
-      Text(title, style: titleStyle),
-      const Spacer(),
-      outlinedButton,
-    ];
-    final delegate = SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 4,
-      childAspectRatio: widthPerBookCover / heightPerBook,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-    );
-    final childBuilderDelegate = SliverChildBuilderDelegate(
-      (_, index) => _GridTile(book: books[index]),
-      childCount: itemCount,
-    );
-    final gridView = GridView.custom(
-      gridDelegate: delegate,
-      childrenDelegate: childBuilderDelegate,
-      physics: const NeverScrollableScrollPhysics(),
-    );
-    final children = [
-      Row(children: titleChildren),
-      const SizedBox(height: 8),
-      SizedBox(height: heightPerBook + 1, child: gridView),
-    ];
-    final boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: colorScheme.outlineVariant),
-      color: surface,
-    );
-    return Container(
-      decoration: boxDecoration,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      child: Column(children: children),
+    final itemCount = min(books.length, 3);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader(
+            title: title,
+            icon: icon,
+            onMore: () => _openMore(context),
+          ),
+          const SizedBox(height: 8),
+          M3ESurfaceCard(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                for (var i = 0; i < itemCount; i++) ...[
+                  if (i > 0) const SizedBox(height: 4),
+                  _ExploreBookRow(book: books[i]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  void handleTap(BuildContext context) {
+  void _openMore(BuildContext context) {
+    ExploreListRoute(
+      books: books,
+      title: title,
+      categoryKey: categoryKey,
+    ).push(context);
+  }
+}
+
+class _ExploreBookRow extends StatelessWidget {
+  final Book book;
+
+  const _ExploreBookRow({required this.book});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final subtitle = _subtitle(book);
+    final intro = book.introduction.replaceAll(RegExp(r'\s+'), '');
+    return M3EInkWell(
+      borderRadius: BorderRadius.circular(M3ERadius.medium),
+      onTap: () => _openBook(context, book),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            BookCover(url: book.cover, width: 60, height: 80, borderRadius: 12),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    book.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.m3eText.titleMediumEmphasized.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (intro.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      intro,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BookGridSection extends StatelessWidget {
+  final List<Book> books;
+  final String title;
+  final String categoryKey;
+  final IconData icon;
+
+  const _BookGridSection({
+    required this.books,
+    required this.title,
+    required this.categoryKey,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final itemCount = min(books.length, 8);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.m3eHorizontalPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader(
+            title: title,
+            icon: icon,
+            onMore: () => _openMore(context),
+          ),
+          const SizedBox(height: 8),
+          M3ESurfaceCard(
+            padding: const EdgeInsets.all(12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final columns = width >= 560 ? 5 : (width >= 420 ? 4 : 3);
+                const spacing = 12.0;
+                final itemWidth = (width - spacing * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: 16,
+                  children: [
+                    for (var i = 0; i < itemCount; i++)
+                      SizedBox(
+                        width: itemWidth,
+                        child: _GridTile(book: books[i]),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openMore(BuildContext context) {
     ExploreListRoute(
       books: books,
       title: title,
@@ -306,291 +602,108 @@ class _GridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQueryData = MediaQuery.of(context);
-    final width = mediaQueryData.size.width;
-    final widthPerBookCover = ((width - 16 * 4 - 8 * 3) / 4);
-    final heightPerBookCover = widthPerBookCover * 4 / 3;
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final bodyMedium = textTheme.bodyMedium;
-    final bodySmall = textTheme.bodySmall;
-    final colorScheme = theme.colorScheme;
-    final bookCover = BookCover(
-      url: book.cover,
-      height: heightPerBookCover,
-      width: widthPerBookCover,
+    final colors = context.colorScheme;
+    final subtitle = _subtitle(book);
+    return M3EInkWell(
+      borderRadius: BorderRadius.circular(M3ERadius.medium),
+      onTap: () => _openBook(context, book),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: BookCover(
+              url: book.cover,
+              width: double.infinity,
+              height: double.infinity,
+              borderRadius: 12,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            book.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
-    const strutStyle = StrutStyle(
-      fontSize: 14,
-      height: 1.2,
-      forceStrutHeight: true,
-    );
-    final title = Text(
-      book.name,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-      strutStyle: strutStyle,
-    );
-    const authorStrutStyle = StrutStyle(
-      fontSize: 12,
-      height: 1.2,
-      forceStrutHeight: true,
-    );
-    final subtitle = Text(
-      _buildSubtitle() ?? '',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-      strutStyle: authorStrutStyle,
-    );
-    final children = [
-      bookCover,
-      const SizedBox(height: 8),
-      title,
-      const SizedBox(height: 8),
-      subtitle,
-    ];
-    final column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-    return M3EInkWell(onTap: () => handleTap(context), child: column);
-  }
-
-  void handleTap(BuildContext context) {
-    var bookEntity = BookEntity.fromJson(book.toJson());
-    var information = InformationEntity(
-      book: bookEntity,
-      chapters: [],
-      availableSources: [],
-      covers: [],
-    );
-    InformationRoute(information: information).push(context);
-  }
-
-  String? _buildSubtitle() {
-    final spans = <String>[];
-    if (book.author.isNotEmpty) {
-      spans.add(book.author);
-    }
-    if (book.category.isNotEmpty) {
-      spans.add(book.category);
-    }
-    if (book.status.isNotEmpty) {
-      spans.add(book.status);
-    }
-    if (book.words.isNotEmpty) {
-      spans.add(book.words);
-    }
-    return spans.isNotEmpty ? spans.join(' · ') : null;
   }
 }
 
-class _List extends StatelessWidget {
-  final List<Book> books;
+class _SectionHeader extends StatelessWidget {
   final String title;
-  final String categoryKey;
-  const _List({
-    super.key,
-    required this.books,
+  final IconData icon;
+  final VoidCallback onMore;
+
+  const _SectionHeader({
     required this.title,
-    this.categoryKey = '',
+    required this.icon,
+    required this.onMore,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surface = colorScheme.surface;
-    final textTheme = theme.textTheme;
-    final titleLarge = textTheme.titleLarge;
-    final itemCount = min(books.length, 3);
-    List<Widget> tiles = [];
-    for (var i = 0; i < itemCount; i++) {
-      tiles.add(_ListTile(book: books[i]));
-      if (i < books.length - 1) {
-        tiles.add(const SizedBox(height: 8));
-      }
-    }
-    final titleStyle = titleLarge?.copyWith(fontWeight: FontWeight.bold);
-    const edgeInsets = EdgeInsets.symmetric(horizontal: 16, vertical: 4);
-    const buttonStyle = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size.zero),
-      padding: WidgetStatePropertyAll(edgeInsets),
+    return Row(
+      children: [
+        M3EShapeAvatar(
+          shape: M3EExpressiveShape.burst,
+          icon: icon,
+          size: 32,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.m3eText.titleLargeEmphasized.copyWith(
+              color: context.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        M3EExpressiveButton(
+          label: '更多',
+          variant: M3EButtonVariant.text,
+          height: 36,
+          trailingIcon: HugeIcons.strokeRoundedArrowRight01,
+          onPressed: onMore,
+        ),
+      ],
     );
-    final outlinedButton = OutlinedButton(
-      style: buttonStyle,
-      onPressed: () => handleTap(context),
-      child: const Text(StringConfig.more),
-    );
-    final rowChildren = [
-      Text(title, style: titleStyle),
-      const Spacer(),
-      outlinedButton,
-    ];
-    final columnChildren = [
-      Row(children: rowChildren),
-      const SizedBox(height: 8),
-      ...tiles,
-    ];
-    final boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: colorScheme.outlineVariant),
-      color: surface,
-    );
-    return Container(
-      decoration: boxDecoration,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      child: Column(children: columnChildren),
-    );
-  }
-
-  void handleTap(BuildContext context) {
-    ExploreListRoute(
-      books: books,
-      title: title,
-      categoryKey: categoryKey,
-    ).push(context);
   }
 }
 
-class _ListTile extends StatelessWidget {
-  final Book book;
-
-  const _ListTile({required this.book});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final bodyMedium = textTheme.bodyMedium;
-    final bodySmall = textTheme.bodySmall;
-    final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
-    final title = Text(
-      book.name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-    );
-    final introduction = Text(
-      book.introduction.replaceAll(RegExp(r'\s'), ''),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: bodyMedium?.copyWith(color: onSurface),
-    );
-    final subtitle = Text(
-      _buildSubtitle() ?? '',
-      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-    );
-    final columnChildren = [
-      title,
-      const Spacer(),
-      introduction,
-      const Spacer(),
-      subtitle,
-    ];
-    final column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: columnChildren,
-    );
-    final rowChildren = [
-      BookCover(height: 80, url: book.cover, width: 60),
-      const SizedBox(width: 16),
-      Expanded(child: SizedBox(height: 80, child: column)),
-    ];
-    final tile = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: rowChildren,
-    );
-    return M3EInkWell(onTap: () => handleTap(context), child: tile);
-  }
-
-  void handleTap(BuildContext context) {
-    var bookEntity = BookEntity.fromJson(book.toJson());
-    var information = InformationEntity(
-      book: bookEntity,
-      chapters: [],
-      availableSources: [],
-      covers: [],
-    );
-    InformationRoute(information: information).push(context);
-  }
-
-  String? _buildSubtitle() {
-    final spans = <String>[];
-    if (book.author.isNotEmpty) {
-      spans.add(book.author);
-    }
-    if (book.category.isNotEmpty) {
-      spans.add(book.category);
-    }
-    if (book.status.isNotEmpty) {
-      spans.add(book.status);
-    }
-    if (book.words.isNotEmpty) {
-      spans.add(book.words);
-    }
-    return spans.isNotEmpty ? spans.join(' · ') : null;
-  }
+String _subtitle(Book book) {
+  return [
+    if (book.author.isNotEmpty) book.author,
+    if (book.status.isNotEmpty) book.status,
+    if (book.words.isNotEmpty) book.words,
+  ].join(' · ');
 }
 
-class _SourceSelector extends StatefulWidget {
-  const _SourceSelector();
-
-  @override
-  State<_SourceSelector> createState() => _SourceSelectorState();
-}
-
-class _SourceSelectorState extends State<_SourceSelector> {
-  @override
-  Widget build(BuildContext context) {
-    final settingViewModel = GetIt.instance.get<AppSettingViewModel>();
-    return Watch((context) {
-      final sourceEntities = settingViewModel.sources.value;
-      final sources = sourceEntities
-          .map((e) => Source.fromJson(e.toJson()))
-          .toList();
-      final id = settingViewModel.setting.value?.exploreSource ?? 0;
-      return MenuAnchor(
-        alignmentOffset: Offset(-132, 12),
-        builder: (_, controller, __) => _builder(controller),
-        menuChildren: _buildMenuChildren(sources, id),
-        style: MenuStyle(alignment: Alignment.bottomRight),
-      );
-    });
-  }
-
-  void handleSelect(Source source) async {
-    await GetIt.instance.get<AppSettingViewModel>().updateExploreSource(
-      source.id,
-    );
-  }
-
-  void handleTap(MenuController controller) {
-    if (controller.isOpen) return controller.close();
-    controller.open();
-  }
-
-  Widget _builder(MenuController controller) {
-    return IconButton(
-      tooltip: '筛选',
-      onPressed: () => handleTap(controller),
-      icon: const Icon(HugeIcons.strokeRoundedFilter),
-    );
-  }
-
-  List<Widget> _buildMenuChildren(List<Source> sources, int id) {
-    if (sources.isEmpty) return const [SizedBox()];
-    return sources.map((source) {
-      var icon = Icon(HugeIcons.strokeRoundedTick02);
-      return MenuItemButton(
-        onPressed: () => handleSelect(source),
-        trailingIcon: source.id == id ? icon : null,
-        child: Text(source.name),
-      );
-    }).toList();
-  }
+void _openBook(BuildContext context, Book book) {
+  final bookEntity = BookEntity.fromJson(book.toJson());
+  final information = InformationEntity(
+    book: bookEntity,
+    chapters: [],
+    availableSources: [],
+    covers: [],
+  );
+  InformationRoute(information: information).push(context);
 }

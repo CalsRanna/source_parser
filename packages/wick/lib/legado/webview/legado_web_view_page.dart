@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:wick/design/design.dart';
 
 /// 打开一个可见的 WebView 页面并等待用户完成操作。
 Future<LegadoWebViewResult> presentLegadoWebViewPage(
@@ -65,7 +67,7 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
             padding: const EdgeInsets.all(12),
             child: Text(
               _error!,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onErrorContainer,
               ),
             ),
@@ -77,7 +79,7 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
                 WebViewWidget(controller: controller)
               else
                 const SizedBox.shrink(),
-              if (_loading) const Center(child: CircularProgressIndicator()),
+              if (_loading) const Center(child: M3ELoadingIndicator(size: 40)),
             ],
           ),
         ),
@@ -204,8 +206,18 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
       },
       child: Scaffold(
         appBar: AppBar(
+          scrolledUnderElevation: 0,
           title: Text(title.isEmpty ? '浏览器' : title),
-          actions: [TextButton(onPressed: _finish, child: const Text('完成'))],
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton.filledTonal(
+                tooltip: '完成',
+                onPressed: _finish,
+                icon: const Icon(HugeIcons.strokeRoundedTick02, size: 20),
+              ),
+            ),
+          ],
         ),
         body: _buildBody(),
       ),

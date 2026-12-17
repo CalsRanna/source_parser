@@ -9,18 +9,18 @@ class ReaderOverlayCacheSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return IconButton.filledTonal(
       tooltip: '缓存',
       onPressed: () => _showCacheSheet(context),
-      icon: Icon(HugeIcons.strokeRoundedDownload04),
+      icon: const Icon(HugeIcons.strokeRoundedDownload04, size: 20),
     );
   }
 
   void _showCacheSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => ReaderCacheSheet(onCached: onTap),
       showDragHandle: true,
+      builder: (context) => ReaderCacheSheet(onCached: onTap),
     );
   }
 }

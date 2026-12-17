@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/page/database_page/database_view_model.dart';
 
 @RoutePage()
@@ -17,88 +18,145 @@ class _DatabasePageState extends State<DatabasePage> {
   final viewModel = GetIt.instance.get<DatabaseViewModel>();
 
   @override
-  Widget build(BuildContext context) {
-    return Watch((_) {
-      var body = switch (viewModel.level.value) {
-        1 => _buildDatabaseView(),
-        2 => _buildTableView(),
-        3 => _buildRowView(),
-        4 => _buildColumnView(),
-        _ => const SizedBox(),
-      };
-      Widget? floatingActionButton;
-      if (viewModel.level.value > 1) {
-        floatingActionButton = FloatingActionButton.extended(
-          label: Text('BACK'),
-          onPressed: viewModel.back,
-          icon: Icon(HugeIcons.strokeRoundedArrowUp03),
-        );
-      }
-      return Scaffold(
-        appBar: AppBar(
-          scrolledUnderElevation: 0,
-          title: Text('Laconic Database Previewer'),
-        ),
-        body: body,
-        floatingActionButton: floatingActionButton,
-      );
-    });
-  }
-
-  @override
   void initState() {
     super.initState();
     viewModel.initSignals();
   }
 
-  Widget _buildColumnView() {
-    var paragraphs = viewModel.columnData.value.split('\n');
-    return ListView.builder(
-      itemBuilder: (_, index) => Text(paragraphs[index]),
-      itemCount: paragraphs.length,
-      padding: EdgeInsets.symmetric(horizontal: 16),
-    );
+  @override
+  Widget build(BuildContext context) {
+    return Watch((_) {
+      final level = viewModel.level.value;
+      return Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          title: Text(switch (level) {
+            1 => '数据库预览',
+            2 => viewModel.currentTable.value,
+            3 => '记录详情',
+            _ => '字段内容',
+          }),
+          actions: [
+            if (level > 1)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: IconButton.filledTonal(
+                  tooltip: '返回上一级',
+                  onPressed: viewModel.back,
+                  icon: const Icon(HugeIcons.strokeRoundedArrowUp03, size: 20),
+                ),
+              ),
+          ],
+        ),
+        body: M3EResponsiveContent(
+          child: switch (level) {
+            1 => _buildDatabaseView(),
+            2 => _buildTableView(),
+            3 => _buildRowView(),
+            4 => _buildColumnView(),
+            _ => const SizedBox(),
+          },
+        ),
+      );
+    });
   }
 
   Widget _buildDatabaseView() {
-    return ListView.builder(
-      itemBuilder: (_, index) => ListTile(
-        onTap: () => viewModel.getTableData(index),
-        title: Text(
-          viewModel.tables.value[index],
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    final tables = viewModel.tables.value;
+    if (tables.isEmpty) {
+      return const M3EEmptyState(
+        title: '暂无数据表',
+        subtitle: '数据库尚未初始化或没有可预览的表。',
+        icon: HugeIcons.strokeRoundedDatabase,
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      children: [
+        M3ESegmentedListSection(
+          children: [
+            for (var i = 0; i < tables.length; i++)
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedDatabase,
+                ),
+                titleText: tables[i],
+                trailing: Icon(
+                  HugeIcons.strokeRoundedArrowRight01,
+                  size: 18,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => viewModel.getTableData(i),
+              ),
+          ],
         ),
-      ),
-      itemCount: viewModel.tables.value.length,
-    );
-  }
-
-  Widget _buildRowView() {
-    return ListView.builder(
-      itemBuilder: (_, index) => ListTile(
-        onTap: () => viewModel.getColumnData(index),
-        title: Text(
-          '${viewModel.rowData.value.keys.elementAt(index)}: ${viewModel.rowData.value.values.elementAt(index)}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      itemCount: viewModel.rowData.value.length,
+      ],
     );
   }
 
   Widget _buildTableView() {
+    final rows = viewModel.tableData.value;
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      children: [
+        M3ESegmentedListSection(
+          children: [
+            for (var i = 0; i < rows.length; i++)
+              M3ESegmentedListTile(
+                titleText: rows[i].toString(),
+                trailing: Icon(
+                  HugeIcons.strokeRoundedArrowRight01,
+                  size: 18,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => viewModel.getRowData(i),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRowView() {
+    final keys = viewModel.rowData.value.keys.toList();
+    final values = viewModel.rowData.value.values.toList();
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      children: [
+        M3ESegmentedListSection(
+          children: [
+            for (var i = 0; i < keys.length; i++)
+              M3ESegmentedListTile(
+                titleText: keys[i].toString(),
+                subtitleText: values[i].toString(),
+                trailing: Icon(
+                  HugeIcons.strokeRoundedArrowRight01,
+                  size: 18,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => viewModel.getColumnData(i),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildColumnView() {
+    final paragraphs = viewModel.columnData.value.split('\n');
     return ListView.builder(
-      itemBuilder: (_, index) => ListTile(
-        onTap: () => viewModel.getRowData(index),
-        title: Text(
-          viewModel.tableData.value[index].toString(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: SelectableText(
+          paragraphs[index],
+          style: context.textTheme.bodySmall?.copyWith(
+            fontFamily: 'monospace',
+            color: context.colorScheme.onSurface,
+          ),
         ),
       ),
-      itemCount: viewModel.tableData.value.length,
+      itemCount: paragraphs.length,
     );
   }
 }

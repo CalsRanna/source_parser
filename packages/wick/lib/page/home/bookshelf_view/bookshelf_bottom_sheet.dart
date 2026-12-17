@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/home/bookshelf_view/bookshelf_remove_book_dialog.dart';
 import 'package:wick/widget/book_cover.dart';
-import 'package:wick/design/design.dart';
 
 class BookshelfBottomSheet extends StatefulWidget {
   final BookEntity book;
@@ -34,101 +34,48 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surface = colorScheme.surface;
-    var title = Text(
-      widget.book.name,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodyMedium,
+    final subtitle = _buildSpan();
+    return M3EBookActionSheet(
+      title: widget.book.name,
+      author: widget.book.author,
+      subtitle: subtitle,
+      cover: BookCover(url: widget.book.cover, width: 56, height: 75),
+      actions: [
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedInformationCircle,
+          label: '详情',
+          onTap: widget.onDetail,
+        ),
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedImage02,
+          label: '更改封面',
+          onTap: widget.onCoverSelect,
+        ),
+        M3EBookAction(
+          icon: isArchived
+              ? HugeIcons.strokeRoundedArchive02
+              : HugeIcons.strokeRoundedQuillWrite01,
+          label: isArchived ? '已完结' : '连载中',
+          onTap: _archiveBook,
+        ),
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedDownload04,
+          label: '缓存',
+          onTap: widget.onCache,
+        ),
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedClean,
+          label: '清除缓存',
+          onTap: widget.onClearCache,
+        ),
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedDelete02,
+          label: '移出书架',
+          danger: true,
+          onTap: _openRemoveDialog,
+        ),
+      ],
     );
-    final authorStyle = theme.textTheme.bodySmall?.copyWith(
-      color: colorScheme.onSurfaceVariant,
-    );
-    var author = Text(widget.book.author, style: authorStyle);
-    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
-      color: colorScheme.onSurfaceVariant,
-    );
-    var subtitle = Text(_buildSpan(), style: subtitleStyle);
-    var children = [
-      title,
-      const SizedBox(height: 8),
-      author,
-      if (_buildSpan().isNotEmpty) SizedBox(height: 8),
-      if (_buildSpan().isNotEmpty) subtitle,
-    ];
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-    var rowChildren = [
-      BookCover(height: 80, url: widget.book.cover, width: 60),
-      const SizedBox(width: 16),
-      Expanded(child: column),
-    ];
-    var icon = HugeIcons.strokeRoundedQuillWrite01;
-    if (isArchived) icon = HugeIcons.strokeRoundedArchive02;
-    final text = isArchived ? '已完结' : '连载中';
-    var informationAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedInformationCircle),
-      text: '详情',
-      onTap: _navigateInformationPage,
-    );
-    var coverAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedImage02),
-      text: '更改封面',
-      onTap: _selectCover,
-    );
-    var archiveAction = _SheetAction(
-      icon: Icon(icon),
-      text: text,
-      onTap: _archiveBook,
-    );
-    var removeAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedDelete02),
-      text: '移出书架',
-      onTap: _openRemoveDialog,
-    );
-    var actionChildren = [
-      informationAction,
-      coverAction,
-      archiveAction,
-      removeAction,
-    ];
-    var cacheAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedDownload04),
-      text: '缓存',
-      onTap: _cache,
-    );
-    var clearAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedClean),
-      text: '清除缓存',
-      onTap: _clearCache,
-    );
-    var cacheChildren = [
-      cacheAction,
-      clearAction,
-      const Expanded(flex: 2, child: SizedBox()),
-    ];
-    var columnChildren = [
-      Row(children: actionChildren),
-      Row(children: cacheChildren),
-    ];
-    var boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      color: surface,
-    );
-    var container = Container(
-      decoration: boxDecoration,
-      child: Column(children: columnChildren),
-    );
-    var listChildren = [
-      Row(children: rowChildren),
-      const SizedBox(height: 16),
-      container,
-    ];
-    return ListView(padding: const EdgeInsets.all(16), children: listChildren);
   }
 
   @override
@@ -139,6 +86,7 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
 
   void _archiveBook() {
     widget.onArchive?.call();
+    if (!mounted) return;
     setState(() {
       isArchived = !isArchived;
     });
@@ -155,56 +103,11 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
     return spans.join(' · ');
   }
 
-  void _cache() async {
-    Navigator.of(context).pop();
-    widget.onCache?.call();
-  }
-
-  void _clearCache() async {
-    Navigator.of(context).pop();
-    widget.onClearCache?.call();
-  }
-
-  void _navigateInformationPage() {
-    Navigator.of(context).pop();
-    widget.onDetail?.call();
-  }
-
   void _openRemoveDialog() {
-    Navigator.of(context).pop();
     var dialog = BookshelfRemoveBookDialog(
       book: widget.book,
       onConfirmed: widget.onDestroyed,
     );
     showDialog(builder: (_) => dialog, context: context);
-  }
-
-  void _selectCover() {
-    Navigator.of(context).pop();
-    widget.onCoverSelect?.call();
-  }
-}
-
-class _SheetAction extends StatelessWidget {
-  final Icon icon;
-
-  final String text;
-  final void Function()? onTap;
-  const _SheetAction({required this.icon, required this.text, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    var children = [
-      icon,
-      const SizedBox(height: 8),
-      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-    ];
-    var column = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: children,
-    );
-    var padding = Padding(padding: const EdgeInsets.all(16), child: column);
-    var gestureDetector = M3EInkWell(onTap: onTap, child: padding);
-    return Expanded(child: gestureDetector);
   }
 }

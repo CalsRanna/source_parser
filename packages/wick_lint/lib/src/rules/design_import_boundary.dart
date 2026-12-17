@@ -43,7 +43,11 @@ class _Visitor extends SimpleAstVisitor<void> {
   final DesignImportBoundaryRule rule;
   final RuleContext context;
 
-  static const _blocked = ['package:material_new_shapes/', 'package:motor/'];
+  static const _blocked = [
+    'package:material_new_shapes/',
+    'package:motor/',
+    'package:dynamic_color/',
+  ];
 
   void _check(UriBasedDirective node) {
     final path = context.currentUnit?.file.path ?? '';

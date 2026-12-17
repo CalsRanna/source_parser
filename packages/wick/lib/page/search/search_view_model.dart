@@ -14,7 +14,6 @@ import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/logger.dart';
 import 'package:wick/util/semaphore.dart';
 import 'package:wick/util/shared_preference_util.dart';
-import 'package:wick/design/design.dart';
 
 class SearchViewModel {
   final controller = TextEditingController();
@@ -50,10 +49,18 @@ class SearchViewModel {
     ScaffoldMessenger.of(context).removeCurrentMaterialBanner();
   }
 
+  int _searchToken = 0;
+
+  /// 停止当前搜索并忽略尚未返回的结果。
+  void stopSearch() {
+    _searchToken++;
+    isSearching.value = false;
+  }
+
   Future<void> search(BuildContext context) async {
+    final token = ++_searchToken;
     searchedResults.value.clear();
     isSearching.value = true;
-    _openMaterialBanner(context);
     var credential = controller.text;
     var storedCacheDuration = await SharedPreferenceUtil.getCacheDuration();
     var cacheDuration = Duration(hours: storedCacheDuration);
@@ -67,11 +74,13 @@ class SearchViewModel {
       timeout,
     );
     stream.listen(
-      _listenStream,
+      (result) {
+        if (token != _searchToken) return;
+        _listenStream(result, token);
+      },
       onDone: () {
+        if (token != _searchToken) return;
         isSearching.value = false;
-        if (!context.mounted) return;
-        _dismissMaterialBanner(context);
       },
       onError: (error) {
         logger.e(error);
@@ -102,9 +111,9 @@ class SearchViewModel {
     return filtered ? result : null;
   }
 
-  void _listenStream(SearchResultEntity result) async {
+  void _listenStream(SearchResultEntity result, int token) async {
     final filteredResult = await _getFilteredResult(result);
-    if (filteredResult == null) return;
+    if (filteredResult == null || token != _searchToken) return;
     var existingBook = _getExistingBook(filteredResult);
     if (existingBook == null) {
       await LegadoSourceEvents.registerCoverDecoders([filteredResult.book]);
@@ -123,23 +132,6 @@ class SearchViewModel {
     existingBook.covers.addAll(filteredResult.covers);
     existingBook.availableSources.addAll(filteredResult.availableSources);
     searchedResults.value = [...searchedResults.value];
-  }
-
-  void _openMaterialBanner(BuildContext context) {
-    var messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentMaterialBanner();
-    var indicator = LoadingIndicator(strokeWidth: 1);
-    var children = [
-      SizedBox(height: 16, width: 16, child: indicator),
-      const SizedBox(width: 8),
-      Expanded(child: Text('正在搜索 “${controller.text}”')),
-    ];
-    var materialBanner = MaterialBanner(
-      actions: [const SizedBox()],
-      content: Row(children: children),
-      dividerColor: Colors.transparent,
-    );
-    messenger.showMaterialBanner(materialBanner);
   }
 
   Stream<SearchResultEntity> _searchBooks(

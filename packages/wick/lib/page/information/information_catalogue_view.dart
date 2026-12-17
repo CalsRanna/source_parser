@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/chapter_entity.dart';
-import 'package:wick/widget/loading.dart';
-import 'package:wick/design/design.dart';
 
 class InformationCatalogueView extends StatelessWidget {
   final BookEntity book;
@@ -21,38 +20,35 @@ class InformationCatalogueView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var colorScheme = Theme.of(context).colorScheme;
-    var padding = Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: _buildRow(context),
+    final colors = context.colorScheme;
+    final Widget trailing;
+    if (loading && chapters.isEmpty) {
+      trailing = const M3ELoadingIndicator(size: 24);
+    } else {
+      trailing = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '共 ${chapters.length} 章',
+            style: context.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            HugeIcons.strokeRoundedArrowRight01,
+            size: 18,
+            color: colors.onSurfaceVariant,
+          ),
+        ],
+      );
+    }
+    return M3ESegmentedListTile(
+      leading: const M3ESegmentedLead(icon: HugeIcons.strokeRoundedBookOpen01),
+      titleText: '目录',
+      subtitleText: '查看章节列表并选择起始章节',
+      trailing: trailing,
+      onTap: onTap,
     );
-    var card = Card(
-      color: colorScheme.surfaceContainerLow,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: const RoundedRectangleBorder(),
-      child: padding,
-    );
-    return M3EInkWell(onTap: onTap, child: card);
-  }
-
-  Row _buildRow(BuildContext context) {
-    final boldTextStyle = Theme.of(
-      context,
-    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600);
-    var indicator = SizedBox(
-      height: 24,
-      width: 24,
-      child: const LoadingIndicator(),
-    );
-    var text = Text('共${chapters.length}章', textAlign: TextAlign.right);
-    var icon = Icon(HugeIcons.strokeRoundedArrowRight01);
-    var children = [
-      Text('目录', style: boldTextStyle),
-      const Spacer(),
-      if (loading && chapters.isEmpty) indicator,
-      if (!loading || chapters.isNotEmpty) ...[text, icon],
-    ];
-    return Row(children: children);
   }
 }

@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:auto_route/auto_route.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/config/string_config.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/page/local_server_page/local_server_view_model.dart';
 import 'package:wick/util/dialog_util.dart';
 
@@ -22,25 +24,9 @@ class _SourceServerPageState extends State<LocalServerPage> {
   HttpServer? server;
 
   @override
-  Widget build(BuildContext context) {
-    var appBar = AppBar(
-      scrolledUnderElevation: 0,
-      actions: [Switch(value: running, onChanged: toggleServer)],
-      title: const Text(StringConfig.localServer),
-    );
-    var padding = Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: _buildServingStatus(),
-    );
-    var scaffold = Scaffold(
-      appBar: appBar,
-      body: Center(child: padding),
-    );
-    return PopScope(
-      canPop: !running,
-      onPopInvokedWithResult: (_, __) => handlePop(),
-      child: scaffold,
-    );
+  void initState() {
+    super.initState();
+    _listenConnection();
   }
 
   void handlePop() {
@@ -48,28 +34,20 @@ class _SourceServerPageState extends State<LocalServerPage> {
     DialogUtil.snackBar('请先关闭本地服务器');
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _listenConnection();
-  }
-
   Future<void> startServer() async {
     server = await LocalSourceViewModel().serving();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> stopServer() async {
-    server?.close();
+    await server?.close(force: true);
     server = null;
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> toggleServer(bool value) async {
     if (!connected) return;
-    setState(() {
-      running = value;
-    });
+    setState(() => running = value);
     if (value) {
       await startServer();
     } else {
@@ -77,41 +55,131 @@ class _SourceServerPageState extends State<LocalServerPage> {
     }
   }
 
-  Widget _buildServingStatus() {
-    var theme = Theme.of(context);
-    var colorScheme = theme.colorScheme;
-    var textTheme = theme.textTheme;
-    var style = textTheme.headlineSmall?.copyWith(color: colorScheme.outline);
-    var address = Text(
-      'Serving at http://${server?.address.host}:${server?.port}',
-      style: style,
-    );
-    var available = Text(
-      '未连接到WiFi网络',
-      style: style,
-      textAlign: TextAlign.center,
-    );
-    var placeholder = Text(
-      '打开本地服务器后\n即可通过局域网电脑访问',
-      style: style,
-      textAlign: TextAlign.center,
-    );
-    Widget child = address;
-    if (!running) child = placeholder;
-    if (!connected) child = available;
-    return Center(child: child);
+  Future<void> _listenConnection() async {
+    final connectivity = Connectivity();
+    connectivity.onConnectivityChanged.listen((result) {
+      if (!mounted) return;
+      setState(() {
+        connected =
+            result.contains(ConnectivityResult.wifi) ||
+            result.contains(ConnectivityResult.ethernet);
+      });
+    });
+    final result = await connectivity.checkConnectivity();
+    if (!mounted) return;
+    setState(() {
+      connected =
+          result.contains(ConnectivityResult.wifi) ||
+          result.contains(ConnectivityResult.ethernet);
+    });
   }
 
-  Future<void> _listenConnection() async {
-    var connectivity = Connectivity();
-    connectivity.onConnectivityChanged.listen((result) {
-      connected = result.contains(ConnectivityResult.wifi);
-      connected |= result.contains(ConnectivityResult.ethernet);
-      setState(() {});
-    });
-    var result = await connectivity.checkConnectivity();
-    connected = result.contains(ConnectivityResult.wifi);
-    connected |= result.contains(ConnectivityResult.ethernet);
-    setState(() {});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final String title;
+    final String subtitle;
+    if (!connected) {
+      title = '未连接到 Wi-Fi 网络';
+      subtitle = '连接局域网 Wi-Fi 或以太网后，即可开启本地服务器与电脑共享书源。';
+    } else if (running && server != null) {
+      title = '服务器运行中';
+      subtitle = '在电脑浏览器访问：\nhttp://${server!.address.host}:${server!.port}';
+    } else {
+      title = '本地服务器已停止';
+      subtitle = '打开开关后，可通过局域网电脑访问本地书源与静态页面。';
+    }
+    return PopScope(
+      canPop: !running,
+      onPopInvokedWithResult: (_, _) => handlePop(),
+      child: Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          title: const Text(StringConfig.localServer),
+        ),
+        body: SafeArea(
+          child: M3EResponsiveContent(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      M3EShapeAvatar(
+                        shape: running
+                            ? M3EExpressiveShape.sunny
+                            : M3EExpressiveShape.clover,
+                        icon: running
+                            ? HugeIcons.strokeRoundedCloudServer
+                            : HugeIcons.strokeRoundedGlobe,
+                        size: 96,
+                        backgroundColor: running
+                            ? colors.primaryContainer
+                            : colors.secondaryContainer,
+                        foregroundColor: running
+                            ? colors.onPrimaryContainer
+                            : colors.onSecondaryContainer,
+                      ),
+                      const SizedBox(height: 24),
+                      M3EBadge(
+                        running ? '运行中' : (connected ? '已就绪' : '离线'),
+                        tone: running
+                            ? M3EBadgeTone.primary
+                            : M3EBadgeTone.neutral,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: context.m3eText.headlineSmallEmphasized
+                            .copyWith(color: colors.onSurface),
+                      ),
+                      const SizedBox(height: 8),
+                      SelectableText(
+                        subtitle,
+                        textAlign: TextAlign.center,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      M3ESurfaceCard(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                        radius: M3ERadius.largeIncreased,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              running
+                                  ? HugeIcons.strokeRoundedPlayCircle
+                                  : HugeIcons.strokeRoundedStop,
+                              size: 20,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              '本地服务器',
+                              style: context.m3eText.titleMediumEmphasized
+                                  .copyWith(color: colors.onSurface),
+                            ),
+                            const SizedBox(width: 12),
+                            Switch(
+                              value: running,
+                              onChanged: connected ? toggleServer : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

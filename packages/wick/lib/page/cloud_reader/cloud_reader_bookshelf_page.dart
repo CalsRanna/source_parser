@@ -5,11 +5,12 @@ import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/bookshelf_list_view.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/page/cloud_reader/cloud_reader_bookshelf_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/dialog_util.dart';
 import 'package:wick/widget/book_cover.dart';
-import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderBookshelfPage extends StatefulWidget {
@@ -35,56 +36,30 @@ class _CloudBookBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final surface = colorScheme.surface;
-    var title = Text(
-      name,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodyMedium,
+    return M3EBookActionSheet(
+      title: name,
+      author: author,
+      cover: BookCover(url: coverUrl, width: 56, height: 75),
+      actions: [
+        M3EBookAction(
+          icon: HugeIcons.strokeRoundedDelete02,
+          label: '移出书架',
+          danger: true,
+          onTap: onDelete,
+        ),
+      ],
     );
-    final authorStyle = theme.textTheme.bodySmall?.copyWith(
-      color: colorScheme.onSurfaceVariant,
-    );
-    var authorWidget = Text(author, style: authorStyle);
-    var column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [title, const SizedBox(height: 8), authorWidget],
-    );
-    var rowChildren = [
-      BookCover(height: 80, url: coverUrl, width: 60),
-      const SizedBox(width: 16),
-      Expanded(child: column),
-    ];
-    var deleteAction = _SheetAction(
-      icon: const Icon(HugeIcons.strokeRoundedDelete02),
-      text: '移出书架',
-      onTap: onDelete,
-    );
-    var actionChildren = [
-      deleteAction,
-      const Expanded(flex: 3, child: SizedBox()),
-    ];
-    var boxDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(8),
-      color: surface,
-    );
-    var container = Container(
-      decoration: boxDecoration,
-      child: Row(children: actionChildren),
-    );
-    var listChildren = [
-      Row(children: rowChildren),
-      const SizedBox(height: 16),
-      container,
-    ];
-    return ListView(padding: const EdgeInsets.all(16), children: listChildren);
   }
 }
 
 class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
   final viewModel = GetIt.instance.get<CloudReaderBookshelfViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.initSignals();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,83 +69,99 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
         appBar: AppBar(
           scrolledUnderElevation: 0,
           title: const Text('云阅读'),
+          leading: IconButton(
+            tooltip: '返回',
+            onPressed: () => context.router.popForced(),
+            icon: const Icon(HugeIcons.strokeRoundedArrowLeft01),
+          ),
           actions: [
             IconButton(
               tooltip: '搜索',
-              icon: const Icon(HugeIcons.strokeRoundedSearch01),
               onPressed: () => viewModel.openSearch(context),
+              icon: const Icon(HugeIcons.strokeRoundedSearch01),
             ),
             IconButton(
               tooltip: '发现',
-              icon: const Icon(HugeIcons.strokeRoundedCompass),
               onPressed: () => _openExplore(context),
+              icon: const Icon(HugeIcons.strokeRoundedCompass),
             ),
             Watch(
-              (_) => _ShelfModeSelector(
-                mode: viewModel.shelfMode.value,
-                onModeChanged: viewModel.updateShelfMode,
+              (_) => IconButton(
+                tooltip: viewModel.shelfMode.value == 'grid' ? '列表视图' : '网格视图',
+                onPressed: () => viewModel.updateShelfMode(
+                  viewModel.shelfMode.value == 'grid' ? 'list' : 'grid',
+                ),
+                icon: Icon(
+                  viewModel.shelfMode.value == 'grid'
+                      ? HugeIcons.strokeRoundedMenuCircle
+                      : HugeIcons.strokeRoundedMenu01,
+                ),
               ),
             ),
+            const SizedBox(width: 4),
           ],
-          leading: IconButton(
-            tooltip: '返回',
-            onPressed: () {
-              context.router.popForced();
-            },
-            icon: const Icon(HugeIcons.strokeRoundedCancel01),
-          ),
         ),
-        body: Watch((context) {
-          var isSyncing = viewModel.isSyncing.value;
-          if (viewModel.isLoading.value && viewModel.books.value.isEmpty) {
-            return const Center(child: LoadingIndicator());
+        body: Watch((_) {
+          final isLoading = viewModel.isLoading.value;
+          final isSyncing = viewModel.isSyncing.value;
+          final books = viewModel.books.value;
+          final error = viewModel.error.value;
+          if (isLoading && books.isEmpty) {
+            return const Center(child: M3ELoadingIndicator(size: 40));
           }
-          if (viewModel.error.value.isNotEmpty &&
-              viewModel.books.value.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(viewModel.error.value),
-                  const SizedBox(height: 16),
-                  FilledButton.tonal(
-                    onPressed: () => viewModel.refreshBooks(),
-                    child: const Text('重试'),
-                  ),
-                ],
+          if (error.isNotEmpty && books.isEmpty) {
+            return M3EEmptyState(
+              title: '无法连接云端书架',
+              subtitle: error,
+              icon: HugeIcons.strokeRoundedCloudServer,
+              action: M3EExpressiveButton(
+                label: '重试',
+                icon: HugeIcons.strokeRoundedRefresh,
+                onPressed: viewModel.refreshBooks,
               ),
             );
           }
           return Column(
             children: [
-              if (isSyncing) const LinearLoadingIndicator(),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: viewModel.refreshBooks,
-                  child: BookshelfListView(
-                    itemCount: viewModel.books.value.length,
-                    mode: viewModel.shelfMode.value,
-                    getName: (i) => viewModel.books.value[i].name,
-                    getCover: (i) => CloudReaderApiClient().getCoverUrl(
-                      viewModel.books.value[i].coverUrl,
-                    ),
-                    getSubtitle: (i) {
-                      var book = viewModel.books.value[i];
-                      var chapters =
-                          book.totalChapterNum - (book.durChapterIndex + 1);
-                      if (chapters > 0) return '$chapters章未读';
-                      if (chapters == 0) return '已读完';
-                      return '未找到章节';
-                    },
-                    getTrailing: (i) {
-                      var time = viewModel.books.value[i].latestChapterTime;
-                      if (time <= 0) return null;
-                      var date = DateTime.fromMillisecondsSinceEpoch(time);
-                      return '${date.month}-${date.day} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
-                    },
-                    onTap: (i) => viewModel.openReader(context, i),
-                    onLongPress: (i) => _showBottomSheet(context, i),
+              if (isSyncing)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    context.m3eHorizontalPadding,
+                    4,
+                    context.m3eHorizontalPadding,
+                    4,
                   ),
+                  child: const M3EWavyProgressIndicator(height: 4),
+                ),
+              Expanded(
+                child: BookshelfListView(
+                  itemCount: books.length,
+                  mode: viewModel.shelfMode.value,
+                  onRefresh: viewModel.refreshBooks,
+                  getName: (i) => books[i].name,
+                  getCover: (i) =>
+                      CloudReaderApiClient().getCoverUrl(books[i].coverUrl),
+                  getSubtitle: (i) {
+                    final book = books[i];
+                    final chapters =
+                        book.totalChapterNum - (book.durChapterIndex + 1);
+                    if (chapters > 0) return '$chapters章未读';
+                    if (chapters == 0) return '已读完';
+                    return '未找到章节';
+                  },
+                  getTrailing: (i) {
+                    final time = books[i].latestChapterTime;
+                    if (time <= 0) return null;
+                    final date = DateTime.fromMillisecondsSinceEpoch(time);
+                    return '${date.month}-${date.day} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+                  },
+                  emptyWidget: const M3EEmptyState(
+                    title: '云端书架空空如也',
+                    subtitle: '去发现或搜索页添加喜欢的作品',
+                    icon: HugeIcons.strokeRoundedCloudUpload,
+                  ),
+                  onTap: (i) => viewModel.openReader(context, i),
+                  onLongPress: (i) => _showBottomSheet(context, i),
                 ),
               ),
             ],
@@ -180,122 +171,37 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
     );
   }
 
-  @override
-  void initState() {
-    super.initState();
-    viewModel.initSignals();
-  }
-
-  void _openExplore(BuildContext context) async {
+  Future<void> _openExplore(BuildContext context) async {
     await CloudReaderExploreRoute().push(context);
     await viewModel.refreshBooks();
   }
 
   void _showBottomSheet(BuildContext context, int index) {
     HapticFeedback.heavyImpact();
-    var book = viewModel.books.value[index];
-    var coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
-    var bottomSheet = _CloudBookBottomSheet(
-      name: book.name,
-      author: book.author,
-      coverUrl: coverUrl,
-      onDelete: () {
-        Navigator.of(context).pop();
-        _showDeleteDialog(context, index);
-      },
-    );
+    final book = viewModel.books.value[index];
+    final coverUrl = CloudReaderApiClient().getCoverUrl(book.coverUrl);
     showModalBottomSheet(
       showDragHandle: true,
-      builder: (_) => bottomSheet,
       context: context,
-    );
-  }
-
-  void _showDeleteDialog(BuildContext context, int index) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除书籍'),
-        content: Text('确定要从书架中删除《${viewModel.books.value[index].name}》吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              viewModel.deleteBook(index);
-            },
-            child: const Text('确定'),
-          ),
-        ],
+      builder: (_) => _CloudBookBottomSheet(
+        name: book.name,
+        author: book.author,
+        coverUrl: coverUrl,
+        onDelete: () {
+          Navigator.of(context).pop();
+          _showDeleteDialog(context, index);
+        },
       ),
     );
   }
-}
 
-class _SheetAction extends StatelessWidget {
-  final Icon icon;
-  final String text;
-  final void Function()? onTap;
-
-  const _SheetAction({required this.icon, required this.text, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    var children = [
-      icon,
-      const SizedBox(height: 8),
-      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-    ];
-    var column = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: children,
+  Future<void> _showDeleteDialog(BuildContext context, int index) async {
+    final result = await DialogUtil.confirm(
+      '确定要从书架中删除《${viewModel.books.value[index].name}》吗？',
+      title: '删除书籍',
+      destructive: true,
     );
-    var padding = Padding(padding: const EdgeInsets.all(16), child: column);
-    var gestureDetector = M3EInkWell(onTap: onTap, child: padding);
-    return Expanded(child: gestureDetector);
-  }
-}
-
-class _ShelfModeSelector extends StatelessWidget {
-  final String mode;
-  final void Function(String)? onModeChanged;
-
-  const _ShelfModeSelector({required this.mode, this.onModeChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return MenuAnchor(
-      alignmentOffset: Offset(-132, 12),
-      builder: (_, controller, __) => _builder(controller),
-      menuChildren: _buildMenuChildren(),
-      style: MenuStyle(alignment: Alignment.bottomRight),
-    );
-  }
-
-  Widget _builder(MenuController controller) {
-    return IconButton(
-      tooltip: '更多',
-      onPressed: () => _handleTap(controller),
-      icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
-    );
-  }
-
-  List<Widget> _buildMenuChildren() {
-    var modeIcon = Icon(HugeIcons.strokeRoundedMenuCircle);
-    if (mode == 'grid') modeIcon = Icon(HugeIcons.strokeRoundedMenu01);
-    var modeButton = MenuItemButton(
-      leadingIcon: modeIcon,
-      onPressed: () => onModeChanged?.call(mode == 'grid' ? 'list' : 'grid'),
-      child: Text(mode == 'grid' ? '列表模式' : '网格模式'),
-    );
-    return [modeButton];
-  }
-
-  void _handleTap(MenuController controller) {
-    if (controller.isOpen) return controller.close();
-    controller.open();
+    if (result != true) return;
+    await viewModel.deleteBook(index);
   }
 }

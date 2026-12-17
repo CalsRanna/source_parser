@@ -47,6 +47,36 @@ class SharedPreferenceUtil {
     return instance.getString('cloud_reader_username') ?? '';
   }
 
+  static Future<String> getAppThemeMode() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('theme_mode') ?? 'system';
+  }
+
+  static Future<bool> getCoverDynamicColor() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getBool('cover_dynamic_color') ?? true;
+  }
+
+  static Future<String> getMotionScheme() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('motion_scheme') ?? 'expressive';
+  }
+
+  static Future<String> getSchemeVariant() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getString('scheme_variant') ?? 'expressive';
+  }
+
+  static Future<bool> getUseDynamicColor() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getBool('use_dynamic_color') ?? true;
+  }
+
+  static Future<bool> getReaderToolbarVibrant() async {
+    var instance = await SharedPreferences.getInstance();
+    return instance.getBool('reader_toolbar_vibrant') ?? false;
+  }
+
   static Future<String> getColorSeed() async {
     var instance = await SharedPreferences.getInstance();
     return instance.getString('color_seed') ?? '#FF63BBD0';
@@ -148,6 +178,36 @@ class SharedPreferenceUtil {
   static Future<void> setCloudReaderUsername(String username) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setString('cloud_reader_username', username);
+  }
+
+  static Future<void> setAppThemeMode(String mode) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('theme_mode', mode);
+  }
+
+  static Future<void> setCoverDynamicColor(bool enabled) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setBool('cover_dynamic_color', enabled);
+  }
+
+  static Future<void> setMotionScheme(String scheme) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('motion_scheme', scheme);
+  }
+
+  static Future<void> setSchemeVariant(String variant) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setString('scheme_variant', variant);
+  }
+
+  static Future<void> setUseDynamicColor(bool enabled) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setBool('use_dynamic_color', enabled);
+  }
+
+  static Future<void> setReaderToolbarVibrant(bool vibrant) async {
+    var instance = await SharedPreferences.getInstance();
+    await instance.setBool('reader_toolbar_vibrant', vibrant);
   }
 
   static Future<void> setColorSeed(String colorSeed) async {

@@ -4,17 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:wick/component/reader/reader_overlay_dark_mode_slot.dart';
-import 'package:wick/config/string_config.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/model/information_entity.dart';
 import 'package:wick/page/reader/reader_cache_sheet_view.dart';
-import 'package:wick/page/reader/reader_overlay_cache_slot.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/layout.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/view_model/layout_view_model.dart';
-import 'package:wick/design/design.dart';
 
 LayoutSlot? _resolveSlot(String slot) {
   for (final value in LayoutSlot.values) {
@@ -46,18 +43,18 @@ String _labelForSlot(String slot) {
   final layoutSlot = _resolveSlot(slot);
   if (layoutSlot == null) return slot;
   return switch (layoutSlot) {
-    LayoutSlot.audio => StringConfig.readAloud,
-    LayoutSlot.cache => StringConfig.cache,
-    LayoutSlot.catalogue => StringConfig.catalogue,
-    LayoutSlot.darkMode => StringConfig.darkMode,
-    LayoutSlot.forceRefresh => StringConfig.forceRefresh,
-    LayoutSlot.information => StringConfig.information,
-    LayoutSlot.more => StringConfig.more,
-    LayoutSlot.nextChapter => StringConfig.nextChapter,
-    LayoutSlot.previousChapter => StringConfig.previousChapter,
-    LayoutSlot.source => StringConfig.changeSource,
-    LayoutSlot.theme => StringConfig.theme,
-    LayoutSlot.replacement => StringConfig.replacement,
+    LayoutSlot.audio => '朗读',
+    LayoutSlot.cache => '缓存',
+    LayoutSlot.catalogue => '目录',
+    LayoutSlot.darkMode => '夜间模式',
+    LayoutSlot.forceRefresh => '强制刷新',
+    LayoutSlot.information => '书籍信息',
+    LayoutSlot.more => '更多',
+    LayoutSlot.nextChapter => '下一章',
+    LayoutSlot.previousChapter => '上一章',
+    LayoutSlot.source => '切换书源',
+    LayoutSlot.theme => '主题',
+    LayoutSlot.replacement => '替换',
   };
 }
 
@@ -73,6 +70,7 @@ class ReaderOverlayView extends StatelessWidget {
   final void Function()? onPrevious;
   final void Function()? onRefresh;
   final void Function()? onReplacement;
+
   const ReaderOverlayView({
     super.key,
     required this.book,
@@ -93,26 +91,120 @@ class ReaderOverlayView extends StatelessWidget {
     final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
     return Watch((context) {
       final layout = layoutViewModel.layout.value;
-      if (layout.slot0.isEmpty) return const SizedBox();
-      var barrier = M3EInkWell(
-        onTap: onBarrierTap,
-        child: SizedBox(height: double.infinity, width: double.infinity),
-      );
-      return Scaffold(
-        appBar: _buildAppBar(context, layout),
-        backgroundColor: Colors.transparent,
-        body: barrier,
-        bottomNavigationBar: _buildBottomBar(context, layout),
-        floatingActionButton: _buildFloatingButton(context, layout),
+      final slots = [
+        layout.slot0,
+        layout.slot1,
+        layout.slot2,
+        layout.slot3,
+        layout.slot4,
+        layout.slot5,
+        layout.slot6,
+      ];
+      if (slots.every((slot) => slot.isEmpty)) {
+        return const SizedBox.shrink();
+      }
+      final vibrant = context.m3eAppearance.readerToolbarVibrant;
+      final topSlots = [
+        layout.slot0,
+        layout.slot1,
+      ].where((slot) => slot.isNotEmpty).toList();
+      final bottomSlots = [
+        layout.slot2,
+        layout.slot3,
+        layout.slot4,
+        layout.slot5,
+      ].where((slot) => slot.isNotEmpty).toList();
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          M3EInkWell(onTap: onBarrierTap, child: const SizedBox.expand()),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Row(
+                  children: [
+                    Expanded(child: _TitlePill(title: book.name)),
+                    if (topSlots.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      M3EFloatingToolbar(
+                        vibrant: vibrant,
+                        actions: [
+                          for (final slot in topSlots)
+                            _actionFor(context, slot),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (layout.slot6.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16, bottom: 12),
+                    child: _OverlayFab(
+                      icon: _iconForSlot(layout.slot6),
+                      label: _labelForSlot(layout.slot6),
+                      onTap: () => handleTap(context, layout.slot6),
+                    ),
+                  ),
+                if (bottomSlots.isNotEmpty)
+                  Center(
+                    child: M3EDock(
+                      child: M3EFloatingToolbar(
+                        vibrant: vibrant,
+                        actions: [
+                          for (final slot in bottomSlots)
+                            slot == LayoutSlot.more.name
+                                ? M3EToolbarAction(
+                                    icon: HugeIcons.strokeRoundedMoreVertical,
+                                    label: '更多',
+                                    onTap: () =>
+                                        _showMoreSheet(context, layout),
+                                  )
+                                : _actionFor(context, slot),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       );
     });
   }
 
-  void handleTap(BuildContext context, String slot, {int? count}) {
+  M3EToolbarAction _actionFor(BuildContext context, String slot) {
+    final darkMode = slot == LayoutSlot.darkMode.name;
+    return M3EToolbarAction(
+      icon: darkMode && isDarkMode
+          ? HugeIcons.strokeRoundedSun03
+          : _iconForSlot(slot),
+      label: _labelForSlot(slot),
+      selected: darkMode && isDarkMode,
+      onTap: () => handleTap(context, slot),
+    );
+  }
+
+  void handleTap(BuildContext context, String slot) {
     final layoutSlot = _resolveSlot(slot);
     switch (layoutSlot) {
       case LayoutSlot.audio:
-        DialogUtil.snackBar(StringConfig.developing);
+        DialogUtil.snackBar('朗读功能开发中，敬请期待');
       case LayoutSlot.cache:
         _showCacheSheet(context);
       case LayoutSlot.catalogue:
@@ -152,94 +244,13 @@ class ReaderOverlayView extends StatelessWidget {
   void _showCacheSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      showDragHandle: true,
       builder: (context) =>
           ReaderCacheSheet(onCached: (count) => onCached?.call(count)),
-      showDragHandle: true,
     );
   }
 
-  AppBar _buildAppBar(BuildContext context, Layout layout) {
-    return AppBar(
-      scrolledUnderElevation: 0,
-      actions: [
-        _buildSlot(context, layout, layout.slot0),
-        _buildSlot(context, layout, layout.slot1),
-      ],
-      title: Text(book.name),
-    );
-  }
-
-  Widget _buildBottomBar(BuildContext context, Layout layout) {
-    var children = [
-      _buildSlot(context, layout, layout.slot2),
-      _buildSlot(context, layout, layout.slot3),
-      _buildSlot(context, layout, layout.slot4),
-      _buildSlot(context, layout, layout.slot5),
-    ];
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: SafeArea(child: Row(children: children)),
-    );
-  }
-
-  Widget _buildFloatingButton(BuildContext context, Layout layout) {
-    if (layout.slot6.isEmpty) return const SizedBox();
-    return FloatingActionButton(
-      onPressed: () => handleTap(context, layout.slot6),
-      child: Icon(_iconForSlot(layout.slot6)),
-    );
-  }
-
-  Widget _buildSlot(BuildContext context, Layout layout, String slot) {
-    if (slot.isEmpty) return const SizedBox();
-    if (slot == LayoutSlot.more.name) {
-      return _OverlayMoreSlot(
-        layout: layout,
-        onSelected: (slot) => handleTap(context, slot),
-      );
-    }
-    if (slot == LayoutSlot.darkMode.name) {
-      return ReaderOverlayDarkModeSlot(
-        isDarkMode: isDarkMode,
-        onTap: onDarkMode,
-      );
-    }
-    if (slot == LayoutSlot.cache.name) {
-      return ReaderOverlayCacheSlot(onTap: onCached);
-    }
-    return IconButton(
-      tooltip: '操作',
-      onPressed: () => handleTap(context, slot),
-      icon: Icon(_iconForSlot(slot)),
-    );
-  }
-}
-
-class _OverlayMoreSlot extends StatelessWidget {
-  final Layout layout;
-  final void Function(String slot) onSelected;
-  const _OverlayMoreSlot({required this.layout, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    return MenuAnchor(
-      alignmentOffset: Offset(0, 28),
-      builder: (_, controller, __) => _builder(controller),
-      menuChildren: _buildMenuChildren(),
-      style: MenuStyle(alignment: Alignment.topLeft),
-    );
-  }
-
-  Widget _builder(MenuController controller) {
-    return IconButton(
-      tooltip: '更多',
-      onPressed: () => _toggleMenu(controller),
-      icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
-    );
-  }
-
-  List<Widget> _buildMenuChildren() {
-    // Ignore `more` itself
+  void _showMoreSheet(BuildContext context, Layout layout) {
     final usedValues = {
       layout.slot0,
       layout.slot1,
@@ -249,22 +260,128 @@ class _OverlayMoreSlot extends StatelessWidget {
       layout.slot5,
       layout.slot6,
     };
-    final remainingValues = LayoutSlot.values
+    final remaining = LayoutSlot.values
         .where((value) => value != LayoutSlot.more)
-        .map((value) => value.name)
-        .where((name) => !usedValues.contains(name))
+        .where((value) => !usedValues.contains(value.name))
         .toList();
-    return remainingValues.map((value) {
-      return MenuItemButton(
-        leadingIcon: Icon(_iconForSlot(value)),
-        onPressed: () => onSelected(value),
-        child: Text(_labelForSlot(value)),
-      );
-    }).toList();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: remaining.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    '所有操作都已放置在工具栏中',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(sheetContext).textTheme.bodyMedium,
+                  ),
+                )
+              : M3ESegmentedListSection(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final value in remaining)
+                      M3ESegmentedListTile(
+                        leading: M3ESegmentedLead(
+                          icon: _iconForSlot(value.name),
+                        ),
+                        titleText: _labelForSlot(value.name),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          handleTap(context, value.name);
+                        },
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
   }
+}
 
-  void _toggleMenu(MenuController controller) {
-    if (controller.isOpen) return controller.close();
-    controller.open();
+class _TitlePill extends StatelessWidget {
+  final String title;
+
+  const _TitlePill({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: motion.eInk ? colors.surface : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(9999),
+        border: motion.eInk
+            ? Border.all(color: colors.outline, width: 1.5)
+            : null,
+      ),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.m3eText.titleMediumEmphasized.copyWith(
+          color: colors.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class _OverlayFab extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _OverlayFab({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final motion = context.m3eMotion;
+    final vibrant = context.m3eAppearance.readerToolbarVibrant;
+    final bg = vibrant ? colors.tertiaryContainer : colors.primaryContainer;
+    final fg = vibrant ? colors.onTertiaryContainer : colors.onPrimaryContainer;
+    return M3ESpringEntrance(
+      child: Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          label: label,
+          child: Material(
+            color: motion.eInk ? colors.surface : bg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: motion.eInk
+                  ? BorderSide(color: colors.outline, width: 1.5)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: motion.eInk ? colors.onSurface : fg,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

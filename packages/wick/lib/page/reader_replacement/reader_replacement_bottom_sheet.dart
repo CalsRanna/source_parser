@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/config/string_config.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/replacement_entity.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/dialog_util.dart';
@@ -8,6 +9,7 @@ import 'package:wick/util/dialog_util.dart';
 class ReaderReplacementBottomSheet extends StatelessWidget {
   final ReplacementEntity replacement;
   final void Function()? onDelete;
+
   const ReaderReplacementBottomSheet({
     super.key,
     required this.replacement,
@@ -16,66 +18,73 @@ class ReaderReplacementBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var editListTile = ListTile(
-      title: const Text(StringConfig.edit),
-      leading: const Icon(HugeIcons.strokeRoundedEdit02),
-      onTap: () => navigateReaderThemeEditorPage(context),
-    );
-    var destroyListTile = ListTile(
-      title: const Text(StringConfig.destroy),
-      leading: const Icon(HugeIcons.strokeRoundedDelete02),
-      onTap: () => openDestroyDialog(context),
-    );
-    var children = [editListTile, destroyListTile];
+    final colors = context.colorScheme;
     return SafeArea(
       top: false,
-      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                '${replacement.source}  →  ${replacement.target}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.m3eText.titleLargeEmphasized.copyWith(
+                  color: colors.onSurface,
+                ),
+              ),
+            ),
+            M3ESegmentedListSection(
+              padding: EdgeInsets.zero,
+              children: [
+                M3ESegmentedListTile(
+                  leading: const M3ESegmentedLead(
+                    icon: HugeIcons.strokeRoundedEdit02,
+                  ),
+                  titleText: StringConfig.edit,
+                  trailing: Icon(
+                    HugeIcons.strokeRoundedArrowRight01,
+                    size: 18,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  onTap: () => navigateForm(context),
+                ),
+                M3ESegmentedListTile(
+                  leading: const M3ESegmentedLead(
+                    icon: HugeIcons.strokeRoundedDelete02,
+                  ),
+                  title: Text(
+                    StringConfig.destroy,
+                    style: context.m3eText.titleMediumEmphasized.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                  onTap: () => openDestroyDialog(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  void navigateReaderThemeEditorPage(BuildContext context) {
+  void navigateForm(BuildContext context) {
     DialogUtil.dismiss();
     ReaderReplacementFormRoute().push(context);
   }
 
-  void openDestroyDialog(BuildContext context) {
+  Future<void> openDestroyDialog() async {
     DialogUtil.dismiss();
-    DialogUtil.openDialog(
-      _DestroyDialog(replacement: replacement, onDelete: onDelete),
+    final result = await DialogUtil.confirm(
+      StringConfig.confirmDeleteReplacement,
+      destructive: true,
     );
-  }
-}
-
-class _DestroyDialog extends StatelessWidget {
-  final ReplacementEntity replacement;
-  final void Function()? onDelete;
-  const _DestroyDialog({required this.replacement, required this.onDelete});
-
-  @override
-  Widget build(BuildContext context) {
-    var actions = [
-      TextButton(
-        onPressed: () => cancelDelete(context),
-        child: const Text(StringConfig.cancel),
-      ),
-      TextButton(
-        onPressed: () => confirmDelete(context),
-        child: const Text(StringConfig.destroy),
-      ),
-    ];
-    return AlertDialog(
-      title: Text(StringConfig.destroyTheme),
-      content: Text(StringConfig.confirmDeleteReplacement),
-      actions: actions,
-    );
-  }
-
-  void cancelDelete(BuildContext context) {
-    DialogUtil.dismiss();
-  }
-
-  Future<void> confirmDelete(BuildContext context) async {
-    DialogUtil.dismiss();
+    if (result != true) return;
     onDelete?.call();
   }
 }

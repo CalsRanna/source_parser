@@ -36,6 +36,7 @@ class ShaderPageTurnView extends StatefulWidget {
 class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     with SingleTickerProviderStateMixin, PageTurnGestureMixin {
   late AnimationController _animationController;
+  bool _motionApplied = false;
   ui.FragmentShader? _shader;
 
   final _currentPageKey = GlobalKey();
@@ -109,14 +110,20 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: M3EMotion.standard,
-    );
+    _animationController = AnimationController(vsync: this);
     _animationController.addListener(_onAnimationTick);
     _animationController.addStatusListener(_onAnimationStatus);
     _loadShader();
     _bindController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_motionApplied) {
+      _motionApplied = true;
+      _animationController.duration = context.m3eMotion.defaultDuration;
+    }
   }
 
   @override

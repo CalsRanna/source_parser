@@ -31,7 +31,7 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
       appBar: AppBar(scrolledUnderElevation: 0, title: const Text('目录')),
       body: Watch((context) {
         if (viewModel.isLoading.value) {
-          return const Center(child: LoadingIndicator());
+          return const Center(child: M3ELoadingIndicator(size: 40));
         }
         return CatalogueListView(
           itemCount: viewModel.chapters.value.length,

@@ -33,6 +33,12 @@ class ExploreViewModel {
     }
   }
 
+  /// 切换发现源并重新加载。
+  Future<void> selectSource(int sourceId) async {
+    await settingViewModel.updateExploreSource(sourceId);
+    await initSignals();
+  }
+
   /// 下拉刷新：重置到第一页。
   Future<void> refresh() async {
     _requestToken++;

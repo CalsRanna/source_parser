@@ -13,11 +13,14 @@ class ProfileDarkModeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var icon = HugeIcons.strokeRoundedMoon02;
-    if (darkMode) icon = HugeIcons.strokeRoundedSun03;
-    return IconButton(
+    return IconButton.filledTonal(
       tooltip: '夜间模式',
-      icon: Icon(icon),
+      icon: Icon(
+        darkMode
+            ? HugeIcons.strokeRoundedSun03
+            : HugeIcons.strokeRoundedMoon02,
+        size: 20,
+      ),
       onPressed: onModeChanged,
     );
   }

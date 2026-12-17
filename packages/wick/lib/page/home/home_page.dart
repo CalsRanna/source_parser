@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/page/home/bookshelf_view/bookshelf_view.dart';
 import 'package:wick/page/home/explore_view/explore_view.dart';
 import 'package:wick/page/home/home_view_model.dart';
@@ -19,52 +20,44 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final viewModel = GetIt.instance.get<HomeViewModel>();
 
+  static const _destinations = [
+    M3EDestination(
+      icon: HugeIcons.strokeRoundedBookOpen02,
+      selectedIcon: HugeIcons.strokeRoundedBookOpen02,
+      label: '书架',
+    ),
+    M3EDestination(
+      icon: HugeIcons.strokeRoundedDiscoverCircle,
+      selectedIcon: HugeIcons.strokeRoundedDiscoverCircle,
+      label: '发现',
+    ),
+    M3EDestination(
+      icon: HugeIcons.strokeRoundedUser,
+      selectedIcon: HugeIcons.strokeRoundedUser,
+      label: '我的',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    var body = Watch(
-      (_) => PageView(
-        controller: viewModel.controller,
-        onPageChanged: viewModel.changePage,
-        children: [BookshelfView(), ExploreView(), ProfileView()],
-      ),
-    );
-    final destinations = _buildDestinations(context);
-    var bottomNavigationBar = Watch(
-      (_) => NavigationBar(
-        destinations: destinations,
-        height: 64,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    return Watch((_) {
+      return M3EAdaptiveScaffold(
+        destinations: _destinations,
         selectedIndex: viewModel.index.value,
         onDestinationSelected: viewModel.selectDestination,
-      ),
-    );
-    return Scaffold(body: body, bottomNavigationBar: bottomNavigationBar);
+        body: PageView(
+          controller: viewModel.controller,
+          onPageChanged: viewModel.changePage,
+          physics: const NeverScrollableScrollPhysics(),
+          children: const [BookshelfView(), ExploreView(), ProfileView()],
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
     viewModel.dispose();
     super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  List<NavigationDestination> _buildDestinations(BuildContext context) {
-    final shelf = NavigationDestination(
-      icon: const Icon(HugeIcons.strokeRoundedBookOpen02),
-      label: '书架',
-    );
-    final explorer = NavigationDestination(
-      icon: const Icon(HugeIcons.strokeRoundedDiscoverCircle),
-      label: '发现',
-    );
-    final profile = NavigationDestination(
-      icon: const Icon(HugeIcons.strokeRoundedUser),
-      label: '我的',
-    );
-    return [shelf, explorer, profile];
   }
 }

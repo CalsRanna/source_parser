@@ -6,8 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:wick/view_model/file_view_model.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/util/dialog_util.dart';
+import 'package:wick/view_model/file_view_model.dart';
 
 @RoutePage()
 class FileManagerPage extends StatefulWidget {
@@ -23,22 +24,9 @@ class _FileManagerPageState extends State<FileManagerPage> {
   List<String> paths = [];
 
   @override
-  Widget build(BuildContext context) {
-    var body = Watch((context) {
-      var files = directory == null
-          ? _getRootFiles()
-          : Directory(directory!).listSync();
-      return _buildData(files);
-    });
-    var title = '文件管理';
-    if (directory != null) {
-      title = directory!.split('/').last;
-    }
-    return Scaffold(
-      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title)),
-      body: body,
-      floatingActionButton: _buildFloatingActionButton(),
-    );
+  void initState() {
+    super.initState();
+    fileViewModel = GetIt.instance.get<FileViewModel>();
   }
 
   void enterDirectory(FileSystemEntity file) {
@@ -48,24 +36,6 @@ class _FileManagerPageState extends State<FileManagerPage> {
         paths.add(directory!);
       });
     }
-  }
-
-  void handleCancel() {
-    Navigator.of(context).pop();
-  }
-
-  void handleConfirm(FileSystemEntity file) {
-    file.deleteSync(recursive: true);
-    setState(() {
-      directory = null;
-    });
-    Navigator.of(context).pop();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    fileViewModel = GetIt.instance.get<FileViewModel>();
   }
 
   void navigateUp() {
@@ -79,99 +49,124 @@ class _FileManagerPageState extends State<FileManagerPage> {
     });
   }
 
-  void openDialog(FileSystemEntity file) {
+  Future<void> openDeleteDialog(FileSystemEntity file) async {
     HapticFeedback.heavyImpact();
-    var actions = [
-      TextButton(onPressed: handleCancel, child: Text('Cancel')),
-      TextButton(onPressed: () => handleConfirm(file), child: Text('Delete')),
-    ];
-    var title = 'Delete File';
-    if (file is Directory) title = 'Delete Directory';
-    var alertDialog = AlertDialog(
-      actions: actions,
-      content: Text('Are you sure you want to delete "${file.path}"?'),
-      title: Text(title),
+    final isDirectory = file is Directory;
+    final result = await DialogUtil.confirm(
+      '确定要删除 "${file.path}" 吗？',
+      title: isDirectory ? '删除文件夹' : '删除文件',
+      destructive: true,
     );
-    showDialog(context: context, builder: (_) => alertDialog);
-  }
-
-  Widget _buildData(List<FileSystemEntity> files) {
-    if (files.isEmpty) {
-      var child = Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('No files found'),
-      );
-      return Center(child: child);
-    }
-    const delegate = SliverGridDelegateWithFixedCrossAxisCount(
-      childAspectRatio: 2 / 3,
-      crossAxisCount: 3,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-    );
-    return GridView.builder(
-      gridDelegate: delegate,
-      itemBuilder: (_, index) => _itemBuilder(files[index]),
-      itemCount: files.length,
-      padding: EdgeInsets.symmetric(horizontal: 16),
-    );
-  }
-
-  Widget _buildFloatingActionButton() {
-    if (paths.isNotEmpty) {
-      return FloatingActionButton(
-        onPressed: navigateUp,
-        child: Icon(HugeIcons.strokeRoundedArrowUp01),
-      );
-    }
-    return const SizedBox.shrink();
+    if (result != true) return;
+    file.deleteSync(recursive: true);
+    if (!mounted) return;
+    setState(() {});
   }
 
   String _formatSize(int size) {
-    String string;
-    if (size < 1024) {
-      string = '$size B';
-    } else if (size >= 1024 && size < 1024 * 1024) {
-      string = '${(size / 1024).toStringAsFixed(2)} KB';
-    } else {
-      string = '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
-    }
-    return string;
+    if (size < 1024) return '$size B';
+    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(2)} KB';
+    return '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
   }
 
   List<FileSystemEntity> _getRootFiles() {
     try {
-      if (fileViewModel.selectedFilePath.value != null) {
-        return Directory(fileViewModel.selectedFilePath.value!).listSync();
-      }
+      final path = fileViewModel.selectedFilePath.value;
+      if (path != null) return Directory(path).listSync();
       return [];
-    } catch (e) {
+    } catch (_) {
       return [];
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final title = directory == null ? '文件管理' : directory!.split('/').last;
+    return Scaffold(
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title)),
+      body: Watch((_) {
+        final files = directory == null
+            ? _getRootFiles()
+            : Directory(directory!).listSync();
+        if (files.isEmpty) {
+          return const M3EEmptyState(
+            title: '没有文件',
+            subtitle: '当前目录下没有可展示的文件或文件夹。',
+            icon: HugeIcons.strokeRoundedFolder01,
+          );
+        }
+        return M3EResponsiveContent(
+          child: GridView.builder(
+            padding: EdgeInsets.fromLTRB(
+              context.m3eHorizontalPadding,
+              8,
+              context.m3eHorizontalPadding,
+              24,
+            ),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: MediaQuery.sizeOf(context).width >= 600 ? 5 : 3,
+              childAspectRatio: 0.82,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: files.length,
+            itemBuilder: (context, index) => _itemBuilder(files[index]),
+          ),
+        );
+      }),
+      floatingActionButton: paths.isEmpty
+          ? null
+          : FloatingActionButton(
+              tooltip: '上一级目录',
+              onPressed: navigateUp,
+              child: const Icon(HugeIcons.strokeRoundedArrowUp01),
+            ),
+    );
+  }
+
   Widget _itemBuilder(FileSystemEntity file) {
-    var icon = HugeIcons.strokeRoundedFile01;
-    if (file is Directory) {
-      icon = HugeIcons.strokeRoundedFolder01;
-    }
-    var color = Theme.of(context).colorScheme.onSurfaceVariant;
-    var fileIcon = LayoutBuilder(
-      builder: (_, constraints) {
-        return Icon(icon, color: color, size: constraints.maxWidth);
-      },
-    );
-    var nameText = Text(
-      file.path.split('/').last,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-    var sizeText = Text(_formatSize(file.statSync().size));
-    var children = [fileIcon, nameText, if (file is File) sizeText];
-    return M3EInkWell(
-      onLongPress: () => openDialog(file),
-      onTap: () => enterDirectory(file),
-      child: Column(children: children),
+    final colors = context.colorScheme;
+    final isDirectory = file is Directory;
+    final name = file.path.split('/').last;
+    return M3ESurfaceCard(
+      padding: const EdgeInsets.all(12),
+      radius: M3ERadius.large,
+      onTap: isDirectory ? () => enterDirectory(file) : null,
+      onLongPress: () => openDeleteDialog(file),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            isDirectory
+                ? HugeIcons.strokeRoundedFolder01
+                : HugeIcons.strokeRoundedFile01,
+            size: 32,
+            color: isDirectory ? colors.primary : colors.onSurfaceVariant,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (!isDirectory) ...[
+            const SizedBox(height: 4),
+            Text(
+              _formatSize(file.statSync().size),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

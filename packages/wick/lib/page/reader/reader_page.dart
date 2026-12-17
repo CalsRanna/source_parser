@@ -5,6 +5,7 @@ import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/reader/layout/reader_layout_config.dart';
 import 'package:wick/component/reader/reader_view.dart';
 import 'package:wick/config/string_config.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/reader/reader_cache_indicator_view.dart';
 import 'package:wick/page/reader/reader_overlay_view.dart';
@@ -139,14 +140,23 @@ class _ReaderPageState extends State<ReaderPage> {
       return const SizedBox();
     }
     return SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.tonalIcon(
-            onPressed: c.enterSelectionMode,
-            icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
-            label: const Text(StringConfig.enterSelection),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Align(
+          alignment: Alignment.topRight,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const SizedBox(height: 64),
+              M3EExpressiveButton(
+                label: StringConfig.enterSelection,
+                icon: HugeIcons.strokeRoundedCursorMagicSelection02,
+                variant: M3EButtonVariant.tonal,
+                height: 40,
+                onPressed: c.enterSelectionMode,
+              ),
+            ],
           ),
         ),
       ),
@@ -157,14 +167,15 @@ class _ReaderPageState extends State<ReaderPage> {
     final c = viewModel.controller;
     if (!c.isSelectionMode.value) return const SizedBox();
     return SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.tonalIcon(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Align(
+          alignment: Alignment.topRight,
+          child: M3EExpressiveButton(
+            label: StringConfig.exitSelection,
+            icon: HugeIcons.strokeRoundedTick02,
+            height: 40,
             onPressed: c.exitSelectionMode,
-            icon: const Icon(HugeIcons.strokeRoundedTick02),
-            label: const Text(StringConfig.exitSelection),
           ),
         ),
       ),

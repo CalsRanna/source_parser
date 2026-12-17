@@ -4,13 +4,11 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:wick/model/debug.dart';
+import 'package:wick/design/design.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/source_form_page.dart/source_form_debug_view_model.dart';
-import 'package:wick/page/source_page/component/rule_group_label.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/string_extension.dart';
-import 'package:wick/design/design.dart';
 
 @RoutePage()
 class SourceFormDebugPage extends StatefulWidget {
@@ -30,115 +28,127 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
     viewModel.source.value = widget.source;
   }
 
-  String defaultCredential = '都市';
-  final keys = [
-    'archive',
-    'chapters',
-    'cursor',
-    'id',
-    'index',
-    'source_id',
-    'sources',
-  ];
-  bool loading = false;
-  DebugResult result = DebugResult();
-  List<DebugResultEntity> results = [];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
-        actions: [_buildDebugButton()],
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton.filledTonal(
+              tooltip: '调试',
+              icon: const Icon(
+                HugeIcons.strokeRoundedCursorMagicSelection02,
+                size: 20,
+              ),
+              onPressed: viewModel.debug,
+            ),
+          ),
+        ],
         title: const Text('书源调试'),
       ),
       body: StreamBuilder(
         stream: viewModel.debug(),
         builder: (context, snapshot) {
-          Widget indicator = const LinearLoadingIndicator();
-          if (snapshot.connectionState == ConnectionState.done) {
-            indicator = const SizedBox();
-          }
-          Widget list = const SizedBox();
-          if (!snapshot.hasData || snapshot.data == null) {
-            list = const SizedBox();
-          } else {
+          final waiting = snapshot.connectionState != ConnectionState.done;
+          Widget? tile;
+          if (snapshot.hasData && snapshot.data != null) {
             final entity = snapshot.data!;
-            final json = entity.json;
-            final jsonList = jsonDecode(json);
-            dynamic jsonMap;
-            if (jsonList is List) {
-              jsonMap = jsonList[0];
-            }
+            final jsonList = jsonDecode(entity.json);
+            final dynamic jsonMap = jsonList is List && jsonList.isNotEmpty
+                ? jsonList[0]
+                : jsonList;
             if (jsonMap is Map) {
-              list = _Tile(
+              tile = _Tile(
                 response: jsonMap.toString(),
                 result: jsonMap,
                 title: entity.title,
               );
-            } else {
-              list = const SizedBox();
             }
           }
-          return Column(
-            children: [
-              indicator,
-              Expanded(child: list),
-            ],
+          return M3EResponsiveContent(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                context.m3eHorizontalPadding,
+                8,
+                context.m3eHorizontalPadding,
+                24,
+              ),
+              children: [
+                if (waiting)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: M3EWavyProgressIndicator(height: 6),
+                  ),
+                if (tile != null)
+                  tile
+                else if (!waiting)
+                  const M3EEmptyState(
+                    title: '暂无调试结果',
+                    subtitle: '点击右上角按钮开始调试该书源。',
+                    icon: HugeIcons.strokeRoundedCursorMagicSelection02,
+                  ),
+              ],
+            ),
           );
         },
       ),
-    );
-  }
-
-  Widget _buildDebugButton() {
-    return IconButton(
-      tooltip: '调试',
-      icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
-      onPressed: viewModel.debug,
     );
   }
 }
 
 class _Tile extends StatelessWidget {
   final String? response;
-
   final dynamic result;
   final String title;
+
   const _Tile({this.response, this.result, required this.title});
 
   @override
   Widget build(BuildContext context) {
-    final rawSubtitle = Text(
-      response.plain() ?? '解析失败',
-      overflow: TextOverflow.ellipsis,
-      maxLines: 1,
-    );
-    final rawTile = ListTile(
-      subtitle: rawSubtitle,
-      title: const Text('网页数据'),
-      trailing: const Icon(HugeIcons.strokeRoundedArrowRight01),
-      onTap: () => showRawData(context),
-    );
-    final parseSubtitle = Text(
-      result.toString(),
-      overflow: TextOverflow.ellipsis,
-      maxLines: 1,
-    );
-    final parseTile = ListTile(
-      title: const Text('解析数据'),
-      subtitle: parseSubtitle,
-      trailing: const Icon(HugeIcons.strokeRoundedArrowRight01),
-      onTap: () => showJsonData(context),
-    );
-    final children = [
-      RuleGroupLabel(title),
-      rawTile,
-      if (result != null) parseTile,
-    ];
+    final colors = context.colorScheme;
+    final rawText = response.plain() ?? '解析失败';
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        M3ESectionLabel(
+          title,
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        ),
+        M3ESegmentedListSection(
+          padding: EdgeInsets.zero,
+          children: [
+            M3ESegmentedListTile(
+              leading: const M3ESegmentedLead(
+                icon: HugeIcons.strokeRoundedSourceCodeCircle,
+              ),
+              titleText: '网页数据',
+              subtitleText: rawText,
+              trailing: Icon(
+                HugeIcons.strokeRoundedArrowRight01,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+              onTap: () => showRawData(context),
+            ),
+            if (result != null)
+              M3ESegmentedListTile(
+                leading: const M3ESegmentedLead(
+                  icon: HugeIcons.strokeRoundedBookOpen01,
+                ),
+                titleText: '解析数据',
+                subtitleText: result.toString(),
+                trailing: Icon(
+                  HugeIcons.strokeRoundedArrowRight01,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => showJsonData(context),
+              ),
+          ],
+        ),
+      ],
     );
   }
 

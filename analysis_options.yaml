@@ -66,3 +66,6 @@ plugins:
       design_sheet_drag_handle: true
       design_snackbar_floating: true
       design_spacing_scale_only: true
+      design_layer_isolation: true
+      design_theme_factory_only: true
+      design_tokens_via_theme_extension: true

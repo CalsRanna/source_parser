@@ -13,9 +13,13 @@ class ReaderOverlayDarkModeSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var icon = isDarkMode
+    final icon = isDarkMode
         ? HugeIcons.strokeRoundedSun03
         : HugeIcons.strokeRoundedMoon02;
-    return IconButton(tooltip: '夜间模式', onPressed: onTap, icon: Icon(icon));
+    return IconButton.filledTonal(
+      tooltip: '夜间模式',
+      onPressed: onTap,
+      icon: Icon(icon, size: 20),
+    );
   }
 }

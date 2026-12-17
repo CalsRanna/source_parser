@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/design/design.dart';
 
 class ProfileSettingListTile extends StatelessWidget {
   final IconData? icon;
@@ -15,15 +16,14 @@ class ProfileSettingListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final primary = colorScheme.primary;
-    final leading = icon != null ? Icon(icon, color: primary) : null;
-    final trailing = Icon(HugeIcons.strokeRoundedArrowRight01);
-    return ListTile(
-      leading: leading,
-      title: Text(title),
-      trailing: trailing,
+    return M3ESegmentedListTile(
+      leading: icon == null ? null : M3ESegmentedLead(icon: icon!),
+      titleText: title,
+      trailing: Icon(
+        HugeIcons.strokeRoundedArrowRight01,
+        size: 18,
+        color: context.colorScheme.onSurfaceVariant,
+      ),
       onTap: onTap,
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wick/design/design.dart';
 
 class RuleGroupLabel extends StatelessWidget {
   final String label;
@@ -7,13 +8,14 @@ class RuleGroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final onSurfaceVariant = colorScheme.onSurfaceVariant;
-    final style = theme.textTheme.bodyMedium?.copyWith(color: onSurfaceVariant);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Text(label, style: style),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        label,
+        style: context.m3eText.labelLargeEmphasized.copyWith(
+          color: context.colorScheme.primary,
+        ),
+      ),
     );
   }
 }

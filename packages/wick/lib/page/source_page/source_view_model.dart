@@ -16,7 +16,6 @@ import 'package:wick/page/source_page/source_bottom_sheet.dart';
 import 'package:wick/page/source_page/source_import_alert_dialog.dart';
 import 'package:wick/page/source_page/source_import_bottom_sheet.dart';
 import 'package:wick/page/source_page/source_import_loading_dialog.dart';
-import 'package:wick/page/source_page/source_validate_dialog.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/util/parser.dart';
@@ -26,6 +25,14 @@ class SourceViewModel {
   final sources = signal(<SourceEntity>[]);
   final newSources = signal(<SourceEntity>[]);
   final oldSources = signal(<SourceEntity>[]);
+  final validating = signal(false);
+  final validateTotal = signal(0);
+  final validateDone = signal(0);
+
+  void importNetworkSource(BuildContext context) => _importNetworkSource(context);
+  void importLocalSource(BuildContext context) => _importLocalSource(context);
+  void exportSources(BuildContext context) => _exportSource(context);
+  void validateSources(BuildContext context) => _validateSources(context);
 
   void createSource(BuildContext context) {
     SourceFormRoute().push(context);
@@ -242,22 +249,30 @@ class SourceViewModel {
   }
 
   void _validateSources(BuildContext context) async {
-    Navigator.of(context).pop();
-    showDialog(
-      barrierDismissible: false,
-      builder: (context) => SourceValidateDialog(),
-      context: context,
-    );
-    final stream = await _validate();
-    stream.listen(
-      (event) {
-        if (!context.mounted) return;
-      },
-      onDone: () {
-        if (!context.mounted) return;
-        Navigator.of(context).pop();
-        initSignals();
-      },
-    );
+    if (validating.value) return;
+    validating.value = true;
+    validateTotal.value = sources.value.length;
+    validateDone.value = 0;
+    try {
+      final stream = await _validate();
+      stream.listen(
+        (event) {
+          validateDone.value = (validateDone.value + 1).clamp(
+            0,
+            validateTotal.value,
+          );
+        },
+        onDone: () {
+          validating.value = false;
+          initSignals();
+        },
+        onError: (_) {
+          validating.value = false;
+        },
+      );
+    } catch (error) {
+      validating.value = false;
+      DialogUtil.snackBar('校验失败：$error');
+    }
   }
 }
