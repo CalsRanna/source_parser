@@ -72,6 +72,12 @@ void main() {
         case '/api/event':
           response.write('event-ok');
           await response.close();
+        case '/api/toc':
+          response.headers.contentType = ContentType.json;
+          response.write(jsonEncode([
+            {'title': '来自书籍ID的章节', 'url': '$baseUrl/chapter/1'},
+          ]));
+          await response.close();
         case '/api/pay':
           response.headers.contentType = ContentType.json;
           response.write(jsonEncode({
@@ -520,6 +526,25 @@ void main() {
       expect(chapters[2].url, '$baseUrl/chapter/2,{"webView":true}');
       expect(chapters[3].url, '$baseUrl/chapter/3');
       expect(chapters[4].url, '$baseUrl/chapter/4');
+    });
+
+    test('目录规则中的 JS 使用传入的 bookUrl 作为 book.bookUrl', () async {
+      final json = searchSourceJson();
+      json['ruleToc'] = <String, dynamic>{
+        'chapterList':
+            r'''@js:JSON.parse(java.ajax(book.bookUrl.replace('/book/1', '') + '/api/toc'))''',
+        'chapterName': 'title',
+        'chapterUrl': 'url',
+      };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final chapters = await runner.getChapters(
+        '$baseUrl/toc/1',
+        bookUrl: '$baseUrl/book/1',
+      );
+      expect(chapters.map((c) => c.name).toList(), ['来自书籍ID的章节']);
     });
 
     test('chapterList 以 - 开头时在分页合并后反转', () async {

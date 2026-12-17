@@ -59,18 +59,24 @@ class _Tile extends StatelessWidget {
     );
     final children = [
       title,
-      Text(_buildSubtitle() ?? '', style: bodySmall),
-      const Spacer(),
-      introduction,
+      Text(
+        _buildSubtitle() ?? '',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: bodySmall,
+      ),
+      const SizedBox(height: 4),
+      Flexible(child: introduction),
     ];
     final column = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
     final rowChildren = [
       BookCover(url: result.book.cover),
       const SizedBox(width: 16),
-      Expanded(child: SizedBox(height: 96, child: column)),
+      Expanded(child: column),
     ];
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,

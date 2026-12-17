@@ -30,7 +30,7 @@ dependencies:
   http: ^1.1.0
   hugeicons: ^0.0.7
   image: ^4.5.4
-  icloud_storage_sync: ^0.0.1
+  icloud_storage_sync: ^0.0.5
   json_path: ^0.7.4
   laconic: ^2.2.0
   laconic_sqlite: ^1.1.0
@@ -63,7 +63,7 @@ dev_dependencies:
 
   auto_route_generator: ^9.0.0
   build_runner: ^2.4.0
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   sort_members: ^0.1.0
 
 flutter:

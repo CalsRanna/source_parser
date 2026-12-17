@@ -19,6 +19,8 @@ class StringConfig {
   static const destroyAvailableSource = '确定删除这个可用书源吗？';
   static const loadingFailed = '加载失败';
   static const retry = '重试';
+  static const noCacheChapter = '当前没有可缓存的章节';
+  static const switchSourceFailed = '切换书源失败';
   static const loading = '加载中';
   static const readAloud = '朗读';
   static const cache = '缓存';

@@ -18,11 +18,12 @@ import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/page/home/bookshelf_view/bookshelf_view_model.dart';
 import 'package:source_parser/schema/source.dart' as schema;
 import 'package:source_parser/util/cache_network.dart';
+import 'package:source_parser/util/chapter_cache.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 import 'package:source_parser/util/shared_preference_util.dart';
 
 class LocalReaderDelegate extends ReaderDelegate {
-  final BookEntity book;
+  BookEntity book;
 
   String catalogueUrl = '';
   List<ChapterEntity> chapters = [];
@@ -51,21 +52,44 @@ class LocalReaderDelegate extends ReaderDelegate {
   @override
   Future<String> fetchContent(int chapterIndex,
       {bool reacquire = false}) async {
-    var chapterName = chapters.elementAt(chapterIndex).name;
-    var url = chapters.elementAt(chapterIndex).url;
+    var chapter = chapters.elementAt(chapterIndex);
+    var url = chapter.url;
+    var content = await _readCachedContent(url, reacquire: reacquire);
+    if (content == null) {
+      content = await _fetchRawContent(chapterIndex, reacquire: reacquire);
+      await _writeCachedContent(url, content);
+    }
+    final replaced = await _applyReplacements(content);
+    return '${chapter.name}\n\n$replaced';
+  }
+
+  /// 抓取未经替换规则处理的原始正文（阅读与预缓存共用）。
+  Future<String> _fetchRawContent(int chapterIndex,
+      {bool reacquire = false}) async {
+    final chapter = chapters.elementAt(chapterIndex);
     if (source.isLegado) {
       final result = await LegadoSourceEngine.instance.getContentResult(
         schema.Source.fromJson(source.toJson()),
-        url: url,
-        title: chapterName,
+        url: chapter.url,
+        title: chapter.name,
         bookUrl: book.url,
       );
       final content = result.content;
       if (content.trim().isEmpty) {
-        throw ReaderException('$chapterName\n\n${StringConfig.emptyContent}');
+        throw ReaderException(
+          '${chapter.name}\n\n${StringConfig.emptyContent}',
+        );
       }
-      return '$chapterName\n\n$content';
+      return content;
     }
+    return fetchNativeContent(chapterIndex, reacquire: reacquire);
+  }
+
+  /// 抓取并解析原生（非 Legado）书源的章节正文，供阅读与缓存共用。
+  Future<String> fetchNativeContent(int chapterIndex,
+      {bool reacquire = false}) async {
+    var chapterName = chapters.elementAt(chapterIndex).name;
+    var url = chapters.elementAt(chapterIndex).url;
     var seconds = await SharedPreferenceUtil.getTimeout();
     var timeout = Duration(seconds: seconds);
     final network = CachedNetwork(prefix: book.name, timeout: timeout);
@@ -86,11 +110,14 @@ class LocalReaderDelegate extends ReaderDelegate {
         document,
         source.contentPaginationValidation,
       );
+      var visited = <String>{url};
       while (validation.contains(StringConfig.nextPage)) {
         var nextUrl = parser.query(document, source.contentPagination);
+        if (nextUrl.isEmpty) break;
         if (!nextUrl.startsWith('http')) {
-          nextUrl = '${source.url}$nextUrl';
+          nextUrl = Uri.parse(url).resolve(nextUrl).toString();
         }
+        if (!visited.add(nextUrl)) break;
         var nextHtml = await network.request(
           nextUrl,
           charset: source.charset,
@@ -106,12 +133,65 @@ class LocalReaderDelegate extends ReaderDelegate {
         );
       }
     }
-    var replacements =
-        await ReplacementService().getReplacementsByBookId(book.id);
-    for (var replacement in replacements) {
-      content = content.replaceAll(replacement.source, replacement.target);
+    return content;
+  }
+
+  /// 按书籍的替换规则处理正文（阅读时应用，缓存中保存原始正文）。
+  ///
+  /// 替换规则读取失败（如数据库不可用）时返回原文，不影响阅读。
+  Future<String> _applyReplacements(String content) async {
+    try {
+      var replacements =
+          await ReplacementService().getReplacementsByBookId(book.id);
+      for (var replacement in replacements) {
+        if (replacement.source.isEmpty) continue;
+        content = content.replaceAll(replacement.source, replacement.target);
+      }
+    } catch (_) {
+      return content;
     }
-    return '$chapterName\n\n$content';
+    return content;
+  }
+
+  Future<String?> _readCachedContent(String url,
+      {bool reacquire = false}) async {
+    if (reacquire) return null;
+    if (url.trim().isEmpty) return null;
+    try {
+      final network = ChapterCache.network(book.name);
+      final cached = await network.read(ChapterCache.contentKey(url));
+      if (cached == null || cached.trim().isEmpty) return null;
+      return cached;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeCachedContent(String url, String content) async {
+    if (url.trim().isEmpty || content.trim().isEmpty) return;
+    try {
+      await ChapterCache.network(book.name)
+          .cache(ChapterCache.contentKey(url), content);
+    } catch (_) {
+      // 缓存写入失败不影响正常阅读。
+    }
+  }
+
+  /// 预缓存指定章节：与阅读共用同一份正文缓存（保存未经替换规则处理的原始正文）。
+  Future<void> precacheChapter(int chapterIndex,
+      {bool reacquire = false}) async {
+    final url = chapters.elementAt(chapterIndex).url;
+    if (!reacquire && await _readCachedContent(url) != null) return;
+    final content = await _fetchRawContent(chapterIndex, reacquire: reacquire);
+    await _writeCachedContent(url, content);
+  }
+
+  /// 指定章节正文是否已缓存。
+  Future<bool> isChapterCached(int chapterIndex) async {
+    if (chapterIndex < 0 || chapterIndex >= chapters.length) return false;
+    final url = chapters.elementAt(chapterIndex).url;
+    if (url.trim().isEmpty) return false;
+    return ChapterCache.isCached(book.name, url);
   }
 
   @override
@@ -193,11 +273,13 @@ class LocalReaderDelegate extends ReaderDelegate {
     return result;
   }
 
-  Future<List<ChapterEntity>> getRemoteChapters() async {
+  Future<List<ChapterEntity>> getRemoteChapters({String? bookUrl}) async {
     if (source.isLegado) {
+      final resolvedBookUrl = (bookUrl ?? book.url).trim();
       final stream = LegadoSourceEngine.instance.getChapters(
         schema.Source.fromJson(source.toJson()),
         catalogueUrl,
+        bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
       );
       final chapters = await stream.toList();
       return chapters

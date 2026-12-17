@@ -72,7 +72,7 @@ class AvailableSourceViewModel {
 
   Future<void> updateAvailableSource(BuildContext context, int index) async {
     var availableSource = availableSources.value[index];
-    Navigator.of(context).pop(availableSource);
+    Navigator.of(context).pop<AvailableSourceEntity>(availableSource);
   }
 
   Future<void> _destroyAvailableSource(

@@ -163,7 +163,13 @@ class LegadoFlowRunner {
     LegadoFlowTrace? trace,
   }) async {
     await engine.prepareJsLib(source);
-    _bookBindings = _newBookMap(bookUrl: bookUrl ?? url, tocUrl: url);
+    final trimmedBookUrl = bookUrl?.trim() ?? '';
+    if (url.trim().isEmpty && trimmedBookUrl.isNotEmpty) {
+      url = trimmedBookUrl;
+    }
+    final resolvedBookUrl =
+        trimmedBookUrl.isNotEmpty ? trimmedBookUrl : url;
+    _bookBindings = _newBookMap(bookUrl: resolvedBookUrl, tocUrl: url);
     final tocRule = source.ruleToc;
     final preUpdateJs = tocRule.preUpdateJs.trim();
     if (preUpdateJs.isNotEmpty) {
@@ -212,7 +218,7 @@ class LegadoFlowRunner {
           redirectUrl,
           listRule,
           tocRule,
-          bookUrl: url,
+          bookUrl: resolvedBookUrl,
         ),
       );
       chapters.addAll(parsed.chapters);
@@ -241,7 +247,7 @@ class LegadoFlowRunner {
         final chapterMap = _newChapterMap(
           title: title,
           url: draft.url,
-          bookUrl: url,
+          bookUrl: resolvedBookUrl,
           baseUrl: draft.baseUrl,
           index: i,
         )

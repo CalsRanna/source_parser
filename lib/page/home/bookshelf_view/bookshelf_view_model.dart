@@ -8,6 +8,7 @@ import 'package:signals/signals.dart';
 import 'package:source_parser/database/book_service.dart';
 import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
 import 'package:source_parser/legado/flow/legado_source_events.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
@@ -15,10 +16,12 @@ import 'package:source_parser/model/information_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/page/home/bookshelf_view/bookshelf_bottom_sheet.dart';
 import 'package:source_parser/router/router.gr.dart';
+import 'package:source_parser/schema/source.dart' as schema;
 import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/dialog_util.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 import 'package:source_parser/util/logger.dart';
+import 'package:source_parser/util/parser.dart' show Parser;
 import 'package:source_parser/util/shared_preference_util.dart';
 
 class BookshelfViewModel {
@@ -119,6 +122,18 @@ class BookshelfViewModel {
     BookEntity book,
     SourceEntity source,
   ) async {
+    if (source.isLegado) {
+      final stream = await Parser.getChapters(
+        book.name,
+        book.catalogueUrl,
+        schema.Source.fromJson(source.toJson()),
+        Duration.zero,
+        Duration.zero,
+        bookUrl: book.url.isEmpty ? null : book.url,
+      );
+      final chapters = await stream.toList();
+      return LegadoEntityMapper.bindChapters(chapters, book.id);
+    }
     var network = CachedNetwork(prefix: book.name);
     var html = await network.request(book.catalogueUrl);
     final parser = HtmlParser();

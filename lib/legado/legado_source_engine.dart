@@ -458,8 +458,15 @@ class LegadoSourceEngine {
     return response;
   }
 
-  Stream<ChapterEntity> getChapters(Source source, String url) async* {
-    final chapters = await _flowRunner(source).getChapters(url);
+  Stream<ChapterEntity> getChapters(
+    Source source,
+    String url, {
+    String? bookUrl,
+  }) async* {
+    final chapters = await _flowRunner(source).getChapters(
+      url,
+      bookUrl: bookUrl,
+    );
     for (final chapter in chapters) {
       yield chapter;
     }

@@ -68,10 +68,15 @@ class Parser {
     String url,
     Source source,
     Duration duration,
-    Duration timeout,
-  ) async {
+    Duration timeout, {
+    String? bookUrl,
+  }) async {
     if (source.isLegado) {
-      return LegadoSourceEngine.instance.getChapters(source, url);
+      return LegadoSourceEngine.instance.getChapters(
+        source,
+        url,
+        bookUrl: bookUrl,
+      );
     }
     final temporaryDirectory = await getApplicationCacheDirectory();
     final network = CachedNetwork(
@@ -322,6 +327,7 @@ class Parser {
         source,
         duration,
         timeout,
+        bookUrl: book.url.isEmpty ? null : book.url,
       );
       final chapter = await stream.last;
       return chapter.name;

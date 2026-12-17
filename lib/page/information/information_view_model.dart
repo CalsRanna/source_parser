@@ -10,6 +10,7 @@ import 'package:source_parser/database/cover_service.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
 import 'package:source_parser/legado/flow/legado_source_events.dart';
+import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
@@ -91,7 +92,19 @@ class InformationViewModel {
       if (chapters.value.isEmpty) {
         isLoading.value = true;
         var source = await SourceService().getBookSource(this.source.value.id);
-        chapters.value = await _getRemoteChapters(information.book, source);
+        var detailUrl = information.book.url.trim();
+        var catalogueUrl = information.book.catalogueUrl.trim();
+        if (catalogueUrl.isEmpty || source.isLegado) {
+          final resolved = await _resolveCatalogueUrl(
+            detailUrl.isEmpty ? catalogueUrl : detailUrl,
+            source,
+          );
+          if (resolved.isNotEmpty) {
+            catalogueUrl = resolved;
+            book.value = book.value.copyWith(catalogueUrl: catalogueUrl);
+          }
+        }
+        chapters.value = await _getRemoteChapters(book.value, source);
         isLoading.value = false;
       }
     }
@@ -99,16 +112,26 @@ class InformationViewModel {
   }
 
   Future<void> navigateAvailableSourcePage(BuildContext context) async {
-    var sourceId = await AvailableSourceRoute(
+    var availableSource = await AvailableSourceRoute(
       availableSources: availableSources.value,
       book: book.value,
-    ).push<int>(context);
-    if (sourceId == null) return;
+    ).push<AvailableSourceEntity>(context);
+    if (availableSource == null) return;
+    var sourceId = availableSource.sourceId;
     source.value = await SourceService().getBookSource(sourceId);
-    chapters.value = await _getRemoteChapters(book.value, source.value);
-    book.value = book.value.copyWith(
-      chapterCount: chapters.value.length,
+    var detailUrl = availableSource.url.trim();
+    var catalogueUrl = await _resolveCatalogueUrl(
+      detailUrl.isEmpty ? book.value.url : detailUrl,
+      source.value,
+    );
+    var updatedBook = book.value.copyWith(
+      catalogueUrl: catalogueUrl,
+      url: detailUrl.isEmpty ? book.value.url : detailUrl,
       sourceId: sourceId,
+    );
+    chapters.value = await _getRemoteChapters(updatedBook, source.value);
+    book.value = updatedBook.copyWith(
+      chapterCount: chapters.value.length,
     );
     if (isInShelf.value) {
       await BookService().updateBook(book.value);
@@ -171,15 +194,50 @@ class InformationViewModel {
     }
   }
 
+  /// 解析书籍详情页对应的目录地址（Legado 书源走详情规则，原生书源走 XPath）。
+  Future<String> _resolveCatalogueUrl(String url, SourceEntity source) async {
+    url = url.trim();
+    if (url.isEmpty) return '';
+    if (source.isLegado) {
+      try {
+        final info = await LegadoSourceEngine.instance.getInformation(
+          schema.Source.fromJson(source.toJson()),
+          url,
+        );
+        final catalogueUrl = info.catalogueUrl.trim();
+        return catalogueUrl.isEmpty ? url : catalogueUrl;
+      } catch (_) {
+        return url;
+      }
+    }
+    try {
+      var network = CachedNetwork(prefix: book.value.name);
+      var html = await network.request(url);
+      final parser = HtmlParser();
+      var document = parser.parse(html);
+      var result = parser.query(document, source.informationCatalogueUrl).trim();
+      if (result.isEmpty) return url;
+      if (!result.startsWith('http')) {
+        result = '${source.url}$result';
+      }
+      return result;
+    } catch (_) {
+      return url;
+    }
+  }
+
   Future<List<ChapterEntity>> _getRemoteChapters(
       BookEntity book, SourceEntity source) async {
     if (source.isLegado) {
+      var catalogueUrl = book.catalogueUrl.trim();
+      if (catalogueUrl.isEmpty) catalogueUrl = book.url.trim();
       final stream = await Parser.getChapters(
         book.name,
-        book.catalogueUrl,
+        catalogueUrl,
         schema.Source.fromJson(source.toJson()),
         Duration.zero,
         Duration.zero,
+        bookUrl: book.url.isEmpty ? null : book.url,
       );
       final chapters = await stream.toList();
       return LegadoEntityMapper.bindChapters(chapters, book.id);

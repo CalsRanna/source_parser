@@ -11,6 +11,7 @@ import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/schema/source.dart' as schema;
 import 'package:source_parser/util/cache_network.dart';
+import 'package:source_parser/util/chapter_cache.dart';
 import 'package:source_parser/util/html_parser_plus.dart';
 import 'package:source_parser/util/parser.dart' show Parser;
 
@@ -22,7 +23,7 @@ class CatalogueViewModel {
 
   Future<bool> checkChapter(int index) async {
     var chapter = chapters.value.elementAt(index);
-    return CachedNetwork(prefix: book.value.name).check(chapter.url);
+    return ChapterCache.isCached(book.value.name, chapter.url);
   }
 
   Future<void> initSignals({
@@ -82,6 +83,7 @@ class CatalogueViewModel {
         schema.Source.fromJson(source.toJson()),
         Duration.zero,
         Duration.zero,
+        bookUrl: book.url.isEmpty ? null : book.url,
       );
       final chapters = await stream.toList();
       return LegadoEntityMapper.bindChapters(chapters, book.id);
