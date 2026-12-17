@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-元夕（source_parser）是一个 Flutter 多平台小说阅读应用，支持通过自定义 XPath/JSONPath 规则解析网页内容。支持 Android、iOS、macOS、Linux、Windows。
+元夕（wick）是一个 Flutter 多平台小说阅读应用，支持通过自定义 XPath/JSONPath 规则解析网页内容。支持 Android、iOS、macOS、Linux、Windows。
 
 ## 常用命令
 
@@ -26,13 +26,35 @@ dart run build_runner build --delete-conflicting-outputs  # 有冲突时使用
 # 静态分析
 flutter analyze
 
-# 运行测试
-flutter test
-flutter test test/path/to/specific_test.dart  # 单个测试文件
+# 运行测试（根应用 / 各子包分别运行）
+flutter test                                   # 应用层测试
+(cd packages/engine && flutter test)          # Legado 引擎测试
+(cd packages/local_server && flutter test)    # 本地服务器测试
+(cd packages/ai && flutter test)              # AI 包测试
+(cd packages/design_lint && dart test)        # 设计 lint 规则测试
+
+# 设计规范静态检查（注意：flutter analyze 不会等待 analyzer plugin 结果，
+# 设计规则请用 dart analyze 查看）
+dart analyze
 
 # 获取依赖
 flutter pub get
 ```
+
+## Workspace 拆包
+
+项目使用 Dart pub workspace，根包名 `wick`，成员包通过 `pubspec.yaml` 的 `resolution: workspace` 接入：
+
+| 包 | 路径 | 职责 |
+|---|---|---|
+| `wick_engine` | `packages/engine` | Legado（阅读3）文本书源执行引擎、规则解析、QuickJS 运行时；模型见 `lib/legado/model/`（`Source`/`Book`/`LegadoChapter`/`ExploreResult`/`DebugResultEntity`）。因 `quickjs_engine` 依赖 Flutter，包本身声明了 `flutter` 依赖，测试用 `flutter test` |
+| `wick_local_server` | `packages/local_server` | 基于 shelf 的本地书源 HTTP 服务与静态站点路由；通过 `SourceRepository` 接口与宿主持久化解耦，应用侧实现见 `lib/page/local_server_page/source_repository_impl.dart` |
+| `wick_ai` | `packages/ai` | OpenAI 兼容 Chat Completions 封装（`WickAi`），应用侧在 `profile_view_model.dart` 读取 `SharedPreferenceUtil` 配置 |
+| `wick_design_lint` | `packages/design_lint` | 独立于 workspace 的 analyzer plugin（依赖 `analysis_server_plugin` + `analyzer 13.x`，避免与根 `analyzer 6.x` 冲突），在根 `analysis_options.yaml` 的 `plugins:` 启用，按 `DESIGN.md §10.2` 约束 `lib/page|component|widget` |
+
+应用层兼容：`lib/schema/book.dart`、`lib/schema/source.dart`、`lib/model/source_entity.dart`、`lib/model/explore.dart`、`lib/model/debug.dart` 重新导出引擎模型；应用自有适配代码保留在 `lib/legado/`（`flow/legado_entity_mapper.dart`、`flow/legado_source_events.dart`、`ui/legado_ui_bridge.dart`、`webview/*`）。
+
+设计 lint 存量处理：已存在的 134 处违规以逐行 `// ignore: wick_design_lint/<rule>` 标注（棘轮方式），迁移页面时同步移除对应 ignore；新增代码不得添加 ignore。规则：`design_import_boundary`、`design_no_alpha_color`、`design_no_box_shadow`、`design_no_raw_divider`、`design_no_raw_gesture_detector`、`design_no_raw_progress_indicator`、`design_no_raw_text_style`、`design_no_surface_tint`。
 
 ## 架构
 

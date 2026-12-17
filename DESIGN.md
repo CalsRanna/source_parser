@@ -1,4 +1,4 @@
-# 元夕（source_parser）设计规范手册（DESIGN.md）
+# 元夕（wick）设计规范手册（DESIGN.md）
 
 > **设计体系基准**：Material 3 Expressive（M3E）  
 > **适用平台**：Android / iOS / macOS / Linux / Windows（含 Android 电子墨水屏模式）  
@@ -315,7 +315,7 @@ Material 3 Expressive 通过 **纯色明度阶梯** 区分层级，而非阴影�
 
 | 类别 | ✅ 必须这样做（Do） | ❌ 严禁这样做（Don't） |
 | :--- | :--- | :--- |
-| **依赖隔离** | 业务页只 `import 'package:source_parser/design/design.dart'` | 在 `lib/page/` 或 `lib/component/` 直接 import `material_new_shapes` 或 `motor` |
+| **依赖隔离** | 业务页只 `import 'package:wick/design/design.dart'` | 在 `lib/page/` 或 `lib/component/` 直接 import `material_new_shapes` 或 `motor` |
 | **容器表面色** | 使用 `colorScheme.surfaceContainerLow / High` | 使用 `surfaceTint.withValues(alpha: 0.05)` 或手写 `BoxShadow` |
 | **副标题字色** | 使用 `colorScheme.onSurfaceVariant` / `outline` | 使用 `onSurface.withValues(alpha: 0.5)` 或 `Colors.grey` |
 | **文本样式** | 使用 `context.textTheme.*` / `context.m3eText.*` | 写死 `const TextStyle(fontSize: 14, height: 1.2)` |
