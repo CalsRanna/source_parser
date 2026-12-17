@@ -11,6 +11,7 @@ import 'package:source_parser/component/reader/layout/reader_layout_config.dart'
 import 'package:source_parser/component/reader/layout/reader_render_config.dart';
 import 'package:source_parser/component/reader/page_turn/page_turn_controller.dart';
 import 'package:source_parser/component/reader/reader_delegate.dart';
+import 'package:source_parser/component/reader/reader_exception.dart';
 import 'package:source_parser/component/reader/reader_turning_mode.dart';
 import 'package:source_parser/component/reader/reader_viewport.dart';
 import 'package:source_parser/config/string_config.dart';
@@ -89,6 +90,7 @@ class ReaderController {
   final _imageFutures = <String, Future<Uint8List>>{};
   Timer? _progressDebounce;
   String _bookName = '';
+  bool _initialized = false;
 
   ReaderController({
     required this.delegate,
@@ -142,6 +144,7 @@ class ReaderController {
     currentChapterLayout.value = ChapterLayoutResult.empty();
     _updatePageIndex(0);
     await loadCurrentChapter(reacquire: true);
+    if (error.value.isNotEmpty) return;
     preloadPreviousChapter();
     preloadNextChapter();
   }
@@ -260,7 +263,13 @@ class ReaderController {
     await GetIt.instance.get<AppThemeViewModel>().initSignals();
     theme.value = _initTheme();
     size.value = _initSize(theme.value);
-    var initialState = await delegate.loadInitialState();
+    ReaderInitialState initialState;
+    try {
+      initialState = await delegate.loadInitialState();
+    } catch (e) {
+      error.value = _formatError(e);
+      return;
+    }
     _bookName = initialState.bookName;
     chapterIndex.value = initialState.initialChapterIndex;
     pageIndex.value = initialState.initialPageIndex;
@@ -273,6 +282,7 @@ class ReaderController {
       error.value = StringConfig.chapterNotFound;
       return;
     }
+    _initialized = true;
     await Future.delayed(const Duration(milliseconds: 300));
     if (_syncImageMode()) {
       pageIndex.value = 0;
@@ -280,6 +290,7 @@ class ReaderController {
       return;
     }
     await loadCurrentChapter();
+    if (error.value.isNotEmpty) return;
     preloadPreviousChapter();
     preloadNextChapter();
   }
@@ -298,11 +309,27 @@ class ReaderController {
       isRotating = false;
       return;
     }
+    if (error.value.isNotEmpty) return;
     preloadPreviousChapter();
     preloadNextChapter();
   }
 
   // --- 章节加载 ---
+
+  /// 出错后重试当前章节；初始化阶段失败时重新初始化。
+  Future<void> retry() async {
+    if (!_initialized) {
+      error.value = '';
+      await init();
+      return;
+    }
+    await loadCurrentChapter();
+    if (error.value.isNotEmpty) return;
+    if (!isImageMode.value) {
+      preloadPreviousChapter();
+      preloadNextChapter();
+    }
+  }
 
   Future<void> loadCurrentChapter({bool reacquire = false}) async {
     if (_syncImageMode()) {
@@ -312,15 +339,32 @@ class ReaderController {
     currentChapterImages.value = const [];
     imageLoading.value = false;
     imageError.value = '';
-    currentChapterContent.value = await delegate.fetchContent(
-      chapterIndex.value,
-      reacquire: reacquire,
-    );
     isRotating = true;
-    currentChapterLayout.value = _paginateContent(
-      chapterIndex.value,
-      currentChapterContent.value,
-    );
+    error.value = '';
+    try {
+      currentChapterContent.value = await delegate.fetchContent(
+        chapterIndex.value,
+        reacquire: reacquire,
+      );
+      if (currentChapterContent.value.trim().isEmpty) {
+        throw ReaderException(StringConfig.emptyContent);
+      }
+      currentChapterLayout.value = _paginateContent(
+        chapterIndex.value,
+        currentChapterContent.value,
+      );
+    } catch (e) {
+      currentChapterContent.value = '';
+      currentChapterLayout.value = ChapterLayoutResult.empty();
+      error.value = _formatError(e);
+    } finally {
+      isRotating = false;
+    }
+    if (error.value.isNotEmpty) {
+      pageTurnController.updatePageCount(pageCount.value);
+      pageTurnController.confirmJump(0);
+      return;
+    }
     final targetPage = currentChapterLayout.value.pageCount <= 0
         ? 0
         : pageIndex.value.clamp(0, currentChapterLayout.value.pageCount - 1);
@@ -331,7 +375,12 @@ class ReaderController {
     pageTurnController.confirmJump(
       currentChapterOffset.value + pageIndex.value,
     );
-    isRotating = false;
+  }
+
+  String _formatError(Object error) {
+    if (error is ReaderException) return error.message;
+    final message = error.toString();
+    return message.isEmpty ? StringConfig.loadingFailed : message;
   }
 
   Future<void> _loadCurrentImageChapter({bool reacquire = false}) async {
@@ -433,12 +482,17 @@ class ReaderController {
       return;
     }
     nextChapterLoading.value = true;
-    nextChapterContent.value =
-        await delegate.fetchContent(chapterIndex.value + 1);
-    nextChapterLayout.value = _paginateContent(
-      chapterIndex.value + 1,
-      nextChapterContent.value,
-    );
+    try {
+      nextChapterContent.value =
+          await delegate.fetchContent(chapterIndex.value + 1);
+      nextChapterLayout.value = _paginateContent(
+        chapterIndex.value + 1,
+        nextChapterContent.value,
+      );
+    } catch (_) {
+      nextChapterContent.value = '';
+      nextChapterLayout.value = ChapterLayoutResult.empty();
+    }
     nextChapterLoading.value = false;
     if (!isRotating) {
       var flatIndex = pageTurnController.currentIndex;
@@ -459,12 +513,17 @@ class ReaderController {
       return;
     }
     previousChapterLoading.value = true;
-    previousChapterContent.value =
-        await delegate.fetchContent(chapterIndex.value - 1);
-    previousChapterLayout.value = _paginateContent(
-      chapterIndex.value - 1,
-      previousChapterContent.value,
-    );
+    try {
+      previousChapterContent.value =
+          await delegate.fetchContent(chapterIndex.value - 1);
+      previousChapterLayout.value = _paginateContent(
+        chapterIndex.value - 1,
+        previousChapterContent.value,
+      );
+    } catch (_) {
+      previousChapterContent.value = '';
+      previousChapterLayout.value = ChapterLayoutResult.empty();
+    }
     previousChapterLoading.value = false;
     if (!isRotating) {
       var flatIndex = pageTurnController.currentIndex;
@@ -595,6 +654,10 @@ class ReaderController {
 
   void turnPage(TapUpDetails details) {
     if (isSelectionMode.value) return;
+    if (error.value.isNotEmpty) {
+      showUiOverlays();
+      return;
+    }
     final screenSize =
         GetIt.instance.get<SourceParserViewModel>().screenSize.value;
     final horizontalTapArea = details.globalPosition.dx / screenSize.width;

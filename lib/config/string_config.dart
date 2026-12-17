@@ -18,6 +18,7 @@ class StringConfig {
   static const destroy = '删除';
   static const destroyAvailableSource = '确定删除这个可用书源吗？';
   static const loadingFailed = '加载失败';
+  static const retry = '重试';
   static const loading = '加载中';
   static const readAloud = '朗读';
   static const cache = '缓存';

@@ -63,7 +63,7 @@ class SourceFormDebugViewModel {
       network,
       duration,
       _debugCredential,
-      source,
+      source.value,
       receiver.sendPort
     ];
     (await sender.first as SendPort).send(messages);

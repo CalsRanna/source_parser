@@ -74,7 +74,7 @@ class _SourceTile extends StatelessWidget {
     var secondaryContainer = colorScheme.secondaryContainer;
     var circleAvatar = CircleAvatar(
       backgroundColor: source.enabled ? null : secondaryContainer,
-      child: Text(source.name.substring(0, 1)),
+      child: Text(source.name.characters.firstOrNull ?? ''),
     );
     return ListTile(
       leading: circleAvatar,

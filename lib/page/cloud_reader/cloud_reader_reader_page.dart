@@ -241,6 +241,7 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
             pageCount: c.pageCount.value,
             controller: c.pageTurnController,
             onLongPress: c.enterSelectionMode,
+            onRetry: c.retry,
             onTapUp: c.turnPage,
             getPageData: c.getPageData,
           );

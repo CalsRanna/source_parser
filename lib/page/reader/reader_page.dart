@@ -10,6 +10,7 @@ import 'package:source_parser/page/reader/image_reader_view.dart';
 import 'package:source_parser/page/reader/reader_cache_indicator_view.dart';
 import 'package:source_parser/page/reader/reader_overlay_view.dart';
 import 'package:source_parser/page/reader/reader_view_model.dart';
+import 'package:source_parser/view_model/layout_view_model.dart';
 
 @RoutePage()
 class ReaderPage extends StatefulWidget {
@@ -24,6 +25,7 @@ class _ReaderPageState extends State<ReaderPage> {
   late final viewModel = GetIt.instance.get<ReaderViewModel>(
     param1: widget.book,
   );
+  final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +59,7 @@ class _ReaderPageState extends State<ReaderPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      layoutViewModel.initSignals();
       viewModel.initSignals();
       viewModel.controller.hideUiOverlays();
     });
@@ -123,6 +126,7 @@ class _ReaderPageState extends State<ReaderPage> {
               pageCount: c.pageCount.value,
               controller: c.pageTurnController,
               onLongPress: c.enterSelectionMode,
+              onRetry: c.retry,
               onTapUp: c.turnPage,
               getPageData: c.getPageData,
             );

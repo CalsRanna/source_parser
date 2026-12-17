@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -5,109 +7,57 @@ import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/component/reader/reader_overlay_dark_mode_slot.dart';
 import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/model/book_entity.dart';
+import 'package:source_parser/model/information_entity.dart';
 import 'package:source_parser/page/reader/reader_cache_sheet_view.dart';
 import 'package:source_parser/page/reader/reader_overlay_cache_slot.dart';
-import 'package:source_parser/router/router.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/schema/layout.dart';
 import 'package:source_parser/util/dialog_util.dart';
 import 'package:source_parser/view_model/layout_view_model.dart';
 
-abstract class ReaderOverlayBaseSlot extends StatelessWidget {
-  final BookEntity book;
-  final void Function({int? count})? onTap;
-  final String slot;
-
-  const ReaderOverlayBaseSlot({
-    super.key,
-    required this.book,
-    this.onTap,
-    required this.slot,
-  });
-
-  void handleTap(BuildContext context) {
-    if (slot == LayoutSlot.audio.name) _showMessage(context);
-    if (slot == LayoutSlot.cache.name) _showCacheSheet(context);
-    if (slot == LayoutSlot.catalogue.name) onTap?.call();
-    if (slot == LayoutSlot.darkMode.name) onTap?.call();
-    if (slot == LayoutSlot.forceRefresh.name) onTap?.call();
-    if (slot == LayoutSlot.information.name) _navigateBookInformation(context);
-    if (slot == LayoutSlot.nextChapter.name) onTap?.call();
-    if (slot == LayoutSlot.previousChapter.name) onTap?.call();
-    if (slot == LayoutSlot.source.name) _navigateAvailableSource(context);
-    if (slot == LayoutSlot.theme.name) _navigateReaderTheme(context);
-    if (slot == LayoutSlot.replacement.name) _navigateReplacementPage(context);
+LayoutSlot? _resolveSlot(String slot) {
+  for (final value in LayoutSlot.values) {
+    if (value.name == slot) return value;
   }
+  return null;
+}
 
-  void _downloadChapter(int count) {
-    onTap?.call(count: count);
-  }
+IconData _iconForSlot(String slot) {
+  final layoutSlot = _resolveSlot(slot);
+  if (layoutSlot == null) return HugeIcons.strokeRoundedMoreVertical;
+  return switch (layoutSlot) {
+    LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
+    LayoutSlot.cache => HugeIcons.strokeRoundedDownload04,
+    LayoutSlot.catalogue => HugeIcons.strokeRoundedMenu01,
+    LayoutSlot.darkMode => HugeIcons.strokeRoundedMoon02,
+    LayoutSlot.forceRefresh => HugeIcons.strokeRoundedRefresh,
+    LayoutSlot.information => HugeIcons.strokeRoundedBook01,
+    LayoutSlot.more => HugeIcons.strokeRoundedMoreVertical,
+    LayoutSlot.nextChapter => HugeIcons.strokeRoundedNext,
+    LayoutSlot.previousChapter => HugeIcons.strokeRoundedPrevious,
+    LayoutSlot.source => HugeIcons.strokeRoundedExchange01,
+    LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
+    LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
+  };
+}
 
-  String _getButtonLabel() {
-    var values = LayoutSlot.values;
-    var layoutSlot = values.firstWhere((value) => value.name == slot);
-    return switch (layoutSlot) {
-      LayoutSlot.audio => StringConfig.readAloud,
-      LayoutSlot.cache => StringConfig.cache,
-      LayoutSlot.catalogue => StringConfig.catalogue,
-      LayoutSlot.darkMode => StringConfig.darkMode,
-      LayoutSlot.forceRefresh => StringConfig.forceRefresh,
-      LayoutSlot.information => StringConfig.information,
-      LayoutSlot.more => StringConfig.more,
-      LayoutSlot.nextChapter => StringConfig.nextChapter,
-      LayoutSlot.previousChapter => StringConfig.previousChapter,
-      LayoutSlot.source => StringConfig.changeSource,
-      LayoutSlot.theme => StringConfig.theme,
-      LayoutSlot.replacement => StringConfig.replacement,
-    };
-  }
-
-  IconData _getIconData() {
-    var values = LayoutSlot.values;
-    var layoutSlot = values.firstWhere((value) => value.name == slot);
-    return switch (layoutSlot) {
-      LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
-      LayoutSlot.cache => HugeIcons.strokeRoundedDownload04,
-      LayoutSlot.catalogue => HugeIcons.strokeRoundedMenu01,
-      LayoutSlot.darkMode => HugeIcons.strokeRoundedMoon02,
-      LayoutSlot.forceRefresh => HugeIcons.strokeRoundedRefresh,
-      LayoutSlot.information => HugeIcons.strokeRoundedBook01,
-      LayoutSlot.more => HugeIcons.strokeRoundedMoreVertical,
-      LayoutSlot.nextChapter => HugeIcons.strokeRoundedNext,
-      LayoutSlot.previousChapter => HugeIcons.strokeRoundedPrevious,
-      LayoutSlot.source => HugeIcons.strokeRoundedExchange01,
-      LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
-      LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
-    };
-  }
-
-  void _navigateAvailableSource(BuildContext context) {
-    // AvailableSourceListRoute().push(context);
-  }
-
-  void _navigateBookInformation(BuildContext context) {
-    // InformationRoute().push(context);
-  }
-
-  void _navigateReaderTheme(BuildContext context) {
-    ReaderThemeRoute().push(context);
-  }
-
-  void _navigateReplacementPage(BuildContext context) {
-    ReaderReplacementRoute(book: book).push(context);
-  }
-
-  void _showCacheSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => ReaderCacheSheet(onCached: _downloadChapter),
-      showDragHandle: true,
-    );
-  }
-
-  void _showMessage(BuildContext context) {
-    DialogUtil.snackBar(StringConfig.developing);
-  }
+String _labelForSlot(String slot) {
+  final layoutSlot = _resolveSlot(slot);
+  if (layoutSlot == null) return slot;
+  return switch (layoutSlot) {
+    LayoutSlot.audio => StringConfig.readAloud,
+    LayoutSlot.cache => StringConfig.cache,
+    LayoutSlot.catalogue => StringConfig.catalogue,
+    LayoutSlot.darkMode => StringConfig.darkMode,
+    LayoutSlot.forceRefresh => StringConfig.forceRefresh,
+    LayoutSlot.information => StringConfig.information,
+    LayoutSlot.more => StringConfig.more,
+    LayoutSlot.nextChapter => StringConfig.nextChapter,
+    LayoutSlot.previousChapter => StringConfig.previousChapter,
+    LayoutSlot.source => StringConfig.changeSource,
+    LayoutSlot.theme => StringConfig.theme,
+    LayoutSlot.replacement => StringConfig.replacement,
+  };
 }
 
 class ReaderOverlayView extends StatelessWidget {
@@ -149,60 +99,105 @@ class ReaderOverlayView extends StatelessWidget {
         child: SizedBox(height: double.infinity, width: double.infinity),
       );
       return Scaffold(
-        appBar: _buildAppBar(layout),
+        appBar: _buildAppBar(context, layout),
         backgroundColor: Colors.transparent,
         body: barrier,
-        bottomNavigationBar: _buildBottomBar(layout),
-        floatingActionButton: _buildFloatingButton(layout),
+        bottomNavigationBar: _buildBottomBar(context, layout),
+        floatingActionButton: _buildFloatingButton(context, layout),
         floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
       );
     });
   }
 
-  void handleTap(String slot, {int? count}) {
-    if (slot == LayoutSlot.cache.name && count != null) {
-      return onCached?.call(count);
+  void handleTap(
+    BuildContext context,
+    String slot, {
+    int? count,
+  }) {
+    final layoutSlot = _resolveSlot(slot);
+    switch (layoutSlot) {
+      case LayoutSlot.audio:
+        DialogUtil.snackBar(StringConfig.developing);
+      case LayoutSlot.cache:
+        _showCacheSheet(context);
+      case LayoutSlot.catalogue:
+        onCatalogue?.call();
+      case LayoutSlot.darkMode:
+        onDarkMode?.call();
+      case LayoutSlot.forceRefresh:
+        onRefresh?.call();
+      case LayoutSlot.information:
+        _navigateBookInformation(context);
+      case LayoutSlot.nextChapter:
+        onNext?.call();
+      case LayoutSlot.previousChapter:
+        onPrevious?.call();
+      case LayoutSlot.source:
+        onAvailableSource?.call();
+      case LayoutSlot.theme:
+        unawaited(ReaderThemeRoute().push(context));
+      case LayoutSlot.replacement:
+        onReplacement?.call();
+      case LayoutSlot.more:
+      case null:
+        break;
     }
-    if (slot == LayoutSlot.catalogue.name) return onCatalogue?.call();
-    if (slot == LayoutSlot.forceRefresh.name) return onRefresh?.call();
-    if (slot == LayoutSlot.nextChapter.name) return onNext?.call();
-    if (slot == LayoutSlot.previousChapter.name) return onPrevious?.call();
-    if (slot == LayoutSlot.source.name) return onAvailableSource?.call();
-    if (slot == LayoutSlot.darkMode.name) return onDarkMode?.call();
-    if (slot == LayoutSlot.cache.name) return onCached?.call(count ?? 0);
   }
 
-  AppBar _buildAppBar(Layout layout) {
+  void _navigateBookInformation(BuildContext context) {
+    final information = InformationEntity(
+      book: book,
+      chapters: [],
+      availableSources: [],
+      covers: [],
+    );
+    InformationRoute(information: information).push(context);
+  }
+
+  void _showCacheSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => ReaderCacheSheet(
+        onCached: (count) => onCached?.call(count),
+      ),
+      showDragHandle: true,
+    );
+  }
+
+  AppBar _buildAppBar(BuildContext context, Layout layout) {
     return AppBar(
-      actions: [_buildSlot(layout.slot0), _buildSlot(layout.slot1)],
+      actions: [
+        _buildSlot(context, layout, layout.slot0),
+        _buildSlot(context, layout, layout.slot1),
+      ],
       title: Text(book.name),
     );
   }
 
-  Widget _buildBottomBar(Layout layout) {
+  Widget _buildBottomBar(BuildContext context, Layout layout) {
     var children = [
-      _buildSlot(layout.slot2),
-      _buildSlot(layout.slot3),
-      _buildSlot(layout.slot4),
-      _buildSlot(layout.slot5)
+      _buildSlot(context, layout, layout.slot2),
+      _buildSlot(context, layout, layout.slot3),
+      _buildSlot(context, layout, layout.slot4),
+      _buildSlot(context, layout, layout.slot5),
     ];
     return BottomAppBar(child: Row(children: children));
   }
 
-  Widget _buildFloatingButton(Layout layout) {
+  Widget _buildFloatingButton(BuildContext context, Layout layout) {
+    if (layout.slot6.isEmpty) return const SizedBox();
     return FloatingActionButton(
-      onPressed: ({int? count}) => handleTap(layout.slot6, count: count),
-      child: Icon(_getIconData(layout.slot6)),
+      onPressed: () => handleTap(context, layout.slot6),
+      child: Icon(_iconForSlot(layout.slot6)),
     );
   }
 
-  Widget _buildSlot(String slot) {
+  Widget _buildSlot(BuildContext context, Layout layout, String slot) {
     if (slot.isEmpty) return const SizedBox();
     if (slot == LayoutSlot.more.name) {
       return _OverlayMoreSlot(
-        book: book,
-        onTap: (slot, {int? count}) => handleTap(slot, count: count),
-        slot: slot,
+        layout: layout,
+        onSelected: (slot) => handleTap(context, slot),
       );
     }
     if (slot == LayoutSlot.darkMode.name) {
@@ -215,49 +210,28 @@ class ReaderOverlayView extends StatelessWidget {
       return ReaderOverlayCacheSlot(onTap: onCached);
     }
     return IconButton(
-      onPressed: ({int? count}) => handleTap(slot, count: count),
-      icon: Icon(_getIconData(slot)),
+      onPressed: () => handleTap(context, slot),
+      icon: Icon(_iconForSlot(slot)),
     );
-  }
-
-  IconData _getIconData(String slot) {
-    var values = LayoutSlot.values;
-    var layoutSlot = values.firstWhere((value) => value.name == slot);
-    return switch (layoutSlot) {
-      LayoutSlot.audio => HugeIcons.strokeRoundedHeadphones,
-      LayoutSlot.cache => HugeIcons.strokeRoundedDownload04,
-      LayoutSlot.catalogue => HugeIcons.strokeRoundedMenu01,
-      LayoutSlot.darkMode => HugeIcons.strokeRoundedMoon02,
-      LayoutSlot.forceRefresh => HugeIcons.strokeRoundedRefresh,
-      LayoutSlot.information => HugeIcons.strokeRoundedBook01,
-      LayoutSlot.more => HugeIcons.strokeRoundedMoreVertical,
-      LayoutSlot.nextChapter => HugeIcons.strokeRoundedNext,
-      LayoutSlot.previousChapter => HugeIcons.strokeRoundedPrevious,
-      LayoutSlot.source => HugeIcons.strokeRoundedExchange01,
-      LayoutSlot.theme => HugeIcons.strokeRoundedTextFont,
-      LayoutSlot.replacement => HugeIcons.strokeRoundedSearchReplace,
-    };
   }
 }
 
 class _OverlayMoreSlot extends StatelessWidget {
-  final BookEntity book;
-  final void Function(String slot, {int? count})? onTap;
-  final String slot;
-  const _OverlayMoreSlot({required this.book, this.onTap, required this.slot});
+  final Layout layout;
+  final void Function(String slot) onSelected;
+  const _OverlayMoreSlot({
+    required this.layout,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final layoutViewModel = GetIt.instance.get<LayoutViewModel>();
-    return Watch((context) {
-      var layout = layoutViewModel.layout.value;
-      return MenuAnchor(
-        alignmentOffset: Offset(0, 28),
-        builder: (_, controller, __) => _builder(controller),
-        menuChildren: _buildMenuChildren(layout),
-        style: MenuStyle(alignment: Alignment.topLeft),
-      );
-    });
+    return MenuAnchor(
+      alignmentOffset: Offset(0, 28),
+      builder: (_, controller, __) => _builder(controller),
+      menuChildren: _buildMenuChildren(),
+      style: MenuStyle(alignment: Alignment.topLeft),
+    );
   }
 
   Widget _builder(MenuController controller) {
@@ -267,12 +241,9 @@ class _OverlayMoreSlot extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildMenuChildren(Layout? layout) {
-    if (layout == null) return [];
+  List<Widget> _buildMenuChildren() {
     // Ignore `more` itself
-    var slots = LayoutSlot.values.where((value) => value != LayoutSlot.more);
-    var values = slots.map((value) => value.name);
-    var usedValues = {
+    final usedValues = {
       layout.slot0,
       layout.slot1,
       layout.slot2,
@@ -281,12 +252,16 @@ class _OverlayMoreSlot extends StatelessWidget {
       layout.slot5,
       layout.slot6,
     };
-    var remainingValues = values.toSet().difference(usedValues);
+    final remainingValues = LayoutSlot.values
+        .where((value) => value != LayoutSlot.more)
+        .map((value) => value.name)
+        .where((name) => !usedValues.contains(name))
+        .toList();
     return remainingValues.map((value) {
-      return _OverlayMoreSlotItem(
-        book: book,
-        onTap: ({int? count}) => onTap?.call(value, count: count),
-        slot: value,
+      return MenuItemButton(
+        leadingIcon: Icon(_iconForSlot(value)),
+        onPressed: () => onSelected(value),
+        child: Text(_labelForSlot(value)),
       );
     }).toList();
   }
@@ -294,23 +269,5 @@ class _OverlayMoreSlot extends StatelessWidget {
   void _toggleMenu(MenuController controller) {
     if (controller.isOpen) return controller.close();
     controller.open();
-  }
-}
-
-class _OverlayMoreSlotItem extends ReaderOverlayBaseSlot {
-  const _OverlayMoreSlotItem({
-    required super.book,
-    required super.onTap,
-    required super.slot,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return MenuItemButton(
-      leadingIcon: Icon(_getIconData()),
-      // current context will be disposed while trigger the onPressed callback
-      onPressed: () => handleTap(globalKey.currentContext!),
-      child: Text(_getButtonLabel()),
-    );
   }
 }

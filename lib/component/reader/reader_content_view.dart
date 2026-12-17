@@ -16,6 +16,7 @@ class ReaderContentView extends StatelessWidget {
   final bool selectionEnabled;
   final ReaderRenderConfig renderConfig;
   final String? errorText;
+  final VoidCallback? onRetry;
 
   const ReaderContentView({
     super.key,
@@ -27,12 +28,14 @@ class ReaderContentView extends StatelessWidget {
     required this.renderConfig,
     this.selectionEnabled = false,
   })  : isLoading = false,
-        errorText = null;
+        errorText = null,
+        onRetry = null;
 
   const ReaderContentView.error({
     super.key,
     required this.renderConfig,
     required this.errorText,
+    this.onRetry,
   })  : battery = null,
         contentText = '',
         headerText = StringConfig.loadingFailed,
@@ -51,7 +54,8 @@ class ReaderContentView extends StatelessWidget {
         isLoading = true,
         isFirstPage = false,
         selectionEnabled = false,
-        errorText = null;
+        errorText = null,
+        onRetry = null;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +106,7 @@ class ReaderContentView extends StatelessWidget {
       isFirstPage: isFirstPage,
       selectionEnabled: selectionEnabled,
       errorMessage: errorText,
+      onRetry: onRetry,
     );
     var footer = _Footer(
       battery: battery,
@@ -173,6 +178,7 @@ class _Content extends StatelessWidget {
   final bool isLoading;
   final bool selectionEnabled;
   final String? errorMessage;
+  final VoidCallback? onRetry;
 
   const _Content({
     required this.content,
@@ -182,6 +188,7 @@ class _Content extends StatelessWidget {
     required this.isLoading,
     required this.selectionEnabled,
     this.errorMessage,
+    this.onRetry,
   });
 
   @override
@@ -205,7 +212,21 @@ class _Content extends StatelessWidget {
         textScaler: renderConfig.textScaler,
         textWidthBasis: renderConfig.textWidthBasis,
       );
-      return Center(child: text);
+      if (onRetry == null) return Center(child: text);
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            text,
+            const SizedBox(height: 16),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text(StringConfig.retry),
+            ),
+          ],
+        ),
+      );
     }
 
     if (content.isEmpty) {

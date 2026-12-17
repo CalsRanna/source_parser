@@ -17,6 +17,7 @@ class ReaderView extends StatelessWidget {
   final int pageCount;
   final PageTurnController controller;
   final VoidCallback onLongPress;
+  final VoidCallback? onRetry;
   final void Function(TapUpDetails) onTapUp;
   final ({
     String content,
@@ -39,6 +40,7 @@ class ReaderView extends StatelessWidget {
     required this.pageCount,
     required this.controller,
     required this.onLongPress,
+    this.onRetry,
     required this.onTapUp,
     required this.getPageData,
   });
@@ -50,11 +52,10 @@ class ReaderView extends StatelessWidget {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: onTapUp,
-        child: IgnorePointer(
-          child: ReaderContentView.error(
-            errorText: errorText!,
-            renderConfig: renderConfig,
-          ),
+        child: ReaderContentView.error(
+          errorText: errorText!,
+          renderConfig: renderConfig,
+          onRetry: onRetry,
         ),
       );
     }
