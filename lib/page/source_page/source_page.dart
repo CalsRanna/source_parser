@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/source_page/source_view_model.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/source_page/source_view_model.dart';
 
 @RoutePage()
 class SourcePage extends StatefulWidget {

@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 /// 为书源表增加引擎类型与 Legado 原始书源 JSON 字段。
 class Migration202612170000 {

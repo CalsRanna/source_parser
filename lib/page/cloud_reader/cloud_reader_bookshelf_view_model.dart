@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/cloud_available_source_service.dart';
-import 'package:source_parser/database/cloud_book_service.dart';
-import 'package:source_parser/database/cloud_chapter_service.dart';
-import 'package:source_parser/model/cloud_book_entity.dart';
-import 'package:source_parser/model/cloud_chapter_entity.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/util/cache_network.dart';
-import 'package:source_parser/util/logger.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/database/cloud_available_source_service.dart';
+import 'package:wick/database/cloud_book_service.dart';
+import 'package:wick/database/cloud_chapter_service.dart';
+import 'package:wick/model/cloud_book_entity.dart';
+import 'package:wick/model/cloud_chapter_entity.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/cache_network.dart';
+import 'package:wick/util/logger.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class CloudReaderBookshelfViewModel {
   final books = signal<List<CloudBookEntity>>([]);

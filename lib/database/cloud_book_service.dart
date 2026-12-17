@@ -1,7 +1,7 @@
 import 'dart:isolate';
 
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/cloud_book_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/cloud_book_entity.dart';
 
 Future<void> _deleteBooksInIsolate(
   String dbPath,

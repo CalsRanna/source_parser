@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/login/legado_login_manager.dart';
-import 'package:source_parser/legado/model/book_source.dart';
-import 'package:source_parser/legado/source_codec.dart';
-import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
-import 'package:source_parser/page/source_form_page.dart/source_login_page.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/login/legado_login_manager.dart';
+import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:wick_engine/legado/source_codec.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
+import 'package:wick/page/source_form_page.dart/source_login_page.dart';
 
 import 'quickjs_test_helper.dart';
 

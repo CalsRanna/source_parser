@@ -4,16 +4,16 @@ import 'package:laconic/laconic.dart';
 import 'package:laconic_sqlite/laconic_sqlite.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:source_parser/database/migration/migration_202504241012.dart';
-import 'package:source_parser/database/migration/migration_202506041550.dart';
-import 'package:source_parser/database/migration/migration_202506111919.dart';
-import 'package:source_parser/database/migration/migration_202508060112.dart';
-import 'package:source_parser/database/migration/migration_202602231200.dart';
-import 'package:source_parser/database/migration/migration_202602240100.dart';
-import 'package:source_parser/database/migration/migration_202612170000.dart';
-import 'package:source_parser/database/migration/migration_202612180000.dart';
-import 'package:source_parser/database/migration/migration_202612190000.dart';
-import 'package:source_parser/util/logger.dart';
+import 'package:wick/database/migration/migration_202504241012.dart';
+import 'package:wick/database/migration/migration_202506041550.dart';
+import 'package:wick/database/migration/migration_202506111919.dart';
+import 'package:wick/database/migration/migration_202508060112.dart';
+import 'package:wick/database/migration/migration_202602231200.dart';
+import 'package:wick/database/migration/migration_202602240100.dart';
+import 'package:wick/database/migration/migration_202612170000.dart';
+import 'package:wick/database/migration/migration_202612180000.dart';
+import 'package:wick/database/migration/migration_202612190000.dart';
+import 'package:wick/util/logger.dart';
 
 /// Open a short-lived Laconic connection for use inside an isolate.
 Laconic openLaconic(String dbPath) {

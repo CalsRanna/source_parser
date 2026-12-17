@@ -1,7 +1,7 @@
 import 'dart:isolate';
 
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/cloud_available_source_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/cloud_available_source_entity.dart';
 
 Future<void> _deleteSourcesInIsolate(
   String dbPath,

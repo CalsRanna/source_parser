@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/replacement_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/replacement_entity.dart';
 
 class ReplacementService {
   final _table = 'replacements';

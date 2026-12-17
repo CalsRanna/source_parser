@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/schema/theme.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/schema/theme.dart';
 
 class ThemeService {
   Future<void> addTheme(Theme theme) async {

@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/cover_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/cover_entity.dart';
 
 class CoverService {
   Future<void> addCover(CoverEntity cover) async {

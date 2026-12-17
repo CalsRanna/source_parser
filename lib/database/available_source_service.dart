@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/available_source_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/available_source_entity.dart';
 
 class AvailableSourceService {
   Future<void> addAvailableSource(AvailableSourceEntity availableSource) async {

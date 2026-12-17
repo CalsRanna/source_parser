@@ -6,14 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/reader/layout/reader_layout_config.dart';
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/component/reader/reader_content_view.dart';
-import 'package:source_parser/page/reader_theme/reader_theme_editor_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/schema/theme.dart' as schema;
-import 'package:source_parser/util/splitter.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/component/reader/layout/reader_layout_config.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/component/reader/reader_content_view.dart';
+import 'package:wick/page/reader_theme/reader_theme_editor_view_model.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/schema/theme.dart' as schema;
+import 'package:wick/util/splitter.dart';
+import 'package:wick/util/string_extension.dart';
 
 class LoremIpsum {
   static const int startCode = 0x4E00; // 中文汉字的起始码位

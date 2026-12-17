@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/reader_state.dart';
-import 'package:source_parser/view_model/app_theme_view_model.dart';
+import 'package:wick/model/reader_state.dart';
+import 'package:wick/view_model/app_theme_view_model.dart';
 
 class ReaderHelperViewModel {
   final mediaQueryData = signal<MediaQueryData>(MediaQueryData());

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/legado/source_codec.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick_engine/legado/source_codec.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/dialog_util.dart';
 
 class SourceFormViewModel {
   final source = signal(SourceEntity());

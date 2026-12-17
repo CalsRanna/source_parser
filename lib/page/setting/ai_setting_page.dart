@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:source_parser/config/config.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/config/config.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 @RoutePage()
 class AiSettingPage extends StatefulWidget {

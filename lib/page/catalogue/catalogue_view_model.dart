@@ -1,17 +1,17 @@
 import 'package:flutter/widgets.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/component/catalogue_list_view.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/database/chapter_service.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/schema/source.dart' as schema;
-import 'package:source_parser/util/chapter_cache.dart';
-import 'package:source_parser/util/parser.dart' show Parser;
+import 'package:wick/component/catalogue_list_view.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/database/chapter_service.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/legado/flow/legado_entity_mapper.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/schema/source.dart' as schema;
+import 'package:wick/util/chapter_cache.dart';
+import 'package:wick/util/parser.dart' show Parser;
 
 class CatalogueViewModel {
   final book = signal(BookEntity());

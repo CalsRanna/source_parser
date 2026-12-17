@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/router/router.gr.dart';
+import 'package:wick/router/router.gr.dart';
 
 class SearchButton extends StatelessWidget {
   const SearchButton({super.key});

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:source_parser/model/cloud_book_entity.dart';
-import 'package:source_parser/model/cloud_chapter_entity.dart';
-import 'package:source_parser/model/cloud_explore_entity.dart';
-import 'package:source_parser/model/cloud_search_book_entity.dart';
-import 'package:source_parser/util/cache_network.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/model/cloud_book_entity.dart';
+import 'package:wick/model/cloud_chapter_entity.dart';
+import 'package:wick/model/cloud_explore_entity.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
+import 'package:wick/util/cache_network.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class CloudReaderApiClient {
   static final CloudReaderApiClient _instance = CloudReaderApiClient._();

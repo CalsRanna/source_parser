@@ -2,11 +2,11 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/component/information_list_view.dart';
-import 'package:source_parser/model/cloud_search_book_entity.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_search_view_model.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/component/information_list_view.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_search_view_model.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/dialog_util.dart';
 
 @RoutePage()
 class CloudReaderBookInfoPage extends StatelessWidget {

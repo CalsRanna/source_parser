@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/schema/layout.dart';
-import 'package:source_parser/view_model/layout_view_model.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/schema/layout.dart';
+import 'package:wick/view_model/layout_view_model.dart';
 
 @RoutePage()
 class ReaderLayoutPage extends StatefulWidget {

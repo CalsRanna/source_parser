@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:source_parser/util/cache_network.dart';
+import 'package:wick/util/cache_network.dart';
 
 /// 章节正文缓存的读写工具。
 ///

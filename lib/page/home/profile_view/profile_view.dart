@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/page/home/profile_view/profile_dark_mode_switch.dart';
-import 'package:source_parser/page/home/profile_view/profile_setting_list_tile.dart';
-import 'package:source_parser/page/home/profile_view/profile_view_model.dart';
-import 'package:source_parser/page/source_parser/source_parser_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
+import 'package:wick/page/home/profile_view/profile_dark_mode_switch.dart';
+import 'package:wick/page/home/profile_view/profile_setting_list_tile.dart';
+import 'package:wick/page/home/profile_view/profile_view_model.dart';
+import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/router/router.gr.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});

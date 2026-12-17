@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/component/reader/layout/chapter_layout_result.dart';
-import 'package:source_parser/component/reader/layout/chapter_paginator.dart';
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
+import 'package:wick/component/reader/layout/chapter_layout_result.dart';
+import 'package:wick/component/reader/layout/chapter_paginator.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
 
 /// A utility class that splits text content into pages for rendering in a book reader.
 ///

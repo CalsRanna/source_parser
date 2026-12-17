@@ -1,19 +1,29 @@
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/cover_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/schema/book.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/cover_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/schema/book.dart';
+import 'package:wick_engine/legado/model/chapter.dart';
 
 /// 把 Legado 引擎输出的 [Book] / [ChapterEntity] 映射为应用 UI 与数据库模型。
 class LegadoEntityMapper {
   LegadoEntityMapper._();
 
   static List<ChapterEntity> bindChapters(
-    List<ChapterEntity> chapters,
+    List<LegadoChapter> chapters,
     int bookId,
   ) {
-    return chapters.map((chapter) => chapter.copyWith(bookId: bookId)).toList();
+    return chapters
+        .map(
+          (chapter) => ChapterEntity()
+            ..name = chapter.name
+            ..url = chapter.url
+            ..isVip = chapter.isVip
+            ..isPay = chapter.isPay
+            ..bookId = bookId,
+        )
+        .toList();
   }
 
   static AvailableSourceEntity toAvailableSource(

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/bookshelf_list_view.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/home/bookshelf_view/bookshelf_view_model.dart';
-import 'package:source_parser/page/home/search_button.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/component/bookshelf_list_view.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/home/bookshelf_view/bookshelf_view_model.dart';
+import 'package:wick/page/home/search_button.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/widget/loading.dart';
 
 class BookshelfView extends StatefulWidget {
   const BookshelfView({super.key});

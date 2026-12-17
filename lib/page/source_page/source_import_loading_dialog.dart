@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/widget/loading.dart';
 
 class SourceImportLoadingDialog extends StatelessWidget {
   const SourceImportLoadingDialog({super.key});

@@ -2,7 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/page/developer_page/developer_view_model.dart';
+import 'package:wick/page/developer_page/developer_view_model.dart';
 
 @RoutePage()
 class DeveloperPage extends StatefulWidget {

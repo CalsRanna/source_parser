@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:shelf/shelf.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/local_server_page/controller/controller.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/local_server_page/controller/controller.dart';
 
 class LocalServerSourceController with LocalServerController {
   static LocalServerSourceController? _instance;

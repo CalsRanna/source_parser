@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/cloud_search_book_entity.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_source_view_model.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_source_view_model.dart';
+import 'package:wick/util/dialog_util.dart';
 
 @RoutePage()
 class CloudReaderSourcePage extends StatefulWidget {

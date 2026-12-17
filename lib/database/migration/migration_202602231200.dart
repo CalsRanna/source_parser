@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 class Migration202602231200 {
   static final cloudBooksTable = 'cloud_books';

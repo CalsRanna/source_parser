@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class BookCover extends StatefulWidget {
   final double borderRadius;

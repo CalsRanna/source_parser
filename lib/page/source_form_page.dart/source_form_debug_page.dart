@@ -4,12 +4,12 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/model/debug.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/source_form_page.dart/source_form_debug_view_model.dart';
-import 'package:source_parser/page/source_page/component/rule_group_label.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/model/debug.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/source_form_page.dart/source_form_debug_view_model.dart';
+import 'package:wick/page/source_page/component/rule_group_label.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/string_extension.dart';
 
 @RoutePage()
 class SourceFormDebugPage extends StatefulWidget {

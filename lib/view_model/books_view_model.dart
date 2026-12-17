@@ -1,8 +1,8 @@
 import 'package:lpinyin/lpinyin.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/util/cache_network.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/util/cache_network.dart';
 
 class AppBooksViewModel {
   final books = signal<List<BookEntity>>([]);

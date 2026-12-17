@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:source_parser/legado/model/book_source.dart';
-import 'package:source_parser/legado/net/charset_detector.dart';
+import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:wick_engine/legado/net/charset_detector.dart';
 
 /// 一次回放请求的快照（供测试断言方法、URL、Header 与请求体）。
 class ReplayRequest {

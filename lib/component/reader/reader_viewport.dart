@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/schema/theme.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/schema/theme.dart';
+import 'package:wick/util/string_extension.dart';
 
 class ReaderViewport {
   final Size pageSize;

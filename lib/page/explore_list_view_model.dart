@@ -1,6 +1,6 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/model/explore.dart';
-import 'package:source_parser/schema/book.dart';
+import 'package:wick/model/explore.dart';
+import 'package:wick/schema/book.dart';
 
 /// 发现分类“更多”列表页的视图模型，负责按页加载后续书籍。
 class ExploreListViewModel {

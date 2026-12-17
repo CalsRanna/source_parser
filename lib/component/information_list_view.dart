@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/widget/book_cover.dart';
+import 'package:wick/widget/book_cover.dart';
 
 class InformationListView extends StatelessWidget {
   final String name;

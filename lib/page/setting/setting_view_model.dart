@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
 import 'package:signals/signals_flutter.dart' hide signal;
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
-import 'package:source_parser/page/setting/setting_cache_duration_bottom_sheet.dart';
-import 'package:source_parser/page/setting/setting_clear_cache_dialog.dart';
-import 'package:source_parser/page/setting/setting_max_concurrent_bottom_sheet.dart';
-import 'package:source_parser/page/setting/setting_timeout_bottom_sheet.dart';
-import 'package:source_parser/page/setting/setting_turning_mode_bottom_sheet.dart';
-import 'package:source_parser/util/cache_network.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
+import 'package:wick/page/setting/setting_cache_duration_bottom_sheet.dart';
+import 'package:wick/page/setting/setting_clear_cache_dialog.dart';
+import 'package:wick/page/setting/setting_max_concurrent_bottom_sheet.dart';
+import 'package:wick/page/setting/setting_timeout_bottom_sheet.dart';
+import 'package:wick/page/setting/setting_turning_mode_bottom_sheet.dart';
+import 'package:wick/util/cache_network.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class SettingViewModel {
   final pageTurnMode = signal(PageTurnMode.slide);

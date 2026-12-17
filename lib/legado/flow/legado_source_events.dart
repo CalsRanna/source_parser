@@ -1,8 +1,8 @@
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/source_entity.dart';
 
 /// 把应用内书籍/章节模型转换为 Legado 事件回调所需的绑定，并触发书源事件。
 class LegadoSourceEvents {
@@ -66,7 +66,7 @@ class LegadoSourceEvents {
       }
       try {
         final engine = LegadoSourceEngine.instance;
-        final source = engine.parseEntity(sourceEntity);
+        final source = engine.parse(sourceEntity);
         if (source.coverDecodeJs.trim().isEmpty) continue;
         engine.registerCoverSource(book.cover, source);
       } catch (_) {
@@ -86,7 +86,7 @@ class LegadoSourceEvents {
       final sourceEntity = await SourceService().getBookSource(book.sourceId);
       if (sourceEntity.rawSource.trim().isEmpty) return false;
       final engine = LegadoSourceEngine.instance;
-      final source = engine.parseEntity(sourceEntity);
+      final source = engine.parse(sourceEntity);
       if (source.ruleContent.callBackJs.trim().isEmpty) return false;
       return await engine.dispatchCallbackEvent(
         source,

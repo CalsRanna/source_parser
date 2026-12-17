@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/model/book_entity.dart';
+import 'package:wick/model/book_entity.dart';
 
 class BookshelfRemoveBookDialog extends StatelessWidget {
   final BookEntity book;

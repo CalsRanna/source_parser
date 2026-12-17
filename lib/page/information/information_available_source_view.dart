@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/source_entity.dart';
 
 class InformationAvailableSourceView extends StatelessWidget {
   final List<AvailableSourceEntity> availableSources;

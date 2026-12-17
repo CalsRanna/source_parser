@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/page/reader/reader_cache_sheet_view.dart';
+import 'package:wick/page/reader/reader_cache_sheet_view.dart';
 
 class ReaderOverlayCacheSlot extends StatelessWidget {
   final void Function(int)? onTap;

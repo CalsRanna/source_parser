@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
 
 class SettingTurningModeBottomSheet extends StatelessWidget {
   final PageTurnMode mode;

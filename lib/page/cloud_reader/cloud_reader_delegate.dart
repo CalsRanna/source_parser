@@ -1,14 +1,14 @@
-import 'package:source_parser/component/reader/reader_delegate.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/database/cloud_available_source_service.dart';
-import 'package:source_parser/database/cloud_book_service.dart';
-import 'package:source_parser/database/cloud_chapter_service.dart';
-import 'package:source_parser/model/cloud_available_source_entity.dart';
-import 'package:source_parser/model/cloud_book_entity.dart';
-import 'package:source_parser/model/cloud_chapter_entity.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/util/cache_network.dart';
-import 'package:source_parser/util/logger.dart';
+import 'package:wick/component/reader/reader_delegate.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/database/cloud_available_source_service.dart';
+import 'package:wick/database/cloud_book_service.dart';
+import 'package:wick/database/cloud_chapter_service.dart';
+import 'package:wick/model/cloud_available_source_entity.dart';
+import 'package:wick/model/cloud_book_entity.dart';
+import 'package:wick/model/cloud_chapter_entity.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/cache_network.dart';
+import 'package:wick/util/logger.dart';
 
 class CloudReaderDelegate extends ReaderDelegate {
   CloudBookEntity book;

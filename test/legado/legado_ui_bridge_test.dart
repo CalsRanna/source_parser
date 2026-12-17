@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:source_parser/legado/js/legado_js_host.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/model/book_source.dart';
-import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
+import 'package:wick_engine/legado/js/legado_js_host.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
 
 void main() {
   final engine = LegadoSourceEngine.instance;

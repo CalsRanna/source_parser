@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/cloud_explore_entity.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_explore_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/widget/book_cover.dart';
+import 'package:wick/model/cloud_explore_entity.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_explore_view_model.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/widget/book_cover.dart';
 
 @RoutePage()
 class CloudReaderExplorePage extends StatefulWidget {

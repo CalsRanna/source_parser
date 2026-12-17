@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:source_parser/util/color_extension.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/util/color_extension.dart';
+import 'package:wick/util/string_extension.dart';
 
 @RoutePage()
 class ReaderThemeEditorColorPickerPage extends StatefulWidget {

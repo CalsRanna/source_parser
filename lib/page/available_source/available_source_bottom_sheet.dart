@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/util/dialog_util.dart';
 
 class AvailableSourceBottomSheet extends StatelessWidget {
   final void Function()? onDestroy;

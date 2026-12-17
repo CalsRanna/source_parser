@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick/util/string_extension.dart';
 
 class NoAnimationPageTransitionBuilder extends PageTransitionsBuilder {
   @override

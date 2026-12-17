@@ -1,5 +1,5 @@
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 class DatabaseViewModel {
   final tables = signal(<String>[]);

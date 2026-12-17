@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_search_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_search_view_model.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/dialog_util.dart';
 
 @RoutePage()
 class CloudReaderSearchPage extends StatefulWidget {

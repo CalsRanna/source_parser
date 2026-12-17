@@ -1,4 +1,4 @@
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
 
 class ChapterLayoutResult {
   final String fullText;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/schema/theme.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/schema/theme.dart';
 
 class ReaderLayoutCacheKey {
   final int chapterIndex;

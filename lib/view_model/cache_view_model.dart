@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/schema/book.dart';
-import 'package:source_parser/util/cache_network.dart';
+import 'package:wick/schema/book.dart';
+import 'package:wick/util/cache_network.dart';
 
 class CacheViewModel {
   final progress = signal(0.0);

@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
-import 'package:source_parser/legado/webview/webview_flutter_runner.dart';
+import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
+import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// 打开一个可见的 WebView 页面并等待用户完成操作。

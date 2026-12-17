@@ -3,13 +3,13 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/information_entity.dart';
-import 'package:source_parser/page/explore_list_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/schema/book.dart';
-import 'package:source_parser/view_model/explore_view_model.dart';
-import 'package:source_parser/widget/book_cover.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/information_entity.dart';
+import 'package:wick/page/explore_list_view_model.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/schema/book.dart';
+import 'package:wick/view_model/explore_view_model.dart';
+import 'package:wick/widget/book_cover.dart';
 
 @RoutePage()
 class ExploreListPage extends StatefulWidget {

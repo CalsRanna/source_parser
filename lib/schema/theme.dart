@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/util/color_extension.dart';
+import 'package:wick/util/color_extension.dart';
 
 class Theme {
   int? id;

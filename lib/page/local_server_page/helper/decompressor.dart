@@ -4,7 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:source_parser/util/logger.dart';
+import 'package:wick/util/logger.dart';
 
 class LocalServerDecompressor {
   String site = '';

@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 class Migration202508060112 {
   static final replacementTable = 'replacements';

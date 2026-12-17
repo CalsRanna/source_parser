@@ -1,7 +1,7 @@
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/cover_entity.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/cover_entity.dart';
 
 class ParserSearchResultEntity {
   final AvailableSourceEntity availableSource;

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/component/reader/layout/reader_page_text_builder.dart';
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/schema/theme.dart' as schema;
-import 'package:source_parser/util/string_extension.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/component/reader/layout/reader_page_text_builder.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/schema/theme.dart' as schema;
+import 'package:wick/util/string_extension.dart';
+import 'package:wick/widget/loading.dart';
 
 class ReaderContentView extends StatelessWidget {
   final int? battery;

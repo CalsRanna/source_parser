@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/home/bookshelf_view/bookshelf_remove_book_dialog.dart';
-import 'package:source_parser/widget/book_cover.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/home/bookshelf_view/bookshelf_remove_book_dialog.dart';
+import 'package:wick/widget/book_cover.dart';
 
 class BookshelfBottomSheet extends StatefulWidget {
   final BookEntity book;

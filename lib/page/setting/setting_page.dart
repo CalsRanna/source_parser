@@ -4,9 +4,9 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
-import 'package:source_parser/page/setting/setting_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
+import 'package:wick/page/setting/setting_view_model.dart';
+import 'package:wick/router/router.gr.dart';
 
 @RoutePage()
 class SettingPage extends StatefulWidget {

@@ -1,0 +1,30 @@
+name: wick_engine
+description: Legado (阅读3) book source execution engine for wick.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+resolution: workspace
+
+dependencies:
+  # quickjs_engine 依赖 flutter/foundation，故引擎包需声明 Flutter SDK 依赖。
+  flutter:
+    sdk: flutter
+
+  charset: ^2.0.1
+  crypto: ^3.0.2
+  dio: ^5.0.1
+  html: ^0.15.0
+  image: ^4.5.4
+  json_path: ^0.7.4
+  path: ^1.8.3
+  pointycastle: ^3.9.1
+  quickjs_engine: ^0.2.0
+  xpath_selector: ^3.0.1
+  xpath_selector_html_parser: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

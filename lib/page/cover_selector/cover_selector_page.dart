@@ -3,10 +3,10 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/cover_selector/cover_selector_view_model.dart';
-import 'package:source_parser/widget/book_cover.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/cover_selector/cover_selector_view_model.dart';
+import 'package:wick/widget/book_cover.dart';
+import 'package:wick/widget/loading.dart';
 
 @RoutePage()
 class CoverSelectorPage extends StatefulWidget {

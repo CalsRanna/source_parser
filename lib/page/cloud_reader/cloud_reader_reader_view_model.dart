@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/component/reader/reader_controller.dart';
-import 'package:source_parser/model/cloud_book_entity.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_delegate.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/component/reader/reader_controller.dart';
+import 'package:wick/model/cloud_book_entity.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_delegate.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/dialog_util.dart';
 
 class CloudReaderReaderViewModel {
   final CloudBookEntity book;

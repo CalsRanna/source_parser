@@ -1,8 +1,8 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/cloud_available_source_service.dart';
-import 'package:source_parser/model/cloud_available_source_entity.dart';
-import 'package:source_parser/model/cloud_search_book_entity.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
+import 'package:wick/database/cloud_available_source_service.dart';
+import 'package:wick/model/cloud_available_source_entity.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
 
 class CloudReaderSourceViewModel {
   final sources = signal<List<CloudSearchBookEntity>>([]);

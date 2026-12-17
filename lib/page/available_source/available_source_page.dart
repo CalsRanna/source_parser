@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/available_source/available_source_view_model.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/available_source/available_source_view_model.dart';
 
 @RoutePage()
 class AvailableSourcePage extends StatefulWidget {

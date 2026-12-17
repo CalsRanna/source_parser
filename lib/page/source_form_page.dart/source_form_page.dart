@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/login/legado_login_manager.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/source_form_page.dart/source_form_view_model.dart';
-import 'package:source_parser/page/source_form_page.dart/source_login_page.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/login/legado_login_manager.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/source_form_page.dart/source_form_view_model.dart';
+import 'package:wick/page/source_form_page.dart/source_login_page.dart';
 
 @RoutePage()
 class SourceFormPage extends StatefulWidget {
@@ -105,7 +105,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
     final source = viewModel.source.value;
     bool hasLogin = false;
     try {
-      final legadoSource = LegadoSourceEngine.instance.parseEntity(source);
+      final legadoSource = LegadoSourceEngine.instance.parse(source);
       hasLogin =
           LegadoLoginManager().modeFor(legadoSource) != LegadoLoginMode.none;
     } catch (_) {

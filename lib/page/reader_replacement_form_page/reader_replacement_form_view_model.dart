@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/model/replacement_entity.dart';
-import 'package:source_parser/router/router.gr.dart';
+import 'package:wick/model/replacement_entity.dart';
+import 'package:wick/router/router.gr.dart';
 
 class ReaderReplacementFormViewModel {
   final from = signal<String>('');

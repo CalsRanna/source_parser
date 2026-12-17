@@ -5,13 +5,13 @@ import 'package:network_info_plus/network_info_plus.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart';
 import 'package:shelf_router/shelf_router.dart';
-import 'package:source_parser/page/local_server_page/controller/source_controller.dart';
-import 'package:source_parser/page/local_server_page/controller/static_controller.dart';
-import 'package:source_parser/page/local_server_page/helper/decompressor.dart';
-import 'package:source_parser/page/local_server_page/middleware/cors_middleware.dart';
-import 'package:source_parser/page/local_server_page/middleware/log_middleware.dart';
-import 'package:source_parser/util/dialog_util.dart';
-import 'package:source_parser/util/logger.dart';
+import 'package:wick/page/local_server_page/controller/source_controller.dart';
+import 'package:wick/page/local_server_page/controller/static_controller.dart';
+import 'package:wick/page/local_server_page/helper/decompressor.dart';
+import 'package:wick/page/local_server_page/middleware/cors_middleware.dart';
+import 'package:wick/page/local_server_page/middleware/log_middleware.dart';
+import 'package:wick/util/dialog_util.dart';
+import 'package:wick/util/logger.dart';
 
 class LocalSourceViewModel {
   static const int _port = 8080;

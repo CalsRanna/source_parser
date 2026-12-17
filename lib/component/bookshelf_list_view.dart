@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/widget/book_cover.dart';
+import 'package:wick/widget/book_cover.dart';
 
 class BookshelfListView extends StatelessWidget {
   final int itemCount;

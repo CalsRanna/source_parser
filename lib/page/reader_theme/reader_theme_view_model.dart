@@ -1,6 +1,6 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/theme_service.dart';
-import 'package:source_parser/schema/theme.dart';
+import 'package:wick/database/theme_service.dart';
+import 'package:wick/schema/theme.dart';
 
 class ReaderThemeViewModel {
   final themes = signal<List<Theme>>([]);

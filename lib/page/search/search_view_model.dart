@@ -2,18 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
-import 'package:source_parser/legado/flow/legado_source_events.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/model/information_entity.dart';
-import 'package:source_parser/model/search_result_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/schema/source.dart' as schema;
-import 'package:source_parser/util/logger.dart';
-import 'package:source_parser/util/semaphore.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/legado/flow/legado_entity_mapper.dart';
+import 'package:wick/legado/flow/legado_source_events.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick/model/information_entity.dart';
+import 'package:wick/model/search_result_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/schema/source.dart' as schema;
+import 'package:wick/util/logger.dart';
+import 'package:wick/util/semaphore.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class SearchViewModel {
   final controller = TextEditingController();

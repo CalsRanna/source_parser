@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
+import 'package:wick_engine/legado/webview/legado_web_view_runner.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// 从 WebView 当前页面读取 `document.cookie`。

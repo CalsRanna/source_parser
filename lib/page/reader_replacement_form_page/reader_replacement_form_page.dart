@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/page/reader_replacement_form_page/reader_replacement_form_view_model.dart';
+import 'package:wick/page/reader_replacement_form_page/reader_replacement_form_view_model.dart';
 
 @RoutePage()
 class ReaderReplacementFormPage extends StatefulWidget {

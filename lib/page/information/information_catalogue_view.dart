@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/widget/loading.dart';
 
 class InformationCatalogueView extends StatelessWidget {
   final BookEntity book;

@@ -1,7 +1,7 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/model/cloud_explore_entity.dart';
-import 'package:source_parser/model/cloud_search_book_entity.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
+import 'package:wick/model/cloud_explore_entity.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
 
 class CloudReaderExploreViewModel {
   final sources = signal<List<CloudExploreSource>>([]);

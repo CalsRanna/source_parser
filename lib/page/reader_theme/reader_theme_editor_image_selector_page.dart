@@ -1,6 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:source_parser/config/string_config.dart';
+import 'package:wick/config/string_config.dart';
 
 @RoutePage()
 class ReaderThemeEditorImageSelectorPage extends StatelessWidget {

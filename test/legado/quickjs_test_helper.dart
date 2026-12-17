@@ -33,8 +33,8 @@ void ensureQuickJsLibrary() {
 }
 
 File? _locateLibrary(String libName) {
-  final configFile = File(p.join('.dart_tool', 'package_config.json'));
-  if (!configFile.existsSync()) return null;
+  final configFile = _findPackageConfig();
+  if (configFile == null) return null;
   try {
     final config = jsonDecode(configFile.readAsStringSync());
     if (config is! Map) return null;
@@ -65,4 +65,16 @@ File? _locateLibrary(String libName) {
     // 找不到时由运行时回退。
   }
   return null;
+}
+
+
+File? _findPackageConfig() {
+  var dir = Directory.current.absolute;
+  while (true) {
+    final candidate = File(p.join(dir.path, '.dart_tool', 'package_config.json'));
+    if (candidate.existsSync()) return candidate;
+    final parent = dir.parent;
+    if (parent.path == dir.path) return null;
+    dir = parent;
+  }
 }

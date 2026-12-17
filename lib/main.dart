@@ -3,15 +3,15 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:get_it/get_it.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/di.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
-import 'package:source_parser/legado/webview/legado_web_view_page.dart';
-import 'package:source_parser/legado/webview/webview_flutter_runner.dart';
-import 'package:source_parser/page/source_parser/source_parser.dart';
-import 'package:source_parser/router/router.dart';
-import 'package:source_parser/view_model/app_theme_view_model.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/di.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
+import 'package:wick/legado/webview/legado_web_view_page.dart';
+import 'package:wick/legado/webview/webview_flutter_runner.dart';
+import 'package:wick/page/source_parser/source_parser.dart';
+import 'package:wick/router/router.dart';
+import 'package:wick/view_model/app_theme_view_model.dart';
 
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();

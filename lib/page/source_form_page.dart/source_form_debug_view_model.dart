@@ -1,7 +1,7 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/model/debug.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/util/parser.dart' show Parser;
+import 'package:wick/model/debug.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/util/parser.dart' show Parser;
 
 class SourceFormDebugViewModel {
   final source = signal(SourceEntity());

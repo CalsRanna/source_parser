@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 class Migration202506041550 {
   static final availableSourceTable = 'available_sources';

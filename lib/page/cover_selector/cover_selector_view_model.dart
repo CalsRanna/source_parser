@@ -1,9 +1,9 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/database/cover_service.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/cover_entity.dart';
-import 'package:source_parser/util/parser_util.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/database/cover_service.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/cover_entity.dart';
+import 'package:wick/util/parser_util.dart';
 
 class CoverSelectorViewModel {
   final book = signal(BookEntity());

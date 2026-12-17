@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:source_parser/model/explore.dart';
-import 'package:source_parser/page/explore_list_view_model.dart';
-import 'package:source_parser/schema/book.dart';
+import 'package:wick/model/explore.dart';
+import 'package:wick/page/explore_list_view_model.dart';
+import 'package:wick/schema/book.dart';
 
 Book _book(String name, String url) {
   return Book()

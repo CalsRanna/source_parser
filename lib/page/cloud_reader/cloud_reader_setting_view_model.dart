@@ -1,6 +1,6 @@
 import 'package:signals/signals.dart';
-import 'package:source_parser/service/cloud_reader_api_client.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/service/cloud_reader_api_client.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class CloudReaderSettingViewModel {
   final serverUrl = signal('http://43.139.61.244:4396');

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:openai_dart/openai_dart.dart';
 import 'package:signals/signals.dart';
 import 'package:signals/signals_flutter.dart' hide signal;
-import 'package:source_parser/config/config.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/page/developer_page/analysis_bottom_sheet.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/config/config.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/page/developer_page/analysis_bottom_sheet.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class ProfileViewModel {
   final enableDeveloperMode = signal(false);

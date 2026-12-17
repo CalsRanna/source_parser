@@ -1,4 +1,6 @@
-import 'package:source_parser/schema/book.dart';
+import 'package:wick/schema/book.dart';
+
+export 'package:wick_engine/legado/model/debug.dart';
 
 class DebugResult {
   String searchRaw;
@@ -20,27 +22,4 @@ class DebugResult {
     this.contentRaw = '',
     this.contentContent = '',
   });
-}
-
-class DebugResultEntity {
-  String title;
-
-  String html;
-  String json;
-  int length;
-  DebugResultEntity({
-    this.title = '',
-    this.html = '',
-    this.json = '',
-    this.length = 0,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {
-      'title': title,
-      'html': html,
-      'json': json,
-      'length': length,
-    };
-  }
 }

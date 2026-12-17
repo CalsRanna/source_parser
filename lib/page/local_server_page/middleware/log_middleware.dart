@@ -1,5 +1,5 @@
 import 'package:shelf/shelf.dart';
-import 'package:source_parser/util/logger.dart';
+import 'package:wick/util/logger.dart';
 
 class LocalServerLogMiddleware {
   static LocalServerLogMiddleware? _instance;

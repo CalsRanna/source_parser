@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:source_parser/component/reader/page_turn/page_turn_controller.dart';
-import 'package:source_parser/component/reader/page_turn/page_turn_gesture_mixin.dart';
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
+import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
+import 'package:wick/component/reader/page_turn/page_turn_gesture_mixin.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
 
 class ShaderPageTurnView extends StatefulWidget {
   final String shaderAsset;

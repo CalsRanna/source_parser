@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:auto_route/auto_route.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/page/local_server_page/local_server_view_model.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/page/local_server_page/local_server_view_model.dart';
+import 'package:wick/util/dialog_util.dart';
 
 @RoutePage()
 class LocalServerPage extends StatefulWidget {

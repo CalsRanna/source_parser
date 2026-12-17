@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/setting_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/setting_entity.dart';
 
 class SettingService {
   Future<void> createSetting(SettingEntity setting) async {

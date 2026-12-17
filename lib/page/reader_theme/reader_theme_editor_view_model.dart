@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/theme_service.dart';
-import 'package:source_parser/schema/theme.dart' as schema;
-import 'package:source_parser/util/color_extension.dart';
+import 'package:wick/database/theme_service.dart';
+import 'package:wick/schema/theme.dart' as schema;
+import 'package:wick/util/color_extension.dart';
 
 class ReaderThemeEditorViewModel {
   final theme = signal(schema.Theme());

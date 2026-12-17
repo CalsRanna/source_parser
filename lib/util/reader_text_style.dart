@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/schema/theme.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/schema/theme.dart';
+import 'package:wick/util/string_extension.dart';
 
 /// Shared text styles and span building for reader pagination and rendering.
 class ReaderTextStyle {

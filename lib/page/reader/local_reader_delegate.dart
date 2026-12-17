@@ -1,20 +1,21 @@
 import 'package:get_it/get_it.dart';
-import 'package:source_parser/component/reader/reader_delegate.dart';
-import 'package:source_parser/component/reader/reader_exception.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/database/available_source_service.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/database/chapter_service.dart';
-import 'package:source_parser/database/replacement_service.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/page/home/bookshelf_view/bookshelf_view_model.dart';
-import 'package:source_parser/schema/source.dart' as schema;
-import 'package:source_parser/util/chapter_cache.dart';
+import 'package:wick/component/reader/reader_delegate.dart';
+import 'package:wick/component/reader/reader_exception.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/database/available_source_service.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/database/chapter_service.dart';
+import 'package:wick/database/replacement_service.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/home/bookshelf_view/bookshelf_view_model.dart';
+import 'package:wick/schema/source.dart' as schema;
+import 'package:wick/legado/flow/legado_entity_mapper.dart';
+import 'package:wick/util/chapter_cache.dart';
 
 class LocalReaderDelegate extends ReaderDelegate {
   BookEntity book;
@@ -140,9 +141,7 @@ class LocalReaderDelegate extends ReaderDelegate {
       bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
     );
     final chapters = await stream.toList();
-    return chapters
-        .map((chapter) => chapter.copyWith(bookId: book.id))
-        .toList();
+    return LegadoEntityMapper.bindChapters(chapters, book.id);
   }
 
   @override

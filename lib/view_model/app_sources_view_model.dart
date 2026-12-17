@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/util/parser.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/util/parser.dart';
 
 class AppSourcesViewModel {
   final sources = signal<List<SourceEntity>>([]);

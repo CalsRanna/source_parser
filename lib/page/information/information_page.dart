@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/information_list_view.dart';
-import 'package:source_parser/model/information_entity.dart';
-import 'package:source_parser/page/information/information_archive_view.dart';
-import 'package:source_parser/page/information/information_available_source_view.dart';
-import 'package:source_parser/page/information/information_bottom_view.dart';
-import 'package:source_parser/page/information/information_catalogue_view.dart';
-import 'package:source_parser/page/information/information_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
+import 'package:wick/component/information_list_view.dart';
+import 'package:wick/model/information_entity.dart';
+import 'package:wick/page/information/information_archive_view.dart';
+import 'package:wick/page/information/information_available_source_view.dart';
+import 'package:wick/page/information/information_bottom_view.dart';
+import 'package:wick/page/information/information_catalogue_view.dart';
+import 'package:wick/page/information/information_view_model.dart';
+import 'package:wick/router/router.gr.dart';
 
 @RoutePage()
 class InformationPage extends StatefulWidget {

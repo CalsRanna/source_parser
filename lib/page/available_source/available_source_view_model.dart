@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/available_source_service.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/available_source/available_source_bottom_sheet.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/dialog_util.dart';
-import 'package:source_parser/util/parser_util.dart';
+import 'package:wick/database/available_source_service.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/available_source/available_source_bottom_sheet.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/dialog_util.dart';
+import 'package:wick/util/parser_util.dart';
 
 class AvailableSourceViewModel {
   final availableSources = signal(<AvailableSourceEntity>[]);

@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/schema/layout.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/schema/layout.dart';
 
 class LayoutService {
   Future<void> createLayout(Layout layout) async {

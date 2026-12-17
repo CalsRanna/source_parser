@@ -1,4 +1,4 @@
-import 'package:source_parser/model/cloud_search_book_entity.dart';
+import 'package:wick/model/cloud_search_book_entity.dart';
 
 class CloudExploreBook {
   String bookUrl;

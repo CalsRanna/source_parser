@@ -1,9 +1,9 @@
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/setting_service.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/model/setting_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/schema/theme.dart';
+import 'package:wick/database/setting_service.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/model/setting_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/schema/theme.dart';
 
 class AppSettingViewModel {
   final setting = signal<SettingEntity?>(null);

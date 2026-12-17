@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:signals/signals.dart';
-import 'package:source_parser/database/replacement_service.dart';
-import 'package:source_parser/model/replacement_entity.dart';
-import 'package:source_parser/page/reader_replacement/reader_replacement_bottom_sheet.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/dialog_util.dart';
+import 'package:wick/database/replacement_service.dart';
+import 'package:wick/model/replacement_entity.dart';
+import 'package:wick/page/reader_replacement/reader_replacement_bottom_sheet.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/dialog_util.dart';
 
 class ReaderReplacementViewModel {
   final replacements = signal<List<ReplacementEntity>>([]);

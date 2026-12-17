@@ -3,15 +3,15 @@ import 'package:flutter/material.dart' hide Theme;
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/reader/layout/reader_layout_config.dart';
-import 'package:source_parser/component/reader/reader_overlay_dark_mode_slot.dart';
-import 'package:source_parser/component/reader/reader_view.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/model/cloud_book_entity.dart';
-import 'package:source_parser/page/cloud_reader/cloud_reader_reader_view_model.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/schema/layout.dart';
-import 'package:source_parser/view_model/layout_view_model.dart';
+import 'package:wick/component/reader/layout/reader_layout_config.dart';
+import 'package:wick/component/reader/reader_overlay_dark_mode_slot.dart';
+import 'package:wick/component/reader/reader_view.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/model/cloud_book_entity.dart';
+import 'package:wick/page/cloud_reader/cloud_reader_reader_view_model.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/schema/layout.dart';
+import 'package:wick/view_model/layout_view_model.dart';
 
 @RoutePage()
 class CloudReaderReaderPage extends StatefulWidget {

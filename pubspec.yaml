@@ -1,10 +1,13 @@
-name: source_parser
-description: A parser use to do everything you want to.
+name: wick
+description: Material 3 Expressive novel reader powered by Legado text sources.
 publish_to: none
 version: 1.4.0+632
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ^3.9.0
+
+workspace:
+  - packages/engine
 
 dependencies:
   flutter:
@@ -54,6 +57,8 @@ dependencies:
   turn_page_transition: ^0.4.0
   url_launcher: ^6.1.14
   webview_flutter: ^4.10.0
+  wick_engine:
+    path: packages/engine
   xpath_selector: ^3.0.1
   xpath_selector_html_parser: ^3.0.0
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/widget/loading.dart';
 
 class AnalysisBottomSheet extends StatelessWidget {
   final String content;

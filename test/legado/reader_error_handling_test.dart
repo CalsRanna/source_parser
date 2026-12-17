@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/component/reader/page_turn/page_turn_controller.dart';
-import 'package:source_parser/component/reader/reader_controller.dart';
-import 'package:source_parser/component/reader/reader_delegate.dart';
-import 'package:source_parser/component/reader/reader_exception.dart';
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
-import 'package:source_parser/component/reader/reader_view.dart';
-import 'package:source_parser/page/source_parser/source_parser_view_model.dart';
-import 'package:source_parser/view_model/app_theme_view_model.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
+import 'package:wick/component/reader/reader_controller.dart';
+import 'package:wick/component/reader/reader_delegate.dart';
+import 'package:wick/component/reader/reader_exception.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
+import 'package:wick/component/reader/reader_view.dart';
+import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/app_theme_view_model.dart';
 
 class _FakeThemeViewModel extends AppThemeViewModel {
   @override

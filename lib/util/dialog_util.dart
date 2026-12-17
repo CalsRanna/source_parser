@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/router/router.dart';
-import 'package:source_parser/widget/loading.dart';
+import 'package:wick/router/router.dart';
+import 'package:wick/widget/loading.dart';
 
 /// A utility class for displaying various UI components such as dialogs, bottom sheets, and snack bars.
 ///

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart' hide Theme;
-import 'package:source_parser/component/reader/layout/reader_render_config.dart';
-import 'package:source_parser/component/reader/page_turn/none_page_turn_view.dart';
-import 'package:source_parser/component/reader/page_turn/page_turn_controller.dart';
-import 'package:source_parser/component/reader/page_turn/shader_page_turn_view.dart';
-import 'package:source_parser/component/reader/reader_content_view.dart';
-import 'package:source_parser/component/reader/reader_turning_mode.dart';
+import 'package:wick/component/reader/layout/reader_render_config.dart';
+import 'package:wick/component/reader/page_turn/none_page_turn_view.dart';
+import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
+import 'package:wick/component/reader/page_turn/shader_page_turn_view.dart';
+import 'package:wick/component/reader/reader_content_view.dart';
+import 'package:wick/component/reader/reader_turning_mode.dart';
 
 class ReaderView extends StatelessWidget {
   final String? errorText;

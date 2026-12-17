@@ -3,21 +3,21 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Theme;
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/component/reader/reader_controller.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/database/book_service.dart';
-import 'package:source_parser/database/chapter_service.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/model/available_source_entity.dart';
-import 'package:source_parser/model/chapter_entity.dart';
-import 'package:source_parser/model/source_entity.dart';
-import 'package:source_parser/model/book_entity.dart';
-import 'package:source_parser/page/reader/local_reader_delegate.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/util/dialog_util.dart';
-import 'package:source_parser/util/semaphore.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/component/reader/reader_controller.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/database/book_service.dart';
+import 'package:wick/database/chapter_service.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/model/available_source_entity.dart';
+import 'package:wick/model/chapter_entity.dart';
+import 'package:wick/model/source_entity.dart';
+import 'package:wick/model/book_entity.dart';
+import 'package:wick/page/reader/local_reader_delegate.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/util/dialog_util.dart';
+import 'package:wick/util/semaphore.dart';
+import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick/util/string_extension.dart';
 
 class ReaderViewModel {
   BookEntity book;

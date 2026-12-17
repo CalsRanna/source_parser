@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 /// 书源表重建为 Legado 文本源结构（丢弃全部原生规则列与旧数据）。
 class Migration202612190000 {

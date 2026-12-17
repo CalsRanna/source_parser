@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/page/home/bookshelf_view/bookshelf_view.dart';
-import 'package:source_parser/page/home/explore_view/explore_view.dart';
-import 'package:source_parser/page/home/home_view_model.dart';
-import 'package:source_parser/page/home/profile_view/profile_view.dart';
+import 'package:wick/page/home/bookshelf_view/bookshelf_view.dart';
+import 'package:wick/page/home/explore_view/explore_view.dart';
+import 'package:wick/page/home/home_view_model.dart';
+import 'package:wick/page/home/profile_view/profile_view.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {

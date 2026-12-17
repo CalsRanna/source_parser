@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/component/reader/page_turn/page_turn_controller.dart';
+import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
 
 class NonePageTurnView extends StatefulWidget {
   final PageTurnController controller;

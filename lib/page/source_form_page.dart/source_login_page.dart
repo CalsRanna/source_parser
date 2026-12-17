@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/login/legado_login_manager.dart';
-import 'package:source_parser/legado/model/book_source.dart';
-import 'package:source_parser/legado/ui/legado_ui_bridge.dart';
-import 'package:source_parser/legado/webview/webview_flutter_runner.dart';
-import 'package:source_parser/model/source_entity.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/login/legado_login_manager.dart';
+import 'package:wick_engine/legado/model/book_source.dart';
+import 'package:wick/legado/ui/legado_ui_bridge.dart';
+import 'package:wick/legado/webview/webview_flutter_runner.dart';
+import 'package:wick/model/source_entity.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Legado 书源登录页面。
@@ -76,7 +76,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
   @override
   void initState() {
     super.initState();
-    _source = LegadoSourceEngine.instance.parseEntity(widget.source);
+    _source = LegadoSourceEngine.instance.parse(widget.source);
     LegadoUiBridge.instance?.addLoginRefreshHandler(_reloadLoginView);
     _init();
   }

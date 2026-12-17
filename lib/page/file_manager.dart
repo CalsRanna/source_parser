@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/view_model/file_view_model.dart';
+import 'package:wick/view_model/file_view_model.dart';
 
 @RoutePage()
 class FileManagerPage extends StatefulWidget {

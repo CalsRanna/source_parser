@@ -1,7 +1,7 @@
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/theme_service.dart';
-import 'package:source_parser/schema/theme.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
+import 'package:wick/database/theme_service.dart';
+import 'package:wick/schema/theme.dart';
+import 'package:wick/util/shared_preference_util.dart';
 
 class AppThemeViewModel {
   final themes = signal<List<Theme>>([]);

@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/book_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/book_entity.dart';
 
 class BookService {
   Future<void> addBook(BookEntity book) async {

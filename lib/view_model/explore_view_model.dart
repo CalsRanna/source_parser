@@ -1,10 +1,10 @@
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/source_service.dart';
-import 'package:source_parser/model/explore.dart';
-import 'package:source_parser/schema/book.dart';
-import 'package:source_parser/schema/source.dart';
-import 'package:source_parser/util/parser.dart';
-import 'package:source_parser/view_model/app_setting_view_model.dart';
+import 'package:wick/database/source_service.dart';
+import 'package:wick/model/explore.dart';
+import 'package:wick/schema/book.dart';
+import 'package:wick/schema/source.dart';
+import 'package:wick/util/parser.dart';
+import 'package:wick/view_model/app_setting_view_model.dart';
 
 class ExploreViewModel {
   final exploreBooks = signal<List<ExploreResult>>([]);

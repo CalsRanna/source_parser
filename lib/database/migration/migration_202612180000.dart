@@ -1,4 +1,4 @@
-import 'package:source_parser/database/service.dart';
+import 'package:wick/database/service.dart';
 
 /// 为章节表增加 VIP/付费章节标记字段。
 class Migration202612180000 {

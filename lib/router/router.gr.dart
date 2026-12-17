@@ -10,73 +10,73 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:auto_route/auto_route.dart' as _i39;
 import 'package:flutter/material.dart' as _i40;
-import 'package:source_parser/model/available_source_entity.dart' as _i41;
-import 'package:source_parser/model/book_entity.dart' as _i42;
-import 'package:source_parser/model/chapter_entity.dart' as _i43;
-import 'package:source_parser/model/cloud_book_entity.dart' as _i45;
-import 'package:source_parser/model/cloud_search_book_entity.dart' as _i44;
-import 'package:source_parser/model/information_entity.dart' as _i47;
-import 'package:source_parser/model/source_entity.dart' as _i49;
-import 'package:source_parser/page/about.dart' as _i1;
-import 'package:source_parser/page/available_source/available_source_form_page.dart'
+import 'package:wick/model/available_source_entity.dart' as _i41;
+import 'package:wick/model/book_entity.dart' as _i42;
+import 'package:wick/model/chapter_entity.dart' as _i43;
+import 'package:wick/model/cloud_book_entity.dart' as _i45;
+import 'package:wick/model/cloud_search_book_entity.dart' as _i44;
+import 'package:wick/model/information_entity.dart' as _i47;
+import 'package:wick/model/source_entity.dart' as _i49;
+import 'package:wick/page/about.dart' as _i1;
+import 'package:wick/page/available_source/available_source_form_page.dart'
     as _i3;
-import 'package:source_parser/page/available_source/available_source_page.dart'
+import 'package:wick/page/available_source/available_source_page.dart'
     as _i4;
-import 'package:source_parser/page/book/form.dart' as _i5;
-import 'package:source_parser/page/catalogue/catalogue_page.dart' as _i6;
-import 'package:source_parser/page/cloud_reader/cloud_reader_book_info_page.dart'
+import 'package:wick/page/book/form.dart' as _i5;
+import 'package:wick/page/catalogue/catalogue_page.dart' as _i6;
+import 'package:wick/page/cloud_reader/cloud_reader_book_info_page.dart'
     as _i7;
-import 'package:source_parser/page/cloud_reader/cloud_reader_bookshelf_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_bookshelf_page.dart'
     as _i8;
-import 'package:source_parser/page/cloud_reader/cloud_reader_catalogue_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_catalogue_page.dart'
     as _i9;
-import 'package:source_parser/page/cloud_reader/cloud_reader_explore_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_explore_page.dart'
     as _i10;
-import 'package:source_parser/page/cloud_reader/cloud_reader_reader_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_reader_page.dart'
     as _i11;
-import 'package:source_parser/page/cloud_reader/cloud_reader_search_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_search_page.dart'
     as _i12;
-import 'package:source_parser/page/cloud_reader/cloud_reader_setting_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_setting_page.dart'
     as _i13;
-import 'package:source_parser/page/cloud_reader/cloud_reader_source_page.dart'
+import 'package:wick/page/cloud_reader/cloud_reader_source_page.dart'
     as _i14;
-import 'package:source_parser/page/cover_selector/cover_selector_page.dart'
+import 'package:wick/page/cover_selector/cover_selector_page.dart'
     as _i15;
-import 'package:source_parser/page/database_page/database_page.dart' as _i16;
-import 'package:source_parser/page/debug/json_data_page.dart' as _i22;
-import 'package:source_parser/page/debug/raw_data_page.dart' as _i24;
-import 'package:source_parser/page/developer_page/developer_page.dart' as _i17;
-import 'package:source_parser/page/explore.dart' as _i18;
-import 'package:source_parser/page/file_manager.dart' as _i19;
-import 'package:source_parser/page/home/home_page.dart' as _i20;
-import 'package:source_parser/page/information/information_page.dart' as _i21;
-import 'package:source_parser/page/layout.dart' as _i25;
-import 'package:source_parser/page/local_server_page/local_server_page.dart'
+import 'package:wick/page/database_page/database_page.dart' as _i16;
+import 'package:wick/page/debug/json_data_page.dart' as _i22;
+import 'package:wick/page/debug/raw_data_page.dart' as _i24;
+import 'package:wick/page/developer_page/developer_page.dart' as _i17;
+import 'package:wick/page/explore.dart' as _i18;
+import 'package:wick/page/file_manager.dart' as _i19;
+import 'package:wick/page/home/home_page.dart' as _i20;
+import 'package:wick/page/information/information_page.dart' as _i21;
+import 'package:wick/page/layout.dart' as _i25;
+import 'package:wick/page/local_server_page/local_server_page.dart'
     as _i23;
-import 'package:source_parser/page/reader/reader_page.dart' as _i26;
-import 'package:source_parser/page/reader_replacement/reader_replacement_page.dart'
+import 'package:wick/page/reader/reader_page.dart' as _i26;
+import 'package:wick/page/reader_replacement/reader_replacement_page.dart'
     as _i29;
-import 'package:source_parser/page/reader_replacement_form_page/reader_replacement_form_input_page.dart'
+import 'package:wick/page/reader_replacement_form_page/reader_replacement_form_input_page.dart'
     as _i27;
-import 'package:source_parser/page/reader_replacement_form_page/reader_replacement_form_page.dart'
+import 'package:wick/page/reader_replacement_form_page/reader_replacement_form_page.dart'
     as _i28;
-import 'package:source_parser/page/reader_theme/reader_theme_editor_color_picker_page.dart'
+import 'package:wick/page/reader_theme/reader_theme_editor_color_picker_page.dart'
     as _i30;
-import 'package:source_parser/page/reader_theme/reader_theme_editor_image_selector_page.dart'
+import 'package:wick/page/reader_theme/reader_theme_editor_image_selector_page.dart'
     as _i31;
-import 'package:source_parser/page/reader_theme/reader_theme_editor_page.dart'
+import 'package:wick/page/reader_theme/reader_theme_editor_page.dart'
     as _i32;
-import 'package:source_parser/page/reader_theme/reader_theme_page.dart' as _i33;
-import 'package:source_parser/page/search/search_page.dart' as _i34;
-import 'package:source_parser/page/setting/ai_setting_page.dart' as _i2;
-import 'package:source_parser/page/setting/setting_page.dart' as _i35;
-import 'package:source_parser/page/source_form_page.dart/source_form_debug_page.dart'
+import 'package:wick/page/reader_theme/reader_theme_page.dart' as _i33;
+import 'package:wick/page/search/search_page.dart' as _i34;
+import 'package:wick/page/setting/ai_setting_page.dart' as _i2;
+import 'package:wick/page/setting/setting_page.dart' as _i35;
+import 'package:wick/page/source_form_page.dart/source_form_debug_page.dart'
     as _i36;
-import 'package:source_parser/page/source_form_page.dart/source_form_page.dart'
+import 'package:wick/page/source_form_page.dart/source_form_page.dart'
     as _i37;
-import 'package:source_parser/page/source_page/source_page.dart' as _i38;
-import 'package:source_parser/schema/book.dart' as _i46;
-import 'package:source_parser/schema/theme.dart' as _i48;
+import 'package:wick/page/source_page/source_page.dart' as _i38;
+import 'package:wick/schema/book.dart' as _i46;
+import 'package:wick/schema/theme.dart' as _i48;
 
 /// generated route for
 /// [_i1.AboutPage]

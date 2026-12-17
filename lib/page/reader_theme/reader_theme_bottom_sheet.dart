@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:source_parser/config/string_config.dart';
-import 'package:source_parser/router/router.gr.dart';
-import 'package:source_parser/schema/theme.dart' as schema;
-import 'package:source_parser/util/dialog_util.dart';
-import 'package:source_parser/util/string_extension.dart';
+import 'package:wick/config/string_config.dart';
+import 'package:wick/router/router.gr.dart';
+import 'package:wick/schema/theme.dart' as schema;
+import 'package:wick/util/dialog_util.dart';
+import 'package:wick/util/string_extension.dart';
 
 class ReaderThemeBottomSheet extends StatelessWidget {
   final schema.Theme theme;

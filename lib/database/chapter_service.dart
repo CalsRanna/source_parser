@@ -1,5 +1,5 @@
-import 'package:source_parser/database/service.dart';
-import 'package:source_parser/model/chapter_entity.dart';
+import 'package:wick/database/service.dart';
+import 'package:wick/model/chapter_entity.dart';
 
 class ChapterService {
   Future<void> addChapters(List<ChapterEntity> chapters) async {

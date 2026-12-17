@@ -1,6 +1,6 @@
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/database/layout_service.dart';
-import 'package:source_parser/schema/layout.dart';
+import 'package:wick/database/layout_service.dart';
+import 'package:wick/schema/layout.dart';
 
 class LayoutViewModel {
   final layout = signal<Layout>(Layout());
