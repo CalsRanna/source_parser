@@ -1,0 +1,19 @@
+name: wick_local_server
+description: Shelf-based local HTTP server exposing wick book sources and the bundled reader site.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+resolution: workspace
+
+dependencies:
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  shelf_static: ^1.1.2
+
+dev_dependencies:
+  # workspace 根由 flutter_test 锁定 matcher/analyzer，纯 Dart 包测试也需用 Flutter 的测试 SDK。
+  flutter_test:
+    sdk: flutter

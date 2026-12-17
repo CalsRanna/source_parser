@@ -1,19 +1,16 @@
 import 'package:shelf/shelf.dart';
-import 'package:wick/util/logger.dart';
 
 class LocalServerLogMiddleware {
-  static LocalServerLogMiddleware? _instance;
+  const LocalServerLogMiddleware(this._log);
 
-  static LocalServerLogMiddleware get instance =>
-      _instance ??= LocalServerLogMiddleware._();
+  final void Function(String message) _log;
 
-  LocalServerLogMiddleware._();
   Middleware get middleware => _createMiddleware();
 
   Middleware _createMiddleware() {
     return createMiddleware(
       requestHandler: (Request request) {
-        logger.d('${request.method} ${request.url}');
+        _log('${request.method} ${request.url}');
         return null;
       },
     );

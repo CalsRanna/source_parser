@@ -14,19 +14,19 @@ mixin LocalServerController {
   }
 
   Response _notFound() {
-    var headers = {'Content-Type': 'application/json'};
+    const headers = {'Content-Type': 'application/json'};
     return Response.notFound(null, headers: headers);
   }
 
   Response _ok(Object data) {
-    var jsonString = jsonEncode(data);
-    var headers = {'Content-Type': 'application/json'};
+    final jsonString = jsonEncode(data);
+    const headers = {'Content-Type': 'application/json'};
     return Response.ok(jsonString, headers: headers);
   }
 
   Response _response(Object data, int statusCode) {
-    var jsonString = jsonEncode(data);
-    var headers = {'Content-Type': 'application/json'};
+    final jsonString = jsonEncode(data);
+    const headers = {'Content-Type': 'application/json'};
     return Response(statusCode, body: jsonString, headers: headers);
   }
 }

@@ -1,16 +1,12 @@
 import 'package:shelf/shelf.dart';
 
 class LocalServerCorsMiddleware {
-  static LocalServerCorsMiddleware? _instance;
+  const LocalServerCorsMiddleware();
 
-  static LocalServerCorsMiddleware get instance =>
-      _instance ??= LocalServerCorsMiddleware._();
-
-  LocalServerCorsMiddleware._();
   Middleware get middleware => _createMiddleware();
 
   Middleware _createMiddleware() {
-    var corsHeaders = {
+    const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -19,7 +15,7 @@ class LocalServerCorsMiddleware {
     };
     return createMiddleware(
       responseHandler: (Response response) {
-        var headers = {...response.headers, ...corsHeaders};
+        final headers = {...response.headers, ...corsHeaders};
         return response.change(headers: headers);
       },
     );

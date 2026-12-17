@@ -8,6 +8,7 @@ environment:
 
 workspace:
   - packages/engine
+  - packages/local_server
 
 dependencies:
   flutter:
@@ -50,15 +51,15 @@ dependencies:
   share_plus: ^10.1.0
   shared_preferences: ^2.5.3
   shelf: ^1.4.2
-  shelf_static: ^1.1.2
   signals: ^6.0.2
-  shelf_router: ^1.1.4
   sqlite3_flutter_libs: ^0.5.32
   turn_page_transition: ^0.4.0
   url_launcher: ^6.1.14
   webview_flutter: ^4.10.0
   wick_engine:
     path: packages/engine
+  wick_local_server:
+    path: packages/local_server
   xpath_selector: ^3.0.1
   xpath_selector_html_parser: ^3.0.0
 
