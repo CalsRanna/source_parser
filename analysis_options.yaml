@@ -9,14 +9,14 @@
 # packages, and plugins designed to encourage good coding practices.
 analyzer:
   exclude:
-    - build/**
+    - '**/build/**'
+    - '**/android/**'
+    - '**/ios/**'
+    - '**/web/**'
+    - '**/windows/**'
+    - '**/macos/**'
+    - '**/linux/**'
     - packages/design_lint/**
-    - android/**
-    - ios/**
-    - web/**
-    - windows/**
-    - macos/**
-    - linux/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

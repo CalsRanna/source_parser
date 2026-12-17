@@ -8,26 +8,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 常用命令
 
+区分两种情况：仓库根是 Dart workspace 根（虚拟包 `_`）；Flutter 应用位于 `packages/app`。涉及 Flutter 工具链的命令需进入 `packages/app` 执行。
+
 ```bash
 # 运行应用
-flutter run
+(cd packages/app && flutter run)
 
 # 构建
-flutter build apk          # Android APK
-flutter build appbundle     # Android AppBundle
-flutter build ipa           # iOS
-flutter build macos         # macOS
-flutter build windows       # Windows
+(cd packages/app && flutter build apk)          # Android APK
+(cd packages/app && flutter build appbundle)    # Android AppBundle
+(cd packages/app && flutter build ipa)          # iOS
+(cd packages/app && flutter build macos)        # macOS
+(cd packages/app && flutter build windows)      # Windows
 
 # 代码生成（路由等）
-dart run build_runner build
-dart run build_runner build --delete-conflicting-outputs  # 有冲突时使用
+(cd packages/app && dart run build_runner build)
+(cd packages/app && dart run build_runner build --delete-conflicting-outputs)  # 有冲突时使用
 
 # 静态分析
 flutter analyze
 
-# 运行测试（根应用 / 各子包分别运行）
-flutter test                                   # 应用层测试
+# 运行测试（应用与各子包分别运行）
+(cd packages/app && flutter test)             # 应用层测试
 (cd packages/engine && flutter test)          # Legado 引擎测试
 (cd packages/local_server && flutter test)    # 本地服务器测试
 (cd packages/ai && flutter test)              # AI 包测试
@@ -43,16 +45,17 @@ flutter pub get
 
 ## Workspace 拆包
 
-项目使用 Dart pub workspace，根包名 `wick`，成员包通过 `pubspec.yaml` 的 `resolution: workspace` 接入：
+项目使用 Dart pub workspace：根 `pubspec.yaml` 是虚拟包 `_`，只声明 `workspace` 成员；所有真实包（包括 Flutter 应用）都在 `packages/` 下并通过 `pubspec.yaml` 的 `resolution: workspace` 接入。
 
 | 包 | 路径 | 职责 |
 |---|---|---|
+| `wick` | `packages/app` | Flutter 应用主体（页面、组件、数据库、路由、平台工程与资源）；GitHub 仓库根仍保留 workspace 配置与文档 |
 | `wick_engine` | `packages/engine` | Legado（阅读3）文本书源执行引擎、规则解析、QuickJS 运行时；模型见 `lib/legado/model/`（`Source`/`Book`/`LegadoChapter`/`ExploreResult`/`DebugResultEntity`）。因 `quickjs_engine` 依赖 Flutter，包本身声明了 `flutter` 依赖，测试用 `flutter test` |
-| `wick_local_server` | `packages/local_server` | 基于 shelf 的本地书源 HTTP 服务与静态站点路由；通过 `SourceRepository` 接口与宿主持久化解耦，应用侧实现见 `lib/page/local_server_page/source_repository_impl.dart` |
-| `wick_ai` | `packages/ai` | OpenAI 兼容 Chat Completions 封装（`WickAi`），应用侧在 `profile_view_model.dart` 读取 `SharedPreferenceUtil` 配置 |
-| `wick_design_lint` | `packages/design_lint` | 独立于 workspace 的 analyzer plugin（依赖 `analysis_server_plugin` + `analyzer 13.x`，避免与根 `analyzer 6.x` 冲突），在根 `analysis_options.yaml` 的 `plugins:` 启用，按 `DESIGN.md §10.2` 约束 `lib/page|component|widget` |
+| `wick_local_server` | `packages/local_server` | 基于 shelf 的本地书源 HTTP 服务与静态站点路由；通过 `SourceRepository` 接口与宿主持久化解耦，应用侧实现见 `packages/app/lib/page/local_server_page/source_repository_impl.dart` |
+| `wick_ai` | `packages/ai` | OpenAI 兼容 Chat Completions 封装（`WickAi`），应用侧在 `packages/app/lib/page/home/profile_view/profile_view_model.dart` 读取 `SharedPreferenceUtil` 配置 |
+| `wick_design_lint` | `packages/design_lint` | 独立于 workspace 的 analyzer plugin（依赖 `analysis_server_plugin` + `analyzer 13.x`，避免与根 `analyzer 6.x` 冲突），在根 `analysis_options.yaml` 的 `plugins:` 启用，按 `DESIGN.md §10.2` 约束 `packages/app/lib/page|component|widget` |
 
-应用层兼容：`lib/schema/book.dart`、`lib/schema/source.dart`、`lib/model/source_entity.dart`、`lib/model/explore.dart`、`lib/model/debug.dart` 重新导出引擎模型；应用自有适配代码保留在 `lib/legado/`（`flow/legado_entity_mapper.dart`、`flow/legado_source_events.dart`、`ui/legado_ui_bridge.dart`、`webview/*`）。
+应用层兼容：`lib/schema/book.dart`、`lib/schema/source.dart`、`lib/model/source_entity.dart`、`lib/model/explore.dart`、`lib/model/debug.dart` 重新导出引擎模型；应用自有适配代码保留在 `lib/legado/`（均在 `packages/app/` 下）（`flow/legado_entity_mapper.dart`、`flow/legado_source_events.dart`、`ui/legado_ui_bridge.dart`、`webview/*`）。
 
 设计 lint 存量处理：已存在的 134 处违规以逐行 `// ignore: wick_design_lint/<rule>` 标注（棘轮方式），迁移页面时同步移除对应 ignore；新增代码不得添加 ignore。规则：`design_import_boundary`、`design_no_alpha_color`、`design_no_box_shadow`、`design_no_raw_divider`、`design_no_raw_gesture_detector`、`design_no_raw_progress_indicator`、`design_no_raw_text_style`、`design_no_surface_tint`。
 
@@ -61,7 +64,7 @@ flutter pub get
 ### 分层结构
 
 ```
-lib/
+packages/app/lib/
 ├── main.dart              # 入口：初始化 DI → 初始化数据库 → 运行应用
 ├── di.dart                # GetIt 依赖注入配置（所有 ViewModel 注册）
 ├── router/                # auto_route 路由（router.gr.dart 自动生成，勿手动编辑）

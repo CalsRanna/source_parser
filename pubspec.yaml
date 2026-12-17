@@ -1,88 +1,12 @@
-name: wick
-description: Material 3 Expressive novel reader powered by Legado text sources.
+name: _
+description: wick workspace root (Flutter app lives in packages/app).
 publish_to: none
-version: 1.4.0+632
 
 environment:
   sdk: ^3.9.0
 
 workspace:
+  - packages/app
   - packages/engine
   - packages/local_server
   - packages/ai
-
-dependencies:
-  flutter:
-    sdk: flutter
-
-  auto_route: ^9.2.2
-  archive: ^4.0.2
-  battery_plus: ^6.2.0
-  cached_network_image: ^3.3.1
-  charset: ^2.0.1
-  connectivity_plus: ^6.1.1
-  crypto: ^3.0.2
-  cupertino_icons: ^1.0.2
-  dio: ^5.0.1
-  easy_refresh: ^3.4.0
-  file_picker: ^8.1.2
-  flutter_colorpicker: ^1.0.3
-  flutter_native_splash: ^2.3.2
-  # flutter_tsc: ^4.0.2
-  get_it: ^8.0.3
-  gpt_markdown: ^1.0.20
-  html: ^0.15.0
-  http: ^1.1.0
-  hugeicons: ^0.0.7
-  image: ^4.5.4
-  icloud_storage_sync: ^0.0.5
-  json_path: ^0.7.4
-  laconic: ^2.2.0
-  laconic_sqlite: ^1.1.0
-  logger: ^2.0.2+1
-  lottie: ^3.3.1
-  lpinyin: ^2.0.3
-  network_info_plus: ^6.1.1
-  package_info_plus: ^8.0.2
-  path: ^1.8.3
-  path_provider: ^2.0.14
-  pointycastle: ^3.9.1
-  quickjs_engine: ^0.2.0
-  share_plus: ^10.1.0
-  shared_preferences: ^2.5.3
-  shelf: ^1.4.2
-  signals: ^6.0.2
-  sqlite3_flutter_libs: ^0.5.32
-  turn_page_transition: ^0.4.0
-  url_launcher: ^6.1.14
-  webview_flutter: ^4.10.0
-  wick_engine:
-    path: packages/engine
-  wick_local_server:
-    path: packages/local_server
-  wick_ai:
-    path: packages/ai
-  xpath_selector: ^3.0.1
-  xpath_selector_html_parser: ^3.0.0
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-
-  auto_route_generator: ^9.0.0
-  build_runner: ^2.4.0
-  flutter_lints: ^6.0.0
-  sort_members: ^0.1.0
-
-flutter:
-  uses-material-design: true
-
-  shaders:
-    - shader/page_slide.frag
-    - shader/page_cover.frag
-    - shader/page_curl.frag
-
-  assets:
-    - asset/
-    - asset/image/
-  

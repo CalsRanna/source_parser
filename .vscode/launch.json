@@ -5,20 +5,23 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "source_parser",
-            "request": "launch",
-            "type": "dart"
-        },
-        {
-            "name": "source_parser (profile mode)",
+            "name": "wick",
             "request": "launch",
             "type": "dart",
+            "cwd": "${workspaceFolder}/packages/app"
+        },
+        {
+            "name": "wick (profile mode)",
+            "request": "launch",
+            "type": "dart",
+            "cwd": "${workspaceFolder}/packages/app",
             "flutterMode": "profile"
         },
         {
-            "name": "source_parser (release mode)",
+            "name": "wick (release mode)",
             "request": "launch",
             "type": "dart",
+            "cwd": "${workspaceFolder}/packages/app",
             "flutterMode": "release"
         }
     ]
