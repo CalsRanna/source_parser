@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>元夕 · Material 3 Expressive 原型</title>
+<style>
+/* ============================================================
+   元夕 M3E 原型 · 页面外壳（画布 / 手机 / 检查面板）
+   ============================================================ */
+:root {
+  --font-ui: "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--font-ui);
+  color: #1d2226;
+  background:
+    radial-gradient(1100px 520px at 8% -10%, #e7eef2 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, #f3ece3 0%, transparent 55%),
+    #f6f5f1;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; color: inherit; }
+.page { max-width: 1240px; margin: 0 auto; padding: 20px 24px 40px; }
+
+/* ---------- 顶部控制区 ---------- */
+.top {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding-bottom: 16px; border-bottom: 1px solid #dfddd6;
+}
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand-mark { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 15px; background: #12171b; color: #f3efe6; display: flex; align-items: center; justify-content: center; }
+.brand-mark svg { width: 30px; height: 30px; display: block; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: .04em; color: #12171b; }
+.brand h1 small { font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #7b8a94; margin-left: 8px; }
+.brand p { margin: 4px 0 0; font-size: 12.5px; color: #5f6c74; }
+.top-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ctl-group { display: inline-flex; padding: 3px; border-radius: 12px; background: #ebe9e2; box-shadow: inset 0 0 0 1px #dfddd6; }
+.ctl-group button { padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #5f6c74; transition: background-color .2s, color .2s, box-shadow .2s; white-space: nowrap; }
+.ctl-group button.on { background: #12171b; color: #f6f3ea; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+
+.toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 0 18px; }
+.palettes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.palettes .lbl, .jump .lbl { font-size: 11.5px; color: #7b8a94; letter-spacing: .06em; margin-right: 2px; }
+.pal-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #3b464d; box-shadow: inset 0 0 0 1px #d9d6cd; transition: all .2s; }
+.pal-btn:hover { background: #fff; }
+.pal-btn i { width: 16px; height: 16px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); transition: border-radius .2s; }
+.pal-btn.on { background: #12171b; color: #f6f3ea; box-shadow: none; }
+.pal-btn.on i { border-radius: 42% 58% 50% 50% / 55% 45% 55% 45%; }
+.jump { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.jump-btn { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #4b5860; box-shadow: inset 0 0 0 1px #d9d6cd; transition: all .2s; white-space: nowrap; }
+.jump-btn:hover { background: #fff; }
+.jump-btn.on { background: #12171b; color: #f6f3ea; box-shadow: none; }
+
+/* ---------- 主工作区 ---------- */
+.work { display: grid; grid-template-columns: minmax(0, 392px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone-col { display: flex; flex-direction: column; align-items: center; position: sticky; top: 16px; }
+.phone-frame {
+  width: 100%; max-width: 392px; padding: 11px; border-radius: 46px;
+  background: linear-gradient(160deg, #2b3238, #101418);
+  box-shadow: 0 34px 70px -26px rgba(15, 25, 35, .55), inset 0 0 0 1.5px rgba(255,255,255,.08);
+}
+.phone {
+  position: relative; height: 808px; border-radius: 36px; overflow: hidden;
+  display: flex; flex-direction: column; isolation: isolate; user-select: none;
+  background: var(--surface); color: var(--on-surface);
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+.hint { margin: 12px 0 0; max-width: 380px; font-size: 12px; line-height: 1.7; color: #6b7880; text-align: center; }
+.hint b { color: #2b363d; }
+
+/* ---------- 手机内通用 ---------- */
+.m3[data-eink="true"] *, .m3[data-eink="true"] .cover { animation-duration: 0ms !important; transition-duration: 0ms !important; }
+.ico { display: block; flex: 0 0 auto; }
+.num { font-variant-numeric: tabular-nums; }
+.ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.row { display: flex; align-items: center; }
+
+.statusbar {
+  height: 36px; flex: 0 0 auto; padding: 0 24px 0 28px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--sb-fg, var(--on-surface)); position: relative; z-index: 30; pointer-events: none;
+}
+.statusbar .island { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); width: 86px; height: 22px; border-radius: 22px; background: rgba(0,0,0,.82); }
+.phone[data-eink="true"] .statusbar .island { background: #000; }
+.sb-r { display: flex; align-items: center; gap: 5px; }
+.sb-bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.sb-bars i { width: 2.5px; border-radius: 1px; background: currentColor; }
+.sb-bars i:nth-child(1){height:4px}.sb-bars i:nth-child(2){height:6px}.sb-bars i:nth-child(3){height:8px}.sb-bars i:nth-child(4){height:10px}
+.sb-bat { width: 21px; height: 10.5px; border: 1.4px solid currentColor; border-radius: 3px; position: relative; }
+.sb-bat::after { content: ""; position: absolute; inset: 1.4px; right: 5px; border-radius: 1px; background: currentColor; }
+.sb-bat::before { content: ""; position: absolute; right: -4px; top: 2px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor; }
+
+.screen { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.scr { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.scr.enter { animation: scrIn var(--dur-default) var(--spring-default) both; }
+@keyframes scrIn { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.scroll::-webkit-scrollbar, .hscroll::-webkit-scrollbar { display: none; }
+.ripple { position: relative; overflow: hidden; }
+.m3:not([data-eink="true"]) .ripple:active::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .08; pointer-events: none; }
+
+/* 排版 */
+.t-hero { font-size: 27px; line-height: 34px; font-weight: 700; letter-spacing: .02em; }
+.t-head { font-size: 22px; line-height: 28px; font-weight: 700; }
+.t-title { font-size: 15px; line-height: 21px; font-weight: 600; }
+.t-body { font-size: 13px; line-height: 19px; }
+.t-sub { font-size: 12px; line-height: 16px; color: var(--on-variant); }
+.t-cap { font-size: 11px; line-height: 15px; font-weight: 600; letter-spacing: .04em; color: var(--outline); }
+.sec-label { padding: 18px 20px 7px; font-size: 12.5px; line-height: 18px; font-weight: 700; color: var(--primary); letter-spacing: .03em; }
+
+/* 按钮 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 20px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; position: relative; overflow: hidden;
+  transition: border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast), background-color .2s var(--ease), color .2s var(--ease); }
+.btn:active { border-radius: 12px; transform: scale(.96); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-outline { box-shadow: inset 0 0 0 1px var(--outline); color: var(--primary); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 12px; }
+.btn-lg { height: 52px; font-size: 15px; }
+.btn-block { width: 100%; }
+.btn-danger { background: var(--error); color: var(--on-error); }
+.btn-danger-tonal { background: var(--error-container); color: var(--on-error-container); }
+
+.iconbtn { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--on-surface); flex: 0 0 auto; position: relative; overflow: hidden;
+  transition: border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast), background-color .2s; }
+.iconbtn:active { border-radius: 12px; transform: scale(.92); }
+.iconbtn.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.iconbtn.soft { background: var(--container-high); color: var(--on-surface); }
+.m3[data-eink="true"] .iconbtn.soft, .m3[data-eink="true"] .iconbtn.tonal { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; color: #000; }
+
+/* 顶部栏 */
+.appbar { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 10px 6px 8px; min-height: 52px; }
+.appbar .ab-title { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
+.appbar .ab-title h2 { margin: 0; font-size: 19px; line-height: 25px; font-weight: 700; }
+.appbar .ab-sub { font-size: 11.5px; color: var(--on-variant); line-height: 15px; margin-top: 1px; }
+
+/* 大标题头 */
+.big-head { padding: 4px 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.big-head h1 { margin: 0; font-family: var(--font-display); font-size: 29px; line-height: 36px; font-weight: 700; letter-spacing: .04em; }
+.big-head .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--primary); margin-bottom: 3px; }
+
+/* Connected Button Group */
+.bg-group { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--container-low); }
+.m3[data-eink="true"] .bg-group { background: var(--surface); box-shadow: inset 0 0 0 1px #000; }
+.bg-group button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--on-variant); border-radius: 8px; white-space: nowrap;
+  transition: border-radius var(--dur-fast) var(--spring-fast), background-color .2s var(--ease), color .2s var(--ease), box-shadow .2s; }
+.bg-group button:first-child { border-radius: 999px 8px 8px 999px; }
+.bg-group button:last-child { border-radius: 8px 999px 999px 8px; }
+.bg-group button:only-child { border-radius: 999px; }
+.bg-group button:active { border-radius: 4px; }
+.bg-group button.on { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: 999px; }
+.m3[data-eink="true"] .bg-group button.on { background: transparent; color: #000; box-shadow: inset 0 0 0 2px #000; }
+.bg-group.fill { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+
+/* 分组圆角列表 M3ESegmentedList */
+.seg-list { display: flex; flex-direction: column; gap: 2px; padding: 0 16px; }
+.seg-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 56px; padding: 11px 14px; background: var(--container-low); color: var(--on-surface); border-radius: 4px; position: relative; overflow: hidden;
+  transition: border-radius var(--dur-default) var(--spring-default), background-color .2s var(--ease), transform var(--dur-fast) var(--spring-fast); }
+.seg-item:first-child { border-radius: 20px 20px 4px 4px; }
+.seg-item:last-child { border-radius: 4px 4px 20px 20px; }
+.seg-item:only-child { border-radius: 20px; }
+.seg-item:active { transform: scale(.985); }
+.seg-item.selected { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: 16px; }
+.m3[data-eink="true"] .seg-item { background: var(--surface); box-shadow: inset 0 0 0 1px #000; border-radius: 4px; }
+.m3[data-eink="true"] .seg-item:first-child { border-radius: 16px 16px 4px 4px; }
+.m3[data-eink="true"] .seg-item:last-child { border-radius: 4px 4px 16px 16px; }
+.m3[data-eink="true"] .seg-item:only-child, .m3[data-eink="true"] .seg-item.selected { border-radius: 12px; }
+.m3[data-eink="true"] .seg-item.selected { box-shadow: inset 0 0 0 2px #000; background: var(--surface); }
+.seg-lead { width: 38px; height: 38px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; color: var(--on-variant); background: color-mix(in oklab, var(--on-surface) 5%, transparent); }
+.seg-item.selected .seg-lead { background: color-mix(in oklab, var(--on-secondary-container) 14%, transparent); color: var(--on-secondary-container); }
+.m3[data-eink="true"] .seg-lead { background: transparent; }
+.seg-body { flex: 1 1 auto; min-width: 0; }
+.seg-title { font-size: 14.5px; line-height: 20px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.seg-sub { font-size: 12px; line-height: 16px; color: var(--on-variant); margin-top: 1px; }
+.seg-item.selected .seg-sub { color: color-mix(in oklab, var(--on-secondary-container) 78%, transparent); }
+.seg-trail { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; color: var(--on-variant); font-size: 12px; }
+.seg-item.selected .seg-trail { color: var(--on-secondary-container); }
+
+/* 徽章 / 胶囊 */
+.badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--tertiary-container); color: var(--on-tertiary-container); white-space: nowrap; }
+.badge.sec { background: var(--secondary-container); color: var(--on-secondary-container); }
+.badge.flat { background: var(--container-high); color: var(--on-variant); }
+.badge.tiny { height: 17px; padding: 0 6px; font-size: 10px; }
+
+/* 开关 */
+.switch { width: 48px; height: 30px; border-radius: 999px; background: var(--container-highest); position: relative; flex: 0 0 auto; transition: background-color .25s var(--ease); box-shadow: inset 0 0 0 2px var(--outline); }
+.switch i { position: absolute; left: 7px; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--outline); transform: translateY(-50%); transition: all var(--dur-fast) var(--spring-default); }
+.switch.on { background: var(--primary); box-shadow: none; }
+.switch.on i { left: 50%; width: 22px; height: 22px; background: var(--on-primary); }
+.m3[data-eink="true"] .switch { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; }
+.m3[data-eink="true"] .switch.on { background: #000; }
+.m3[data-eink="true"] .switch.on i { background: #fff; }
+
+/* 封面 */
+.cover { position: relative; flex: 0 0 auto; overflow: hidden; isolation: isolate; }
+.cover-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.cover-frame { position: absolute; inset: 5%; border: 1px solid currentColor; opacity: .3; pointer-events: none; }
+.cover-glyph { position: absolute; right: 5%; bottom: 0%; font-family: var(--font-display); font-weight: 700; line-height: 1.1; opacity: .42; pointer-events: none; }
+.cover-text { position: absolute; left: 9%; right: 9%; top: 9%; display: flex; flex-direction: column; gap: 4px; }
+.cover-title { font-family: var(--font-display); font-weight: 700; letter-spacing: .06em; line-height: 1.22; }
+.cover-author { opacity: .72; letter-spacing: .08em; font-weight: 600; }
+.m3[data-eink="true"] .cover { background: #fff !important; color: #000 !important; border: 1.5px solid #000 !important; }
+.m3[data-eink="true"] .cover-art { display: none; }
+.m3[data-eink="true"] .cover-frame { opacity: 1; border-color: #000; }
+.m3[data-eink="true"] .cover-glyph { opacity: .16; }
+.m3[data-eink="true"] .cover-author { opacity: 1; }
+
+/* 形变加载器 */
+.loader { position: relative; display: inline-block; flex: 0 0 auto; }
+.loader .lb-base { position: absolute; inset: 8%; border-radius: 50%; background: var(--secondary-container); }
+.loader .lb-shape { position: absolute; inset: 16%; background: var(--primary); animation: morphSpin 2.6s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes morphSpin {
+  0%   { clip-path: polygon(50% 2%,96% 30%,96% 70%,50% 98%,4% 70%,4% 30%); transform: rotate(0deg) scale(1); border-radius: 0; }
+  25%  { clip-path: polygon(50% 0%,93% 25%,100% 68%,68% 100%,25% 93%,0% 50%); transform: rotate(90deg) scale(.84); }
+  50%  { clip-path: polygon(50% 4%,90% 14%,100% 50%,86% 90%,50% 100%,14% 88%,0% 50%,12% 12%); transform: rotate(180deg) scale(.72); }
+  75%  { clip-path: polygon(50% 0%,96% 34%,86% 82%,50% 100%,10% 84%,2% 40%); transform: rotate(270deg) scale(.9); }
+  100% { clip-path: polygon(50% 2%,96% 30%,96% 70%,50% 98%,4% 70%,4% 30%); transform: rotate(360deg) scale(1); }
+}
+.m3[data-eink="true"] .loader .lb-base, .m3[data-eink="true"] .loader .lb-shape { display: none; }
+.m3[data-eink="true"] .loader::after { content: "加载中…"; font-size: 11px; font-weight: 700; border: 1.5px solid #000; padding: 2px 6px; border-radius: 4px; }
+
+/* 波浪进度条 */
+.wavy { height: 14px; display: flex; align-items: center; gap: 5px; width: 100%; }
+.wavy .wv-fill { height: 12px; overflow: hidden; position: relative; flex: 0 0 auto; transition: width .35s var(--ease); min-width: 14px; }
+.wavy .wv-fill svg { display: block; height: 12px; width: 280px; animation: waveSlide 1.1s linear infinite; }
+@keyframes waveSlide { from { transform: translateX(0); } to { transform: translateX(-28px); } }
+.wavy path { stroke: var(--primary); }
+.m3[data-eink="true"] .wavy .wv-fill { height: 7px; border: 1.5px solid #000; }
+.m3[data-eink="true"] .wavy svg { display: none; }
+.m3[data-eink="true"] .wavy .wv-fill { background: #000; }
+.wavy.indet .wv-fill svg { width: 400px; }
+.wavy .wv-track { flex: 1 1 auto; height: 4px; border-radius: 4px; background: var(--container-highest); position: relative; }
+.m3[data-eink="true"] .wavy .wv-track { display: none; }
+.wavy .wv-stop { position: absolute; right: 0; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); transform: translate(50%, -50%); }
+
+/* 形状头像 */
+.shape-av { position: relative; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.shape-av svg.sh { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shape-av .ch { position: relative; font-family: var(--font-display); font-size: 14px; font-weight: 700; }
+.m3[data-eink="true"] .shape-av .sh { fill: #fff !important; stroke: #000; stroke-width: 4; }
+
+/* 底部导航 */
+.bottom-nav { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-around; padding: 6px 14px 12px; background: var(--container); border-top: 1px solid transparent; z-index: 25;
+  transition: background-color .3s var(--ease); }
+.m3[data-eink="true"] .bottom-nav { background: var(--surface); border-top: 1.5px solid #000; }
+.bottom-nav.hidden { display: none; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 84px; padding: 0; color: var(--on-variant); }
+.nav-pill { width: 64px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color .25s var(--ease), transform var(--dur-default) var(--spring-default); }
+.nav-item span { font-size: 12px; line-height: 16px; font-weight: 600; }
+.nav-item.on { color: var(--on-surface); }
+.nav-item.on .nav-pill { background: var(--secondary-container); color: var(--on-secondary-container); }
+.nav-item.on span { font-weight: 700; }
+.nav-item.on .ico { animation: navPop var(--dur-default) var(--spring-default); }
+@keyframes navPop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.m3[data-eink="true"] .nav-item.on .nav-pill { background: transparent; box-shadow: inset 0 0 0 2px #000; }
+
+/* 浮层：弹层 / 提示 / 对话框 */
+.backdrop { position: absolute; inset: 0; z-index: 60; background: rgba(0,0,0,.42); opacity: 0; transition: opacity .24s var(--ease); display: flex; flex-direction: column; justify-content: flex-end; }
+.backdrop.show { opacity: 1; }
+.backdrop[hidden] { display: none; }
+.sheet-panel { background: var(--container-low); color: var(--on-surface); border-radius: 28px 28px 0 0; padding: 10px 16px 22px; max-height: 82%; overflow-y: auto; scrollbar-width: none;
+  transform: translateY(102%); transition: transform var(--dur-slow) var(--spring-slow); box-shadow: 0 -10px 34px rgba(0,0,0,.2); }
+.sheet-panel.open { transform: none; }
+.m3[data-eink="true"] .sheet-panel { border-top: 1.5px solid #000; box-shadow: none; }
+.sheet-handle { width: 32px; height: 4px; border-radius: 4px; background: var(--on-variant); opacity: .38; margin: 0 auto 12px; }
+.sheet-panel h3 { margin: 0 2px 4px; font-size: 20px; line-height: 26px; font-weight: 700; }
+.sheet-panel .sheet-sub { margin: 0 2px 14px; font-size: 12.5px; line-height: 18px; color: var(--on-variant); }
+
+.snackbar { position: absolute; left: 14px; right: 14px; bottom: 86px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 16px; background: var(--inverse-surface); color: var(--inverse-on-surface); font-size: 12.5px; font-weight: 600; line-height: 18px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.28); opacity: 0; transform: translateY(16px) scale(.97); pointer-events: none; transition: opacity .2s var(--ease), transform var(--dur-default) var(--spring-default); }
+.snackbar.show { opacity: 1; transform: none; }
+.snackbar.bare { bottom: 22px; }
+
+/* ============================================================
+   各页面样式
+   ============================================================ */
+/* 书架 */
+.continue-card { margin: 0 16px 6px; padding: 12px 14px 12px 12px; border-radius: 24px; background: var(--primary-container); color: var(--on-primary-container); display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); text-align: left; position: relative; overflow: hidden;
+  transition: border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast); }
+.continue-card:active { border-radius: 16px; transform: scale(.975); }
+.continue-card .cc-tag { font-size: 11px; font-weight: 700; opacity: .78; letter-spacing: .04em; }
+.continue-card .cc-title { font-size: 14.5px; font-weight: 700; line-height: 20px; margin-top: 2px; }
+.continue-card .cc-ch { font-size: 11.5px; line-height: 16px; opacity: .8; margin-top: 1px; }
+.continue-card .cc-bar { margin-top: 8px; height: 4px; border-radius: 4px; background: color-mix(in oklab, var(--on-primary-container) 16%, transparent); overflow: hidden; }
+.continue-card .cc-bar i { display: block; height: 100%; border-radius: 4px; background: var(--on-primary-container); }
+.continue-card .cc-go { width: 44px; height: 44px; border-radius: 999px; background: var(--on-primary-container); color: var(--primary-container); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.m3[data-eink="true"] .continue-card { background: var(--surface); border: 1.5px solid #000; }
+.m3[data-eink="true"] .continue-card .cc-go { background: #000; color: #fff; }
+.shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 13px; padding: 2px 18px 8px; }
+.shelf-cell { text-align: left; display: flex; flex-direction: column; min-width: 0; }
+.shelf-cell .cv-wrap { position: relative; transition: transform var(--dur-fast) var(--spring-fast); }
+.shelf-cell:active .cv-wrap { transform: scale(.955); }
+.shelf-cell .cv-wrap .cover { width: 100%; height: auto; aspect-ratio: 3 / 4; }
+.shelf-cell .dot-btn { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 999px; background: rgba(0,0,0,.42); color: #fff; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.m3[data-eink="true"] .shelf-cell .dot-btn { background: #fff; color: #000; border: 1.5px solid #000; }
+.shelf-cell .s-title { margin-top: 7px; font-size: 12.5px; line-height: 17px; font-weight: 600; }
+.shelf-cell .s-sub { margin-top: 1px; font-size: 11px; line-height: 15px; color: var(--on-variant); }
+.list-row .cv-wrap { flex: 0 0 auto; }
+.list-row .l-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.list-row .l-title b { font-size: 14.5px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .l-prog { font-size: 12px; line-height: 16px; color: var(--on-variant); margin-top: 2px; }
+.list-row .l-meta { font-size: 11.5px; line-height: 15px; color: var(--outline); margin-top: 5px; display: flex; align-items: center; gap: 6px; }
+.list-row .l-bar { margin-top: 7px; height: 3px; border-radius: 3px; background: var(--container-highest); overflow: hidden; }
+.list-row .l-bar i { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+.list-row .kebab { width: 36px; height: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--on-variant); flex: 0 0 auto; }
+
+/* 发现 */
+.hscroll { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+.chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 13px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--on-variant); box-shadow: inset 0 0 0 1px var(--outline-variant); white-space: nowrap;
+  transition: border-radius var(--dur-fast) var(--spring-fast), background-color .2s, color .2s, box-shadow .2s; }
+.chip.on { border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); box-shadow: none; }
+.m3[data-eink="true"] .chip { box-shadow: inset 0 0 0 1.5px #000; border-radius: 4px; }
+.m3[data-eink="true"] .chip.on { border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 2px #000; color: #000; }
+.carousel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 16px; scrollbar-width: none; }
+.carousel::-webkit-scrollbar { display: none; }
+.hero-card { flex: 0 0 70%; height: 176px; border-radius: 28px; scroll-snap-align: center; position: relative; overflow: hidden; color: #fff; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; isolation: isolate;
+  transition: transform var(--dur-fast) var(--spring-fast); }
+.hero-card:active { transform: scale(.97); }
+.hero-card svg.art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hero-card .scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0) 28%, rgba(0,0,0,.74) 100%); }
+.hero-card .h-tag { position: absolute; top: 14px; left: 14px; }
+.hero-card .h-tag .badge { background: rgba(255,255,255,.2); color: #fff; backdrop-filter: blur(8px); }
+.hero-card .h-name { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.hero-card .h-meta { font-size: 11.5px; line-height: 16px; color: rgba(255,255,255,.86); margin-top: 3px; }
+.m3[data-eink="true"] .hero-card { background: #fff !important; color: #000; border: 1.5px solid #000; }
+.m3[data-eink="true"] .hero-card svg.art, .m3[data-eink="true"] .hero-card .scrim { display: none; }
+.m3[data-eink="true"] .hero-card .h-tag .badge { background: transparent; color: #000; border: 1px solid #000; }
+.m3[data-eink="true"] .hero-card .h-name { text-shadow: none; }
+.m3[data-eink="true"] .hero-card .h-meta { color: #222; }
+.dots { display: flex; justify-content: center; gap: 5px; margin: -8px 0 10px; }
+.dots i { width: 5px; height: 5px; border-radius: 5px; background: var(--outline-variant); transition: width var(--dur-default) var(--spring-default), background-color .2s; }
+.dots i.on { width: 18px; background: var(--primary); }
+.rank-card { margin: 0 16px 14px; padding: 16px 0 6px; border-radius: 24px; background: var(--container-low); }
+.m3[data-eink="true"] .rank-card { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; }
+.rank-head { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 8px; }
+.rank-head h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+.rank-head .accent { color: var(--primary); display: flex; }
+.rank-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 8px 16px; }
+.rank-row:active { background: var(--container); }
+.rank-no { width: 20px; text-align: center; font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.rank-no.top { color: var(--tertiary); }
+
+/* 我的 */
+.profile-hero { margin: 0 16px 4px; padding: 16px 18px; border-radius: 28px; background: var(--primary-container); color: var(--on-primary-container); display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; position: relative; overflow: hidden; }
+.m3[data-eink="true"] .profile-hero { background: var(--surface); border: 1.5px solid #000; }
+.profile-hero .stat b { display: block; font-size: 26px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-hero .stat b small { font-size: 12px; font-weight: 600; margin-left: 2px; }
+.profile-hero .stat span { display: block; font-size: 11.5px; line-height: 16px; opacity: .8; font-weight: 600; margin-top: 1px; }
+
+/* 详情 */
+.detail-wrap { background: linear-gradient(180deg, var(--detail-tint, var(--primary-container)) 0%, color-mix(in oklab, var(--detail-tint, var(--primary-container)) 34%, var(--surface)) 44%, var(--surface) 100%); transition: background .3s var(--ease); }
+.m3[data-eink="true"] .detail-wrap { background: var(--surface); }
+.detail-hero { padding: 2px 18px 14px; position: relative; }
+.detail-hero .dh-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.detail-hero .dh-main { display: flex; gap: 16px; align-items: flex-start; }
+.detail-hero .hero-cover { position: relative; flex: 0 0 auto; }
+.detail-hero .hero-cover::after { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 7px; border-radius: 12px 0 0 12px; background: linear-gradient(90deg, rgba(0,0,0,.26), rgba(255,255,255,.14) 60%, rgba(0,0,0,.04)); pointer-events: none; }
+.m3[data-eink="true"] .detail-hero .hero-cover::after { display: none; }
+.detail-hero h1 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 33px; font-weight: 700; letter-spacing: .04em; }
+.detail-hero .dh-author { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--primary); margin-top: 4px; padding: 3px 0; }
+.detail-hero .dh-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.detail-hero .swap-row { display: flex; align-items: center; gap: 6px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.detail-hero .swap-row::-webkit-scrollbar { display: none; }
+.detail-hero .swap-row .lbl { font-size: 11.5px; color: var(--on-variant); flex: 0 0 auto; }
+.detail-hero .swap-row button { flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--container-high); color: var(--on-variant); }
+.detail-hero .swap-row button.on { background: var(--primary); color: var(--on-primary); }
+.intro-card { margin: 0 16px 4px; padding: 14px 16px; border-radius: 20px; background: var(--container-low); }
+.m3[data-eink="true"] .intro-card { background: var(--surface); box-shadow: inset 0 0 0 1px #000; }
+.intro-card .ic-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.intro-card .ic-head b { font-size: 12.5px; color: var(--primary); font-weight: 700; }
+.intro-card .ic-head button { font-size: 12px; color: var(--on-variant); display: inline-flex; align-items: center; gap: 2px; padding: 4px 0 4px 8px; }
+.intro-card p { margin: 0; font-size: 13px; line-height: 21px; color: var(--on-surface); }
+.bottom-bar { flex: 0 0 auto; padding: 10px 14px 14px; display: flex; gap: 9px; align-items: center; background: color-mix(in oklab, var(--surface) 90%, transparent); backdrop-filter: blur(18px); }
+.m3[data-eink="true"] .bottom-bar { border-top: 1.5px solid #000; background: var(--surface); }
+.toggle-add { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 48px; padding: 0 16px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 13px; font-weight: 700; white-space: nowrap; flex: 0 0 auto;
+  transition: border-radius var(--dur-fast) var(--spring-fast), background-color .25s var(--ease), color .25s var(--ease), transform var(--dur-fast) var(--spring-fast); }
+.toggle-add:active { transform: scale(.95); }
+.toggle-add.checked { border-radius: 14px; background: var(--secondary-container); color: var(--on-secondary-container); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--on-secondary-container) 30%, transparent); }
+.m3[data-eink="true"] .toggle-add { background: var(--surface); color: #000; box-shadow: inset 0 0 0 1.5px #000; }
+
+/* 目录 */
+.cat-cur { margin: 2px 16px 6px; padding: 13px 14px; border-radius: 20px; background: var(--secondary-container); color: var(--on-secondary-container); display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); text-align: left; }
+.cat-cur .cc-t { font-size: 11.5px; opacity: .8; font-weight: 600; }
+.cat-cur .cc-n { font-size: 14px; line-height: 20px; font-weight: 700; margin-top: 1px; }
+.chap-item { min-height: 50px !important; padding: 10px 14px !important; }
+.chap-item .seg-title { font-weight: 500; font-size: 13.5px; }
+.chap-item.selected .seg-title { font-weight: 700; }
+.cat-dock { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+.cat-dock .floating-bar { pointer-events: auto; }
+
+/* 换源 */
+.lat { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.lat i { width: 6px; height: 6px; border-radius: 50%; background: var(--tertiary); }
+.lat.ok i { background: var(--primary); }
+
+/* 搜索 */
+.search-head { padding: 2px 12px 8px; display: flex; align-items: center; gap: 6px; }
+.searchbar { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--container-high); color: var(--on-variant); }
+.m3[data-eink="true"] .searchbar { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; }
+.searchbar input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--on-surface); }
+.searchbar input::placeholder { color: var(--on-variant); }
+.search-progress { padding: 0 18px 4px; }
+.search-progress .sp-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--on-variant); margin-top: 4px; }
+.sk-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--container-low); border-radius: 4px; }
+.sk-row:first-child { border-radius: 20px 20px 4px 4px; }
+.sk-row:last-child { border-radius: 4px 4px 20px 20px; }
+.sk-box { background: var(--container-highest); border-radius: 8px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.result-row .badge { flex: 0 0 auto; }
+
+/* 空状态 */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 38px 36px 20px; }
+.empty-art { width: 96px; height: 96px; position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+.empty-art svg.bg-sh { position: absolute; inset: 0; width: 100%; height: 100%; animation: floaty 6s ease-in-out infinite; }
+@keyframes floaty { 0%,100% { transform: rotate(-5deg) scale(1); } 50% { transform: rotate(5deg) scale(1.05); } }
+.empty-art .ico { position: relative; }
+.empty h3 { margin: 0 0 5px; font-size: 16px; font-weight: 700; }
+.empty p { margin: 0; font-size: 12.5px; line-height: 19px; color: var(--on-variant); max-width: 230px; }
+.empty .btn { margin-top: 18px; }
+.m3[data-eink="true"] .empty-art svg.bg-sh { fill: #fff !important; stroke: #000; stroke-width: 3; animation: none; }
+
+/* 书源管理 */
+.source-row .name { font-size: 14px; font-weight: 600; line-height: 19px; }
+.source-row .meta { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--on-variant); margin-top: 2px; }
+.fab-wrap { position: absolute; right: 16px; bottom: 18px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.fab-scrim { position: absolute; inset: 0; z-index: 26; background: rgba(0,0,0,.34); opacity: 0; pointer-events: none; transition: opacity .24s var(--ease); }
+.fab-scrim.show { opacity: 1; pointer-events: auto; }
+.fab-main { width: 62px; height: 62px; border-radius: 18px; background: var(--primary-container); color: var(--on-primary-container); display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 28px -10px rgba(0,0,0,.38);
+  transition: border-radius var(--dur-default) var(--spring-default), transform var(--dur-default) var(--spring-default), background-color .22s var(--ease), color .22s var(--ease); }
+.fab-main svg { transition: transform var(--dur-default) var(--spring-default); }
+.fab-main.open { border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+.fab-main.open svg { transform: rotate(45deg); }
+.m3[data-eink="true"] .fab-main { box-shadow: none; border: 1.5px solid #000; background: var(--surface); color: #000; }
+.fab-item { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(0,0,0,.32);
+  opacity: 0; transform: translateY(14px) scale(.88); pointer-events: none; transition: opacity .18s var(--ease), transform var(--dur-default) var(--spring-default), border-radius var(--dur-fast) var(--spring-fast); }
+.fab-item.show { opacity: 1; transform: none; pointer-events: auto; }
+.fab-item:active { border-radius: 12px; }
+.m3[data-eink="true"] .fab-item { box-shadow: none; border: 1.5px solid #000; background: var(--surface); color: #000; }
+
+/* 外观与主题 */
+.preview-card { margin: 0 16px 4px; padding: 14px; border-radius: 24px; background: var(--container-low); display: flex; flex-direction: column; gap: 10px; }
+.m3[data-eink="true"] .preview-card { background: var(--surface); box-shadow: inset 0 0 0 1px #000; }
+.preview-card .pv-row { display: flex; align-items: center; gap: 8px; }
+.preview-card .pv-surface { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--container-high); }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; padding: 4px 16px 2px; }
+.sw { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sw .ball { width: 50px; height: 50px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; color: #fff; transition: transform var(--dur-fast) var(--spring-fast), border-radius var(--dur-default) var(--spring-default); }
+.sw:active .ball { transform: scale(.92); }
+.sw .ball::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2.5px solid var(--primary); opacity: 0; transform: scale(.86); transition: opacity .2s, transform var(--dur-default) var(--spring-default); }
+.sw.on .ball::before { opacity: 1; transform: none; }
+.sw.on .ball { border-radius: 44% 56% 48% 52% / 54% 46% 54% 46%; }
+.sw .ball .ck { position: relative; z-index: 1; display: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.sw.on .ball .ck { display: block; }
+.sw span { font-size: 11.5px; line-height: 15px; font-weight: 600; color: var(--on-variant); }
+.sw.on span { color: var(--on-surface); }
+.sw.custom .ball { background: conic-gradient(from 30deg, #e57373, #f2b04a, #7cc47f, #4fb3c4, #6d8be0, #b07fd6, #e57373); }
+.m3[data-eink="true"] .sw .ball { box-shadow: inset 0 0 0 1.5px #000; }
+.m3[data-eink="true"] .sw.on .ball { background: #fff !important; color: #000; }
+
+/* 功能布局 */
+.layout-stage { margin: 2px 16px 4px; height: 240px; border-radius: 26px; background: linear-gradient(160deg, var(--container-low), var(--container-highest)); position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px var(--outline-variant); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.m3[data-eink="true"] .layout-stage { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; }
+.layout-stage .ls-line { width: 72%; height: 8px; border-radius: 6px; background: color-mix(in oklab, var(--on-surface) 9%, transparent); }
+
+/* 阅读器 */
+.reader { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--r-bg); color: var(--r-ink); transition: background-color .25s var(--ease), color .25s var(--ease); z-index: 1; }
+.reader .page { flex: 1 1 auto; min-height: 0; padding: 6px 26px 0; display: flex; flex-direction: column; cursor: pointer; }
+.reader .r-head { display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: var(--r-sub); padding: 10px 0 14px; font-variant-numeric: tabular-nums; }
+.reader .r-title { font-family: var(--font-display); font-size: 19px; line-height: 28px; font-weight: 700; margin: 0 0 12px; letter-spacing: .02em; }
+.reader .r-body { font-family: var(--font-display); font-size: var(--r-size, 16px); line-height: var(--r-line, 1.95); letter-spacing: .02em; text-align: justify; overflow: hidden; }
+.reader .r-body p { margin: 0 0 .85em; text-indent: 2em; }
+.reader .r-foot { display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: var(--r-sub); padding: 10px 0 14px; font-variant-numeric: tabular-nums; }
+.reader .page.turn-next { animation: pgNext var(--dur-default) var(--spring-default); }
+.reader .page.turn-prev { animation: pgPrev var(--dur-default) var(--spring-default); }
+@keyframes pgNext { from { opacity: .15; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes pgPrev { from { opacity: .15; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+.ov-top { position: absolute; left: 0; right: 0; top: 0; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 6px 8px; background: var(--chrome-bg); color: var(--chrome-ink); border-radius: 0 0 24px 24px; }
+.ov-top.anim { animation: ovTop var(--dur-default) var(--spring-default) both; }
+@keyframes ovTop { from { transform: translateY(-110%); } to { transform: none; } }
+.ov-top .ot-title { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 16px; font-weight: 700; }
+.m3[data-eink="true"] .ov-top { background: #fff; color: #000; border-bottom: 1.5px solid #000; }
+.variant-chip { height: 30px; padding: 0 11px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.m3[data-eink="true"] .variant-chip { background: #fff; color: #000; box-shadow: inset 0 0 0 1.5px #000; }
+
+.cache-banner { position: absolute; left: 14px; right: 14px; top: 104px; z-index: 19; padding: 12px 14px; border-radius: 20px; background: var(--chrome-bg); color: var(--chrome-ink); box-shadow: 0 10px 26px rgba(0,0,0,.2); animation: scrIn var(--dur-default) var(--spring-default) both; }
+.m3[data-eink="true"] .cache-banner { background: #fff; color: #000; box-shadow: none; border: 1.5px solid #000; }
+.cache-banner .cb-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.cache-banner .cb-meta span:last-child { color: var(--primary); }
+.m3[data-eink="true"] .cache-banner .cb-meta span:last-child { color: #000; }
+
+.dock { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 20; padding: 0 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.dock.anim .chap-pill { animation: dockIn var(--dur-slow) var(--spring-default) both; }
+.dock.anim .tb-row { animation: dockIn var(--dur-slow) var(--spring-default) both; animation-delay: 40ms; }
+@keyframes dockIn { from { opacity: 0; transform: translateY(120px); } to { opacity: 1; transform: none; } }
+.chap-pill { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 20px; background: var(--chrome-bg); color: var(--chrome-ink); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+.chap-pill button { font-size: 12px; font-weight: 700; color: var(--primary); padding: 6px 4px; white-space: nowrap; }
+.chap-pill .cp-label { font-size: 11px; font-weight: 600; color: var(--in-chrome-sub, var(--on-variant)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chap-pill input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: var(--primary); height: 30px; }
+.m3[data-eink="true"] .chap-pill { background: #fff; color: #000; box-shadow: none; border: 1.5px solid #000; }
+.m3[data-eink="true"] .chap-pill button { color: #000; }
+.tb-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.floating-bar { display: flex; align-items: center; gap: 2px; height: 64px; padding: 0 8px; border-radius: 999px; background: var(--ft-bg); color: var(--ft-ink); box-shadow: 0 14px 30px -8px rgba(0,0,0,.36); }
+.ft-btn { width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: inherit; position: relative;
+  transition: background-color .2s, color .2s, border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast); }
+.ft-btn:active { transform: scale(.9); border-radius: 12px; }
+.ft-btn.on { background: var(--ft-act-bg); color: var(--ft-act-ink); }
+.m3[data-eink="true"] .floating-bar, .m3[data-eink="true"] .floating-fab { background: #fff; color: #000; box-shadow: none; border: 1.5px solid #000; }
+.m3[data-eink="true"] .ft-btn.on { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
+.floating-fab { width: 56px; height: 56px; border-radius: 16px; flex: 0 0 auto; background: var(--fab-bg); color: var(--fab-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 30px -8px rgba(0,0,0,.36);
+  transition: border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast); }
+.floating-fab:active { border-radius: 12px; transform: scale(.93); }
+
+.r-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 22; background: var(--container-low); color: var(--on-surface); border-radius: 28px 28px 0 0; padding: 10px 16px 18px; box-shadow: 0 -12px 34px rgba(0,0,0,.22);
+  animation: panelUp var(--dur-slow) var(--spring-slow) both; }
+@keyframes panelUp { from { transform: translateY(103%); } to { transform: none; } }
+.m3[data-eink="true"] .r-panel { border-top: 1.5px solid #000; box-shadow: none; }
+.r-panel .rp-label { font-size: 11.5px; font-weight: 700; color: var(--on-variant); margin: 12px 2px 8px; letter-spacing: .03em; }
+.r-panel .rp-label:first-of-type { margin-top: 2px; }
+.r-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.r-theme { height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--outline-variant); position: relative; }
+.r-theme.on { box-shadow: inset 0 0 0 2.5px var(--primary); border-radius: 20px; }
+.r-theme .ck { position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; display: none; }
+.r-theme.on .ck { display: block; }
+.rp-slider { display: flex; align-items: center; gap: 10px; }
+.rp-slider button { width: 42px; height: 42px; border-radius: 999px; background: var(--container-high); color: var(--on-surface); font-weight: 700; font-size: 13px; flex: 0 0 auto; }
+.rp-slider input { flex: 1 1 auto; accent-color: var(--primary); height: 32px; }
+.m3[data-eink="true"] .rp-slider button { background: var(--surface); box-shadow: inset 0 0 0 1.5px #000; }
+
+/* ============================================================
+   右侧检查面板（静态画布配色）
+   ============================================================ */
+.inspector { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.icard { background: rgba(255,255,255,.72); border: 1px solid #e0ddd4; border-radius: 20px; padding: 16px 18px; backdrop-filter: blur(8px); }
+.icard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.icard-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #12171b; }
+.icard-head .meta { font-size: 11px; color: #7b8a94; letter-spacing: .02em; }
+.theme-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.theme-badge i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.notes-list { display: flex; flex-direction: column; gap: 8px; }
+.note { display: flex; gap: 9px; font-size: 12.5px; line-height: 1.68; color: #4b5860; }
+.note::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); margin-top: 7px; }
+.note b { color: #1d2226; font-weight: 700; }
+.note code { font-family: var(--font-mono); font-size: 11px; padding: 1px 5px; border-radius: 5px; background: #eeece5; color: #3b464d; }
+.ladder { display: flex; height: 40px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.ladder div { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; font-size: 10px; font-weight: 700; }
+.ladder-cap { display: flex; justify-content: space-between; font-size: 10.5px; color: #7b8a94; margin-top: 5px; letter-spacing: .03em; }
+.accents { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.accents div { padding: 9px 6px; border-radius: 11px; text-align: center; font-size: 11px; font-weight: 700; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lab-box { border-radius: 16px; background: #f3f1eb; padding: 12px 14px; min-width: 0; transition: background-color .3s var(--ease), color .3s var(--ease); }
+.lab-box .lb-title { font-size: 11px; font-weight: 700; color: var(--on-variant); letter-spacing: .03em; margin-bottom: 10px; }
+.lab-box .lb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lab-box .lb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 38px; padding: 0 15px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; position: relative; overflow: hidden;
+  transition: border-radius var(--dur-fast) var(--spring-fast), transform var(--dur-fast) var(--spring-fast), background-color .25s var(--ease), color .25s var(--ease); }
+.lab-box .lb-btn:active { border-radius: 12px; transform: scale(.96); }
+.lab-box .lb-btn.primary { background: var(--primary); color: var(--on-primary); }
+.lab-box .lb-btn.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.lab-box .lb-btn.tonal.checked { border-radius: 12px; }
+.lab-box .lb-btn.outline { box-shadow: inset 0 0 0 1px var(--outline); color: var(--primary); }
+.m3[data-eink="true"] ~ .lab-box .lb-btn.primary, .lab-box.eink .lb-btn.primary { background: #000; color: #fff; }
+.lab-box .lb-prog { flex: 1 1 auto; min-width: 120px; }
+.lab-box .lb-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--on-variant); margin-top: 5px; font-variant-numeric: tabular-nums; }
+.shapes-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.shapes-row .sitem { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--on-variant); }
+.spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.spec-cell { border-radius: 14px; background: #f3f1eb; padding: 10px 12px; }
+.spec-cell b { display: block; font-family: var(--font-mono); font-size: 11.5px; color: #1d2226; }
+.spec-cell span { display: block; font-size: 11px; color: #6b7880; margin-top: 3px; line-height: 1.5; }
+.m3[data-eink="true"] .lab-box, .m3[data-eink="true"] .spec-cell { background: #fff; box-shadow: inset 0 0 0 1.5px #000; }
+
+@media (max-width: 980px) {
+  .work { grid-template-columns: 1fr; }
+  .phone-col { position: static; }
+  .page { padding: 14px 14px 32px; }
+}
+@media (max-width: 520px) {
+  .lab-grid { grid-template-columns: 1fr; }
+  .spec-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="20" r="12" fill="currentColor"/><path d="M10 38c6-5 22-5 28 0" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="20" r="4.5" fill="#12171b"/></svg>
+      </div>
+      <div>
+        <h1>元夕 <small>Material 3 Expressive 原型</small></h1>
+        <p>「静默画布，灵动外壳」——外壳 100% M3E，阅读正文画布独立于主题 · 依据 DESIGN.md 与 M3E Plan</p>
+      </div>
+    </div>
+    <div class="top-controls">
+      <div class="ctl-group" id="modeCtl" role="group" aria-label="显示模式">
+        <button data-mode="light">浅色</button>
+        <button data-mode="dark">深色</button>
+        <button data-mode="eink">墨水屏 E-Ink</button>
+      </div>
+      <div class="ctl-group" id="motionCtl" role="group" aria-label="动效方案">
+        <button data-motion="expressive">Expressive 弹簧</button>
+        <button data-motion="standard">Standard 稳重</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar-row">
+    <div class="palettes" id="palettes"></div>
+    <div class="jump" id="jump"></div>
+  </div>
+
+  <main class="work">
+    <section class="phone-col">
+      <div class="phone-frame">
+        <div class="phone m3" id="phone" data-motion="expressive" data-eink="false">
+          <div class="statusbar" id="statusbar">
+            <span class="num">18:30</span>
+            <span class="island"></span>
+            <span class="sb-r">
+              <span class="sb-bars"><i></i><i></i><i></i><i></i></span>
+              <span class="sb-bat"></span>
+            </span>
+          </div>
+          <div class="screen" id="screen"></div>
+          <nav class="bottom-nav" id="bottomNav"></nav>
+          <div class="backdrop" id="backdrop" hidden>
+            <div class="sheet-panel" id="sheet"><div class="sheet-handle"></div><div id="sheetBody"></div></div>
+          </div>
+          <div class="snackbar" id="snackbar"></div>
+        </div>
+      </div>
+      <p class="hint" id="hint"></p>
+    </section>
+
+    <aside class="inspector m3" id="inspector" data-motion="expressive" data-eink="false">
+      <section class="icard">
+        <div class="icard-head">
+          <h2>当前页面 · M3 Expressive 要点</h2>
+          <span class="theme-badge" id="themeBadge"></span>
+        </div>
+        <div class="notes-list" id="notesList"></div>
+      </section>
+
+      <section class="icard">
+        <div class="icard-head">
+          <h2>ColorScheme 语义角色（实时联动）</h2>
+          <span class="meta" id="schemeMeta"></span>
+        </div>
+        <div class="ladder" id="ladder"></div>
+        <div class="ladder-cap"><span>surfaceContainerLowest → Highest · 纯色明度阶梯，无 surfaceTint / 无手写阴影</span></div>
+        <div class="accents" id="accents"></div>
+      </section>
+
+      <section class="icard">
+        <div class="icard-head">
+          <h2>M3E 组件微实验室</h2>
+          <span class="meta">跟随模式 / 动效 / 墨水屏联动 · 按一下感受圆角形变</span>
+        </div>
+        <div class="lab-grid">
+          <div class="lab-box" id="labButtons">
+            <div class="lb-title">按压形变按钮 · full ↔ 12dp</div>
+            <div class="lb-row">
+              <button class="lb-btn primary" data-act="lab-toast" data-msg="立即阅读：按压时圆角弹性收缩为 12dp">立即阅读</button>
+              <button class="lb-btn tonal" id="labToggle" data-act="lab-toggle">加入书架</button>
+              <button class="lb-btn outline" data-act="lab-toast" data-msg="OutlinedButton：次要操作，仅描边">换源</button>
+            </div>
+          </div>
+          <div class="lab-box" id="labProgress">
+            <div class="lb-title">多边形形变加载器 · 波浪进度条</div>
+            <div class="lb-row">
+              <span id="labLoader"></span>
+              <div class="lb-prog" id="labWavy"></div>
+            </div>
+            <div class="lb-meta"><span id="labMetaText">正在缓存章节…</span><span id="labMetaPct">68%</span></div>
+          </div>
+          <div class="lab-box" id="labShapes" style="grid-column: 1 / -1">
+            <div class="lb-title">表达性形状 · 克制用于书源头像 / 徽章 / 空状态 / 加载器</div>
+            <div class="shapes-row" id="labShapesRow"></div>
+          </div>
+          <div class="lab-box" id="labSpec" style="grid-column: 1 / -1">
+            <div class="lb-title">弹簧物理 Token（DESIGN.md §6.1）</div>
+            <div class="spec-grid" id="labSpecGrid"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ============================================================================
+   0. 工具
+   ============================================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ============================================================================
+   1. 数据：色盘 / 书籍 / 书源 / 章节 / 正文
+   ============================================================================ */
+const PALETTES = [
+  { id: 'moxi', name: '元夕青', seed: '#63BBD0', variant: 'expressive', mood: '玉壶清光 · 通透轻盈' },
+  { id: 'zhu', name: '竹影绿', seed: '#4A8B6F', variant: 'expressive', mood: '护眼清雅 · 自然书卷' },
+  { id: 'song', name: '松烟墨', seed: '#54606E', variant: 'tonalSpot', mood: '沉稳理智 · 极简专注' },
+  { id: 'hu', name: '琥珀茶', seed: '#B87333', variant: 'expressive', mood: '温润纸页 · 暖灯夜读' },
+  { id: 'dan', name: '丹砂红', seed: '#C85A48', variant: 'vibrant', mood: '热烈明快 · 朱印点睛' },
+  { id: 'ou', name: '藕荷紫', seed: '#8E6FA8', variant: 'expressive', mood: '优雅舒缓 · 夜色微光' },
+  { id: 'ji', name: '霁青蓝', seed: '#3B6EA5', variant: 'tonalSpot', mood: '深邃清朗 · 经典耐看' },
+  { id: 'xing', name: '杏仁金', seed: '#A68A3E', variant: 'expressive', mood: '古籍泛黄 · 温厚典雅' },
+];
+
+const BOOKS = [
+  { id: 'honglou', title: '红楼梦', author: '曹雪芹', seal: '曹', motif: 'moonBranch', c1: '#6E1D26', c2: '#A8353C', ink: '#F7E7CC', seed: '#B0434A', category: '古典', status: '已完结', tags: ['章回体', '世情'], words: '98.6 万字', chapters: 120, progress: 64, currentChapter: '第七十七回 俏丫鬟抱屈夭风流', latest: '第一百二十回 甄士隐详说太虚情', sources: 8, updatedAt: '今天 14:20',
+    intro: '中国古典小说的巅峰之作。以贾、史、王、薛四大家族的兴衰为背景，以贾宝玉与林黛玉、薛宝钗的爱情婚姻悲剧为主线，从多个角度描写了封建社会末期的世态人情，字字看来皆是血，十年辛苦不寻常。' },
+  { id: 'xiyou', title: '西游记', author: '吴承恩', seal: '吴', motif: 'clouds', c1: '#A56A22', c2: '#D9A94E', ink: '#2B1A07', seed: '#C8923F', category: '神魔', status: '已完结', tags: ['章回体', '奇幻'], words: '86.2 万字', chapters: 100, progress: 35, currentChapter: '第三十五回 外道施威欺正性', latest: '第一百回 径回东土 五圣成真', sources: 9, updatedAt: '昨天 21:05',
+    intro: '中国古代第一部浪漫主义章回体长篇神魔小说。全书主要描写孙悟空出世及大闹天宫后，遇见了唐僧、猪八戒、沙僧和白龙马，西行取经，一路降妖伏魔，历经九九八十一难，终于到达西天见到如来佛祖。' },
+  { id: 'shuihu', title: '水浒传', author: '施耐庵', seal: '施', motif: 'river', c1: '#1C3640', c2: '#355E68', ink: '#EFE6CE', seed: '#3F7A86', category: '古典', status: '已完结', tags: ['英雄传奇'], words: '92.4 万字', chapters: 120, progress: 28, currentChapter: '第三十四回 镇三山大闹青州道', latest: '第一百二十回 宋公明神聚蓼儿洼', sources: 7, updatedAt: '2 天前',
+    intro: '中国历史上第一部用白话文写成的章回体小说，取材于北宋末年宋江起义的故事。全书塑造了一百零八位性格鲜明的梁山好汉，替天行道、快意恩仇，写尽江湖豪气与世间不平。' },
+  { id: 'sanguo', title: '三国演义', author: '罗贯中', seal: '罗', motif: 'mountains', c1: '#223A2B', c2: '#456349', ink: '#F3E9CF', seed: '#4E7D57', category: '历史', status: '已完结', tags: ['演义', '战争'], words: '75.8 万字', chapters: 120, progress: 12, currentChapter: '第十四回 曹孟德移驾幸许都', latest: '第一百二十回 荐杜预老将献新谋', sources: 8, updatedAt: '3 天前',
+    intro: '中国第一部长篇章回体历史演义小说。描写了从东汉末年到西晋初年近百年间的历史风云，以魏、蜀、吴三国的兴衰为主线，塑造了曹操、刘备、关羽、诸葛亮等一大批叱咤风云的英雄形象。' },
+  { id: 'liaozhai', title: '聊斋志异', author: '蒲松龄', seal: '蒲', motif: 'lantern', c1: '#3E2F55', c2: '#6E5690', ink: '#F3E9F7', seed: '#7D63A8', category: '志怪', status: '已完结', tags: ['短篇', '文言'], words: '49.2 万字', chapters: 491, progress: 41, currentChapter: '卷四 · 促织', latest: '卷十二 · 太原狱', sources: 6, updatedAt: '今天 09:10',
+    intro: '清代文言短篇小说的集大成之作。全书近五百篇，或讲花妖狐魅与人相恋，或刺贪官虐吏、科举弊病，写鬼写妖高人一等，刺贪刺虐入骨三分，借幽冥世界寄托对现实人生的孤愤。' },
+  { id: 'jinghua', title: '镜花缘', author: '李汝珍', seal: '李', motif: 'river2', c1: '#1B5B69', c2: '#3F93A6', ink: '#F1F8F4', seed: '#3E9DB0', category: '奇幻', status: '已完结', tags: ['游记', '才学'], words: '52.7 万字', chapters: 100, progress: 7, currentChapter: '第十二回 双宰辅畅谈俗弊', latest: '第一百回 建奇勋节度还朝', sources: 6, updatedAt: '1 周前',
+    intro: '清代长篇小说，以唐敖、林之洋等人游历海外诸国的奇异见闻为主线，描绘了君子国、女儿国、两面国等光怪陆离的国度，前半部奇幻瑰丽，后半部才学纵横，是中国古典小说中一朵奇花。' },
+  { id: 'fusheng', title: '浮生六记', author: '沈复', seal: '沈', motif: 'willow', c1: '#33574A', c2: '#6C9A82', ink: '#FBF3DF', seed: '#5F9C82', category: '散文', status: '已完结', tags: ['随笔', '生活'], words: '8.1 万字', chapters: 6, progress: 64, currentChapter: '卷一 · 闺房记乐', latest: '卷六 · 养生记道', sources: 5, updatedAt: '今天 08:00',
+    intro: '清代沈复自传性质的散文集。以深情质朴的笔触记录与妻子芸娘的日常生活、游历见闻，写尽布衣蔬食的平淡之趣与人间至情。事如春梦了无痕，苟不记之笔墨，未免有辜彼苍之厚。' },
+  { id: 'shishuo', title: '世说新语', author: '刘义庆', seal: '刘', motif: 'plum', c1: '#1F3F63', c2: '#476F9E', ink: '#EEF3F1', seed: '#4A77A8', category: '笔记', status: '已完结', tags: ['魏晋', '人物'], words: '13.5 万字', chapters: 36, progress: 3, currentChapter: '德行第一', latest: '规箴第十', sources: 4, updatedAt: '4 天前',
+    intro: '南朝宋刘义庆组织编写的文言志人小说集，记述了东汉后期到魏晋间名士的言行与轶事。语言精炼含蓄，隽永传神，留下了雪夜访戴、咏絮之才、床头捉刀等无数风流典故。' },
+  { id: 'mudan', title: '牡丹亭', author: '汤显祖', seal: '汤', motif: 'petals', c1: '#77304B', c2: '#B65C7C', ink: '#FCEEF0', seed: '#C06788', category: '戏曲', status: '已完结', tags: ['传奇', '爱情'], words: '10.6 万字', chapters: 55, progress: 0, currentChapter: '', latest: '第五十五出 圆驾', sources: 3, updatedAt: '1 周前',
+    intro: '明代戏曲家汤显祖的代表作，与《紫钗记》《南柯记》《邯郸记》并称“临川四梦”。杜丽娘与柳梦梅生死离合的爱情故事，因情成梦、因梦成戏，情不知所起，一往而深。' },
+  { id: 'dongjing', title: '东京梦华录', author: '孟元老', seal: '孟', motif: 'pavilion', c1: '#6E5526', c2: '#A88A48', ink: '#FBF2D8', seed: '#A5843F', category: '风物', status: '已完结', tags: ['笔记', '汴京'], words: '9.4 万字', chapters: 10, progress: 0, currentChapter: '', latest: '卷十 · 除夕', sources: 3, updatedAt: '2 周前',
+    intro: '宋代孟元老追忆北宋都城东京汴梁的笔记。从都城河道、坊巷市井，到岁时节令、风俗百戏，十二卷文字为后世铺开一幅九百年前的繁华长卷，堪称文字版的《清明上河图》。' },
+  { id: 'soushen', title: '搜神记', author: '干宝', seal: '干', motif: 'cloud2', c1: '#1B434D', c2: '#377179', ink: '#EDF5EF', seed: '#3B808C', category: '志怪', status: '已完结', tags: ['神话', '短篇'], words: '12.8 万字', chapters: 20, progress: 0, currentChapter: '', latest: '卷二十 · 建安人', sources: 4, updatedAt: '3 周前',
+    intro: '东晋史学家干宝所撰的志怪小说集，是中国古代志怪小说的开山之作。书中搜罗神祇灵异、妖祥卜梦、人鬼相恋之故事，干将莫邪、董永、李寄斩蛇等名篇皆出于此。' },
+  { id: 'changsheng', title: '长生殿', author: '洪昇', seal: '洪', motif: 'moonCloud', c1: '#3A2048', c2: '#5F3A72', ink: '#F5E9F7', seed: '#6D4A86', category: '戏曲', status: '已完结', tags: ['传奇'], words: '11.2 万字', chapters: 50, progress: 0, currentChapter: '', latest: '第五十出 重圆', sources: 3, updatedAt: '1 月前',
+    intro: '清代戏曲家洪昇的代表作，与孔尚任《桃花扇》并称“南洪北孔”。以唐明皇与杨贵妃的爱情为主线，借离合之情写兴亡之感，七月七日长生殿，夜半无人私语时。' },
+];
+
+const SOURCES = [
+  { id: 'zhixuan', name: '知轩藏书', enabled: true, meta: '12 搜索 · 4 发现', updated: '今天更新', latency: '220 ms' },
+  { id: 'fengyue', name: '风月阁', enabled: true, meta: '8 搜索 · 2 发现', updated: '今天更新', latency: '180 ms' },
+  { id: 'moran', name: '墨染中文', enabled: true, meta: '6 搜索 · 3 发现', updated: '5 天前更新', latency: '310 ms' },
+  { id: 'yunhai', name: '云海书屋', enabled: true, meta: '7 搜索 · 1 发现', updated: '昨天更新', latency: '260 ms' },
+  { id: 'shiguang', name: '拾光书源', enabled: false, meta: '0 搜索 · 0 发现', updated: '2 周前禁用', latency: '—' },
+  { id: 'tingyu', name: '听雨阁', enabled: true, meta: '4 搜索 · 2 发现', updated: '3 天前更新', latency: '340 ms' },
+  { id: 'qingning', name: '青柠小说', enabled: true, meta: '5 搜索 · 0 发现', updated: '1 周前更新', latency: '290 ms' },
+  { id: 'dingdian', name: '顶点文学', enabled: false, meta: '0 搜索 · 0 发现', updated: '3 周前禁用', latency: '—' },
+  { id: 'bayi', name: '八一中文', enabled: true, meta: '7 搜索 · 1 发现', updated: '昨天更新', latency: '200 ms' },
+  { id: 'qianbi', name: '铅笔小说', enabled: false, meta: '0 搜索 · 0 发现', updated: '1 月前禁用', latency: '—' },
+];
+
+const EXPLORE_SOURCES = ['全部书源', '知轩藏书', '风月阁', '墨染中文', '拾光书源'];
+
+const CHAPTER_TITLES = {
+  honglou: [
+    '第一回 甄士隐梦幻识通灵 贾雨村风尘怀闺秀', '第二回 贾夫人仙逝扬州城 冷子兴演说荣国府',
+    '第三回 贾雨村夤缘复旧职 林黛玉抛父进京都', '第四回 薄命女偏逢薄命郎 葫芦僧乱判葫芦案',
+    '第五回 游幻境指迷十二钗 饮仙醪曲演红楼梦', '第六回 贾宝玉初试云雨情 刘姥姥一进荣国府',
+    '第七回 送宫花贾琏戏熙凤 宴宁府宝玉会秦钟', '第八回 比通灵金莺微露意 探宝钗黛玉半含酸',
+    '第九回 恋风流情友入家塾 起嫌疑顽童闹学堂', '第十回 金寡妇贪利权受辱 张太医论病细穷源',
+    '第十一回 庆寿辰宁府排家宴 见熙凤贾瑞起淫心', '第十二回 王熙凤毒设相思局 贾天祥正照风月鉴',
+    '第十三回 秦可卿死封龙禁尉 王熙凤协理宁国府', '第十四回 林如海灵返苏州郡 贾宝玉路谒北静王',
+    '第十五回 王凤姐弄权铁槛寺 秦鲸卿得趣馒头庵', '第十六回 贾元春才选凤藻宫 秦鲸卿夭逝黄泉路',
+    '第七十七回 俏丫鬟抱屈夭风流 美优伶斩情归水月', '第九十七回 林黛玉焚稿断痴情 薛宝钗出闺成大礼',
+    '第九十八回 苦绛珠魂归离恨天 病神瑛泪洒相思地', '第一百二十回 甄士隐详说太虚情 贾雨村归结红楼梦',
+  ],
+  fusheng: ['卷一 闺房记乐', '卷二 闲情记趣', '卷三 坎坷记愁', '卷四 浪游记快', '卷五 中山记历', '卷六 养生记道'],
+};
+const GENERIC_NAMES = ['雾起', '旧信', '夜行', '灯下', '归途', '故人', '春深', '雨落', '长街', '远山', '小楼', '初见', '雪霁', '问舟', '听钟', '梅信'];
+
+const READER_TEXTS = {
+  honglou: [
+    ['此开卷第一回也。作者自云：因曾历过一番梦幻之后，故将真事隐去，而借“通灵”之说，撰此《石头记》一书也。故曰“甄士隐”云云。',
+     '但书中所记何事何人？自又云：“今风尘碌碌，一事无成，忽念及当日所有之女子，一一细考较去，觉其行止见识，皆出于我之上。何我堂堂须眉，诚不若彼裙钗哉？实愧则有余，悔又无益之大无可如何之日也！”',
+     '当此，则自欲将已往所赖天恩祖德，锦衣纨绔之时，饫甘餍肥之日，背父兄教育之恩，负师友规谈之德，以至今日一技无成、半生潦倒之罪，编述一集，以告天下人。'],
+    ['列位看官：你道此书从何而来？说起根由虽近荒唐，细按则深有趣味。待在下将此来历注明，方使阅者了然不惑。',
+     '原来女娲氏炼石补天之时，于大荒山无稽崖炼成高经十二丈、方经二十四丈顽石三万六千五百零一块。娲皇氏只用了三万六千五百块，只单单剩了一块未用，便弃在此山青埂峰下。',
+     '谁知此石自经煅炼之后，灵性已通，因见众石俱得补天，独自己无材不堪入选，遂自怨自叹，日夜悲号惭愧。'],
+  ],
+  fusheng: [
+    ['余生乾隆癸未冬卜十一月二十有二日，正值太平盛世，且在衣冠之家，居苏州沧浪亭畔，天之厚我可谓至矣。',
+     '东坡云：“事如春梦了无痕”，苟不记之笔墨，未免有辜彼苍之厚。因思《关雎》冠三百篇之首，故列夫妇于首卷，余以次递及焉。',
+     '余虽居长而行三，故上下呼芸为“三娘”。是年七夕，芸设香烛瓜果，同拜天孙于我取轩中。余镌“愿生生世世为夫妇”图章二方，余执朱文，芸执白文，以为往来书信之用。'],
+    ['是夜送亲城外，返已漏三下，腹饥索饵，婢妪以枣脯进，余嫌其甜。芸暗牵余袖，随至其室，见藏有暖粥并小菜焉，余欣然举箸。',
+     '芸尝着余冠、余衣，长而过履；余笑曰：“卿何不作男子装？”芸曰：“妾若作男子，即可同君远游矣。”',
+     '布衣菜饭，可乐终身，不必作远游计也。今则天各一方，风流云散，兼之玉碎香埋，不堪回首矣。'],
+  ],
+  liaozhai: [
+    ['披萝带荔，三闾氏感而为骚；牛鬼蛇神，长爪郎吟而成癖。自鸣天籁，不择好音，有由然矣。',
+     '松落落秋萤之火，魑魅争光；逐逐野马之尘，罔两见笑。才非干宝，雅爱搜神；情类黄州，喜人谈鬼。闻则命笔，遂以成编。',
+     '久之，四方同人，又以邮筒相寄，因而物以好聚，所积益夥。甚者：人非化外，事或奇于断发之乡；睫在眼前，怪有过于飞头之国。'],
+    ['逋飞逸兴，狂固难辞；永托旷怀，痴且不讳。展如之人，得毋向我胡卢耶？然五父衢头，或涉滥听；而三生石上，颇悟前因。',
+     '放纵之言，有未可概以人废者。松悬弧时，先大人梦一病瘠瞿昙，偏袒入室，药膏如钱，圆粘乳际，寤而松生，果符墨志。',
+     '且也：少羸多病，长命不犹。门庭之凄寂，则冷淡如僧；笔墨之耕耘，则萧条似钵。'],
+  ],
+};
+const GENERIC_PROSE = [
+  '夜雨初歇，檐下滴水声疏疏落落，像是谁在远处拨弄一根旧弦。案上的灯芯结了花，风一过，影子便在墙上晃了一晃。',
+  '翻开泛黄的卷册，墨迹深处藏着另一个世界的呼吸。地名、人名、年月，都安静地躺在那里，等一个迟到多年的读者。',
+  '古人说，读书如行舟。水有急缓，岸有远近，唯有心静下来，字句才会自己浮上来，露出底下的月光。',
+  '故事总在最寻常处转折：一盏茶凉了又续，一封书信迟了又迟，某个人在长街尽头回头，恰与另一道目光撞个正着。',
+  '此后数年，风云聚散，旧事如烟。唯有这一段文字，被一遍遍誊抄、传阅、批点，留下不同年代的手温。',
+];
+
+const READER_THEMES = {
+  paper: { name: '羊皮纸', bg: '#EFE7D6', ink: '#2E2820', sub: '#857A66' },
+  eye: { name: '护眼绿', bg: '#DDE7D5', ink: '#273127', sub: '#6C7866' },
+  night: { name: '夜间', bg: '#14120F', ink: '#C8C1B2', sub: '#7B7362' },
+  white: { name: '素白', bg: '#FAF9F5', ink: '#1D1B18', sub: '#8B867D' },
+};
+
+/* 封面纹样（viewBox 0 0 100 130，currentColor 为封面墨色） */
+const MOTIFS = {
+  moonBranch: '<circle cx="34" cy="38" r="17" fill="currentColor" opacity=".24"/><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 116 C 24 98 32 82 46 74 C 58 67 64 58 68 46"/><path d="M30 90c2-9 10-13 17-11M43 76c-1-8 4-15 10-17M55 64c2-7 8-10 13-10"/></g><g fill="currentColor"><circle cx="52" cy="60" r="2.4"/><circle cx="66" cy="48" r="2.2"/><circle cx="40" cy="86" r="2.2"/><circle cx="24" cy="102" r="2"/></g>',
+  clouds: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 46c0-7 9-9 12-3 1-8 12-9 14-1 7-2 10 6 5 10H12c-3 0-4-3-4-6z"/><path d="M46 70c0-6 8-8 10-3 1-7 10-8 12-1 6-2 9 5 5 9H49c-2 0-3-2-3-5z"/><path d="M10 100c0-9 11-11 15-4 1-10 15-11 17-1 8-3 12 7 6 12H15c-3 0-5-3-5-7z"/><path d="M56 112c8 4 18 4 28 0" opacity=".6"/></g>',
+  river: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M0 88c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 28 0"/><path d="M0 100c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 28 0" opacity=".65"/><path d="M0 112c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 28 0" opacity=".4"/><path d="M40 64h26M42 62l14-22 4 22z" fill="currentColor" opacity=".28"/></g>',
+  river2: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="68" cy="34" r="12" fill="currentColor" opacity=".26" stroke="none"/><path d="M0 86c10-7 18-7 28 0s18 7 28 0 18-7 28 0 18 7 28 0"/><path d="M0 98c10-7 18-7 28 0s18 7 28 0 18-7 28 0 18 7 28 0" opacity=".65"/><path d="M0 110c10-7 18-7 28 0s18 7 28 0 18-7 28 0 18 7 28 0" opacity=".4"/><path d="M28 72l10-18 10 18z" fill="currentColor" opacity=".3"/></g>',
+  mountains: '<circle cx="70" cy="36" r="11" fill="currentColor" opacity=".28"/><path d="M2 116 L30 64 L46 88 L62 56 L98 116 Z" fill="currentColor" opacity=".15"/><path d="M2 116 L30 64 L46 88 L62 56 L98 116" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  lantern: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M50 14v12M38 26h24M38 78h24M50 80v16"/><ellipse cx="50" cy="52" rx="21" ry="24" fill="currentColor" opacity=".16"/><ellipse cx="50" cy="52" rx="21" ry="24"/><path d="M50 28c-8 10-8 38 0 48M50 28c8 10 8 38 0 48M29 52h42"/></g>',
+  plum: '<path d="M14 118 C 32 100 42 88 60 76 C 70 69 78 56 84 42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M48 84c6-2 12-2 18 2M66 68c-2-6-1-12 2-18" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><circle cx="40" cy="96" r="3.6"/><circle cx="58" cy="78" r="3.4"/><circle cx="74" cy="62" r="3.6"/><circle cx="84" cy="44" r="3"/><circle cx="26" cy="108" r="2.8"/></g>',
+  petals: '<g fill="currentColor" opacity=".28"><ellipse cx="36" cy="46" rx="15" ry="8" transform="rotate(-35 36 46)"/><ellipse cx="46" cy="40" rx="15" ry="8" transform="rotate(25 46 40)"/><ellipse cx="40" cy="56" rx="15" ry="8" transform="rotate(85 40 56)"/><ellipse cx="30" cy="58" rx="13" ry="7" transform="rotate(140 30 58)"/></g><circle cx="39" cy="49" r="4.5" fill="currentColor"/><path d="M40 60c-2 14 6 24 2 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  pavilion: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 56 Q50 28 82 56"/><path d="M26 56h48M50 34v-8"/><path d="M32 56v38M68 56v38M44 56v20M56 56v20M26 94h48"/><path d="M12 104c12-6 24-6 38 0s24 6 38 0" opacity=".6"/></g>',
+  willow: '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M44 14 C 52 44 48 82 44 116"/><path d="M46 30c-10 8-16 24-16 42M46 36c-12 8-20 20-22 34M46 26c10 8 16 20 18 34M46 40c10 10 14 24 14 38"/><circle cx="68" cy="34" r="9" fill="currentColor" opacity=".24" stroke="none"/></g>',
+  moonCloud: '<circle cx="36" cy="40" r="18" fill="currentColor" opacity=".24"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 86c0-7 9-9 12-3 1-8 12-9 14-1 7-2 10 6 5 10H12c-3 0-4-3-4-6z"/><path d="M40 102c0-6 8-8 10-3 1-7 10-8 12-1 6-2 9 5 5 9H43c-2 0-3-2-3-5z"/></g>',
+  cloud2: '<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14 52c-6-2-8-8-4-13 3-4 9-4 12 0 0-8 10-11 15-5 3-6 13-5 14 3 6 0 9 7 5 12"/><path d="M22 58h36c6 0 8-8 2-10-3-1-6 1-7 3"/><path d="M10 86c0-6 8-8 11-3 1-7 11-8 13-1 6-2 9 5 5 9H14c-3 0-4-2-4-5z"/></g>',
+};
+
+/* ============================================================================
+   2. 主题引擎：从单一 seed 推导 M3 语义色板（LCH 色调映射）
+   ============================================================================ */
+const Engine = (() => {
+  const hexToRgb = (hex) => { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/(.)/g, '$1$1') : h.slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const s2l = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const l2s = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+  const rgbToXyz = ([r, g, b]) => { const R = s2l(r), G = s2l(g), B = s2l(b); return [R * .4124564 + G * .3575761 + B * .1804375, R * .2126729 + G * .7151522 + B * .0721750, R * .0193339 + G * .1191920 + B * .9503041]; };
+  const xyzToRgb = ([X, Y, Z]) => [X * 3.2404542 - Y * 1.5371385 - Z * .4985314, -X * .9692660 + Y * 1.8760108 + Z * .0415560, X * .0556434 - Y * .2040259 + Z * 1.0572252].map(l2s);
+  const f = (t) => (t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const finv = (t) => (t * t * t > .008856 ? t * t * t : (t - 16 / 116) / 7.787);
+  const rgbToLab = (rgb) => { const [X, Y, Z] = rgbToXyz(rgb); const fx = f(X / .95047), fy = f(Y), fz = f(Z / 1.08883); return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]; };
+  const labToRgb = (L, a, b) => { const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200; return xyzToRgb([.95047 * finv(fx), finv(fy), 1.08883 * finv(fz)]); };
+  const labToLch = ([L, a, b]) => [L, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI];
+  const lchToLab = (L, C, H) => { const r = (H * Math.PI) / 180; return [L, C * Math.cos(r), C * Math.sin(r)]; };
+  const inGamut = (rgb) => rgb.every((v) => v >= -.0005 && v <= 1.0005);
+  const hex = (rgb) => '#' + rgb.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('');
+  const tone = (hue, chroma, L) => {
+    let C = chroma;
+    for (let i = 0; i < 44; i++) {
+      const rgb = labToRgb(...lchToLab(L, C, hue));
+      if (inGamut(rgb)) return hex(rgb);
+      C *= .92;
+      if (C < .4) break;
+    }
+    const g = Math.round(Math.min(1, Math.max(0, l2s(finv((L + 16) / 116)))) * 255);
+    return '#' + [g, g, g].map((v) => v.toString(16).padStart(2, '0')).join('');
+  };
+  const seedInfo = (seed) => { const [L, C, H] = labToLch(rgbToLab(hexToRgb(seed))); return { L, C, H: (H + 360) % 360 }; };
+
+  const VARIANTS = {
+    expressive: { primary: (c) => Math.max(c * 1.15, 52), secondary: () => 16, tertiaryHue: 55, tertiary: (c) => Math.max(c * .95, 34), neutral: () => 4, nv: () => 9 },
+    vibrant: { primary: (c) => Math.max(c * 1.25, 72), secondary: () => 26, tertiaryHue: 78, tertiary: (c) => Math.max(c * 1.1, 48), neutral: () => 7, nv: () => 13 },
+    tonalSpot: { primary: (c) => Math.max(c * .88, 36), secondary: () => 14, tertiaryHue: 60, tertiary: () => 20, neutral: () => 4, nv: () => 8 },
+  };
+
+  const monochrome = (dark) => {
+    const k = (t) => tone(0, 0, t);
+    if (!dark) return {
+      primary: k(15), onPrimary: k(100), primaryContainer: k(88), onPrimaryContainer: k(0),
+      secondary: k(26), onSecondary: k(100), secondaryContainer: k(84), onSecondaryContainer: k(8),
+      tertiary: k(26), onTertiary: k(100), tertiaryContainer: k(84), onTertiaryContainer: k(8),
+      error: k(24), onError: k(100), errorContainer: k(88), onErrorContainer: k(8),
+      surface: k(100), onSurface: k(0), onSurfaceVariant: k(24), outline: k(40), outlineVariant: k(58),
+      surfaceDim: k(90), surfaceBright: k(100), surfaceContainerLowest: k(100), surfaceContainerLow: k(100),
+      surfaceContainer: k(100), surfaceContainerHigh: k(100), surfaceContainerHighest: k(94),
+      inverseSurface: k(14), inverseOnSurface: k(100), inversePrimary: k(86),
+    };
+    return {
+      primary: k(92), onPrimary: k(0), primaryContainer: k(24), onPrimaryContainer: k(100),
+      secondary: k(88), onSecondary: k(0), secondaryContainer: k(22), onSecondaryContainer: k(100),
+      tertiary: k(88), onTertiary: k(0), tertiaryContainer: k(22), onTertiaryContainer: k(100),
+      error: k(88), onError: k(0), errorContainer: k(22), onErrorContainer: k(100),
+      surface: k(0), onSurface: k(100), onSurfaceVariant: k(82), outline: k(68), outlineVariant: k(40),
+      surfaceDim: k(0), surfaceBright: k(18), surfaceContainerLowest: k(0), surfaceContainerLow: k(0),
+      surfaceContainer: k(0), surfaceContainerHigh: k(0), surfaceContainerHighest: k(12),
+      inverseSurface: k(92), inverseOnSurface: k(0), inversePrimary: k(30),
+    };
+  };
+
+  const build = (seed, variantKey, dark) => {
+    if (variantKey === 'monochrome') return monochrome(dark);
+    const v = VARIANTS[variantKey] || VARIANTS.expressive;
+    const s = seedInfo(seed);
+    const pH = s.H, pC = v.primary(s.C), sC = v.secondary(s.C), tC = v.tertiary(s.C), tH = (pH + v.tertiaryHue) % 360, nC = v.neutral(s.C), nvC = v.nv(s.C);
+    const P = (t) => tone(pH, pC, t), S = (t) => tone(pH, sC, t), T = (t) => tone(tH, tC, t), N = (t) => tone(pH, nC, t), NV = (t) => tone(pH, nvC, t), E = (t) => tone(27, 84, t);
+    if (!dark) return {
+      primary: P(40), onPrimary: P(100), primaryContainer: P(90), onPrimaryContainer: P(10),
+      secondary: S(40), onSecondary: S(100), secondaryContainer: S(90), onSecondaryContainer: S(12),
+      tertiary: T(40), onTertiary: T(100), tertiaryContainer: T(90), onTertiaryContainer: T(10),
+      error: E(40), onError: E(100), errorContainer: E(90), onErrorContainer: E(10),
+      surface: N(98), onSurface: N(10), onSurfaceVariant: NV(30), outline: NV(48), outlineVariant: NV(80),
+      surfaceDim: N(87), surfaceBright: N(98), surfaceContainerLowest: N(100), surfaceContainerLow: N(96),
+      surfaceContainer: N(94), surfaceContainerHigh: N(91), surfaceContainerHighest: N(88),
+      inverseSurface: N(20), inverseOnSurface: N(95), inversePrimary: P(80),
+    };
+    return {
+      primary: P(80), onPrimary: P(20), primaryContainer: P(32), onPrimaryContainer: P(92),
+      secondary: S(80), onSecondary: S(20), secondaryContainer: S(32), onSecondaryContainer: S(92),
+      tertiary: T(80), onTertiary: T(20), tertiaryContainer: T(30), onTertiaryContainer: T(92),
+      error: E(80), onError: E(20), errorContainer: E(32), onErrorContainer: E(92),
+      surface: N(6), onSurface: N(91), onSurfaceVariant: NV(80), outline: NV(60), outlineVariant: NV(30),
+      surfaceDim: N(6), surfaceBright: N(24), surfaceContainerLowest: N(4), surfaceContainerLow: N(10),
+      surfaceContainer: N(13), surfaceContainerHigh: N(17), surfaceContainerHighest: N(22),
+      inverseSurface: N(90), inverseOnSurface: N(20), inversePrimary: P(40),
+    };
+  };
+
+  const VARS = { surface: '--surface', onSurface: '--on-surface', onSurfaceVariant: '--on-variant', outline: '--outline', outlineVariant: '--outline-variant',
+    primary: '--primary', onPrimary: '--on-primary', primaryContainer: '--primary-container', onPrimaryContainer: '--on-primary-container',
+    secondary: '--secondary', onSecondary: '--on-secondary', secondaryContainer: '--secondary-container', onSecondaryContainer: '--on-secondary-container',
+    tertiary: '--tertiary', onTertiary: '--on-tertiary', tertiaryContainer: '--tertiary-container', onTertiaryContainer: '--on-tertiary-container',
+    error: '--error', onError: '--on-error', errorContainer: '--error-container', onErrorContainer: '--on-error-container',
+    surfaceDim: '--surface-dim', surfaceBright: '--surface-bright', surfaceContainerLowest: '--container-lowest', surfaceContainerLow: '--container-low',
+    surfaceContainer: '--container', surfaceContainerHigh: '--container-high', surfaceContainerHighest: '--container-highest',
+    inverseSurface: '--inverse-surface', inverseOnSurface: '--inverse-on-surface', inversePrimary: '--inverse-primary' };
+  const apply = (el, scheme) => { for (const [k, v] of Object.entries(VARS)) el.style.setProperty(v, scheme[k]); };
+
+  return { build, apply, VARS };
+})();
+
+/* ============================================================================
+   3. 应用状态
+   ============================================================================ */
+const state = {
+  mode: 'light',              // light | dark | system | eink
+  motion: 'expressive',       // expressive | standard
+  palette: 'moxi',
+  customSeed: null,
+  variantOverride: null,
+  tab: 'shelf',
+  stack: [],                  // [{ screen, params }]
+  shelfMode: 'list',          // list | grid
+  exploreSource: 0,
+  expandedIntro: false,
+  detailTint: true,
+  lab: { added: false },
+  labProgress: 0,
+  fabOpen: false,
+  reader: null,               // { bookId, chapter, page, overlay, panel, turn }
+  readerTheme: 'paper',
+  readerSize: 16,
+  readerLine: 1.95,
+  readerVariant: 'standard',  // standard | vibrant
+  caching: false,
+  cacheProgress: 0,
+  search: { q: '', searching: false, done: '' },
+  progress: {},
+  lastScreenKey: '',
+};
+BOOKS.forEach((b) => { state.progress[b.id] = b.progress; });
+
+let timers = { cache: null, search: null, validate: null, toast: null, lab: null };
+
+const palette = () => PALETTES.find((p) => p.id === state.palette) || PALETTES[0];
+const seed = () => state.customSeed || palette().seed;
+const variantKey = () => (state.mode === 'eink' ? 'monochrome' : state.variantOverride || palette().variant);
+const sysDark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+const isDark = () => (state.mode === 'eink' ? false : state.mode === 'system' ? sysDark() : state.mode === 'dark');
+const bookById = (id) => BOOKS.find((b) => b.id === id) || BOOKS[0];
+const cur = () => state.stack.length ? state.stack[state.stack.length - 1] : { screen: state.tab, params: {} };
+const prog = (id) => state.progress[id] ?? 0;
+const unreadOf = (b) => { const p = prog(b.id); if (p >= 100) return '已读完'; if (p <= 0) return '新书'; return `${Math.max(1, Math.round(b.chapters * (1 - p / 100)))}章未读`; };
+const isEink = () => state.mode === 'eink';
+
+function chaptersOf(b) {
+  let list;
+  if (CHAPTER_TITLES[b.id]) list = CHAPTER_TITLES[b.id].slice();
+  else {
+    const n = Math.min(b.chapters, 24);
+    list = Array.from({ length: n }, (_, i) => `第 ${i + 1} 章　${GENERIC_NAMES[i % GENERIC_NAMES.length]}`);
+  }
+  let curIdx = list.indexOf(b.currentChapter);
+  if (curIdx < 0) curIdx = b.currentChapter ? Math.min(list.length - 1, Math.floor((list.length * prog(b.id)) / 100)) : -1;
+  return list.map((title, i) => ({ title, current: i === curIdx, cached: curIdx >= 0 ? i <= curIdx : i < 3 }));
+}
+
+function readerPages(b) {
+  if (READER_TEXTS[b.id]) return READER_TEXTS[b.id];
+  return [
+    [b.intro, GENERIC_PROSE[0], GENERIC_PROSE[1]],
+    [GENERIC_PROSE[2], GENERIC_PROSE[3], GENERIC_PROSE[4]],
+  ];
+}
+
+/* ============================================================================
+   4. 基础组件
+   ============================================================================ */
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>', forward: '<path d="M9 5l7 7-7 7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  more: '<circle cx="12" cy="5.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.7" fill="currentColor" stroke="none"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  book: '<path d="M12 6.5C10 4.5 6.5 4 4 4.5v13c2.5-.5 6 0 8 2 2-2 5.5-2.5 8-2v-13c-2.5-.5-6 0-8 2zM12 6.5v13"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>',
+  download: '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>', upload: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/>',
+  exchange: '<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>', menu: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', cloud: '<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A4 4 0 0 1 17.5 18z"/>',
+  library: '<path d="M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6"/>', analytics: '<path d="M5 20v-8M12 20V4M19 20v-11" stroke-width="2.4"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.4"/>', code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+  chevron: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 13l4.5 4.5L19 7"/>',
+  archive: '<path d="M4 5h16v4H4zM5.5 9v10h13V9M10 13h4"/>', play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/>', headphones: '<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+  delete: '<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13M10 11v6M14 11v6"/>', pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
+  share: '<path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>', folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/>',
+  link: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.5 3 14.5 0 17M12 3.5c-3 2.5-3 14.5 0 17"/>', shield: '<path d="M12 3.5l7.5 3v5.5c0 4.5-3.2 7.6-7.5 8.5-4.3-.9-7.5-4-7.5-8.5V6.5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', flame: '<path d="M12 21c4 0 6.5-2.7 6.5-6 0-4.5-4.5-6.5-5-11-2 2-3 4.5-3 6.5-1-.5-1.5-1.5-2-3-1.5 2-3 4.5-3 7.5 0 3.3 2.5 6 6.5 6z"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  layout: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M10 10v9"/>', sort: '<path d="M7 5v14M7 5L4 8M7 5l3 3M17 19V5M17 19l-3-3M17 19l3-3"/>',
+  top: '<path d="M5 4h14M12 20V8M7 12l5-5 5 5"/>', bottom: '<path d="M5 20h14M12 4v12M7 12l5 5 5-5"/>', locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', bookmark: '<path d="M7 4h10v17l-5-3.5L7 21z"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  server: '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+};
+const icon = (n, s = 20, cls = '') => `<svg class="ico ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+function cover(b, w, h, r) {
+  const eink = isEink();
+  const big = w >= 80, mid = w >= 56;
+  const glyph = Math.round(w * 0.36);
+  const tSize = big ? 18 : mid ? 15 : w >= 46 ? 10.5 : 8.5;
+  const aSize = big ? 10.5 : mid ? 9 : 7.5;
+  const style = eink
+    ? 'background:#fff;color:#000;border:1.5px solid #000;'
+    : `background:linear-gradient(150deg, ${b.c1}, ${b.c2});color:${b.ink};border:0.5px solid var(--outline-variant);`;
+  return `<div class="cover" style="width:${w}px;height:${h}px;border-radius:${r}px;${style}">
+    ${eink ? '' : `<svg class="cover-art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g style="color:${b.ink}">${MOTIFS[b.motif] || ''}</g></svg>`}
+    <span class="cover-frame"></span>
+    <span class="cover-glyph" style="font-size:${glyph}px">${esc(b.seal)}</span>
+    <span class="cover-text">
+      <span class="cover-title" style="font-size:${tSize}px">${esc(b.title)}</span>
+      ${w >= 44 ? `<span class="cover-author" style="font-size:${aSize}px">${esc(b.author)}</span>` : ''}
+    </span>
+  </div>`;
+}
+
+function heroArt(b, id) {
+  return `<svg class="art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b.c1}"/><stop offset="1" stop-color="${b.c2}"/></linearGradient></defs><rect width="100" height="130" fill="url(#${id})"/><g transform="translate(34 10) scale(1.1)" style="color:${b.ink}">${MOTIFS[b.motif] || ''}</g></svg>`;
+}
+
+const loader = (size = 36) => `<span class="loader" style="width:${size}px;height:${size}px" role="status" aria-label="加载中"><span class="lb-base"></span><span class="lb-shape"></span></span>`;
+
+const WAVE_PATH = 'M0 6 Q7 1 14 6 T28 6 T42 6 T56 6 T70 6 T84 6 T98 6 T112 6 T126 6 T140 6 T154 6 T168 6 T182 6 T196 6 T210 6 T224 6 T238 6 T252 6 T266 6 T280 6';
+function wavy(percent = 68, indet = false) {
+  const p = clamp(percent, 0, 100);
+  return `<div class="wavy ${indet ? 'indet' : ''}">
+    <div class="wv-fill" style="width:${p}%"><svg viewBox="0 0 280 12" fill="none" preserveAspectRatio="none"><path d="${WAVE_PATH}" stroke="var(--primary)" stroke-width="3.4" stroke-linecap="round"/></svg></div>
+    ${indet ? '' : '<div class="wv-track"><span class="wv-stop"></span></div>'}
+  </div>`;
+}
+
+const SHAPES = {
+  burst: 'M50 3 C58 3 62 12 69 15 C76 18 86 15 91 22 C96 29 91 38 93 46 C95 54 100 62 96 70 C92 78 82 78 76 84 C70 90 66 98 57 98 C48 98 44 90 36 88 C28 86 18 90 12 83 C6 76 11 67 8 59 C5 51 1 43 5 35 C9 27 19 26 25 20 C31 14 34 3 43 3 Z',
+  cookie: 'M50 6 C66 6 70 18 82 18 C92 18 94 34 94 50 C94 66 92 82 82 82 C70 82 66 94 50 94 C34 94 30 82 18 82 C8 82 6 66 6 50 C6 34 8 18 18 18 C30 18 34 6 50 6 Z',
+  clover: 'M50 4 C64 4 72 16 83 22 C94 28 96 42 92 54 C88 66 86 80 74 87 C62 94 48 96 36 91 C24 86 12 80 8 67 C4 54 6 40 13 28 C20 16 36 4 50 4 Z',
+  sunny: 'M50 6 C62 6 68 14 80 14 C88 14 90 24 90 34 C96 40 100 46 96 56 C92 64 94 76 86 82 C78 88 68 84 60 90 C54 96 44 98 36 92 C28 86 16 88 10 80 C4 72 8 60 6 50 C4 40 8 30 14 24 C20 16 30 20 38 14 C42 10 46 6 50 6 Z',
+  square: 'M14 8 H86 A6 6 0 0 1 92 14 V86 A6 6 0 0 1 86 92 H14 A6 6 0 0 1 8 86 V14 A6 6 0 0 1 14 8 Z',
+};
+const shapeAvatar = (ch, shape, { size = 40, fill = 'var(--primary-container)', fg = 'var(--on-primary-container)' } = {}) =>
+  `<span class="shape-av" style="width:${size}px;height:${size}px"><svg class="sh" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES[shape] || SHAPES.cookie}" style="fill:${fill}"/></svg><span class="ch" style="color:${fg};font-size:${Math.round(size * .36)}px">${esc(ch)}</span></span>`;
+
+const switchHtml = (on, act, extra = '') => `<span class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" ${extra}><i></i></span>`;
+
+/* ============================================================================
+   5. 页面渲染
+   ============================================================================ */
+const SCREENS = {};
+
+/* ---------- 书架 ---------- */
+SCREENS.shelf = () => {
+  const books = BOOKS.slice();
+  const reading = books.filter((b) => prog(b.id) > 0).sort((a, b) => prog(b.id) - prog(a.id))[0] || books[0];
+  const list = state.shelfMode === 'list';
+  const rows = list
+    ? `<div class="seg-list" style="padding-bottom:8px">${books.map((b) => {
+        const p = prog(b.id); const unread = unreadOf(b);
+        return `<div class="seg-item ripple list-row" data-act="open-detail" data-id="${b.id}">
+          <span class="cv-wrap">${cover(b, 46, 61, 10)}</span>
+          <span class="seg-body">
+            <span class="l-title"><b>${esc(b.title)}</b><span class="badge ${p >= 100 ? 'flat' : 'sec'} tiny">${unread}</span></span>
+            <span class="l-prog ellip" style="display:block">${p > 0 ? esc(b.currentChapter || b.latest) : '尚未开始阅读 · ' + esc(b.category)}</span>
+            <span class="l-meta">${esc(b.author)} · ${esc(b.updatedAt)}</span>
+            <span class="l-bar" style="display:block"><i style="width:${p}%"></i></span>
+          </span>
+          <button class="kebab ripple" data-act="open-sheet" data-id="${b.id}" aria-label="书籍操作">${icon('more', 20)}</button>
+        </div>`;
+      }).join('')}</div>`
+    : `<div class="shelf-grid">${books.map((b) => {
+        const p = prog(b.id); const unread = unreadOf(b);
+        return `<button class="shelf-cell" data-act="open-detail" data-id="${b.id}">
+          <span class="cv-wrap">${cover(b, 104, 139, 12)}<span class="dot-btn" data-act="open-sheet" data-id="${b.id}" role="button" aria-label="书籍操作">${icon('more', 16)}</span></span>
+          <span class="s-title clamp2">${esc(b.title)}</span>
+          <span class="s-sub num">${p > 0 && p < 100 ? `读到 ${p}%` : unread}</span>
+        </button>`;
+      }).join('')}</div>`;
+
+  return `<div class="scr">
+    <div class="big-head" style="padding-bottom:6px">
+      <div><div class="eyebrow">静默画布 · 元夕书架</div><h1>书架</h1></div>
+      <div class="row" style="gap:8px">
+        <div class="bg-group" role="group" aria-label="书架视图">
+          <button class="${list ? 'on' : ''}" data-act="shelf-mode" data-val="list">${icon('list', 15)}列表</button>
+          <button class="${!list ? 'on' : ''}" data-act="shelf-mode" data-val="grid">${icon('grid', 15)}网格</button>
+        </div>
+        <button class="iconbtn tonal ripple" data-act="push" data-to="search" aria-label="搜索">${icon('search', 19)}</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <button class="continue-card" data-act="open-reader" data-id="${reading.id}">
+        ${cover(reading, 46, 61, 10)}
+        <span class="grow">
+          <span class="cc-tag">上次阅读 · 读到 ${prog(reading.id)}%</span>
+          <span class="cc-title ellip" style="display:block">《${esc(reading.title)}》</span>
+          <span class="cc-ch ellip" style="display:block">${esc(reading.currentChapter)}</span>
+          <span class="cc-bar" style="display:block"><i style="width:${prog(reading.id)}%"></i></span>
+        </span>
+        <span class="cc-go">${icon('play', 22)}</span>
+      </button>
+      <div class="row" style="justify-content:space-between; padding: 14px 20px 8px">
+        <span class="sec-label" style="padding:0">全部藏书 <span class="num" style="color:var(--on-variant);font-weight:600">· ${books.length} 本</span></span>
+        <span style="font-size:11.5px; color:var(--outline)">点封面进详情 · 点 ··· 管理</span>
+      </div>
+      ${rows}
+      <div style="height:12px"></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 发现 ---------- */
+SCREENS.explore = () => {
+  const src = state.exploreSource;
+  const rot = (arr) => { if (!arr.length) return arr; const k = src % arr.length; return [...arr.slice(k), ...arr.slice(0, k)]; };
+  const heroes = rot(['honglou', 'jinghua', 'changsheng', 'xiyou']).map(bookById);
+  const ranks = [
+    { title: '编辑精选', tag: '本周主推', icon: 'sparkle', ids: rot(['honglou', 'fusheng', 'jinghua', 'shishuo']) },
+    { title: '完本高分榜', tag: '口碑之选', icon: 'flame', ids: rot(['xiyou', 'sanguo', 'shuihu', 'liaozhai']) },
+  ];
+  return `<div class="scr">
+    <div class="big-head" style="padding-bottom:10px">
+      <div><div class="eyebrow">${esc(EXPLORE_SOURCES[src])}</div><h1>发现</h1></div>
+      <div class="row" style="gap:8px">
+        <button class="iconbtn tonal ripple" data-act="push" data-to="search" aria-label="搜索全网书源">${icon('search', 19)}</button>
+        <button class="iconbtn soft ripple" data-act="cycle-explore" aria-label="切换发现书源">${icon('refresh', 19)}</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="hscroll" style="margin-bottom:4px">
+        ${EXPLORE_SOURCES.map((s, i) => `<button class="chip ${i === src ? 'on' : ''}" data-act="explore-source" data-val="${i}">${i === src ? icon('check', 14) : ''}${esc(s)}</button>`).join('')}
+      </div>
+      <div class="carousel" id="carousel">
+        ${heroes.map((b, i) => `<button class="hero-card" data-act="open-detail" data-id="${b.id}">
+          ${heroArt(b, 'hero' + i)}
+          <span class="scrim"></span>
+          <span class="h-tag"><span class="badge">${i === 0 ? '今日主推' : esc(b.category)}</span></span>
+          <span class="h-name">${esc(b.title)}</span>
+          <span class="h-meta">${esc(b.author)} · ${esc(b.tags.join(' / '))} · ${esc(b.words)}</span>
+        </button>`).join('')}
+      </div>
+      <div class="dots" id="dots">${heroes.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
+      ${ranks.map((r) => `<section class="rank-card">
+        <div class="rank-head">
+          <h3><span class="accent">${icon(r.icon, 19)}</span>${r.title}<span class="badge flat tiny">${r.tag}</span></h3>
+          <button class="btn btn-tonal btn-sm" data-act="cycle-explore">换一批</button>
+        </div>
+        ${r.ids.map((id, i) => { const b = bookById(id); return `<button class="rank-row ripple" data-act="open-detail" data-id="${b.id}">
+          <span class="rank-no ${i < 3 ? 'top' : ''}">${i + 1}</span>
+          ${cover(b, 40, 53, 9)}
+          <span class="grow">
+            <span class="t-title ellip" style="display:block">${esc(b.title)}</span>
+            <span class="t-sub clamp2" style="display:-webkit-box;margin-top:2px">${esc(b.intro)}</span>
+          </span>
+          <span class="badge flat tiny">${esc(b.category)}</span>
+        </button>`; }).join('')}
+      </section>`).join('')}
+      <div style="height:8px"></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 我的 ---------- */
+SCREENS.profile = () => {
+  const groups = [
+    { label: '阅读配置', items: [
+      { icon: 'code', title: '书源管理', sub: `${SOURCES.filter((s) => s.enabled).length} 个书源已启用 · FAB Menu 导入`, act: 'push', to: 'sources' },
+      { icon: 'text', title: '阅读器主题', sub: '纸张纹理、字号与行距独立配置', act: 'open-reader-theme' },
+      { icon: 'layout', title: '功能布局', sub: '自定义 Floating Toolbar 槽位与 FAB', act: 'push', to: 'layout' },
+    ]},
+    { label: '扩展与数据', items: [
+      { icon: 'cloud', title: '云阅读', sub: '共享同一套 M3E 书架、弹层与波浪进度', act: 'toast', msg: '云阅读 · 全面复用 lib/design/ 门面组件（原型占位）' },
+      { icon: 'server', title: '本地服务器', sub: '在局域网共享与同步书源', act: 'toast', msg: '本地服务器已就绪 · http://192.168.1.8:8080' },
+      { icon: 'analytics', title: '分析书架', sub: '阅读时长与题材偏好洞察', act: 'toast', msg: '分析书架（原型占位）' },
+    ]},
+    { label: '应用', items: [
+      { icon: 'sparkle', title: '外观与主题', sub: '色盘 · 动效 · 墨水屏 · 封面取色', act: 'push', to: 'appearance' },
+      { icon: 'settings', title: '设置', sub: '翻页方式 · 网络 · 缓存', act: 'toast', msg: '设置（原型占位：翻页 / 超时 / 线程 / 缓存）' },
+      { icon: 'info', title: '关于元夕', sub: 'v1.5.0 · 凤箫声动，玉壶光转', act: 'toast', msg: '元夕 · 静默画布，灵动外壳 · Material 3 Expressive' },
+    ]},
+  ];
+  return `<div class="scr">
+    <div class="big-head" style="padding-bottom:10px">
+      <div><div class="eyebrow">凤箫声动 · 玉壶光转</div><h1>我的</h1></div>
+      <button class="iconbtn tonal ripple" data-act="toggle-dark" aria-label="切换深浅色">${icon(isDark() ? 'sun' : 'moon', 19)}</button>
+    </div>
+    <div class="scroll">
+      <div class="profile-hero">
+        <div class="stat"><b>${BOOKS.length}<small>本</small></b><span>在架藏书</span></div>
+        <div class="stat"><b>204<small>章</small></b><span>已读章节</span></div>
+        <div class="stat"><b>38.5<small>h</small></b><span>阅读时长</span></div>
+      </div>
+      ${groups.map((g) => `<div class="sec-label">${g.label}</div>
+        <div class="seg-list">${g.items.map((it) => `<button class="seg-item ripple" data-act="${it.act}" ${it.to ? `data-to="${it.to}"` : ''} ${it.msg ? `data-msg="${esc(it.msg)}"` : ''}>
+          <span class="seg-lead">${icon(it.icon, 19)}</span>
+          <span class="seg-body"><span class="seg-title">${it.title}</span><span class="seg-sub ellip" style="display:block">${it.sub}</span></span>
+          <span class="seg-trail">${icon('chevron', 18)}</span>
+        </button>`).join('')}</div>`).join('')}
+      <div style="height:18px"></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 详情（封面驱动局部取色） ---------- */
+SCREENS.detail = (p) => {
+  const b = bookById(p.id);
+  const pr = prog(b.id);
+  const inShelf = true;
+  const ch = chaptersOf(b);
+  const first = ch.find((c) => c.current) || ch[0];
+  const swapBooks = BOOKS.slice(0, 4);
+  return `<div class="scr">
+    <div class="scroll detail-wrap">
+      <div class="appbar">
+        <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+        <span class="grow"></span>
+        <span class="badge ${isEink() ? 'flat' : 'sec'}">${isEink() ? '墨水屏单色高对比' : state.detailTint ? '封面动态取色已生效' : '跟随全局主题'}</span>
+        <button class="iconbtn ripple" data-act="toast" data-msg="已生成分享口令" aria-label="分享" style="margin-left:4px">${icon('share', 19)}</button>
+      </div>
+      <div class="detail-hero">
+        <div class="dh-main">
+          <span class="hero-cover">${cover(b, 92, 122, 14)}</span>
+          <div class="grow">
+            <h1>${esc(b.title)}</h1>
+            <button class="dh-author" data-act="search-author" data-q="${esc(b.author)}">${esc(b.author)} · 著 ${icon('chevron', 13)}</button>
+            <div class="dh-chips">
+              <span class="badge sec">${esc(b.category)}</span>
+              <span class="badge">${esc(b.status)}</span>
+              <span class="badge flat num">${esc(b.words)}</span>
+            </div>
+            <div class="dh-chips" style="margin-top:6px">
+              <span class="t-cap">${b.sources} 个可用书源 · ${pr}% 已读</span>
+            </div>
+          </div>
+        </div>
+        <div class="swap-row">
+          <span class="lbl">换本书看取色</span>
+          ${swapBooks.map((x) => `<button class="${x.id === b.id ? 'on' : ''}" data-act="open-detail" data-id="${x.id}">${esc(x.title)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="intro-card">
+        <div class="ic-head">
+          <b>内容简介</b>
+          <button data-act="toggle-intro">${state.expandedIntro ? '收起' : '展开'} ${icon(state.expandedIntro ? 'top' : 'bottom', 13)}</button>
+        </div>
+        <p class="${state.expandedIntro ? '' : 'clamp3'}">${esc(b.intro)}</p>
+      </div>
+      <div class="seg-list" style="margin-top:8px">
+        <button class="seg-item ripple" data-act="push" data-to="catalogue" data-id="${b.id}">
+          <span class="seg-lead">${icon('menu', 19)}</span>
+          <span class="seg-body"><span class="seg-title">目录</span><span class="seg-sub ellip" style="display:block">${esc(first ? first.title : b.latest)}</span></span>
+          <span class="seg-trail"><span class="num">${b.chapters} 章</span>${icon('chevron', 17)}</span>
+        </button>
+        <button class="seg-item ripple" data-act="push" data-to="swap" data-id="${b.id}">
+          <span class="seg-lead">${icon('exchange', 19)}</span>
+          <span class="seg-body"><span class="seg-title">换源</span><span class="seg-sub">当前：知轩藏书 · 共 ${b.sources} 个可用书源</span></span>
+          <span class="seg-trail">${icon('chevron', 17)}</span>
+        </button>
+        <button class="seg-item ripple" data-act="toast" data-msg="已开始缓存全本 · 共 ${b.chapters} 章">
+          <span class="seg-lead">${icon('download', 19)}</span>
+          <span class="seg-body"><span class="seg-title">缓存全本</span><span class="seg-sub">离线阅读，阅读时自动跳过已缓存章节</span></span>
+          <span class="seg-trail">${icon('chevron', 17)}</span>
+        </button>
+        <button class="seg-item ripple" data-act="toast" data-msg="归档后不再自动检查章节更新">
+          <span class="seg-lead">${icon('archive', 19)}</span>
+          <span class="seg-body"><span class="seg-title">归档完结</span><span class="seg-sub">不再自动检查章节更新</span></span>
+          <span class="seg-trail"><span class="badge ${b.progress >= 100 ? 'sec' : 'flat'} tiny">已归档</span></span>
+        </button>
+      </div>
+      <div style="height:14px"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="toggle-add checked" data-act="toggle-shelf" data-id="${b.id}">${icon('check', 18)}已在书架</button>
+      <button class="btn btn-primary btn-lg grow ripple" data-act="open-reader" data-id="${b.id}">${icon('book', 19)}${pr > 0 ? `继续阅读 · ${pr}%` : '开始阅读'}</button>
+    </div>
+  </div>`;
+};
+
+/* ---------- 目录 ---------- */
+SCREENS.catalogue = (p) => {
+  const b = bookById(p.id);
+  const ch = chaptersOf(b);
+  const curCh = ch.find((c) => c.current) || ch[0];
+  const curNo = ch.indexOf(curCh) + 1;
+  return `<div class="scr">
+    <div class="appbar">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="ab-title"><h2>目录</h2><div class="ab-sub">${esc(b.title)} · 共 ${b.chapters} 章</div></div>
+      <button class="iconbtn ripple" data-act="toast" data-msg="已切换为倒序" aria-label="排序">${icon('sort', 20)}</button>
+    </div>
+    <div class="scroll" style="padding-bottom:92px">
+      <button class="cat-cur" data-act="open-reader" data-id="${b.id}" data-title="${esc(curCh.title)}">
+        <span class="seg-lead" style="background:color-mix(in oklab, var(--on-secondary-container) 14%, transparent); color:var(--on-secondary-container)">${icon('book', 19)}</span>
+        <span class="grow"><span class="cc-t" style="display:block">上次读到 · 第 ${curNo} / ${ch.length} 条</span><span class="cc-n ellip" style="display:block">${esc(curCh.title)}</span></span>
+        <span class="badge sec">继续 ${icon('play', 13)}</span>
+      </button>
+      <div class="sec-label" style="padding-top:12px">章节列表</div>
+      <div class="seg-list">
+        ${ch.map((c) => `<button class="seg-item chap-item ripple ${c.current ? 'selected' : ''}" data-act="open-reader" data-id="${b.id}" data-title="${esc(c.title)}">
+          <span class="seg-body"><span class="seg-title">${c.current ? icon('book', 16) : ''}<span class="ellip">${esc(c.title)}</span></span>${c.current ? '<span class="seg-sub">正在阅读</span>' : ''}</span>
+          <span class="seg-trail">${c.cached ? icon('download', 17) : '<span class="t-cap" style="letter-spacing:0">未缓存</span>'}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="cat-dock">
+      <div class="floating-bar">
+        <button class="ft-btn" data-act="toast" data-msg="已切换为倒序" aria-label="正序或倒序">${icon('sort', 21)}</button>
+        <button class="ft-btn" data-act="toast" data-msg="已跳至顶部" aria-label="跳至顶部">${icon('top', 21)}</button>
+        <button class="ft-btn on" data-act="toast" data-msg="已定位到当前章节" aria-label="定位当前章">${icon('locate', 21)}</button>
+        <button class="ft-btn" data-act="toast" data-msg="已跳至底部" aria-label="跳至底部">${icon('bottom', 21)}</button>
+      </div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 换源 ---------- */
+SCREENS.swap = (p) => {
+  const b = bookById(p.id);
+  const list = SOURCES.filter((s) => s.enabled).slice(0, Math.max(3, Math.min(b.sources, 8)));
+  return `<div class="scr">
+    <div class="appbar">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="ab-title"><h2>换源</h2><div class="ab-sub">${esc(b.title)} · ${b.sources} 个可用书源</div></div>
+      <button class="iconbtn ripple" data-act="toast" data-msg="已重新校验全部可用书源" aria-label="刷新">${icon('refresh', 20)}</button>
+    </div>
+    <div class="scroll">
+      <div class="sec-label" style="padding-top:4px">可用书源</div>
+      <div class="seg-list">
+        ${list.map((s, i) => `<button class="seg-item ripple ${i === 0 ? 'selected' : ''}" data-act="toast" data-msg="已切换至 ${esc(s.name)} · 阅读进度自动保留">
+          <span class="seg-lead">${icon(i === 0 ? 'check' : 'cloud', 19)}</span>
+          <span class="seg-body">
+            <span class="seg-title">${esc(s.name)} ${i === 0 ? '<span class="badge tiny">当前</span>' : ''}</span>
+            <span class="seg-sub ellip" style="display:block">最新章节：${esc(b.latest)}</span>
+          </span>
+          <span class="seg-trail"><span class="lat ok"><i></i>${s.latency}</span></span>
+        </button>`).join('')}
+      </div>
+      <div style="padding:16px 22px; text-align:center; font-size:12px; color:var(--on-variant)">换源后阅读进度会自动保留</div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 搜索 ---------- */
+function searchMatches(q) {
+  const k = (q || state.search.q || '').trim();
+  if (!k) return [];
+  return BOOKS.filter((b) => b.title.includes(k) || b.author.includes(k) || b.category.includes(k) || b.tags.some((t) => t.includes(k)));
+}
+
+function searchResultsHtml() {
+  const s = state.search;
+  if (s.searching) {
+    return `<div class="seg-list">
+      ${[0, 1, 2].map(() => `<div class="sk-row"><div class="sk-box" style="width:40px;height:53px;flex:0 0 auto"></div><div class="grow"><div class="sk-box" style="height:12px;width:52%"></div><div class="sk-box" style="height:10px;width:80%;margin-top:9px"></div><div class="sk-box" style="height:10px;width:64%;margin-top:7px"></div></div></div>`).join('')}
+    </div>`;
+  }
+  if (!s.done) {
+    return `<div class="sec-label" style="padding-top:10px">大家正在搜</div>
+      <div class="hscroll" style="flex-wrap:wrap; overflow:visible; row-gap:8px">
+        ${['红楼梦', '浮生六记', '聊斋志异', '镜花缘', '世说新语'].map((q) => `<button class="chip" data-act="quick-search" data-q="${q}">${icon('search', 14)}${q}</button>`).join('')}
+      </div>
+      <div class="sec-label">搜索历史</div>
+      <div class="seg-list">
+        ${['西游记', '世说新语'].map((q) => `<button class="seg-item ripple" data-act="quick-search" data-q="${q}"><span class="seg-lead">${icon('clock', 19)}</span><span class="seg-body"><span class="seg-title">${q}</span></span><span class="seg-trail">${icon('chevron', 17)}</span></button>`).join('')}
+      </div>`;
+  }
+  const res = searchMatches(s.done);
+  if (!res.length) {
+    return `<div class="empty">
+      <div class="empty-art"><svg class="bg-sh" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES.clover}" style="fill:var(--secondary-container)"/></svg>${icon('search', 34)}</div>
+      <h3>没有找到《${esc(s.done)}》</h3>
+      <p>换个关键词试试，或检查书源是否已启用</p>
+      <button class="btn btn-tonal ripple" data-act="clear-search">清除关键词</button>
+    </div>`;
+  }
+  return `<div class="row" style="justify-content:space-between; padding: 4px 20px 10px">
+      <span class="t-sub"><b style="color:var(--on-surface)">${res.length}</b> 本相关作品 · 来自 ${SOURCES.filter((x) => x.enabled).length} 个已启用书源</span>
+    </div>
+    <div class="seg-list">
+      ${res.map((b) => `<button class="seg-item ripple result-row" data-act="open-detail" data-id="${b.id}">
+        ${cover(b, 40, 53, 9)}
+        <span class="seg-body">
+          <span class="seg-title">${esc(b.title)}<span class="badge flat tiny">${esc(b.category)}</span></span>
+          <span class="seg-sub ellip" style="display:block">${esc(b.author)} · ${esc(b.status)} · ${esc(b.words)}</span>
+          <span class="seg-sub ellip" style="display:block; margin-top:1px">最新：${esc(b.latest)}</span>
+        </span>
+        <span class="seg-trail"><span class="badge sec tiny">${b.sources} 源</span></span>
+      </button>`).join('')}
+    </div>
+    <div style="height:18px"></div>`;
+}
+
+SCREENS.search = () => {
+  const s = state.search;
+  return `<div class="scr">
+    <div class="search-head">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="searchbar">
+        ${icon('search', 19)}
+        <input id="searchInput" type="search" placeholder="搜索书名、作者或分类" value="${esc(s.q)}" autocomplete="off" enterkeyhint="search" aria-label="搜索关键词" />
+        ${s.q ? `<button class="iconbtn ripple" data-act="clear-search" aria-label="清除" style="width:34px;height:34px">${icon('close', 17)}</button>` : ''}
+      </div>
+      <button class="btn btn-primary btn-sm ripple" data-act="do-search" style="margin-left:2px">${s.searching ? '停止' : '搜索'}</button>
+    </div>
+    ${s.searching ? `<div class="search-progress">${wavy(0, true)}<div class="sp-meta"><span>正在向 ${SOURCES.filter((x) => x.enabled).length} 个已启用书源并发检索…</span><span class="num">${Math.max(1, Math.round((Date.now() / 1000) % 9)) + 1} / ${SOURCES.filter((x) => x.enabled).length}</span></div></div>` : ''}
+    <div class="scroll" id="searchBody" style="padding-top:6px">
+      ${searchResultsHtml()}
+    </div>
+  </div>`;
+};
+
+/* ---------- 书源管理 ---------- */
+SCREENS.sources = () => {
+  const enabled = SOURCES.filter((s) => s.enabled).length;
+  const shapes = ['burst', 'cookie', 'clover', 'sunny'];
+  const items = [
+    { icon: 'plus', label: '新建书源', act: 'toast', msg: '新建书源（原型占位）', fab: true },
+    { icon: 'folder', label: '本地导入', act: 'open-validate', fab: true },
+    { icon: 'link', label: '网络导入', act: 'open-validate', fab: true },
+    { icon: 'shield', label: '批量校验', act: 'open-validate', fab: true },
+  ];
+  return `<div class="scr">
+    <div class="appbar">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="ab-title"><h2>书源管理</h2><div class="ab-sub">${enabled} 个已启用 · 共 ${SOURCES.length} 个</div></div>
+      <span class="badge sec num">${enabled} / ${SOURCES.length}</span>
+      <button class="iconbtn ripple" data-act="toast" data-msg="搜索书源（原型占位）" aria-label="搜索书源">${icon('search', 20)}</button>
+    </div>
+    <div class="scroll" style="padding-bottom:110px">
+      <div class="seg-list">
+        ${SOURCES.map((s, i) => `<div class="seg-item source-row ripple" data-act="toggle-source" data-id="${s.id}" role="button" tabindex="0">
+          ${s.enabled ? shapeAvatar(s.name[0], shapes[i % shapes.length]) : shapeAvatar(s.name[0], 'square', { fill: 'var(--container-highest)', fg: 'var(--on-variant)' })}
+          <span class="seg-body">
+            <span class="name ellip" style="display:block">${esc(s.name)}</span>
+            <span class="meta"><span>${esc(s.meta)}</span><span>·</span><span class="lat ${s.enabled ? 'ok' : ''}"><i></i>${s.enabled ? s.latency : '已禁用'}</span></span>
+          </span>
+          ${switchHtml(s.enabled, '', `data-act="toggle-source" data-id="${s.id}"`)}
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="fab-scrim ${state.fabOpen ? 'show' : ''}" data-act="fab-close"></div>
+    <div class="fab-wrap">
+      ${items.map((it, i) => `<button class="fab-item ${state.fabOpen ? 'show' : ''}" data-act="${it.act}" ${it.msg ? `data-msg="${it.msg}"` : ''} style="transition-delay:${state.fabOpen ? (items.length - 1 - i) * 45 : 0}ms">${icon(it.icon, 18)}${it.label}</button>`).join('')}
+      <button class="fab-main ${state.fabOpen ? 'open' : ''}" data-act="fab-toggle" aria-label="书源操作" aria-expanded="${state.fabOpen}">${icon('plus', 28)}</button>
+    </div>
+  </div>`;
+};
+
+/* ---------- 外观与主题 ---------- */
+SCREENS.appearance = () => {
+  const pal = palette();
+  const variant = state.variantOverride || pal.variant;
+  return `<div class="scr">
+    <div class="appbar">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="ab-title"><h2>外观与主题</h2><div class="ab-sub">即时生效 · 切换时观察整个外壳</div></div>
+    </div>
+    <div class="scroll">
+      <div class="sec-label" style="padding-top:2px">实时预览</div>
+      <div class="preview-card">
+        <div class="pv-row">
+          <div class="pv-surface">
+            ${shapeAvatar('元', 'burst', { size: 34 })}
+            <span class="grow"><span class="t-title ellip" style="display:block">${state.customSeed ? '自定义' : pal.name}</span><span class="t-sub num">${seed().toUpperCase()} · ${variantKey()}</span></span>
+            <span class="badge sec">${pal.mood.split(' · ')[0]}</span>
+          </div>
+        </div>
+        <div class="pv-row">
+          <button class="btn btn-primary btn-sm grow" data-act="lab-noop" tabindex="-1">立即阅读</button>
+          <button class="btn btn-tonal btn-sm" data-act="lab-noop" tabindex="-1">加入书架</button>
+          <button class="iconbtn tonal" data-act="lab-noop" tabindex="-1" style="width:36px;height:36px">${icon('more', 17)}</button>
+        </div>
+        ${wavy(64)}
+        <div class="pv-row">
+          <span class="row" style="gap:8px; flex:1 1 auto"><span style="display:flex">${loader(26)}</span><span class="t-sub">加载中…</span></span>
+          <div class="bg-group">
+            <button class="on" data-act="lab-noop" tabindex="-1" style="min-height:28px;padding:0 10px">列表</button>
+            <button data-act="lab-noop" tabindex="-1" style="min-height:28px;padding:0 10px">网格</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-label">明暗模式</div>
+      <div style="padding:0 16px">
+        <div class="bg-group fill">
+          ${[['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([v, l]) => `<button class="${state.mode === v ? 'on' : ''}" data-act="set-mode" data-val="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="sec-label">品牌色盘 · ${isEink() ? '墨水屏下为单色' : esc(pal.mood)}</div>
+      <div class="swatches">
+        ${PALETTES.map((p) => {
+          const on = state.palette === p.id && !state.customSeed;
+          const s = p.seed;
+          return `<button class="sw ${on ? 'on' : ''}" data-act="pick-palette" data-val="${p.id}" aria-label="${p.name}">
+            <span class="ball" style="background:radial-gradient(circle at 32% 28%, color-mix(in oklab, ${s} 52%, white) 0%, ${s} 46%, color-mix(in oklab, ${s} 66%, black) 100%)">${icon('check', 21, 'ck')}</span>
+            <span>${p.name}</span>
+          </button>`;
+        }).join('')}
+        <button class="sw custom ${state.customSeed ? 'on' : ''}" data-act="pick-custom" aria-label="自定义颜色">
+          <span class="ball">${state.customSeed ? icon('check', 21) : icon('plus', 22)}</span>
+          <span>${state.customSeed ? '已自定义' : '自定义'}</span>
+        </button>
+      </div>
+      <input id="customColor" type="color" value="${state.customSeed || pal.seed}" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0" />
+
+      <div class="sec-label">色彩表现风格（DynamicSchemeVariant）</div>
+      <div style="padding:0 16px">
+        <div class="bg-group fill">
+          ${[['expressive', 'Expressive'], ['vibrant', 'Vibrant'], ['tonalSpot', 'TonalSpot']].map(([v, l]) => `<button class="${variant === v && !isEink() ? 'on' : ''}" data-act="set-variant" data-val="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="sec-label">动效物理方案</div>
+      <div style="padding:0 16px">
+        <div class="bg-group fill">
+          ${[['expressive', 'Expressive · 弹性回弹'], ['standard', 'Standard · 克制平滑']].map(([v, l]) => `<button class="${state.motion === v ? 'on' : ''}" data-act="set-motion" data-val="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="sec-label">细节开关</div>
+      <div class="seg-list">
+        <button class="seg-item ripple" data-act="toggle-tint">
+          <span class="seg-lead">${icon('sparkle', 19)}</span>
+          <span class="seg-body"><span class="seg-title">封面局部动态取色</span><span class="seg-sub">详情页依据封面主色生成局部 ColorScheme</span></span>
+          ${switchHtml(state.detailTint, '', 'data-act="toggle-tint"')}
+        </button>
+        <button class="seg-item ripple" data-act="toggle-dynamic">
+          <span class="seg-lead">${icon('eye', 19)}</span>
+          <span class="seg-body"><span class="seg-title">系统动态取色</span><span class="seg-sub">Android 12+ 读取壁纸色板（浏览器原型不可用）</span></span>
+          ${switchHtml(false, '', 'data-act="toggle-dynamic"')}
+        </button>
+        <button class="seg-item ripple" data-act="toggle-eink">
+          <span class="seg-lead">${icon('book', 19)}</span>
+          <span class="seg-body"><span class="seg-title">墨水屏模式（E-Ink）</span><span class="seg-sub">单色高对比 · 零动效 · 无水波纹 · 描边分界</span></span>
+          ${switchHtml(isEink(), '', 'data-act="toggle-eink"')}
+        </button>
+      </div>
+
+      <div class="sec-label">阅读器悬浮工具栏配色</div>
+      <div style="padding:0 16px 4px">
+        <div class="bg-group fill">
+          ${[['standard', 'Standard · 沉静'], ['vibrant', 'Vibrant · 高表现']].map(([v, l]) => `<button class="${state.readerVariant === v ? 'on' : ''}" data-act="set-reader-variant" data-val="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div style="padding:10px 22px 0; font-size:11.5px; line-height:1.7; color:var(--on-variant)">阅读正文画布由 AppThemeViewModel 独立管理，外壳的色盘、明暗、墨水屏不会改变正文背景与排版。</div>
+      <div style="height:22px"></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 功能布局 ---------- */
+SCREENS.layout = () => {
+  const v = state.readerVariant === 'vibrant' && !isEink();
+  const ftStyle = v ? 'background:var(--primary-container);color:var(--on-primary-container)' : 'background:var(--container-high);color:var(--on-variant)';
+  const fabStyle = v ? 'background:var(--tertiary-container);color:var(--on-tertiary-container)' : 'background:var(--primary-container);color:var(--on-primary-container)';
+  const slots = [['menu', '目录', 'slot2'], ['download', '缓存', 'slot3'], ['exchange', '换源', 'slot4'], ['moon', '夜间', 'slot5']];
+  return `<div class="scr">
+    <div class="appbar">
+      <button class="iconbtn ripple" data-act="back" aria-label="返回">${icon('back', 22)}</button>
+      <div class="ab-title"><h2>功能布局</h2><div class="ab-sub">所见即所得 · 与阅读器浮层渲染同一结构</div></div>
+    </div>
+    <div class="scroll">
+      <div class="sec-label" style="padding-top:2px">预览</div>
+      <div class="layout-stage">
+        <div class="ls-line" style="width:64%"></div><div class="ls-line" style="width:72%"></div><div class="ls-line" style="width:58%"></div>
+        <div style="margin-top:14px; display:flex; align-items:center; gap:10px">
+          <div class="floating-bar" style="${ftStyle}; box-shadow:0 10px 24px -10px rgba(0,0,0,.3)">${slots.map(([ic]) => `<span class="ft-btn">${icon(ic, 21)}</span>`).join('')}</div>
+          <span class="floating-fab" style="${fabStyle}; box-shadow:0 10px 24px -10px rgba(0,0,0,.3)">${icon('text', 23)}</span>
+        </div>
+      </div>
+      <div class="sec-label">工具栏配色</div>
+      <div style="padding:0 16px"><div class="bg-group fill">
+        ${[['standard', 'Standard · 沉静'], ['vibrant', 'Vibrant · 高表现']].map(([val, l]) => `<button class="${state.readerVariant === val ? 'on' : ''}" data-act="set-reader-variant" data-val="${val}">${l}</button>`).join('')}
+      </div></div>
+      <div class="sec-label">槽位分配</div>
+      <div class="seg-list">
+        ${slots.map(([ic, label, slot]) => `<button class="seg-item ripple" data-act="toast" data-msg="${label}：点击后可在弹层中重新选择槽位">
+          <span class="seg-lead">${icon(ic, 19)}</span>
+          <span class="seg-body"><span class="seg-title">${label}</span><span class="seg-sub">浮动工具栏 · 48×48dp 触控区</span></span>
+          <span class="seg-trail"><span class="badge flat tiny">${slot}</span></span>
+        </button>`).join('')}
+        <button class="seg-item ripple" data-act="toast" data-msg="独立 FAB：槽位 slot6 · 56×56dp · 16dp 圆角">
+          <span class="seg-lead">${icon('text', 19)}</span>
+          <span class="seg-body"><span class="seg-title">阅读设置</span><span class="seg-sub">独立 FAB · 56×56dp · 16dp 圆角</span></span>
+          <span class="seg-trail"><span class="badge tiny">slot6</span></span>
+        </button>
+      </div>
+      <div style="padding:12px 22px 0; font-size:11.5px; line-height:1.7; color:var(--on-variant)">布局编辑页渲染的是与阅读器浮层完全相同的 M3EFloatingToolbar + 独立 FAB 门面组件，编辑即预览。</div>
+      <div style="height:22px"></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 阅读器 ---------- */
+function chromeVars() {
+  if (state.readerVariant === 'vibrant' && !isEink()) {
+    return { bg: 'var(--primary-container)', ink: 'var(--on-primary-container)', sub: 'color-mix(in oklab, var(--on-primary-container) 70%, transparent)',
+      ft: 'background:var(--primary-container);color:var(--on-primary-container)', actBg: 'color-mix(in oklab, var(--on-primary-container) 16%, transparent)', actInk: 'var(--on-primary-container)',
+      fab: 'background:var(--tertiary-container);color:var(--on-tertiary-container)' };
+  }
+  return { bg: 'var(--container-high)', ink: 'var(--on-surface)', sub: 'var(--on-variant)',
+    ft: '', actBg: 'var(--secondary-container)', actInk: 'var(--on-secondary-container)', fab: 'background:var(--primary-container);color:var(--on-primary-container)' };
+}
+
+function paperTheme() {
+  if (isEink()) return { bg: '#FFFFFF', ink: '#000000', sub: '#333333' };
+  return READER_THEMES[state.readerTheme] || READER_THEMES.paper;
+}
+
+SCREENS.reader = () => {
+  const r = state.reader;
+  const b = bookById(r.bookId);
+  const paper = paperTheme();
+  const ch = chromeVars();
+  const pages = readerPages(b);
+  const page = pages[clamp(r.page, 0, pages.length - 1)];
+  const title = r.title || (chaptersOf(b).find((c) => c.current) || { title: b.currentChapter || '卷一' }).title;
+  const ov = r.overlay;
+  const showPanel = r.panel && ov;
+  const overlay = ov ? `
+    <div class="ov-top anim" style="--chrome-bg:${ch.bg}; --chrome-ink:${ch.ink}">
+      <button class="iconbtn ripple" data-act="exit-reader" aria-label="退出阅读" style="color:inherit">${icon('back', 22)}</button>
+      <span class="ot-title ellip">${esc(b.title)}</span>
+      <button class="variant-chip ripple" data-act="toggle-reader-variant">${state.readerVariant === 'vibrant' && !isEink() ? 'Vibrant' : 'Standard'}</button>
+      <button class="iconbtn ripple" data-act="toast" data-msg="已加入书签" aria-label="书签" style="color:inherit; margin-left:2px">${icon('bookmark', 19)}</button>
+      <button class="iconbtn ripple" data-act="open-detail" data-id="${b.id}" aria-label="书籍详情" style="color:inherit">${icon('info', 19)}</button>
+    </div>
+    ${state.caching ? `<div class="cache-banner" style="--chrome-bg:${ch.bg}; --chrome-ink:${ch.ink}">
+      <div class="cb-meta"><span>正在缓存后续章节</span><span class="num">${Math.round(state.cacheProgress)}%</span></div>
+      ${wavy(state.cacheProgress)}
+    </div>` : ''}
+    ${!showPanel ? `<div class="dock anim" style="--chrome-bg:${ch.bg}; --chrome-ink:${ch.ink}; --in-chrome-sub:${ch.sub}">
+      <div class="chap-pill">
+        <button data-act="chapter-prev">上一章</button>
+        <input id="chapSlider" type="range" min="1" max="${b.chapters}" value="${r.chapter}" aria-label="章节进度" />
+        <span class="cp-label" id="chapLabel">第 ${r.chapter} 章</span>
+        <button data-act="chapter-next">下一章</button>
+      </div>
+      <div class="tb-row">
+        <div class="floating-bar" style="${ch.ft}; --ft-bg:var(--container-high); --ft-ink:var(--on-variant); --ft-act-bg:${ch.actBg}; --ft-act-ink:${ch.actInk}">
+          <button class="ft-btn" data-act="push" data-to="catalogue" data-id="${b.id}" aria-label="目录" title="目录">${icon('menu', 22)}</button>
+          <button class="ft-btn ${state.caching ? 'on' : ''}" data-act="toggle-cache" aria-label="缓存" title="缓存">${icon('download', 22)}</button>
+          <button class="ft-btn" data-act="push" data-to="swap" data-id="${b.id}" aria-label="换源" title="换源">${icon('exchange', 22)}</button>
+          <button class="ft-btn ${paper.bg === '#14120F' ? 'on' : ''}" data-act="toggle-reader-night" aria-label="夜间模式" title="夜间">${icon('moon', 22)}</button>
+        </div>
+        <button class="floating-fab" style="${ch.fab}" data-act="toggle-panel" aria-label="阅读设置" title="阅读设置">${icon('text', 23)}</button>
+      </div>
+    </div>` : ''}
+  ` : '';
+  const panel = showPanel ? `<div class="r-panel">
+    <div class="sheet-handle"></div>
+    <div class="rp-label">阅读主题 · 仅作用于正文画布</div>
+    <div class="r-themes">
+      ${Object.entries(READER_THEMES).map(([id, t]) => `<button class="r-theme ${state.readerTheme === id && !isEink() ? 'on' : ''}" data-act="set-reader-theme" data-val="${id}" style="background:${t.bg};color:${t.ink};border:1px solid rgba(128,128,128,.22)">${t.name}<span class="ck">${shapeAvatar('', 'sunny', { size: 22, fill: 'var(--primary)', fg: 'transparent' })}</span></button>`).join('')}
+    </div>
+    <div class="rp-label">字号 · ${state.readerSize} sp</div>
+    <div class="rp-slider">
+      <button data-act="font-minus" aria-label="减小字号" style="font-size:12px">A-</button>
+      <input id="fontSlider" type="range" min="14" max="22" step="1" value="${state.readerSize}" aria-label="正文字号" />
+      <button data-act="font-plus" aria-label="增大字号" style="font-size:15px">A+</button>
+    </div>
+    <div class="rp-label">行距 · ${state.readerLine.toFixed(2)}</div>
+    <div class="rp-slider">
+      <button data-act="line-minus" aria-label="减小行距" style="font-size:12px">紧</button>
+      <input id="lineSlider" type="range" min="1.6" max="2.3" step="0.05" value="${state.readerLine}" aria-label="行距" />
+      <button data-act="line-plus" aria-label="增大行距" style="font-size:12px">疏</button>
+    </div>
+    <div style="padding:14px 2px 0"><button class="btn btn-primary btn-block ripple" data-act="toggle-panel">完成</button></div>
+  </div>` : '';
+  return `<div class="scr">
+    <div class="reader" style="--r-bg:${paper.bg}; --r-ink:${paper.ink}; --r-sub:${paper.sub}; --r-size:${state.readerSize}px; --r-line:${state.readerLine}; --chrome-bg:${ch.bg}; --chrome-ink:${ch.ink}">
+      <div class="page ${r.turn === 1 ? 'turn-next' : r.turn === -1 ? 'turn-prev' : ''}" id="readerPage">
+        <div class="r-head"><span class="ellip" style="max-width:62%">${esc(b.title)}</span><span>${esc(title)}</span></div>
+        <div class="r-body">
+          <div class="r-title">${esc(title)}</div>
+          ${page.map((t) => `<p>${esc(t)}</p>`).join('')}
+        </div>
+        <div class="grow"></div>
+        <div class="r-foot"><span class="num">第 ${clamp(r.page, 0, pages.length - 1) + 1} / ${pages.length} 页</span><span>点击左右翻页 · 中间呼出浮层</span></div>
+      </div>
+      ${overlay}
+      ${panel}
+    </div>
+  </div>`;
+};
+
+/* ============================================================================
+   6. 渲染循环
+   ============================================================================ */
+function resolveMode() {
+  if (state.mode === 'eink') return { dark: false, key: 'monochrome', label: 'E-Ink' };
+  const dark = isDark();
+  return { dark, key: variantKey(), label: dark ? '深色' : '浅色' };
+}
+
+function render() {
+  const phone = $('#phone');
+  const inspector = $('#inspector');
+  const top = cur();
+  const m = resolveMode();
+
+  // 详情页封面局部取色
+  let schemeSeed = seed();
+  let schemeVariant = m.key;
+  let schemeLabel = `${state.customSeed ? '自定义' : palette().name}`;
+  if (top.screen === 'detail' && state.detailTint && !isEink()) {
+    schemeSeed = bookById(top.params.id).seed;
+    schemeLabel = `封面取色 · ${bookById(top.params.id).title}`;
+  }
+  const scheme = Engine.build(schemeSeed, schemeVariant, m.dark);
+  Engine.apply(phone, scheme);
+  phone.dataset.motion = state.motion;
+  phone.dataset.eink = String(isEink());
+  inspector.dataset.motion = state.motion;
+  inspector.dataset.eink = String(isEink());
+  Engine.apply(inspector, scheme);
+  $$('#labButtons, #labProgress, #labShapes, #labSpec').forEach((el) => el.classList.toggle('eink', isEink()));
+
+  // 屏幕内容
+  const fn = SCREENS[top.screen] || SCREENS.shelf;
+  const key = top.screen + JSON.stringify(top.params || {});
+  const screen = $('#screen');
+  const animate = key !== state.lastScreenKey;
+  screen.innerHTML = fn(top.params || {});
+  state.lastScreenKey = key;
+  if (animate) {
+    const root = screen.firstElementChild;
+    if (root) root.classList.add('enter');
+  }
+
+  // 状态栏文字颜色（阅读器跟随纸张）
+  if (top.screen === 'reader' && state.reader) {
+    phone.style.setProperty('--sb-fg', paperTheme().ink);
+    phone.style.background = paperTheme().bg;
+  } else {
+    phone.style.removeProperty('--sb-fg');
+    phone.style.removeProperty('background');
+  }
+
+  renderNav(top);
+  renderHeader();
+  renderInspector(scheme, schemeLabel, m);
+  bindScrollables();
+}
+
+function renderNav(top) {
+  const nav = $('#bottomNav');
+  if (state.stack.length) { nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  const items = [['shelf', '书架', 'book'], ['explore', '发现', 'compass'], ['profile', '我的', 'user']];
+  nav.innerHTML = items.map(([id, label, ic]) => `<button class="nav-item ${state.tab === id ? 'on' : ''}" data-act="tab" data-val="${id}" role="tab" aria-selected="${state.tab === id}">
+    <span class="nav-pill">${icon(ic, 22)}</span><span>${label}</span>
+  </button>`).join('');
+}
+
+const PAGE_NOTES = {
+  shelf: {
+    pts: ['<b>Large 标题 + Connected Button Group</b>：列表 / 网格切换从三点菜单提升到首屏，选中项圆角弹性形变为药丸。',
+      '<b>Segmented List</b>：首项上 20dp、中项 4dp、末项下 20dp，项间 2dp 间隙，不用 Divider 硬线。',
+      '<b>底部 NavigationBar</b>：取消 alwaysHide，标签始终可见 + 药丸胶囊指示器；宽屏切换 NavigationRail。'],
+    hint: '点右上角「列表 / 网格」感受按钮组形变；点书籍进入<b>封面动态取色</b>详情页；点 <b>···</b> 呼出书籍操作弹层。',
+  },
+  explore: {
+    pts: ['<b>Hero Carousel</b>：主卡约 70% + 邻卡预露，28dp 超大圆角 + 底部暗幕展示书名与分类，对应原生 <code>CarouselView.weighted</code>。',
+      '<b>零阴影分层</b>：去掉旧版手写 BoxShadow，用 <code>surfaceContainerLow</code> + 24dp 大圆角承载榜单。',
+      '<b>FilterChip 横向切源</b>：把常用书源前置为可选胶囊，减少二次弹窗。'],
+    hint: '横向拖动顶部 Hero 卡片；点书源胶囊切换榜单内容；点任意榜单书籍进入详情页。',
+  },
+  profile: {
+    pts: ['<b>三段式 Segmented List</b>：把 9 个扁平菜单归纳为「阅读配置 / 扩展与数据 / 应用」，配 <code>primary</code> 分组眉标。',
+      '<b>概览头卡</b>：<code>primaryContainer</code> 承载藏书 / 已读 / 时长三项统计，数字等宽对齐。',
+      '<b>入口齐全</b>：书源管理、外观与主题、功能布局等 M3E 重点页面均可从这里进入。'],
+    hint: '点「外观与主题」实时换肤；点「书源管理」体验 <b>FAB Menu</b>；右上角月亮一键切换深浅色。',
+  },
+  detail: {
+    pts: ['<b>封面动态取色</b>：从封面提取主色局部生成 ColorScheme，整页主色 / 容器 / 按钮跟随每本书变化（墨水屏回退单色）。',
+      '<b>Segmented Info Group</b>：简介（弹性展开）、目录、换源、归档统一收编为分组圆角卡片，消除 0 圆角与 <code>surfaceTint</code>。',
+      '<b>形变底部栏</b>：「加入书架」选中态圆角在药丸 ↔ 圆角矩形之间形变；「继续阅读」是唯一 Filled 主按钮。'],
+    hint: '点「换本书看取色」切换不同书，观察整页主色、容器色和按钮色随封面实时变化。',
+  },
+  catalogue: {
+    pts: ['<b>当前章高亮</b>：<code>secondaryContainer</code> + 16dp 圆角选中行，左侧阅读图标。',
+      '<b>缓存状态</b>：已缓存章节显示下载图标，未缓存用 <code>outline</code> 弱提示。',
+      '<b>浮动工具栏</b>：正序倒序 / 跳顶 / 当前章 / 跳底 4 个 48dp 触控区，复用 <code>M3EFloatingToolbar</code>。'],
+    hint: '点任意章节直接进入阅读器；右下角浮动工具栏提供排序与快速定位。',
+  },
+  swap: {
+    pts: ['<b>Segmented List 换源列表</b>：当前源以 <code>secondaryContainer</code> 选中行高亮并带「当前」徽章。',
+      '<b>延迟徽章</b>：等宽数字显示各书源响应延迟，最新章节一行截断。'],
+    hint: '点任意书源模拟切换，阅读进度会自动保留。',
+  },
+  search: {
+    pts: ['<b>胶囊 SearchBar</b>：56dp 高药丸输入容器，内置返回与搜索 / 停止切换。',
+      '<b>Wavy Progress</b>：并发检索时搜索栏下方展示 M3E 波浪进度线与等宽计数（墨水屏回退实线）。',
+      '<b>M3E EmptyState</b>：无结果时展示表达性有机形状底托 + 引导文案 + 行动按钮。'],
+    hint: '输入不存在的关键词查看空状态；点「搜索」观察波浪进度条与骨架屏。',
+  },
+  sources: {
+    pts: ['<b>M3E FAB Menu</b>：新建 / 本地导入 / 网络导入 / 批量校验收纳进一次点击，Scrim 遮罩 + 错峰弹出胶囊动作项；主 FAB 形变为正圆关闭键。',
+      '<b>表达性形状头像</b>：启用书源用 SoftBurst / Cookie / Clover / Sunny，禁用自动回退中性圆角方块。',
+      '<b>批量校验进度</b>：弹层内用波浪进度条展示校验进度（墨水屏为实线矩形）。'],
+    hint: '点右下角 FAB 展开 <b>FAB Menu</b>；点任意书源切换启用状态并观察头像形状变化；试「批量校验」。',
+  },
+  appearance: {
+    pts: ['<b>实时预览卡</b>：形状头像、按钮、波浪进度、变形加载器与按钮组集中展示当前主题效果。',
+      '<b>8 套东方色盘 + 自定义</b>：选中色球以表达性有机形状 + 对勾变化，圆环使用 <code>primary</code>。',
+      '<b>Expressive / Standard / E-Ink</b>：动效方案与墨水屏降级全局即时生效，墨水屏为纯黑白高对比 + 零动效。'],
+    hint: '切换色盘、动效方案与墨水屏开关，整个外壳与右侧色板实时联动。',
+  },
+  layout: {
+    pts: ['<b>所见即所得</b>：预览区渲染与阅读器完全相同的 Floating Toolbar + 独立 FAB 结构。',
+      '<b>Standard / Vibrant</b>：两种工具栏配色方案可即时切换，并同步到阅读器浮层。',
+      '<b>槽位清单</b>：slot2~slot5 为 48dp 工具栏触控区，slot6 为 56dp 独立 FAB。'],
+    hint: '切换工具栏配色，然后回阅读器呼出浮层查看效果。',
+  },
+  reader: {
+    pts: ['<b>双画布隔离</b>：正文纸张保持独立阅读配色与排版，M3E 只作用于呼出的顶栏、浮动工具栏与面板。',
+      '<b>Floating Toolbar + 独立 FAB</b>：替代旧式 BottomAppBar + endContained FAB，支持 Standard / Vibrant 双风格与弹簧进出场。',
+      '<b>波浪缓存提示</b>：点工具栏下载按钮体验 Wavy Progress 缓存进度条（墨水屏自动回退实线）。'],
+    hint: '点正文左 / 右翻页，点中间呼出或隐藏浮层；顶栏切换 Standard / Vibrant；独立 FAB 打开阅读设置。',
+  },
+};
+
+function renderInspector(scheme, schemeLabel, m) {
+  const top = cur();
+  const note = PAGE_NOTES[top.screen] || PAGE_NOTES.shelf;
+  $('#hint').innerHTML = `<b>提示：</b>${note.hint}`;
+
+  const badge = $('#themeBadge');
+  badge.textContent = `${schemeLabel} · ${m.label} · ${state.motion === 'expressive' ? 'Expressive' : 'Standard'}`;
+  badge.style.background = scheme.secondaryContainer;
+  badge.style.color = scheme.onSecondaryContainer;
+  badge.innerHTML = `<i style="background:${scheme.primary}"></i>${esc(badge.textContent)}`;
+
+  $('#notesList').style.setProperty('--dot', scheme.primary);
+  $('#notesList').innerHTML = note.pts.map((p) => `<div class="note"><div>${p}</div></div>`).join('');
+
+  const lad = [['surface', scheme.surface], ['lowest', scheme.surfaceContainerLowest], ['low', scheme.surfaceContainerLow], ['container', scheme.surfaceContainer], ['high', scheme.surfaceContainerHigh], ['highest', scheme.surfaceContainerHighest]];
+  $('#ladder').innerHTML = lad.map(([l, c], i) => `<div style="background:${c}; color:${scheme.onSurface}; opacity:${i === 0 ? '.9' : '1'}"><span style="color:${scheme.onSurfaceVariant}">${l}</span></div>`).join('');
+  $('#schemeMeta').textContent = `${schemeLabel} · ${m.key}`;
+  const acc = [['primary', scheme.primary, scheme.onPrimary], ['primaryContainer', scheme.primaryContainer, scheme.onPrimaryContainer], ['secondaryContainer', scheme.secondaryContainer, scheme.onSecondaryContainer], ['tertiaryContainer', scheme.tertiaryContainer, scheme.onTertiaryContainer]];
+  $('#accents').innerHTML = acc.map(([l, bg, fg]) => `<div style="background:${bg}; color:${fg}" title="${l}">${l}</div>`).join('');
+
+  // 微实验室
+  const lt = $('#labToggle');
+  lt.classList.toggle('checked', state.lab.added);
+  lt.textContent = state.lab.added ? '✓ 已加入书架' : '加入书架';
+  $('#labLoader').innerHTML = loader(42);
+  $('#labWavy').innerHTML = wavy(state.labProgress);
+  $('#labMetaText').textContent = state.labProgress >= 100 ? '缓存完成' : '正在缓存章节…';
+  $('#labMetaPct').textContent = `${Math.round(state.labProgress)}%`;
+
+  const shapesRow = [
+    shapeAvatar('起', 'burst'), shapeAvatar('书', 'cookie'), shapeAvatar('阅', 'clover'),
+    shapeAvatar('停', 'square', { fill: 'var(--container-highest)', fg: 'var(--on-variant)' }),
+  ];
+  const labels = ['启用书源 · SoftBurst', '主题徽章 · Cookie', '空态底托 · Clover', '禁用书源 · Square'];
+  $('#labShapesRow').innerHTML = shapesRow.map((s, i) => `<span class="sitem">${s}<span>${labels[i]}</span></span>`).join('');
+
+  const spec = state.motion === 'expressive'
+    ? [['fastSpatial', 'damping .60 · stiffness 800', '按钮形变 / 开关 / 图标'], ['defaultSpatial', 'damping .80 · stiffness 380', '工具栏 / FAB Menu / 胶囊'], ['slowSpatial', 'damping .80 · stiffness 200', 'BottomSheet / 大面板']]
+    : [['fastSpatial', 'damping .90 · stiffness 1400', '按钮形变 / 开关 / 图标'], ['defaultSpatial', 'damping .90 · stiffness 700', '工具栏 / FAB Menu / 胶囊'], ['slowSpatial', 'damping .90 · stiffness 300', 'BottomSheet / 大面板']];
+  if (isEink()) { spec.forEach((s) => { s[1] = 'duration 0ms · 无动画'; }); }
+  $('#labSpecGrid').innerHTML = spec.map(([n, v, u]) => `<div class="spec-cell"><b>${n}${isEink() ? ' · E-Ink' : ''}</b><span>${v}</span><span>${u}</span></div>`).join('');
+}
+
+/* 滚动联动：Hero 圆点 / 章节滑块 / 搜索计数等直接绑定的事件 */
+function bindScrollables() {
+  const car = $('#carousel');
+  const dots = $('#dots');
+  if (car && dots) {
+    const update = () => {
+      const cards = $$('.hero-card', car);
+      if (!cards.length) return;
+      const mid = car.scrollLeft + car.clientWidth / 2;
+      let best = 0, bd = Infinity;
+      cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      $$('i', dots).forEach((d, i) => d.classList.toggle('on', i === best));
+    };
+    car.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+}
+
+/* ============================================================================
+   7. 顶栏 / 色盘 / 直达页面
+   ============================================================================ */
+function renderHeader() {
+  $$('#modeCtl button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+  $$('#motionCtl button').forEach((b) => b.classList.toggle('on', b.dataset.motion === state.motion));
+
+  $('#palettes').innerHTML = `<span class="lbl">色盘</span>` + PALETTES.map((p) => `<button class="pal-btn ${state.palette === p.id && !state.customSeed ? 'on' : ''}" data-pal="${p.id}" title="${p.name} ${p.seed} · 推荐 ${p.variant}"><i style="background:${p.seed}"></i>${p.name}</button>`).join('');
+
+  const top = cur();
+  const jumps = [
+    ['书架', () => ({ active: !state.stack.length && state.tab === 'shelf', go: () => goto({ tab: 'shelf' }) })],
+    ['发现', () => ({ active: !state.stack.length && state.tab === 'explore', go: () => goto({ tab: 'explore' }) })],
+    ['我的', () => ({ active: !state.stack.length && state.tab === 'profile', go: () => goto({ tab: 'profile' }) })],
+    ['详情', () => ({ active: top.screen === 'detail', go: () => goto({ stack: [{ screen: 'detail', params: { id: 'honglou' } }] }) })],
+    ['阅读器', () => ({ active: top.screen === 'reader', go: () => goto({ stack: [{ screen: 'reader', params: { id: 'honglou' } }], reader: 'honglou' }) })],
+    ['搜索', () => ({ active: top.screen === 'search', go: () => goto({ stack: [{ screen: 'search', params: {} }] }) })],
+    ['书源', () => ({ active: top.screen === 'sources', go: () => goto({ stack: [{ screen: 'sources', params: {} }] }) })],
+    ['外观', () => ({ active: top.screen === 'appearance', go: () => goto({ stack: [{ screen: 'appearance', params: {} }] }) })],
+    ['目录', () => ({ active: top.screen === 'catalogue', go: () => goto({ stack: [{ screen: 'catalogue', params: { id: 'honglou' } }] }) })],
+    ['布局', () => ({ active: top.screen === 'layout', go: () => goto({ stack: [{ screen: 'layout', params: {} }] }) })],
+  ];
+  $('#jump').innerHTML = `<span class="lbl">直达</span>` + jumps.map(([label, fn], i) => { const o = fn(); return `<button class="jump-btn ${o.active ? 'on' : ''}" data-jump="${i}">${label}</button>`; }).join('');
+  $('#jump')._jumps = jumps.map(([, fn]) => fn());
+}
+
+/* ============================================================================
+   8. 导航与操作
+   ============================================================================ */
+function goto({ tab, stack, reader }) {
+  if (tab) { state.tab = tab; state.stack = []; }
+  if (stack) { state.stack = stack; state.fabOpen = false; }
+  if (reader) openReaderInStack(reader);
+  $('#screen').scrollTop = 0;
+  render();
+}
+
+function push(screen, params = {}) {
+  state.stack.push({ screen, params });
+  state.fabOpen = false;
+  render();
+}
+function back() {
+  if (state.fabOpen) { state.fabOpen = false; render(); return; }
+  if (state.stack.length) state.stack.pop();
+  render();
+}
+function openDetail(id) {
+  // 若栈顶已是详情页，则替换，方便「换本书看取色」
+  if (state.stack.length && state.stack[state.stack.length - 1].screen === 'detail') state.stack[state.stack.length - 1] = { screen: 'detail', params: { id } };
+  else { state.stack = []; state.stack.push({ screen: 'detail', params: { id } }); }
+  state.expandedIntro = false;
+  render();
+}
+
+function openReaderInStack(bookId, title) {
+  const b = bookById(bookId);
+  const ch = chaptersOf(b);
+  const curCh = ch.find((c) => c.current) || ch[0];
+  let chapter = Math.max(1, Math.round((b.chapters * prog(bookId)) / 100));
+  if (title) {
+    const idx = ch.findIndex((c) => c.title === title);
+    if (idx >= 0) chapter = idx + 1;
+  }
+  state.reader = { bookId, chapter, title: title || '', page: 0, overlay: true, panel: false, turn: 0 };
+  state.caching = false; state.cacheProgress = 0;
+  clearInterval(timers.cache);
+  state.stack.push({ screen: 'reader', params: {} });
+  render();
+}
+
+function openReader(bookId, title, { keepStack = false } = {}) {
+  if (!keepStack && !title) {
+    // 从书架 / 详情直接阅读：在现有栈上压入阅读器
+  }
+  openReaderInStack(bookId, title);
+}
+
+function exitReader() {
+  clearInterval(timers.cache);
+  state.caching = false;
+  // 回到进入阅读器之前的页面
+  while (state.stack.length && state.stack[state.stack.length - 1].screen === 'reader') state.stack.pop();
+  if (state.stack.length && state.stack[state.stack.length - 1].screen === 'catalogue') state.stack.pop();
+  render();
+}
+
+function toggleCache() {
+  if (state.caching) {
+    clearInterval(timers.cache);
+    state.caching = false;
+    state.cacheProgress = 0;
+    render();
+    toast('已暂停缓存');
+    return;
+  }
+  state.caching = true;
+  state.cacheProgress = 0;
+  render();
+  clearInterval(timers.cache);
+  timers.cache = setInterval(() => {
+    state.cacheProgress = Math.min(100, state.cacheProgress + 4);
+    const r = cur().screen === 'reader';
+    if (r) {
+      const bn = $('#phone .cache-banner');
+      if (bn) {
+        bn.innerHTML = `<div class="cb-meta"><span>正在缓存后续章节</span><span class="num">${Math.round(state.cacheProgress)}%</span></div>${wavy(state.cacheProgress)}`;
+      }
+    }
+    if (state.cacheProgress >= 100) {
+      clearInterval(timers.cache);
+      state.caching = false;
+      toast('已缓存 50 章');
+      if (cur().screen === 'reader') render();
+    }
+  }, 120);
+}
+
+function doSearch(q) {
+  const s = state.search;
+  if (s.searching) {
+    s.searching = false;
+    clearTimeout(timers.search);
+    s.done = s.q;
+    render();
+    return;
+  }
+  const query = (q ?? s.q ?? '').trim();
+  if (!query) { toast('请输入关键词'); return; }
+  s.q = query;
+  s.searching = true;
+  s.done = '';
+  render();
+  clearTimeout(timers.search);
+  timers.search = setTimeout(() => {
+    s.searching = false;
+    s.done = query;
+    if (cur().screen === 'search') render();
+  }, 1100);
+}
+
+function closeSheet() {
+  const bd = $('#backdrop');
+  if (bd.hidden) return;
+  $('#sheet').classList.remove('open');
+  const delay = isEink() ? 0 : 300;
+  setTimeout(() => { bd.hidden = true; }, delay);
+}
+
+function openSheet(html) {
+  const bd = $('#backdrop');
+  const panel = $('#sheet');
+  $('#sheetBody').innerHTML = html;
+  bd.hidden = false;
+  panel.classList.remove('open');
+  void panel.offsetWidth;
+  requestAnimationFrame(() => { bd.classList.add('show'); panel.classList.add('open'); });
+}
+
+function bookSheetHtml(id) {
+  const b = bookById(id);
+  const acts = [['info', '详情', 'sheet-detail'], ['download', '缓存章节', 'sheet-cache'], ['share', '分享口令', 'sheet-toast', '已生成分享口令'], ['pin', '置顶', 'sheet-toast', '已置顶到书架首位']];
+  return `<h3>《${esc(b.title)}》</h3>
+    <div class="sheet-sub">${esc(b.author)} · ${esc(b.category)} · ${unreadOf(b)}</div>
+    <div class="row" style="gap:10px; padding: 10px 12px; border-radius:20px; background:var(--container-high); margin-bottom:12px">
+      ${cover(b, 42, 56, 9)}
+      <div class="grow"><div class="t-title ellip">${esc(b.title)}</div><div class="t-sub ellip" style="margin-top:2px">${esc(b.currentChapter || '尚未开始阅读')}</div><div class="t-cap num" style="margin-top:3px; letter-spacing:0">已读 ${prog(b.id)}% · ${esc(b.updatedAt)}</div></div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px">
+      ${acts.map(([ic, label, act, msg]) => `<button class="seg-item ripple" data-act="${act}" data-id="${b.id}" ${msg ? `data-msg="${msg}"` : ''} style="flex-direction:column; gap:7px; padding:12px 4px; border-radius:16px !important; background:var(--container-high); min-height:0">
+        <span class="seg-lead" style="background:var(--secondary-container); color:var(--on-secondary-container)">${icon(ic, 19)}</span><span style="font-size:11.5px; font-weight:600">${label}</span>
+      </button>`).join('')}
+    </div>
+    <button class="btn btn-danger-tonal btn-block ripple" style="margin-top:12px; height:46px" data-act="sheet-remove" data-id="${b.id}">${icon('delete', 18)}移出书架</button>`;
+}
+
+function removeDialogHtml(id) {
+  const b = bookById(id);
+  return `<h3>移出书架？</h3><div class="sheet-sub">将《${esc(b.title)}》移出书架，阅读进度会同时清除。</div>
+    <div class="row" style="gap:8px; justify-content:flex-end">
+      <button class="btn btn-tonal ripple" data-act="close-sheet">取消</button>
+      <button class="btn btn-danger ripple" data-act="confirm-remove" data-id="${b.id}">移出</button>
+    </div>`;
+}
+
+function validateSheetHtml() {
+  const total = SOURCES.length;
+  return `<h3>批量校验书源</h3><div class="sheet-sub" id="valText">正在校验 ${total} 个书源…</div>
+    <div id="valWavy" style="padding: 4px 0 6px">${wavy(0)}</div>
+    <div class="row" style="justify-content:space-between; margin-top:2px"><span class="t-sub" id="valCount">0 / ${total}</span><span class="t-sub">校验超时 10s · 并发 4</span></div>
+    <div class="row" id="valActions" style="justify-content:flex-end; gap:8px; margin-top:16px"><button class="btn btn-tonal ripple" data-act="close-sheet">后台运行</button></div>`;
+}
+
+function startValidate() {
+  clearInterval(timers.validate);
+  let p = 0;
+  const total = SOURCES.length;
+  timers.validate = setInterval(() => {
+    p = Math.min(100, p + 5);
+    const w = $('#valWavy'); if (w) w.innerHTML = wavy(p);
+    const c = $('#valCount'); if (c) c.textContent = `${Math.round((p / 100) * total)} / ${total}`;
+    if (p >= 100) {
+      clearInterval(timers.validate);
+      const t = $('#valText'); if (t) t.textContent = `校验完成：${SOURCES.filter((s) => s.enabled).length} 个可用，${SOURCES.filter((s) => !s.enabled).length} 个已禁用`;
+      const a = $('#valActions'); if (a) a.innerHTML = `<button class="btn btn-primary ripple" data-act="validate-done">完成</button>`;
+    }
+  }, 110);
+}
+
+function openValidate() {
+  state.fabOpen = false;
+  render();
+  openSheet(validateSheetHtml());
+  startValidate();
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#snackbar');
+  if (!el) return;
+  el.innerHTML = `${icon('check', 18)}<span class="grow">${esc(msg)}</span>`;
+  el.style.setProperty('--inverse-surface', 'var(--inverse-surface)');
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ---------- 点击分发 ---------- */
+function onAction(act, el, e) {
+  const id = el.dataset.id;
+  switch (act) {
+    case 'tab': state.tab = el.dataset.val; state.stack = []; state.fabOpen = false; render(); break;
+    case 'push': push(el.dataset.to, id ? { id } : {}); break;
+    case 'back': back(); break;
+    case 'open-detail': e.stopPropagation(); openDetail(id); break;
+    case 'open-sheet': e.stopPropagation(); openSheet(bookSheetHtml(id)); break;
+    case 'sheet-detail': closeSheet(); setTimeout(() => openDetail(id), isEink() ? 0 : 60); break;
+    case 'sheet-cache': closeSheet(); setTimeout(() => toast(`已开始缓存《${bookById(id).title}》全部章节`), 180); break;
+    case 'sheet-toast': closeSheet(); setTimeout(() => toast(el.dataset.msg || ''), 180); break;
+    case 'sheet-remove': openSheet(removeDialogHtml(id)); break;
+    case 'confirm-remove': closeSheet(); setTimeout(() => toast(`已移出《${bookById(id).title}》（演示）`), 160); break;
+    case 'close-sheet': closeSheet(); clearInterval(timers.validate); break;
+    case 'validate-done': closeSheet(); toast('校验完成'); break;
+    case 'toast': toast(el.dataset.msg || ''); break;
+    case 'shelf-mode': state.shelfMode = el.dataset.val; render(); break;
+    case 'explore-source': state.exploreSource = Number(el.dataset.val); render(); break;
+    case 'cycle-explore': state.exploreSource = (state.exploreSource + 1) % EXPLORE_SOURCES.length; toast(`已切换：${EXPLORE_SOURCES[state.exploreSource]}`); break;
+    case 'open-reader': openReader(id, el.dataset.title); break;
+    case 'toggle-intro': state.expandedIntro = !state.expandedIntro; render(); break;
+    case 'toggle-shelf': toast('已加入 / 移出书架（原型演示）'); break;
+    case 'search-author': state.search = { q: el.dataset.q, searching: true, done: '' }; push('search'); clearTimeout(timers.search); timers.search = setTimeout(() => { state.search.searching = false; state.search.done = state.search.q; if (cur().screen === 'search') render(); }, 1000); break;
+    case 'toggle-dark': state.mode = isDark() ? 'light' : 'dark'; render(); break;
+    case 'fab-toggle': state.fabOpen = !state.fabOpen; render(); break;
+    case 'fab-close': state.fabOpen = false; render(); break;
+    case 'open-validate': openValidate(); break;
+    case 'toggle-source': {
+      const s = SOURCES.find((x) => x.id === id);
+      if (s) { s.enabled = !s.enabled; if (s.enabled && s.latency === '—') s.latency = '250 ms'; if (!s.enabled) s.latency = '—'; }
+      render();
+      break;
+    }
+    case 'pick-palette': state.palette = el.dataset.val; state.customSeed = null; state.variantOverride = null; if (!isEink()) {} else { state.mode = 'light'; } render(); break;
+    case 'pick-custom': { const inp = $('#customColor'); if (inp) inp.click(); break; }
+    case 'set-mode': state.mode = el.dataset.val; render(); break;
+    case 'set-variant': state.variantOverride = el.dataset.val; render(); break;
+    case 'set-motion': state.motion = el.dataset.val; render(); break;
+    case 'toggle-tint': state.detailTint = !state.detailTint; render(); toast(state.detailTint ? '已开启封面动态取色' : '已关闭，详情页跟随全局主题'); break;
+    case 'toggle-dynamic': toast('浏览器原型无法读取系统壁纸，真机 Android 12+ 由 dynamic_color 提供'); break;
+    case 'toggle-eink': state.mode = isEink() ? 'light' : 'eink'; render(); toast(isEink() ? '墨水屏模式：单色 · 零动效 · 描边分界' : '已退出墨水屏模式'); break;
+    case 'set-reader-variant': state.readerVariant = el.dataset.val; render(); break;
+    case 'open-reader-theme': state.readerTheme = state.readerTheme; push('appearance'); toast('阅读器主题由 AppThemeViewModel 独立管理，见外观页说明'); break;
+    /* 搜索 */
+    case 'do-search': doSearch(); break;
+    case 'quick-search': state.search.q = el.dataset.q; doSearch(el.dataset.q); break;
+    case 'clear-search': state.search = { q: '', searching: false, done: '' }; clearTimeout(timers.search); render(); const si = $('#searchInput'); if (si) si.focus(); break;
+    /* 阅读器 */
+    case 'exit-reader': exitReader(); break;
+    case 'toggle-reader-variant': state.readerVariant = state.readerVariant === 'vibrant' ? 'standard' : 'vibrant'; render(); break;
+    case 'toggle-cache': toggleCache(); break;
+    case 'toggle-reader-night': state.readerTheme = paperTheme().bg === '#14120F' ? 'paper' : 'night'; render(); break;
+    case 'toggle-panel': if (state.reader) { state.reader.panel = !state.reader.panel; } render(); break;
+    case 'set-reader-theme': state.readerTheme = el.dataset.val; render(); break;
+    case 'font-minus': state.readerSize = clamp(state.readerSize - 1, 14, 22); render(); break;
+    case 'font-plus': state.readerSize = clamp(state.readerSize + 1, 14, 22); render(); break;
+    case 'line-minus': state.readerLine = clamp(+(state.readerLine - 0.05).toFixed(2), 1.6, 2.3); render(); break;
+    case 'line-plus': state.readerLine = clamp(+(state.readerLine + 0.05).toFixed(2), 1.6, 2.3); render(); break;
+    case 'chapter-prev': if (state.reader) { state.reader.chapter = Math.max(1, state.reader.chapter - 1); state.reader.title = ''; state.reader.page = 0; render(); } break;
+    case 'chapter-next': if (state.reader) { const b = bookById(state.reader.bookId); state.reader.chapter = Math.min(b.chapters, state.reader.chapter + 1); state.reader.title = ''; state.reader.page = 0; render(); } break;
+    /* 微实验室 */
+    case 'lab-toggle': state.lab.added = !state.lab.added; refreshLab(); break;
+    case 'lab-toast': toast(el.dataset.msg); break;
+    case 'lab-noop': break;
+    default: break;
+  }
+}
+
+function refreshLab() {
+  const lt = $('#labToggle');
+  if (lt) { lt.classList.toggle('checked', state.lab.added); lt.textContent = state.lab.added ? '✓ 已加入书架' : '加入书架'; }
+}
+
+/* ---------- 事件绑定 ---------- */
+function bindEvents() {
+  document.addEventListener('click', (e) => {
+    const pal = e.target.closest('[data-pal]');
+    if (pal) { state.palette = pal.dataset.pal; state.customSeed = null; state.variantOverride = null; if (isEink()) state.mode = 'light'; render(); return; }
+
+    const modeBtn = e.target.closest('#modeCtl button');
+    if (modeBtn) { state.mode = modeBtn.dataset.mode; render(); return; }
+    const motionBtn = e.target.closest('#motionCtl button');
+    if (motionBtn) { state.motion = motionBtn.dataset.motion; render(); return; }
+
+    const jump = e.target.closest('[data-jump]');
+    if (jump) { const j = $('#jump')._jumps?.[Number(jump.dataset.jump)]; if (j) j.go(); return; }
+
+    // 关闭弹层：点击遮罩空白处
+    if (e.target.id === 'backdrop') { closeSheet(); clearInterval(timers.validate); return; }
+
+    // 书架网格的「···」按钮嵌套在单元格按钮里，先处理更内层的 data-act
+    const actEl = e.target.closest('[data-act]');
+    if (actEl && $('#phone').contains(actEl)) {
+      const act = actEl.dataset.act;
+      if (act === 'lab-toggle' || act === 'lab-toast' || act === 'lab-noop') {
+        onAction(act, actEl, e); return;
+      }
+      onAction(act, actEl, e);
+    }
+  });
+
+  // 输入事件（委托）
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'searchInput') {
+      state.search.q = t.value;
+      state.search.done = '';
+      if (cur().screen === 'search' && !state.search.searching) {
+        const body = $('#searchBody');
+        if (body) body.innerHTML = searchResultsHtml();
+        const clearBtn = t.parentElement?.querySelector('[data-act="clear-search"]');
+        if (t.value && !clearBtn) {
+          t.insertAdjacentHTML('afterend', `<button class="iconbtn ripple" data-act="clear-search" aria-label="清除" style="width:34px;height:34px">${icon('close', 17)}</button>`);
+        } else if (!t.value && clearBtn) clearBtn.remove();
+      }
+    }
+    if (t.id === 'chapSlider' && state.reader) {
+      state.reader.chapter = Number(t.value);
+      const lbl = $('#chapLabel'); if (lbl) lbl.textContent = `第 ${state.reader.chapter} 章`;
+    }
+    if (t.id === 'fontSlider' && state.reader) {
+      state.readerSize = Number(t.value);
+      const rd = $('#phone .reader'); if (rd) rd.style.setProperty('--r-size', state.readerSize + 'px');
+      const lbl = $$('#phone .rp-label')[1]; if (lbl) lbl.textContent = `字号 · ${state.readerSize} sp`;
+    }
+    if (t.id === 'lineSlider' && state.reader) {
+      state.readerLine = Number(t.value);
+      const rd = $('#phone .reader'); if (rd) rd.style.setProperty('--r-line', state.readerLine);
+      const lbl = $$('#phone .rp-label')[2]; if (lbl) lbl.textContent = `行距 · ${state.readerLine.toFixed(2)}`;
+    }
+    if (t.id === 'customColor') { state.customSeed = t.value; state.variantOverride = null; render(); }
+  });
+
+  // 回车搜索
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'searchInput') { e.preventDefault(); doSearch(e.target.value); }
+    if (e.key === 'Escape' && !$('#backdrop').hidden) { closeSheet(); clearInterval(timers.validate); }
+  });
+
+  // 阅读器正文点击：左 1/3 上一页 / 右 1/3 下一页 / 中间呼出浮层
+  $('#phone').addEventListener('click', (e) => {
+    const page = e.target.closest('#readerPage');
+    if (!page || !state.reader) return;
+    if (e.target.closest('[data-act]')) return;
+    const r = state.reader;
+    if (r.overlay) { r.overlay = false; r.panel = false; r.turn = 0; render(); return; }
+    const rect = page.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const pages = readerPages(bookById(r.bookId));
+    if (x < 0.3) {
+      if (r.page > 0) { r.page -= 1; r.turn = -1; render(); return; }
+      toast('已经是第一页了'); return;
+    }
+    if (x > 0.7) {
+      if (r.page < pages.length - 1) { r.page += 1; r.turn = 1; render(); return; }
+      toast('已经是本章最后一页了'); return;
+    }
+    r.overlay = true; r.panel = false; r.turn = 0; render();
+  });
+
+  // 系统深浅色变化
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (state.mode === 'system') render(); });
+  }
+}
+
+/* ============================================================================
+   9. 启动
+   ============================================================================ */
+function startLabAnimation() {
+  clearInterval(timers.lab);
+  timers.lab = setInterval(() => {
+    state.labProgress = state.labProgress >= 100 ? 0 : Math.min(100, state.labProgress + 1.2);
+    const w = $('#labWavy'); if (w) w.innerHTML = wavy(state.labProgress);
+    const m = $('#labMetaText'); if (m) m.textContent = state.labProgress >= 100 ? '缓存完成' : '正在缓存章节…';
+    const p = $('#labMetaPct'); if (p) p.textContent = `${Math.round(state.labProgress)}%`;
+  }, 90);
+}
+
+function init() {
+  state.labProgress = 68;
+  bindEvents();
+  render();
+  // 首次让详情页立即展示封面取色：从色盘选择开始
+  startLabAnimation();
+}
+init();
+</script>
+</body>
+</html>

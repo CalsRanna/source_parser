@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>元夕 · Material 3 Expressive 交互原型</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Scope all M3E design tokens inside #app-shell and #inspector-surface so host CSS variables remain untouched */
+    .m3-scope {
+      --spring-fast: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --spring-default: cubic-bezier(0.28, 1.38, 0.56, 1);
+      --spring-effects: cubic-bezier(0.2, 0, 0, 1);
+      --dur-fast: 240ms;
+      --dur-default: 360ms;
+      --dur-slow: 460ms;
+    }
+    .m3-scope[data-motion="standard"] {
+      --spring-fast: cubic-bezier(0.2, 0, 0, 1);
+      --spring-default: cubic-bezier(0.2, 0, 0, 1);
+      --dur-fast: 180ms;
+      --dur-default: 260ms;
+      --dur-slow: 320ms;
+    }
+    .m3-scope[data-eink="true"] {
+      --spring-fast: linear;
+      --spring-default: linear;
+      --spring-effects: linear;
+      --dur-fast: 0ms;
+      --dur-default: 0ms;
+      --dur-slow: 0ms;
+    }
+
+    /* Hide scrollbar inside phone viewport for clean mobile look */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* M3E Expressive button morph on press */
+    .m3-btn {
+      border-radius: 9999px;
+      transition:
+        border-radius var(--dur-fast) var(--spring-fast),
+        transform var(--dur-fast) var(--spring-fast),
+        background-color var(--dur-fast) var(--spring-effects),
+        color var(--dur-fast) var(--spring-effects);
+      user-select: none;
+    }
+    .m3-btn:active {
+      border-radius: 12px;
+      transform: scale(0.96);
+    }
+    .m3-scope[data-eink="true"] .m3-btn:active {
+      border-radius: 9999px;
+      transform: none;
+    }
+
+    /* Connected button group morph */
+    .m3-group-btn {
+      transition:
+        border-radius var(--dur-fast) var(--spring-fast),
+        background-color var(--dur-fast) var(--spring-effects),
+        color var(--dur-fast) var(--spring-effects),
+        padding var(--dur-fast) var(--spring-fast);
+    }
+
+    /* Segmented list item */
+    .m3-seg-item {
+      background-color: var(--m3-surface-container-low);
+      transition:
+        border-radius var(--dur-default) var(--spring-default),
+        background-color var(--dur-fast) var(--spring-effects),
+        transform var(--dur-fast) var(--spring-fast);
+    }
+    .m3-seg-item:active {
+      transform: scale(0.985);
+    }
+    .m3-scope[data-eink="true"] .m3-seg-item {
+      background-color: var(--m3-surface);
+      border: 1px solid var(--m3-outline);
+    }
+    .m3-scope[data-eink="true"] .m3-seg-item:active {
+      transform: none;
+    }
+    .m3-seg-first { border-radius: 20px 20px 4px 4px; }
+    .m3-seg-mid   { border-radius: 4px; }
+    .m3-seg-last  { border-radius: 4px 4px 20px 20px; }
+    .m3-seg-only  { border-radius: 20px; }
+    .m3-seg-selected {
+      border-radius: 16px !important;
+      background-color: var(--m3-secondary-container) !important;
+      color: var(--m3-on-secondary-container) !important;
+    }
+
+    /* Card surface */
+    .m3-card {
+      background-color: var(--m3-surface-container-low);
+      border-radius: 24px;
+      transition: background-color var(--dur-default) var(--spring-effects);
+    }
+    .m3-scope[data-eink="true"] .m3-card {
+      background-color: var(--m3-surface);
+      border: 1px solid var(--m3-outline);
+    }
+
+    /* Floating toolbar & FAB animations */
+    .m3-floating-bar {
+      transition:
+        transform var(--dur-default) var(--spring-default),
+        opacity var(--dur-fast) var(--spring-effects),
+        background-color var(--dur-fast) var(--spring-effects);
+    }
+
+    /* FAB menu item spring pop */
+    .m3-fab-item {
+      transition:
+        transform var(--dur-default) var(--spring-default),
+        opacity var(--dur-fast) var(--spring-effects);
+    }
+
+    /* Morphing loading indicator */
+    @keyframes m3MorphSpin {
+      0%   { transform: rotate(0deg) scale(1); }
+      25%  { transform: rotate(90deg) scale(0.9); }
+      50%  { transform: rotate(180deg) scale(1.06); }
+      75%  { transform: rotate(270deg) scale(0.92); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .m3-morph-spin {
+      animation: m3MorphSpin 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    .m3-scope[data-eink="true"] .m3-morph-spin {
+      animation: none;
+    }
+
+    /* Wavy progress animation */
+    @keyframes m3WaveSlide {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-28px); }
+    }
+    .m3-wave-track {
+      animation: m3WaveSlide 1.1s linear infinite;
+    }
+    .m3-scope[data-eink="true"] .m3-wave-track {
+      animation: none;
+    }
+
+    /* Bottom sheet enter */
+    .m3-sheet-panel {
+      transition: transform var(--dur-slow) var(--spring-default);
+    }
+
+    /* Tabular numbers */
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+    <!-- Top Header & Global Controls -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-[var(--foreground)]">元夕 · Material 3 Expressive 交互原型</h1>
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">依据 DESIGN.md</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">
+            可直接点击手机画面中的书架、封面、详情页、阅读器浮层、FAB Menu、搜索栏，并在下方实时切换主题色盘、暗黑、墨水屏与弹簧物理方案。
+          </p>
+        </div>
+
+        <!-- Mode & Motion Switches -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="inline-flex rounded-xl border border-[var(--border)] p-0.5 bg-[var(--background)]" role="group" aria-label="显示模式">
+            <button data-mode="light" class="mode-btn px-2.5 py-1.5 rounded-lg font-medium transition-colors">浅色</button>
+            <button data-mode="dark" class="mode-btn px-2.5 py-1.5 rounded-lg font-medium transition-colors">深色</button>
+            <button data-mode="eink" class="mode-btn px-2.5 py-1.5 rounded-lg font-medium transition-colors">墨水屏 E-Ink</button>
+          </div>
+          <div class="inline-flex rounded-xl border border-[var(--border)] p-0.5 bg-[var(--background)]" role="group" aria-label="动效方案">
+            <button data-motion="expressive" class="motion-btn px-2.5 py-1.5 rounded-lg font-medium transition-colors">Expressive 弹簧</button>
+            <button data-motion="standard" class="motion-btn px-2.5 py-1.5 rounded-lg font-medium transition-colors">Standard 稳重</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8 Reading Palettes + Quick Screen Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-[var(--muted-foreground)] mr-1">色盘：</span>
+          <div id="palette-bar" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[var(--muted-foreground)] mr-1">直达页面：</span>
+          <button data-goto="bookshelf" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">书架</button>
+          <button data-goto="explore" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">发现</button>
+          <button data-goto="detail" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">详情（封面取色）</button>
+          <button data-goto="reader" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">阅读器浮层</button>
+          <button data-goto="search" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">搜索</button>
+          <button data-goto="sources" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">书源 FAB Menu</button>
+          <button data-goto="profile" class="goto-btn px-2.5 py-1 rounded-full border border-[var(--border)] transition-colors">我的 / 设置</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Phone Prototype + Live Spec Inspector -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left/Center: Interactive Phone Frame -->
+      <div class="lg:col-span-6 xl:col-span-5 flex flex-col items-center">
+        <div class="w-full max-w-[392px] rounded-[42px] p-2.5 bg-[var(--card)] border-2 border-[var(--border)] shadow-xl">
+          <!-- Phone Screen -->
+          <div id="app-shell" class="m3-scope relative w-full h-[760px] rounded-[32px] overflow-hidden flex flex-col select-none"
+               style="background-color: var(--m3-surface); color: var(--m3-on-surface);">
+
+            <!-- Status Bar -->
+            <div id="status-bar" class="shrink-0 h-8 px-6 flex items-center justify-between text-xs font-medium z-20"
+                 style="color: var(--m3-on-surface);">
+              <span class="tnum font-semibold">18:30</span>
+              <div class="w-20 h-4 rounded-full" style="background-color: var(--m3-surface-container-highest); opacity: 0.7;"></div>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3ZM12 9C9.3 9 6.81 9.89 4.8 11.4L6.6 13.8C8.1 12.67 9.97 12 12 12C14.03 12 15.9 12.67 17.4 13.8L19.2 11.4C17.19 9.89 14.7 9 12 9Z"/></svg>
+                <span class="tnum">92%</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Screen Viewport -->
+            <div id="screen-container" class="flex-1 min-h-0 relative overflow-hidden flex flex-col"></div>
+
+            <!-- Bottom Navigation Bar (Shown on Top-Level Tabs) -->
+            <nav id="bottom-nav" class="shrink-0 px-3 pt-1.5 pb-2.5 flex items-center justify-around z-20"
+                 style="background-color: var(--m3-surface-container); border-top: 1px solid var(--m3-nav-border, transparent);">
+            </nav>
+
+            <!-- Modal Bottom Sheet Overlay -->
+            <div id="sheet-backdrop" class="hidden absolute inset-0 z-40 flex flex-col justify-end"
+                 style="background-color: rgba(0,0,0,0.42);">
+              <div id="sheet-panel" class="m3-sheet-panel rounded-t-[28px] px-4 pt-2.5 pb-6 translate-y-full"
+                   style="background-color: var(--m3-surface-container-low); color: var(--m3-on-surface);">
+                <div class="w-8 h-1 rounded-full mx-auto mb-4" style="background-color: var(--m3-outline); opacity: 0.45;"></div>
+                <div id="sheet-content"></div>
+              </div>
+            </div>
+
+            <!-- Floating SnackBar -->
+            <div id="snackbar" class="pointer-events-none absolute left-4 right-4 bottom-20 z-50 px-4 py-3 rounded-2xl text-xs font-medium shadow-lg opacity-0 translate-y-4 transition-all duration-300"
+                 style="background-color: var(--m3-inverse-surface); color: var(--m3-on-inverse-surface);">
+            </div>
+          </div>
+        </div>
+        <p id="screen-hint" class="text-xs text-[var(--muted-foreground)] mt-2.5 text-center max-w-[390px]"></p>
+      </div>
+
+      <!-- Right: Live Design System Inspector & Interactive Component Lab -->
+      <div id="inspector-root" class="m3-scope lg:col-span-6 xl:col-span-7 space-y-4">
+        <!-- Current Page Design Breakdown -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">当前页面 M3 Expressive 要点解析</h2>
+            <span id="active-theme-badge" class="text-xs px-2.5 py-0.5 rounded-full font-medium tnum"></span>
+          </div>
+          <div id="page-notes" class="space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+        </section>
+
+        <!-- Live Color & Surface Ladder -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Surface 5 级明度阶梯与语义角色（实时联动）</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">无 surfaceTint / 无手写阴影</span>
+          </div>
+          <div id="surface-swatches" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+          <div id="accent-swatches" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1"></div>
+        </section>
+
+        <!-- Interactive M3E Component Micro-Lab -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">M3E 核心组件微实验室（长按感受弹性形变）</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">跟随上方模式与墨水屏联动</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Shape Morphing Buttons -->
+            <div class="rounded-2xl p-3.5 space-y-2.5" style="background-color: var(--m3-surface-container-low); color: var(--m3-on-surface); border: 1px solid var(--m3-eink-border, transparent);">
+              <div class="text-xs font-semibold" style="color: var(--m3-on-surface-variant);">按压形变按钮（full ↔ 12dp）</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="showToast('按压时圆角弹性收缩为 12dp')" class="m3-btn px-4 py-2 text-xs font-semibold"
+                        style="background-color: var(--m3-primary); color: var(--m3-on-primary);">立即阅读</button>
+                <button id="lab-toggle-btn" onclick="toggleLabBtn()" class="m3-btn px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+                        style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+                  <span id="lab-toggle-text">加入书架</span>
+                </button>
+                <button onclick="showToast('Outlined 次要操作')" class="m3-btn px-3.5 py-2 text-xs font-semibold"
+                        style="border: 1px solid var(--m3-outline); color: var(--m3-primary);">换源</button>
+              </div>
+            </div>
+
+            <!-- Morphing Loading & Wavy Progress -->
+            <div class="rounded-2xl p-3.5 space-y-2.5" style="background-color: var(--m3-surface-container-low); color: var(--m3-on-surface); border: 1px solid var(--m3-eink-border, transparent);">
+              <div class="text-xs font-semibold" style="color: var(--m3-on-surface-variant);">变形加载器 & 波浪进度条</div>
+              <div class="flex items-center gap-4">
+                <div id="lab-loader" class="shrink-0"></div>
+                <div class="flex-1 space-y-2">
+                  <div id="lab-wavy"></div>
+                  <div class="flex justify-between text-xs tnum" style="color: var(--m3-on-surface-variant);">
+                    <span>缓存章节中…</span><span>68%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expressive Shapes Showcase -->
+          <div class="rounded-2xl p-3.5 space-y-2.5" style="background-color: var(--m3-surface-container-low); color: var(--m3-on-surface); border: 1px solid var(--m3-eink-border, transparent);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold" style="color: var(--m3-on-surface-variant);">表达性形状（仅克制用于书源头像 / 徽章 / 空状态 / 加载器）</span>
+              <span class="text-xs" style="color: var(--m3-primary);">material_new_shapes</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div class="flex items-center gap-2">
+                <div class="w-10 h-10 flex items-center justify-center relative">
+                  <svg class="w-10 h-10" viewBox="0 0 100 100" style="fill: var(--m3-primary-container);"><path d="M50 3 C58 3 62 12 69 15 C76 18 86 15 91 22 C96 29 91 38 93 46 C95 54 100 62 96 70 C92 78 82 78 76 84 C70 90 66 98 57 98 C48 98 44 90 36 88 C28 86 18 90 12 83 C6 76 11 67 8 59 C5 51 1 43 5 35 C9 27 19 26 25 20 C31 14 34 3 43 3 Z"/></svg>
+                  <span class="absolute font-bold" style="color: var(--m3-on-primary-container);">起</span>
+                </div>
+                <span style="color: var(--m3-on-surface-variant);">启用书源</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-10 h-10 flex items-center justify-center relative">
+                  <svg class="w-10 h-10" viewBox="0 0 100 100" style="fill: var(--m3-secondary-container);"><path d="M50 6 C66 6 70 18 82 18 C92 18 94 34 94 50 C94 66 92 82 82 82 C70 82 66 94 50 94 C34 94 30 82 18 82 C8 82 6 66 6 50 C6 34 8 18 18 18 C30 18 34 6 50 6 Z"/></svg>
+                  <span class="absolute font-bold" style="color: var(--m3-on-secondary-container);">★</span>
+                </div>
+                <span style="color: var(--m3-on-surface-variant);">主题徽章</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-10 h-10 flex items-center justify-center relative">
+                  <svg class="w-10 h-10" viewBox="0 0 100 100" style="fill: var(--m3-tertiary-container);"><path d="M50 4 C64 4 72 16 83 22 C94 28 96 42 92 54 C88 66 86 80 74 87 C62 94 48 96 36 91 C24 86 12 80 8 67 C4 54 6 40 13 28 C20 16 36 4 50 4 Z"/></svg>
+                  <span class="absolute font-bold" style="color: var(--m3-on-tertiary-container);">空</span>
+                </div>
+                <span style="color: var(--m3-on-surface-variant);">空态底托</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold"
+                     style="background-color: var(--m3-surface-container-highest); color: var(--m3-on-surface-variant);">停</div>
+                <span style="color: var(--m3-on-surface-variant);">禁用书源</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. DESIGN.md 8 Palettes & M3E Dynamic Color Generator ====================
+    const PALETTES = [
+      { id: 'yuanxi', name: '元夕青', hex: '#63BBD0', variant: 'expressive' },
+      { id: 'bamboo', name: '竹影绿', hex: '#4A8B6F', variant: 'expressive' },
+      { id: 'ink',    name: '松烟墨', hex: '#54606E', variant: 'tonalSpot'  },
+      { id: 'amber',  name: '琥珀茶', hex: '#B87333', variant: 'expressive' },
+      { id: 'red',    name: '丹砂红', hex: '#C85A48', variant: 'vibrant'    },
+      { id: 'lotus',  name: '藕荷紫', hex: '#8E6FA8', variant: 'expressive' },
+      { id: 'indigo', name: '霁青蓝', hex: '#3B6EA5', variant: 'tonalSpot'  },
+      { id: 'gold',   name: '杏仁金', hex: '#A68A3E', variant: 'expressive' }
+    ];
+
+    // Color math (Hex <-> HSL) to generate clean, high-contrast M3 Expressive tonal palettes
+    function hexToHsl(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = ((n >> 16) & 255) / 255;
+      const g = ((n >> 8) & 255) / 255;
+      const b = (n & 255) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h *= 60;
+      }
+      return { h, s: s * 100, l: l * 100 };
+    }
+
+    function hsl(h, s, l) {
+      return `hsl(${((h % 360) + 360) % 360}, ${Math.max(0, Math.min(100, s)).toFixed(1)}%, ${Math.max(0, Math.min(100, l)).toFixed(1)}%)`;
+    }
+
+    function buildM3Scheme(seedHex, mode) {
+      if (mode === 'eink') {
+        return {
+          surface: '#FFFFFF',
+          surfaceContainerLowest: '#FFFFFF',
+          surfaceContainerLow: '#FFFFFF',
+          surfaceContainer: '#F5F5F5',
+          surfaceContainerHigh: '#FFFFFF',
+          surfaceContainerHighest: '#EAEAEA',
+          onSurface: '#000000',
+          onSurfaceVariant: '#222222',
+          outline: '#000000',
+          outlineVariant: '#333333',
+          primary: '#000000',
+          onPrimary: '#FFFFFF',
+          primaryContainer: '#E5E5E5',
+          onPrimaryContainer: '#000000',
+          secondaryContainer: '#DFDFDF',
+          onSecondaryContainer: '#000000',
+          tertiaryContainer: '#EAEAEA',
+          onTertiaryContainer: '#000000',
+          error: '#000000',
+          errorContainer: '#E0E0E0',
+          onErrorContainer: '#000000',
+          inverseSurface: '#000000',
+          onInverseSurface: '#FFFFFF',
+          einkBorder: '#000000',
+          navBorder: '#000000'
+        };
+      }
+
+      const { h, s } = hexToHsl(seedHex);
+      const sat = Math.max(36, Math.min(72, s));
+      const secH = h + 18;
+      const terH = h + 68; // Expressive hue shift for tertiary
+
+      if (mode === 'dark') {
+        return {
+          surface: hsl(h, 14, 7),
+          surfaceContainerLowest: hsl(h, 16, 4.5),
+          surfaceContainerLow: hsl(h, 15, 11),
+          surfaceContainer: hsl(h, 16, 14),
+          surfaceContainerHigh: hsl(h, 17, 18),
+          surfaceContainerHighest: hsl(h, 18, 22),
+          onSurface: hsl(h, 12, 92),
+          onSurfaceVariant: hsl(h, 12, 74),
+          outline: hsl(h, 10, 56),
+          outlineVariant: hsl(h, 12, 27),
+          primary: hsl(h, sat + 8, 76),
+          onPrimary: hsl(h, sat, 16),
+          primaryContainer: hsl(h, sat - 6, 26),
+          onPrimaryContainer: hsl(h, sat + 10, 90),
+          secondaryContainer: hsl(secH, 28, 24),
+          onSecondaryContainer: hsl(secH, 36, 90),
+          tertiaryContainer: hsl(terH, 34, 26),
+          onTertiaryContainer: hsl(terH, 48, 90),
+          error: '#FFB4AB',
+          errorContainer: '#690005',
+          onErrorContainer: '#FFDAD6',
+          inverseSurface: hsl(h, 12, 90),
+          onInverseSurface: hsl(h, 14, 15),
+          einkBorder: 'transparent',
+          navBorder: 'transparent'
+        };
+      }
+
+      // Light Expressive
+      return {
+        surface: hsl(h, 24, 98),
+        surfaceContainerLowest: '#FFFFFF',
+        surfaceContainerLow: hsl(h, 26, 95),
+        surfaceContainer: hsl(h, 26, 92.5),
+        surfaceContainerHigh: hsl(h, 28, 89.5),
+        surfaceContainerHighest: hsl(h, 28, 86.5),
+        onSurface: hsl(h, 16, 12),
+        onSurfaceVariant: hsl(h, 12, 32),
+        outline: hsl(h, 10, 48),
+        outlineVariant: hsl(h, 14, 80),
+        primary: hsl(h, sat, 36),
+        onPrimary: '#FFFFFF',
+        primaryContainer: hsl(h, sat + 12, 88),
+        onPrimaryContainer: hsl(h, sat, 15),
+        secondaryContainer: hsl(secH, 36, 88),
+        onSecondaryContainer: hsl(secH, 32, 16),
+        tertiaryContainer: hsl(terH, 48, 89),
+        onTertiaryContainer: hsl(terH, 42, 16),
+        error: '#BA1A1A',
+        errorContainer: '#FFDAD6',
+        onErrorContainer: '#410002',
+        inverseSurface: hsl(h, 16, 18),
+        onInverseSurface: hsl(h, 16, 94),
+        einkBorder: 'transparent',
+        navBorder: 'transparent'
+      };
+    }
+
+    function applySchemeToEl(el, scheme) {
+      const map = {
+        '--m3-surface': scheme.surface,
+        '--m3-surface-container-lowest': scheme.surfaceContainerLowest,
+        '--m3-surface-container-low': scheme.surfaceContainerLow,
+        '--m3-surface-container': scheme.surfaceContainer,
+        '--m3-surface-container-high': scheme.surfaceContainerHigh,
+        '--m3-surface-container-highest': scheme.surfaceContainerHighest,
+        '--m3-on-surface': scheme.onSurface,
+        '--m3-on-surface-variant': scheme.onSurfaceVariant,
+        '--m3-outline': scheme.outline,
+        '--m3-outline-variant': scheme.outlineVariant,
+        '--m3-primary': scheme.primary,
+        '--m3-on-primary': scheme.onPrimary,
+        '--m3-primary-container': scheme.primaryContainer,
+        '--m3-on-primary-container': scheme.onPrimaryContainer,
+        '--m3-secondary-container': scheme.secondaryContainer,
+        '--m3-on-secondary-container': scheme.onSecondaryContainer,
+        '--m3-tertiary-container': scheme.tertiaryContainer,
+        '--m3-on-tertiary-container': scheme.onTertiaryContainer,
+        '--m3-error': scheme.error,
+        '--m3-error-container': scheme.errorContainer,
+        '--m3-on-error-container': scheme.onErrorContainer,
+        '--m3-inverse-surface': scheme.inverseSurface,
+        '--m3-on-inverse-surface': scheme.onInverseSurface,
+        '--m3-eink-border': scheme.einkBorder,
+        '--m3-nav-border': scheme.navBorder
+      };
+      for (const [k, v] of Object.entries(map)) el.style.setProperty(k, v);
+    }
+
+    // ==================== 2. Sample Domain Data ====================
+    const BOOKS = [
+      {
+        id: 'guimi',
+        name: '诡秘之主',
+        author: '爱潜水的乌贼',
+        category: '西方奇幻',
+        status: '已完结',
+        words: '446万字',
+        unread: '32章未读',
+        updatedAt: '今天 14:20',
+        chapters: 1432,
+        progress: '第 1400 章 · 愚者',
+        coverSeed: '#3B5998',
+        coverGrad: ['#1E2B4D', '#3D639E'],
+        accentGlyph: '愚',
+        inShelf: true,
+        archived: true,
+        source: '起点书源 · 极速版',
+        intro: '蒸汽与机械的浪潮中，谁能触及非凡？历史和黑暗的迷雾里，又是谁在耳语？我从诡秘中醒来，睁眼看见这个世界：枪械，大炮，巨舰，飞空艇，差分机；魔药，占卜，诅咒，倒吊人，封印物……光明依旧照耀，神秘从未远离，这是一段“愚者”的传说。'
+      },
+      {
+        id: 'lizhi',
+        name: '长安的荔枝',
+        author: '马伯庸',
+        category: '历史小说',
+        status: '已完结',
+        words: '9.6万字',
+        unread: '已读完',
+        updatedAt: '昨天 21:05',
+        chapters: 18,
+        progress: '第 18 章 · 尾声',
+        coverSeed: '#C85A48',
+        coverGrad: ['#7E2A22', '#C96A4A'],
+        accentGlyph: '荔',
+        inShelf: true,
+        archived: true,
+        source: '微信读书公开源',
+        intro: '大唐天宝十四年，长安城的小吏李善德突然接到一个任务：要在贵妃诞日之前，从岭南运来新鲜荔枝。荔枝“一日色变，两日香变，三日味变”，而岭南距长安五千余里，山水迢迢，这是个不可能完成的任务。'
+      },
+      {
+        id: 'jianlai',
+        name: '剑来',
+        author: '烽火戏诸侯',
+        category: '古典仙侠',
+        status: '连载中',
+        words: '1120万字',
+        unread: '118章未读',
+        updatedAt: '2小时前',
+        chapters: 1218,
+        progress: '第 1100 章 · 问剑白玉京',
+        coverSeed: '#4A8B6F',
+        coverGrad: ['#1D4A3B', '#54967A'],
+        accentGlyph: '剑',
+        inShelf: true,
+        archived: false,
+        source: '纵横官源',
+        intro: '大千世界，无奇不有。我陈平安，唯有一剑，可搬山，倒海，降妖，镇魔，敕神，摘星，断江，摧城，开天！'
+      },
+      {
+        id: 'shenhai',
+        name: '深海余烬',
+        author: '远瞳',
+        category: '奇幻冒险',
+        status: '已完结',
+        words: '310万字',
+        unread: '14章未读',
+        updatedAt: '3天前',
+        chapters: 882,
+        progress: '第 868 章 · 失乡号',
+        coverSeed: '#B87333',
+        coverGrad: ['#4A2914', '#B56E31'],
+        accentGlyph: '烬',
+        inShelf: true,
+        archived: false,
+        source: '笔趣阁精选源',
+        intro: '在那一天，浓雾封锁了一切。在那一天，他成为了一艘幽灵船的船长。在那一天，他穿过浓雾，直面了一个彻底颠覆而又支离破碎的世界。'
+      },
+      {
+        id: 'daogui',
+        name: '道诡异仙',
+        author: '狐尾的笔',
+        category: '东方玄幻',
+        status: '已完结',
+        words: '275万字',
+        unread: '5章未读',
+        updatedAt: '1周前',
+        chapters: 830,
+        progress: '第 825 章 · 坐忘道',
+        coverSeed: '#8E6FA8',
+        coverGrad: ['#38224A', '#835FA1'],
+        accentGlyph: '诡',
+        inShelf: false,
+        archived: true,
+        source: '起点书源 · 极速版',
+        intro: '诡异的天道，异常的仙佛，是真？是假？陷入迷惘的李火旺无法分辨，只能在这荒诞与真实交错的红中世界里步步求生。'
+      }
+    ];
+
+    const SOURCES = [
+      { name: '起点中文 · 解析源', url: 'https://m.qidian.com', enabled: true, group: '主流', shape: 'burst' },
+      { name: '纵横文学 · XPath', url: 'https://book.zongheng.com', enabled: true, group: '主流', shape: 'cookie' },
+      { name: '晋江文学城 · JSON', url: 'https://app.jjwxc.net', enabled: true, group: '精选', shape: 'clover' },
+      { name: '古籍诗文 · 公开库', url: 'https://ctext.org', enabled: false, group: '归档', shape: 'square' }
+    ];
+
+    // ==================== 3. Application State ====================
+    const state = {
+      mode: 'light',          // light | dark | eink
+      motion: 'expressive',   // expressive | standard
+      paletteId: 'yuanxi',
+      screen: 'bookshelf',    // bookshelf | explore | profile | detail | reader | search | sources
+      shelfMode: 'list',      // list | grid
+      selectedBook: BOOKS[0],
+      detailIntroExpanded: false,
+      readerOverlayVisible: true,
+      readerToolbarVariant: 'standard', // standard | vibrant
+      readerCaching: false,
+      readerChapter: 1400,
+      exploreSourceIdx: 0,
+      searchQuery: '诡秘',
+      isSearching: true,
+      fabMenuOpen: false,
+      labAdded: false,
+      dynamicColorOn: true
+    };
+
+    // ==================== 4. SVG Helpers ====================
+    function renderBookCoverSvg(book, w = 48, h = 64, r = 12) {
+      const isEink = state.mode === 'eink';
+      const bg = isEink
+        ? 'background: #FFFFFF; border: 1.5px solid #000000;'
+        : `background: linear-gradient(145deg, ${book.coverGrad[0]}, ${book.coverGrad[1]}); border: 0.5px solid var(--m3-outline-variant);`;
+      const fg = isEink ? '#000000' : 'rgba(255,255,255,0.94)';
+      const subFg = isEink ? '#222222' : 'rgba(255,255,255,0.55)';
+      return `
+        <div class="shrink-0 relative overflow-hidden flex flex-col justify-between p-1.5"
+             style="width:${w}px; height:${h}px; border-radius:${r}px; ${bg}">
+          <div class="text-[10px] leading-tight font-bold truncate" style="color:${fg};">${book.name}</div>
+          <div class="self-end font-serif font-bold leading-none" style="font-size:${Math.round(w*0.42)}px; color:${subFg};">${book.accentGlyph}</div>
+        </div>
+      `;
+    }
+
+    function renderMorphLoader(size = 36) {
+      if (state.mode === 'eink') {
+        return `<span class="text-xs font-bold px-2 py-1 border border-black rounded">加载中…</span>`;
+      }
+      return `
+        <div class="inline-flex items-center justify-center rounded-full" style="width:${size}px; height:${size}px; background-color: var(--m3-secondary-container);">
+          <svg class="m3-morph-spin" width="${Math.round(size*0.64)}" height="${Math.round(size*0.64)}" viewBox="0 0 100 100" style="fill: var(--m3-primary);">
+            <path d="M50 5 C62 5 67 16 76 20 C85 24 95 28 95 40 C95 52 87 60 85 70 C83 80 78 92 66 94 C54 96 46 89 35 90 C24 91 12 86 9 74 C6 62 12 53 9 42 C6 31 11 19 22 14 C33 9 38 5 50 5 Z"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderWavyBar(percent = 68) {
+      if (state.mode === 'eink') {
+        return `
+          <div class="w-full h-2 border border-black overflow-hidden">
+            <div class="h-full bg-black" style="width:${percent}%;"></div>
+          </div>
+        `;
+      }
+      return `
+        <div class="w-full h-3 flex items-center gap-1.5">
+          <div class="h-3 overflow-hidden relative" style="width:${percent}%;">
+            <svg class="m3-wave-track h-3" width="280" height="12" viewBox="0 0 280 12" fill="none">
+              <path d="M0 6 Q7 1 14 6 T28 6 T42 6 T56 6 T70 6 T84 6 T98 6 T112 6 T126 6 T140 6 T154 6 T168 6 T182 6 T196 6 T210 6 T224 6 T238 6 T252 6 T266 6 T280 6"
+                    stroke="var(--m3-primary)" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="flex-1 h-1 rounded-full relative" style="background-color: var(--m3-surface-container-highest);">
+            <span class="absolute right-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full" style="background-color: var(--m3-primary);"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShapeAvatar(char, shape, enabled) {
+      if (!enabled || state.mode === 'eink') {
+        const style = state.mode === 'eink'
+          ? 'border: 1.5px solid #000; background: #FFF; color: #000;'
+          : 'background-color: var(--m3-surface-container-highest); color: var(--m3-on-surface-variant);';
+        return `<div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0" style="${style}">${char}</div>`;
+      }
+      const paths = {
+        burst: 'M50 3 C58 3 62 12 69 15 C76 18 86 15 91 22 C96 29 91 38 93 46 C95 54 100 62 96 70 C92 78 82 78 76 84 C70 90 66 98 57 98 C48 98 44 90 36 88 C28 86 18 90 12 83 C6 76 11 67 8 59 C5 51 1 43 5 35 C9 27 19 26 25 20 C31 14 34 3 43 3 Z',
+        cookie: 'M50 6 C66 6 70 18 82 18 C92 18 94 34 94 50 C94 66 92 82 82 82 C70 82 66 94 50 94 C34 94 30 82 18 82 C8 82 6 66 6 50 C6 34 8 18 18 18 C30 18 34 6 50 6 Z',
+        clover: 'M50 4 C64 4 72 16 83 22 C94 28 96 42 92 54 C88 66 86 80 74 87 C62 94 48 96 36 91 C24 86 12 80 8 67 C4 54 6 40 13 28 C20 16 36 4 50 4 Z'
+      };
+      return `
+        <div class="w-10 h-10 flex items-center justify-center relative shrink-0">
+          <svg class="w-10 h-10" viewBox="0 0 100 100" style="fill: var(--m3-primary-container);"><path d="${paths[shape] || paths.cookie}"/></svg>
+          <span class="absolute text-sm font-bold" style="color: var(--m3-on-primary-container);">${char}</span>
+        </div>
+      `;
+    }
+
+    // ==================== 5. Screen Renderers ====================
+    function renderBookshelf() {
+      const shelfBooks = BOOKS.filter(b => b.inShelf);
+      const isList = state.shelfMode === 'list';
+
+      const listHtml = shelfBooks.map((b, i) => {
+        const cls = shelfBooks.length === 1 ? 'm3-seg-only' : i === 0 ? 'm3-seg-first' : i === shelfBooks.length - 1 ? 'm3-seg-last' : 'm3-seg-mid';
+        return `
+          <div onclick="openBookDetail('${b.id}')" class="m3-seg-item ${cls} px-3.5 py-3 flex items-center gap-3.5 cursor-pointer">
+            ${renderBookCoverSvg(b, 48, 64, 10)}
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold truncate">${b.name}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full tnum shrink-0 font-medium"
+                      style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">${b.unread}</span>
+              </div>
+              <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${b.progress}</div>
+              <div class="text-xs tnum" style="color: var(--m3-outline);">${b.author} · ${b.updatedAt}</div>
+            </div>
+            <button onclick="event.stopPropagation(); openBookSheet('${b.id}')"
+                    class="m3-btn w-9 h-9 flex items-center justify-center shrink-0"
+                    style="color: var(--m3-on-surface-variant);" title="书籍操作">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const gridHtml = `
+        <div class="grid grid-cols-3 gap-3.5 px-4 pt-1">
+          ${shelfBooks.map(b => `
+            <div onclick="openBookDetail('${b.id}')" class="cursor-pointer group space-y-1.5">
+              <div class="relative">
+                ${renderBookCoverSvg(b, 108, 144, 12)}
+                <button onclick="event.stopPropagation(); openBookSheet('${b.id}')"
+                        class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center"
+                        style="background-color: rgba(0,0,0,0.45); color: #fff;">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg>
+                </button>
+              </div>
+              <div class="text-xs font-semibold line-clamp-2 leading-snug">${b.name}</div>
+              <div class="text-xs tnum" style="color: var(--m3-on-surface-variant);">${b.unread}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      return `
+        <div class="flex-1 overflow-y-auto no-scrollbar pb-5">
+          <!-- Medium Collapsing AppBar Style -->
+          <div class="px-4 pt-2 pb-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-2xl font-bold tracking-tight">书架</h2>
+              <div class="flex items-center gap-1.5">
+                <!-- Connected Button Group: List / Grid -->
+                <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full" style="background-color: var(--m3-surface-container-high);">
+                  <button onclick="setShelfMode('list')" class="m3-group-btn px-3 py-1.5 text-xs font-semibold ${isList ? 'rounded-full' : 'rounded-l-full rounded-r-md'}"
+                          style="background-color: ${isList ? 'var(--m3-secondary-container)' : 'transparent'}; color: ${isList ? 'var(--m3-on-secondary-container)' : 'var(--m3-on-surface-variant)'};">列表</button>
+                  <button onclick="setShelfMode('grid')" class="m3-group-btn px-3 py-1.5 text-xs font-semibold ${!isList ? 'rounded-full' : 'rounded-r-full rounded-l-md'}"
+                          style="background-color: ${!isList ? 'var(--m3-secondary-container)' : 'transparent'}; color: ${!isList ? 'var(--m3-on-secondary-container)' : 'var(--m3-on-surface-variant)'};">网格</button>
+                </div>
+                <button onclick="navigate('search')" class="m3-btn w-9 h-9 flex items-center justify-center"
+                        style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);" title="搜索">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Continue Reading Highlight Pill -->
+            <div onclick="openReader('${BOOKS[0].id}')" class="cursor-pointer rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3"
+                 style="background-color: var(--m3-primary-container); color: var(--m3-on-primary-container); border: 1px solid var(--m3-eink-border, transparent);">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold opacity-80">上次阅读</div>
+                <div class="text-xs font-bold truncate mt-0.5">《${BOOKS[0].name}》 · ${BOOKS[0].progress}</div>
+              </div>
+              <span class="m3-btn shrink-0 px-3 py-1.5 text-xs font-semibold" style="background-color: var(--m3-primary); color: var(--m3-on-primary);">继续</span>
+            </div>
+          </div>
+
+          ${isList ? `<div class="px-4 space-y-[2px]">${listHtml}</div>` : gridHtml}
+        </div>
+      `;
+    }
+
+    function renderExplore() {
+      const sources = ['起点热门', '纵横精选', '历史文学', '科幻悬疑'];
+      const heroBooks = [BOOKS[1], BOOKS[0], BOOKS[2]];
+      return `
+        <div class="flex-1 overflow-y-auto no-scrollbar pb-5 space-y-4">
+          <div class="px-4 pt-2 flex items-center justify-between">
+            <h2 class="text-2xl font-bold tracking-tight">发现</h2>
+            <button onclick="navigate('search')" class="m3-btn px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+                    style="background-color: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              搜索全网书源
+            </button>
+          </div>
+
+          <!-- Horizontal FilterChips -->
+          <div class="px-4 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            ${sources.map((s, idx) => {
+              const active = idx === state.exploreSourceIdx;
+              return `
+                <button onclick="state.exploreSourceIdx=${idx}; render();"
+                        class="m3-btn shrink-0 px-3.5 py-1.5 text-xs font-semibold"
+                        style="${active
+                          ? 'background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container); border: 1px solid transparent;'
+                          : 'background-color: transparent; color: var(--m3-on-surface-variant); border: 1px solid var(--m3-outline-variant);'}">
+                  ${active ? '✓ ' : ''}${s}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- M3E Hero Carousel (75% Hero + 25% Peek) -->
+          <div class="px-4 flex gap-2.5 overflow-x-auto no-scrollbar">
+            ${heroBooks.map((b, i) => `
+              <div onclick="openBookDetail('${b.id}')"
+                   class="shrink-0 relative rounded-[28px] overflow-hidden cursor-pointer flex flex-col justify-end p-4"
+                   style="width:${i === 0 ? '252px' : '118px'}; height:164px; ${state.mode === 'eink'
+                     ? 'background:#FFF; border:1.5px solid #000; color:#000;'
+                     : `background: linear-gradient(155deg, ${b.coverGrad[0]}, ${b.coverGrad[1]}); color:#FFF;`}">
+                ${state.mode === 'eink' ? '' : '<div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.68), transparent 62%);"></div>'}
+                <div class="relative z-10 space-y-1">
+                  <span class="inline-block text-xs px-2 py-0.5 rounded-full font-medium"
+                        style="${state.mode === 'eink' ? 'border:1px solid #000;' : 'background:rgba(255,255,255,0.22); backdrop-filter:blur(6px);'}">${b.category}</span>
+                  <div class="text-base font-bold truncate">${b.name}</div>
+                  ${i === 0 ? `<div class="text-xs opacity-85 truncate">${b.author} · ${b.words}</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Expressive Ranking Card (No BoxShadow, surfaceContainerLow + 24dp radius) -->
+          <div class="px-4">
+            <div class="m3-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">编辑精选 · 完本好书</h3>
+                <button onclick="showToast('进入完整榜单列表')" class="m3-btn px-3 py-1 text-xs font-semibold"
+                        style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">更多</button>
+              </div>
+              <div class="space-y-3">
+                ${BOOKS.slice(0, 3).map(b => `
+                  <div onclick="openBookDetail('${b.id}')" class="flex gap-3 cursor-pointer">
+                    ${renderBookCoverSvg(b, 54, 72, 12)}
+                    <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                      <div class="text-sm font-semibold truncate">${b.name}</div>
+                      <div class="text-xs line-clamp-2 leading-relaxed" style="color: var(--m3-on-surface-variant);">${b.intro}</div>
+                      <div class="text-xs tnum" style="color: var(--m3-outline);">${b.author} · ${b.category} · ${b.words}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetail() {
+      const b = state.selectedBook;
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <!-- Scrollable content -->
+          <div class="flex-1 overflow-y-auto no-scrollbar pb-4">
+            <!-- Cover-driven Header -->
+            <div class="px-4 pt-1 pb-5 relative" style="background: ${state.mode === 'eink' ? 'var(--m3-surface)' : 'linear-gradient(180deg, var(--m3-primary-container) 0%, var(--m3-surface) 100%)'};">
+              <div class="flex items-center justify-between mb-3">
+                <button onclick="navigate('bookshelf')" class="m3-btn w-9 h-9 flex items-center justify-center"
+                        style="background-color: var(--m3-surface-container-low); color: var(--m3-on-surface);">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                      style="background-color: var(--m3-surface-container-low); color: var(--m3-primary);">
+                  ${state.mode === 'eink' ? '墨水屏单色高对比' : '封面动态取色已生效'}
+                </span>
+              </div>
+
+              <div class="flex gap-4 items-start">
+                ${renderBookCoverSvg(b, 92, 122, 14)}
+                <div class="flex-1 min-w-0 space-y-2 pt-1">
+                  <h2 class="text-xl font-bold leading-snug">${b.name}</h2>
+                  <div class="text-xs font-medium flex items-center gap-1" style="color: var(--m3-primary);">
+                    <span>${b.author}</span>
+                    <span>›</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    <span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">${b.category}</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="background-color: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container);">${b.status}</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full tnum" style="background-color: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);">${b.words}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick book switcher to demo Cover Dynamic Color -->
+              <div class="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span class="text-xs shrink-0" style="color: var(--m3-on-surface-variant);">换本书看取色：</span>
+                ${BOOKS.slice(0, 4).map(item => `
+                  <button onclick="openBookDetail('${item.id}')" class="m3-btn shrink-0 px-2.5 py-1 text-xs font-medium"
+                          style="${item.id === b.id
+                            ? 'background-color: var(--m3-primary); color: var(--m3-on-primary);'
+                            : 'background-color: var(--m3-surface-container-high); color: var(--m3-on-surface-variant);'}">${item.name}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Segmented Info Group -->
+            <div class="px-4 space-y-[2px]">
+              <div onclick="state.detailIntroExpanded=!state.detailIntroExpanded; render();"
+                   class="m3-seg-item m3-seg-first p-4 cursor-pointer space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold" style="color: var(--m3-primary);">简介</span>
+                  <span class="text-xs" style="color: var(--m3-on-surface-variant);">${state.detailIntroExpanded ? '收起 ▲' : '展开 ▼'}</span>
+                </div>
+                <p class="text-xs leading-relaxed ${state.detailIntroExpanded ? '' : 'line-clamp-3'}" style="color: var(--m3-on-surface);">${b.intro}</p>
+              </div>
+
+              <div onclick="showToast('打开目录 · 共 ' + ${b.chapters} + ' 章')" class="m3-seg-item m3-seg-mid px-4 py-3.5 flex items-center justify-between cursor-pointer">
+                <span class="text-sm font-semibold">目录</span>
+                <span class="text-xs tnum" style="color: var(--m3-on-surface-variant);">共 ${b.chapters} 章 ›</span>
+              </div>
+
+              <div onclick="showToast('打开换源列表（当前：${b.source}）')" class="m3-seg-item m3-seg-mid px-4 py-3.5 flex items-center justify-between cursor-pointer">
+                <span class="text-sm font-semibold">可用书源</span>
+                <span class="text-xs" style="color: var(--m3-on-surface-variant);">${b.source} ›</span>
+              </div>
+
+              <div onclick="b_toggleArchive()" class="m3-seg-item m3-seg-last px-4 py-3.5 flex items-center justify-between cursor-pointer">
+                <div>
+                  <div class="text-sm font-semibold">归档完结</div>
+                  <div class="text-xs" style="color: var(--m3-on-surface-variant);">归档后不再自动检查章节更新</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                      style="${b.archived
+                        ? 'background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);'
+                        : 'background-color: var(--m3-surface-container-highest); color: var(--m3-on-surface-variant);'}">${b.archived ? '已归档' : '连载中'}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- M3E Docked Bottom Action Bar -->
+          <div class="shrink-0 px-4 py-3 flex items-center gap-2.5"
+               style="background-color: var(--m3-surface-container); border-top: 1px solid var(--m3-nav-border, transparent);">
+            <button onclick="b_toggleShelf()" class="m3-btn px-4 h-12 text-xs font-semibold flex items-center gap-1.5"
+                    style="${b.inShelf
+                      ? 'border-radius: 14px; background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);'
+                      : 'background-color: var(--m3-surface-container-high); color: var(--m3-on-surface);'}">
+              <span>${b.inShelf ? '✓ 已在书架' : '+ 加入书架'}</span>
+            </button>
+            <button onclick="openReader('${b.id}')" class="m3-btn flex-1 h-12 text-sm font-bold"
+                    style="background-color: var(--m3-primary); color: var(--m3-on-primary);">
+              继续阅读
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReader() {
+      const b = state.selectedBook;
+      const isEink = state.mode === 'eink';
+      const isDark = state.mode === 'dark';
+      const paperBg = isEink ? '#FFFFFF' : isDark ? '#1A1C19' : '#F4EFE4';
+      const paperText = isEink ? '#000000' : isDark ? '#CFC9BE' : '#2C261F';
+      const paperSub = isEink ? '#333333' : isDark ? '#8B857C' : '#7A7164';
+
+      const isVibrant = state.readerToolbarVariant === 'vibrant' && !isEink;
+      const barBg = isVibrant ? 'var(--m3-primary-container)' : 'var(--m3-surface-container-high)';
+      const barFg = isVibrant ? 'var(--m3-on-primary-container)' : 'var(--m3-on-surface-variant)';
+      const fabBg = isVibrant ? 'var(--m3-tertiary-container)' : 'var(--m3-primary-container)';
+      const fabFg = isVibrant ? 'var(--m3-on-tertiary-container)' : 'var(--m3-on-primary-container)';
+
+      const visible = state.readerOverlayVisible;
+
+      return `
+        <div class="flex-1 relative flex flex-col overflow-hidden" style="background-color: ${paperBg}; color: ${paperText};">
+          <!-- Reading Canvas (Independent from App M3E Theme!) -->
+          <div onclick="state.readerOverlayVisible=!state.readerOverlayVisible; render();" class="flex-1 px-6 py-4 cursor-pointer flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs tnum" style="color:${paperSub};">
+              <span>${b.name}</span>
+              <span>第 ${state.readerChapter} 章</span>
+            </div>
+
+            <div class="space-y-4 text-[15px] leading-[1.9] font-serif my-auto">
+              <div class="text-lg font-bold mb-2">第 ${state.readerChapter} 章　玉壶光转</div>
+              <p class="indent-8">东风夜放花千树，更吹落、星如雨。长街灯火绵延数里，纸页翻动间唯有微风与墨香相伴。</p>
+              <p class="indent-8">按照 DESIGN.md「静默画布，灵动外壳」规范，此处阅读正文保持独立纸张配色与排版，不受 App 外壳主题色盘干扰。</p>
+              <p class="indent-8">点击正文任意区域，可感受 M3 Expressive 顶部栏与底部 <strong>Floating Toolbar</strong> 的弹性进出场动效。</p>
+            </div>
+
+            <div class="flex items-center justify-between text-xs tnum" style="color:${paperSub};">
+              <span>点击正文切换浮层显隐</span>
+              <span>12 / 18</span>
+            </div>
+          </div>
+
+          <!-- Top Overlay AppBar -->
+          <div class="m3-floating-bar absolute top-0 left-0 right-0 px-3 py-2 flex items-center justify-between shadow-sm z-20"
+               style="background-color: var(--m3-surface-container); color: var(--m3-on-surface); border-bottom: 1px solid var(--m3-nav-border, transparent);
+                      transform: translateY(${visible ? '0' : '-110%'}); opacity: ${visible ? 1 : 0}; pointer-events: ${visible ? 'auto' : 'none'};">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="navigate('bookshelf')" class="m3-btn w-9 h-9 flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span class="text-sm font-bold truncate">${b.name}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="state.readerToolbarVariant = state.readerToolbarVariant==='standard'?'vibrant':'standard'; render();"
+                      class="m3-btn px-2.5 py-1 text-xs font-semibold"
+                      style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+                ${state.readerToolbarVariant === 'vibrant' ? 'Vibrant 配色' : 'Standard 配色'}
+              </button>
+              <button onclick="openBookDetail('${b.id}')" class="m3-btn w-9 h-9 flex items-center justify-center" title="详情">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Caching Wavy Indicator Banner -->
+          ${state.readerCaching ? `
+            <div class="absolute top-14 left-4 right-4 z-20 rounded-2xl px-3.5 py-2.5 shadow-md space-y-1.5"
+                 style="background-color: var(--m3-surface-container-high); color: var(--m3-on-surface); border: 1px solid var(--m3-eink-border, transparent);">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span>正在缓存后续 50 章</span>
+                <span class="tnum" style="color: var(--m3-primary);">34 / 50</span>
+              </div>
+              ${renderWavyBar(68)}
+            </div>
+          ` : ''}
+
+          <!-- Bottom M3E Floating Toolbar + Companion FAB -->
+          <div class="m3-floating-bar absolute bottom-4 left-3 right-3 z-20 space-y-2.5"
+               style="transform: translateY(${visible ? '0' : '150%'}); opacity: ${visible ? 1 : 0}; pointer-events: ${visible ? 'auto' : 'none'};">
+            <!-- Chapter Slider Pill -->
+            <div class="mx-2 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-md"
+                 style="background-color: var(--m3-surface-container-high); color: var(--m3-on-surface); border: 1px solid var(--m3-eink-border, transparent);">
+              <button onclick="state.readerChapter=Math.max(1,state.readerChapter-1); render();" class="text-xs font-semibold px-1.5 py-0.5" style="color: var(--m3-primary);">上一章</button>
+              <input type="range" min="1" max="${b.chapters}" value="${state.readerChapter}"
+                     oninput="state.readerChapter=Number(this.value); render();"
+                     class="flex-1" style="accent-color: var(--m3-primary);" />
+              <button onclick="state.readerChapter=Math.min(${b.chapters},state.readerChapter+1); render();" class="text-xs font-semibold px-1.5 py-0.5" style="color: var(--m3-primary);">下一章</button>
+            </div>
+
+            <!-- Floating Toolbar (slot2~slot5) + Detached FAB (slot6) -->
+            <div class="flex items-center justify-center gap-2.5">
+              <div class="h-16 px-2 rounded-full shadow-lg flex items-center gap-1"
+                   style="background-color: ${barBg}; color: ${barFg}; border: 1px solid var(--m3-eink-border, transparent);">
+                <button onclick="showToast('打开章节目录（slot2）')" class="m3-btn w-12 h-12 flex items-center justify-center" title="目录">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                </button>
+                <button onclick="state.readerCaching=!state.readerCaching; render();" class="m3-btn w-12 h-12 flex items-center justify-center"
+                        style="${state.readerCaching ? 'background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);' : ''}" title="缓存">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                </button>
+                <button onclick="setMode(state.mode==='dark'?'light':'dark')" class="m3-btn w-12 h-12 flex items-center justify-center"
+                        style="${state.mode==='dark' ? 'background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);' : ''}" title="日/夜间">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                </button>
+                <button onclick="showToast('切换阅读主题（slot5）')" class="m3-btn w-12 h-12 flex items-center justify-center" title="主题">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+                </button>
+              </div>
+
+              <!-- Companion FAB (slot6) -->
+              <button onclick="showToast('触发独立 FAB 槽位：听书 / 换源')" class="m3-btn w-14 h-14 flex items-center justify-center shadow-lg"
+                      style="border-radius: 16px; background-color: ${fabBg}; color: ${fabFg}; border: 1px solid var(--m3-eink-border, transparent);" title="主槽位 FAB">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSearch() {
+      const results = BOOKS.filter(b =>
+        !state.searchQuery.trim() ||
+        b.name.includes(state.searchQuery.trim()) ||
+        b.author.includes(state.searchQuery.trim()) ||
+        b.category.includes(state.searchQuery.trim())
+      );
+
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <!-- M3E Capsule SearchBar -->
+          <div class="px-4 pt-2 pb-2 space-y-2">
+            <div class="h-14 rounded-full px-3 flex items-center gap-2"
+                 style="background-color: var(--m3-surface-container-high); border: 1px solid var(--m3-eink-border, transparent);">
+              <button onclick="navigate('bookshelf')" class="m3-btn w-9 h-9 flex items-center justify-center" style="color: var(--m3-on-surface);">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <input id="search-input" type="text" value="${state.searchQuery}" placeholder="搜索书名、作者或分类"
+                     oninput="state.searchQuery=this.value; renderSearchResultsOnly();"
+                     class="flex-1 bg-transparent outline-none text-sm" style="color: var(--m3-on-surface);" />
+              <button onclick="state.isSearching=!state.isSearching; render();"
+                      class="m3-btn px-2.5 py-1 text-xs font-semibold"
+                      style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+                ${state.isSearching ? '停止' : '搜索'}
+              </button>
+            </div>
+
+            <!-- Wavy Linear Progress under SearchBar -->
+            ${state.isSearching ? `
+              <div class="px-2 space-y-1">
+                ${renderWavyBar(74)}
+                <div class="flex justify-between text-xs tnum" style="color: var(--m3-on-surface-variant);">
+                  <span>正在并发检索 16 个启用书源…</span>
+                  <span>12 / 16</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div id="search-results-area" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-6">
+            ${renderSearchResultsHtml(results)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSearchResultsHtml(results) {
+      if (results.length === 0) {
+        return `
+          <div class="h-full flex flex-col items-center justify-center text-center px-6 py-10 space-y-3">
+            <div class="w-20 h-20 flex items-center justify-center relative">
+              <svg class="w-20 h-20" viewBox="0 0 100 100" style="fill: var(--m3-secondary-container);"><path d="M50 4 C64 4 72 16 83 22 C94 28 96 42 92 54 C88 66 86 80 74 87 C62 94 48 96 36 91 C24 86 12 80 8 67 C4 54 6 40 13 28 C20 16 36 4 50 4 Z"/></svg>
+              <svg class="w-8 h-8 absolute" viewBox="0 0 24 24" fill="none" stroke="var(--m3-on-secondary-container)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </div>
+            <div class="text-base font-bold">未找到相关书籍</div>
+            <div class="text-xs" style="color: var(--m3-on-surface-variant);">试试清空关键词，或前往「书源管理」导入更多书源</div>
+            <button onclick="state.searchQuery=''; render();" class="m3-btn px-4 py-2 text-xs font-semibold"
+                    style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">查看全部示例</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="space-y-[2px]">
+          ${results.map((b, i) => {
+            const cls = results.length === 1 ? 'm3-seg-only' : i === 0 ? 'm3-seg-first' : i === results.length - 1 ? 'm3-seg-last' : 'm3-seg-mid';
+            return `
+              <div onclick="openBookDetail('${b.id}')" class="m3-seg-item ${cls} p-3.5 flex gap-3 cursor-pointer">
+                ${renderBookCoverSvg(b, 48, 64, 10)}
+                <div class="flex-1 min-w-0 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold truncate">${b.name}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full tnum shrink-0 font-semibold"
+                          style="background-color: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container);">4 源</span>
+                  </div>
+                  <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${b.author} · ${b.category} · ${b.status}</div>
+                  <div class="text-xs truncate" style="color: var(--m3-outline);">${b.intro}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderSources() {
+      const menuItems = [
+        { label: '新建书源规则', icon: '+' },
+        { label: '从本地 JSON 导入', icon: '↓' },
+        { label: '网络订阅 URL 导入', icon: '⛓' },
+        { label: '批量校验可用性', icon: '✓' }
+      ];
+      return `
+        <div class="flex-1 relative flex flex-col min-h-0">
+          <div class="px-4 pt-2 pb-3 flex items-center gap-2">
+            <button onclick="navigate('profile')" class="m3-btn w-9 h-9 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 class="text-xl font-bold flex-1">书源管理</h2>
+            <span class="text-xs px-2.5 py-1 rounded-full font-semibold tnum"
+                  style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">3 / 4 启用</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-24 space-y-[2px]">
+            ${SOURCES.map((s, i) => {
+              const cls = i === 0 ? 'm3-seg-first' : i === SOURCES.length - 1 ? 'm3-seg-last' : 'm3-seg-mid';
+              return `
+                <div class="m3-seg-item ${cls} px-3.5 py-3 flex items-center gap-3 cursor-pointer"
+                     data-src-idx="${i}">
+                  ${renderShapeAvatar(s.name[0], s.shape, s.enabled)}
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-semibold truncate">${s.name}</div>
+                    <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${s.url}</div>
+                  </div>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style="${s.enabled
+                          ? 'background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);'
+                          : 'background-color: var(--m3-surface-container-highest); color: var(--m3-on-surface-variant);'}">${s.enabled ? '启用' : '停用'}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- FAB Menu Scrim -->
+          ${state.fabMenuOpen ? `
+            <div onclick="state.fabMenuOpen=false; render();" class="absolute inset-0 z-20"
+                 style="background-color: rgba(0,0,0,0.32);"></div>
+          ` : ''}
+
+          <!-- M3E FAB Menu (Bottom Right) -->
+          <div class="absolute right-4 bottom-5 z-30 flex flex-col items-end gap-2.5">
+            ${state.fabMenuOpen ? menuItems.map((m, idx) => `
+              <button onclick="state.fabMenuOpen=false; showToast('执行：${m.label}'); render();"
+                      class="m3-btn m3-fab-item px-4 py-2.5 shadow-md flex items-center gap-2.5 text-xs font-semibold"
+                      style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container); border: 1px solid var(--m3-eink-border, transparent);">
+                <span class="text-sm font-bold">${m.icon}</span>
+                <span>${m.label}</span>
+              </button>
+            `).join('') : ''}
+
+            <button onclick="state.fabMenuOpen=!state.fabMenuOpen; render();"
+                    class="m3-btn w-14 h-14 shadow-lg flex items-center justify-center text-2xl font-medium"
+                    style="border-radius: ${state.fabMenuOpen ? '9999px' : '16px'};
+                           background-color: ${state.fabMenuOpen ? 'var(--m3-primary)' : 'var(--m3-primary-container)'};
+                           color: ${state.fabMenuOpen ? 'var(--m3-on-primary)' : 'var(--m3-on-primary-container)'};
+                           border: 1px solid var(--m3-eink-border, transparent);">
+              <span style="display:inline-block; transition: transform var(--dur-default) var(--spring-default); transform: rotate(${state.fabMenuOpen ? '45deg' : '0deg'});">+</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      const groups = [
+        {
+          title: '阅读配置',
+          items: [
+            { title: '书源管理', sub: '已启用 3 个解析源 · 含 FAB Menu', action: "navigate('sources')" },
+            { title: '阅读器主题', sub: '纸张纹理、字号与行距独立配置', action: "showToast('阅读正文画布与 M3E 外壳完全解耦')" },
+            { title: '功能布局', sub: '自定义 Floating Toolbar 槽位', action: "navigate('reader')" }
+          ]
+        },
+        {
+          title: '扩展与数据',
+          items: [
+            { title: '云阅读', sub: '共享 M3E 书架、操作弹窗与波浪同步条', action: "showToast('云阅读模块统一复用 lib/design/ 组件')" },
+            { title: '本地服务器', sub: '局域网编辑与同步书源', action: "showToast('本地服务器已就绪')" }
+          ]
+        },
+        {
+          title: '外观与系统',
+          items: [
+            { title: '系统动态取色（Android 12+）', sub: state.dynamicColorOn ? '已开启 · 自动提取壁纸色板' : '已关闭 · 使用元夕预设色盘', toggle: true },
+            { title: '电子墨水屏模式（E-Ink）', sub: state.mode === 'eink' ? '已开启 · 零动画高对比描边' : '减少动画与水波纹，适配低刷新率', einkToggle: true },
+            { title: '关于元夕', sub: 'v1.4.0 · 凤箫声动，玉壶光转', action: "showToast('元夕 · Material 3 Expressive')" }
+          ]
+        }
+      ];
+
+      return `
+        <div class="flex-1 overflow-y-auto no-scrollbar pb-6 space-y-4">
+          <div class="px-4 pt-2 flex items-center justify-between">
+            <h2 class="text-2xl font-bold tracking-tight">我的</h2>
+            <button onclick="setMode(state.mode==='dark'?'light':'dark')" class="m3-btn w-9 h-9 flex items-center justify-center"
+                    style="background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);" title="切换深浅色">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            </button>
+          </div>
+
+          <!-- Reading Stats Hero Card -->
+          <div class="px-4">
+            <div class="rounded-3xl p-4 flex items-center justify-between"
+                 style="background-color: var(--m3-primary-container); color: var(--m3-on-primary-container); border: 1px solid var(--m3-eink-border, transparent);">
+              <div>
+                <div class="text-xs font-semibold opacity-80">书架藏书</div>
+                <div class="text-3xl font-bold tnum mt-0.5">4 <span class="text-xs font-medium">本在读</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-semibold opacity-80">配色方案</div>
+                <div class="text-sm font-bold mt-1">${PALETTES.find(p => p.id === state.paletteId).name}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- M3E Segmented List Sections -->
+          <div class="px-4 space-y-4">
+            ${groups.map(g => `
+              <div>
+                <div class="px-3 pb-1.5 text-xs font-bold" style="color: var(--m3-primary);">${g.title}</div>
+                <div class="space-y-[2px]">
+                  ${g.items.map((it, i) => {
+                    const cls = g.items.length === 1 ? 'm3-seg-only' : i === 0 ? 'm3-seg-first' : i === g.items.length - 1 ? 'm3-seg-last' : 'm3-seg-mid';
+                    if (it.toggle) {
+                      return `
+                        <div onclick="state.dynamicColorOn=!state.dynamicColorOn; render();" class="m3-seg-item ${cls} px-4 py-3 flex items-center justify-between gap-3 cursor-pointer">
+                          <div class="min-w-0">
+                            <div class="text-sm font-semibold">${it.title}</div>
+                            <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${it.sub}</div>
+                          </div>
+                          ${renderM3Switch(state.dynamicColorOn)}
+                        </div>
+                      `;
+                    }
+                    if (it.einkToggle) {
+                      return `
+                        <div onclick="setMode(state.mode==='eink'?'light':'eink')" class="m3-seg-item ${cls} px-4 py-3 flex items-center justify-between gap-3 cursor-pointer">
+                          <div class="min-w-0">
+                            <div class="text-sm font-semibold">${it.title}</div>
+                            <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${it.sub}</div>
+                          </div>
+                          ${renderM3Switch(state.mode === 'eink')}
+                        </div>
+                      `;
+                    }
+                    return `
+                      <div onclick="${it.action}" class="m3-seg-item ${cls} px-4 py-3 flex items-center justify-between gap-3 cursor-pointer">
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold">${it.title}</div>
+                          <div class="text-xs truncate" style="color: var(--m3-on-surface-variant);">${it.sub}</div>
+                        </div>
+                        <span style="color: var(--m3-on-surface-variant);">›</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderM3Switch(checked) {
+      return `
+        <div class="w-11 h-6 rounded-full p-0.5 flex items-center shrink-0 transition-colors"
+             style="background-color: ${checked ? 'var(--m3-primary)' : 'var(--m3-surface-container-highest)'};
+                    border: 1.5px solid ${checked ? 'var(--m3-primary)' : 'var(--m3-outline)'};
+                    justify-content: ${checked ? 'flex-end' : 'flex-start'};">
+          <div class="rounded-full transition-all"
+               style="width:${checked ? '18px' : '14px'}; height:${checked ? '18px' : '14px'};
+                      background-color: ${checked ? 'var(--m3-on-primary)' : 'var(--m3-outline)'};"></div>
+        </div>
+      `;
+    }
+
+    // ==================== 6. Bottom Navigation & Modal Sheet ====================
+    function renderBottomNav() {
+      const nav = document.getElementById('bottom-nav');
+      const topTabs = ['bookshelf', 'explore', 'profile'];
+      if (!topTabs.includes(state.screen)) {
+        nav.classList.add('hidden');
+        return;
+      }
+      nav.classList.remove('hidden');
+
+      const items = [
+        { id: 'bookshelf', label: '书架', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+        { id: 'explore',   label: '发现', icon: '<circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/>' },
+        { id: 'profile',   label: '我的', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>' }
+      ];
+
+      nav.innerHTML = items.map(it => {
+        const active = state.screen === it.id;
+        return `
+          <button onclick="navigate('${it.id}')" class="flex flex-col items-center gap-1 min-w-[76px]">
+            <div class="h-8 w-16 rounded-full flex items-center justify-center transition-all"
+                 style="background-color: ${active ? 'var(--m3-secondary-container)' : 'transparent'};
+                        color: ${active ? 'var(--m3-on-secondary-container)' : 'var(--m3-on-surface-variant)'};
+                        transform: scale(${active ? '1' : '0.95'});">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${active ? '2.4' : '1.9'}" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg>
+            </div>
+            <span class="text-xs ${active ? 'font-bold' : 'font-medium'}"
+                  style="color: ${active ? 'var(--m3-on-surface)' : 'var(--m3-on-surface-variant)'};">${it.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openBookSheet(bookId) {
+      const b = BOOKS.find(x => x.id === bookId) || BOOKS[0];
+      const content = document.getElementById('sheet-content');
+      content.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-3.5 p-3 rounded-2xl" style="background-color: var(--m3-surface-container-high);">
+            ${renderBookCoverSvg(b, 48, 64, 10)}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold truncate">${b.name}</div>
+              <div class="text-xs mt-0.5" style="color: var(--m3-on-surface-variant);">${b.author} · ${b.category}</div>
+              <div class="text-xs mt-0.5 tnum" style="color: var(--m3-outline);">${b.unread}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="closeSheet(); openBookDetail('${b.id}')" class="m3-btn py-3 px-2 text-xs font-semibold flex flex-col items-center gap-1"
+                    style="border-radius: 16px; background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+              <span>详情</span>
+            </button>
+            <button onclick="closeSheet(); showToast('开始缓存《${b.name}》全部章节')" class="m3-btn py-3 px-2 text-xs font-semibold flex flex-col items-center gap-1"
+                    style="border-radius: 16px; background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+              <span>缓存章节</span>
+            </button>
+            <button onclick="closeSheet(); showToast('打开封面选择器')" class="m3-btn py-3 px-2 text-xs font-semibold flex flex-col items-center gap-1"
+                    style="border-radius: 16px; background-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container);">
+              <span>更换封面</span>
+            </button>
+          </div>
+
+          <button onclick="closeSheet(); showToast('已触发危险确认：移出《${b.name}》')" class="m3-btn w-full py-3 text-xs font-bold"
+                  style="background-color: var(--m3-error-container); color: var(--m3-on-error-container);">
+            移出书架
+          </button>
+        </div>
+      `;
+      const backdrop = document.getElementById('sheet-backdrop');
+      const panel = document.getElementById('sheet-panel');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => panel.classList.remove('translate-y-full'));
+    }
+
+    function closeSheet() {
+      const backdrop = document.getElementById('sheet-backdrop');
+      const panel = document.getElementById('sheet-panel');
+      panel.classList.add('translate-y-full');
+      setTimeout(() => backdrop.classList.add('hidden'), state.mode === 'eink' ? 0 : 280);
+    }
+
+    document.getElementById('sheet-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'sheet-backdrop') closeSheet();
+    });
+
+    // ==================== 7. Inspector & Notes ====================
+    const PAGE_NOTES = {
+      bookshelf: {
+        hint: '提示：点击右上角「列表/网格」感受 Connected Button Group 形变；点列表右侧「···」弹出 M3E 书籍操作 Sheet；点书名进入封面动态取色详情页。',
+        points: [
+          '<strong>Medium AppBar + Connected Button Group</strong>：列表/网格切换从三点菜单提升到首屏，选中项圆角弹性形变为药丸。',
+          '<strong>Segmented List 分组圆角列表</strong>：首项顶 20dp、中项 4dp、末项底 20dp，项间 2dp 间隙，彻底告别硬线条 Divider。',
+          '<strong>底部 NavigationBar</strong>：取消 alwaysHide，始终展示标签与药丸胶囊指示器（宽屏自动切 NavigationRail）。'
+        ]
+      },
+      explore: {
+        hint: '提示：横向拖动顶部 FilterChip 与 Hero Carousel 卡片；点击任意榜单书籍进入封面动态取色详情页。',
+        points: [
+          '<strong>Hero Carousel（75% / 25%）</strong>：用 M3 原生轮播替代手写无限 PageView，28dp 超大圆角强化焦点感。',
+          '<strong>零阴影 Surface 分层</strong>：移除旧版手写 BoxShadow，用 <code>surfaceContainerLow</code> + 24dp 圆角呈现榜单分区。',
+          '<strong>FilterChip 快捷切源</strong>：把常用书源前置为可点选胶囊，减少二次弹窗跳转。'
+        ]
+      },
+      detail: {
+        hint: '提示：点击「换本书看取色」切换不同书，观察整页主色、容器色和按钮色自动跟随书籍封面主色实时变化！',
+        points: [
+          '<strong>封面动态取色（Cover-Driven Dynamic Color）</strong>：基于书籍封面主色局部生成 <code>ColorScheme</code>，每本书都有专属氛围（墨水屏自动回退单色）。',
+          '<strong>Segmented Info Card Group</strong>：简介（点击弹性展开）、目录、换源、归档统一收编为分组圆角卡片，消除旧版 0 圆角与 <code>surfaceTint(0.05)</code>。',
+          '<strong>形变底部栏</strong>：「加入书架」切换选中时圆角在药丸 ↔ 圆角矩形间弹性形变，主按钮「继续阅读」占据高强调主色。'
+        ]
+      },
+      reader: {
+        hint: '提示：点击纸张正文隐藏/呼出浮层；点顶栏切换「Standard / Vibrant」工具栏配色；点下载图标展示 Wavy 波浪缓存进度条。',
+        points: [
+          '<strong>双画布严格隔离</strong>：正文纸张保持独立阅读配色，M3E 仅作用于呼出浮层。',
+          '<strong>M3E Floating Toolbar + 独立 FAB</strong>：彻底替换旧式 <code>BottomAppBar + endContained FAB</code>，支持 Standard / Vibrant 双风格与弹簧进出场。',
+          '<strong>Wavy Progress 缓存提示</strong>：点击工具栏第二个下载按钮即可体验波浪进度条（切墨水屏自动回退实线）。'
+        ]
+      },
+      search: {
+        hint: '提示：尝试输入不存在的词查看 M3E 表达性形状空状态；点击「停止/搜索」切换波浪搜索进度条。',
+        points: [
+          '<strong>标准胶囊 SearchBar</strong>：56dp 高药丸输入容器替代手搓输入框，内置返回与搜索态控制。',
+          '<strong>Wavy Linear Progress</strong>：并发检索多书源时，搜索栏下方展示 M3E 波浪线进度条与等宽数字计数。',
+          '<strong>M3E EmptyState</strong>：输入无结果关键词时展示表达性有机形状图标底托与明确行动引导。'
+        ]
+      },
+      sources: {
+        hint: '提示：点击右下角主 FAB 展开 M3E FAB Menu（观察主按钮从 16dp 圆角方形形变为正圆关闭键）；点击任意书源项切换启用/禁用形状。',
+        points: [
+          '<strong>M3E FAB Menu</strong>：将新建、本地导入、网络导入、批量校验整合进一次点击，弹出带 Scrim 遮罩的胶囊动作栈。',
+          '<strong>表达性形状头像</strong>：启用书源采用 <code>SoftBurst / Cookie / Clover</code> 形状，禁用书源自动回退中性圆角方块，一眼区分状态。'
+        ]
+      },
+      profile: {
+        hint: '提示：可以直接点击列表中的「电子墨水屏模式」开关，一键对比标准 M3E 与墨水屏无残影降级效果。',
+        points: [
+          '<strong>三段式 Segmented List</strong>：将原先 9 个扁平菜单合理归纳为「阅读配置 / 扩展与数据 / 外观与系统」，配 <code>primary</code> 分组眉标。',
+          '<strong>一键切换 E-Ink 降级</strong>：开启后全应用自动零动画、无水波纹、纯黑白高对比、卡片改为 1px 实线描边。'
+        ]
+      }
+    };
+
+    function renderInspector(activeScheme, activeSeedLabel) {
+      const note = PAGE_NOTES[state.screen];
+      document.getElementById('screen-hint').textContent = note.hint;
+      document.getElementById('page-notes').innerHTML = note.points.map(p => `
+        <div class="flex items-start gap-2">
+          <span class="mt-1 w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--m3-primary);"></span>
+          <div>${p}</div>
+        </div>
+      `).join('');
+
+      const badge = document.getElementById('active-theme-badge');
+      badge.textContent = `${activeSeedLabel} · ${state.mode === 'eink' ? 'E-Ink' : state.mode === 'dark' ? '深色' : '浅色'} · ${state.motion === 'expressive' ? 'Expressive' : 'Standard'}`;
+      badge.style.backgroundColor = activeScheme.secondaryContainer;
+      badge.style.color = activeScheme.onSecondaryContainer;
+
+      const surfaces = [
+        ['surface', activeScheme.surface],
+        ['containerLowest', activeScheme.surfaceContainerLowest],
+        ['containerLow', activeScheme.surfaceContainerLow],
+        ['container', activeScheme.surfaceContainer],
+        ['containerHigh', activeScheme.surfaceContainerHigh],
+        ['containerHighest', activeScheme.surfaceContainerHighest]
+      ];
+      document.getElementById('surface-swatches').innerHTML = surfaces.map(([label, col]) => `
+        <div class="rounded-xl p-2.5 flex items-center justify-between gap-2"
+             style="background-color: ${col}; color: ${activeScheme.onSurface}; border: 1px solid ${activeScheme.outlineVariant};">
+          <span class="font-medium truncate">${label}</span>
+          <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${activeScheme.primary};"></span>
+        </div>
+      `).join('');
+
+      const accents = [
+        ['primary', activeScheme.primary, activeScheme.onPrimary],
+        ['primaryContainer', activeScheme.primaryContainer, activeScheme.onPrimaryContainer],
+        ['secondaryContainer', activeScheme.secondaryContainer, activeScheme.onSecondaryContainer],
+        ['tertiaryContainer', activeScheme.tertiaryContainer, activeScheme.onTertiaryContainer]
+      ];
+      document.getElementById('accent-swatches').innerHTML = accents.map(([label, bg, fg]) => `
+        <div class="rounded-xl px-2.5 py-2 font-semibold truncate text-center" style="background-color: ${bg}; color: ${fg};">${label}</div>
+      `).join('');
+
+      document.getElementById('lab-loader').innerHTML = renderMorphLoader(42);
+      document.getElementById('lab-wavy').innerHTML = renderWavyBar(68);
+    }
+
+    // ==================== 8. Global Controls & Actions ====================
+    function renderPaletteBar() {
+      const bar = document.getElementById('palette-bar');
+      bar.innerHTML = PALETTES.map(p => {
+        const active = p.id === state.paletteId;
+        return `
+          <button onclick="selectPalette('${p.id}')" title="${p.name} (${p.hex})"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all"
+                  style="${active
+                    ? 'border-color: var(--foreground); background-color: var(--secondary); font-weight: 700;'
+                    : 'border-color: var(--border); background-color: transparent;'}">
+            <span class="w-3.5 h-3.5 inline-flex items-center justify-center relative">
+              ${active
+                ? `<svg class="w-4 h-4" viewBox="0 0 100 100" fill="${p.hex}"><path d="M50 6 C66 6 70 18 82 18 C92 18 94 34 94 50 C94 66 92 82 82 82 C70 82 66 94 50 94 C34 94 30 82 18 82 C8 82 6 66 6 50 C6 34 8 18 18 18 C30 18 34 6 50 6 Z"/></svg>`
+                : `<span class="w-3 h-3 rounded-full" style="background-color:${p.hex};"></span>`}
+            </span>
+            <span>${p.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateHeaderButtons() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+      document.querySelectorAll('.motion-btn').forEach(btn => {
+        const active = btn.dataset.motion === state.motion;
+        btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+      document.querySelectorAll('.goto-btn').forEach(btn => {
+        const active = btn.dataset.goto === state.screen;
+        btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('snackbar');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 2000);
+    }
+
+    function navigate(screen) {
+      state.screen = screen;
+      state.fabMenuOpen = false;
+      render();
+    }
+
+    function setShelfMode(m) {
+      state.shelfMode = m;
+      render();
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      render();
+    }
+
+    function selectPalette(id) {
+      state.paletteId = id;
+      if (state.mode === 'eink') state.mode = 'light';
+      render();
+    }
+
+    function openBookDetail(bookId) {
+      state.selectedBook = BOOKS.find(b => b.id === bookId) || BOOKS[0];
+      state.detailIntroExpanded = false;
+      state.screen = 'detail';
+      render();
+    }
+
+    function openReader(bookId) {
+      state.selectedBook = BOOKS.find(b => b.id === bookId) || BOOKS[0];
+      state.readerChapter = Math.min(state.selectedBook.chapters, 1400);
+      state.readerOverlayVisible = true;
+      state.screen = 'reader';
+      render();
+    }
+
+    function b_toggleShelf() {
+      state.selectedBook.inShelf = !state.selectedBook.inShelf;
+      showToast(state.selectedBook.inShelf ? '已加入书架' : '已移出书架');
+      render();
+    }
+
+    function b_toggleArchive() {
+      state.selectedBook.archived = !state.selectedBook.archived;
+      render();
+    }
+
+    function toggleLabBtn() {
+      state.labAdded = !state.labAdded;
+      const btn = document.getElementById('lab-toggle-btn');
+      const txt = document.getElementById('lab-toggle-text');
+      btn.style.borderRadius = state.labAdded ? '12px' : '9999px';
+      btn.style.backgroundColor = state.labAdded ? 'var(--m3-primary-container)' : 'var(--m3-secondary-container)';
+      txt.textContent = state.labAdded ? '✓ 已加入书架' : '加入书架';
+    }
+
+    function renderSearchResultsOnly() {
+      const results = BOOKS.filter(b =>
+        !state.searchQuery.trim() ||
+        b.name.includes(state.searchQuery.trim()) ||
+        b.author.includes(state.searchQuery.trim()) ||
+        b.category.includes(state.searchQuery.trim())
+      );
+      const area = document.getElementById('search-results-area');
+      if (area) area.innerHTML = renderSearchResultsHtml(results);
+    }
+
+    // Main Render Loop
+    function render() {
+      const shell = document.getElementById('app-shell');
+      const inspector = document.getElementById('inspector-root');
+      const pal = PALETTES.find(p => p.id === state.paletteId) || PALETTES[0];
+
+      // Cover-driven dynamic color on Detail Page!
+      const isDetailCoverColor = state.screen === 'detail' && state.mode !== 'eink';
+      const activeHex = isDetailCoverColor ? state.selectedBook.coverSeed : pal.hex;
+      const activeLabel = isDetailCoverColor ? `封面取色 · ${state.selectedBook.name}` : pal.name;
+      const scheme = buildM3Scheme(activeHex, state.mode);
+
+      [shell, inspector].forEach(el => {
+        el.dataset.motion = state.motion;
+        el.dataset.eink = String(state.mode === 'eink');
+        applySchemeToEl(el, scheme);
+      });
+
+      const container = document.getElementById('screen-container');
+      switch (state.screen) {
+        case 'bookshelf': container.innerHTML = renderBookshelf(); break;
+        case 'explore':   container.innerHTML = renderExplore(); break;
+        case 'detail':    container.innerHTML = renderDetail(); break;
+        case 'reader':    container.innerHTML = renderReader(); break;
+        case 'search':    container.innerHTML = renderSearch(); break;
+        case 'sources':   container.innerHTML = renderSources(); break;
+        case 'profile':   container.innerHTML = renderProfile(); break;
+      }
+
+      // Bind source row toggle cleanly
+      container.querySelectorAll('[data-src-idx]').forEach(row => {
+        row.addEventListener('click', () => {
+          const i = Number(row.dataset.srcIdx);
+          SOURCES[i].enabled = !SOURCES[i].enabled;
+          render();
+        });
+      });
+
+      renderBottomNav();
+      renderPaletteBar();
+      updateHeaderButtons();
+      renderInspector(scheme, activeLabel);
+    }
+
+    // Bind top bar controls
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+    document.querySelectorAll('.motion-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.motion = btn.dataset.motion; render(); });
+    });
+    document.querySelectorAll('.goto-btn').forEach(btn => {
+      btn.addEventListener('click', () => navigate(btn.dataset.goto));
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
