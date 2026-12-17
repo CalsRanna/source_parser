@@ -56,10 +56,6 @@ class ReaderController {
   final previousChapterLoading = signal(false);
   final nextChapterLoading = signal(false);
   final layoutConfig = signal(const ReaderLayoutConfig());
-  final isImageMode = signal(false);
-  final currentChapterImages = signal<List<ReaderImage>>([]);
-  final imageLoading = signal(false);
-  final imageError = signal('');
 
   late final isDarkMode = computed(() {
     var sourceParserViewModel = GetIt.instance.get<SourceParserViewModel>();
@@ -87,7 +83,6 @@ class ReaderController {
   bool isRotating = false;
   Size _pageSize = Size.zero;
   final _layoutCache = <ReaderLayoutCacheKey, ChapterLayoutResult>{};
-  final _imageFutures = <String, Future<Uint8List>>{};
   Timer? _progressDebounce;
   String _bookName = '';
   bool _initialized = false;
@@ -131,16 +126,6 @@ class ReaderController {
 
   Future<void> forceRefresh() async {
     isRotating = true;
-    _syncImageMode();
-    if (isImageMode.value) {
-      currentChapterImages.value = const [];
-      imageError.value = '';
-      _imageFutures.clear();
-      _updatePageIndex(0);
-      await loadCurrentChapter(reacquire: true);
-      isRotating = false;
-      return;
-    }
     currentChapterLayout.value = ChapterLayoutResult.empty();
     _updatePageIndex(0);
     await loadCurrentChapter(reacquire: true);
@@ -284,11 +269,6 @@ class ReaderController {
     }
     _initialized = true;
     await Future.delayed(const Duration(milliseconds: 300));
-    if (_syncImageMode()) {
-      pageIndex.value = 0;
-      await loadCurrentChapter();
-      return;
-    }
     await loadCurrentChapter();
     if (error.value.isNotEmpty) return;
     preloadPreviousChapter();
@@ -300,15 +280,7 @@ class ReaderController {
     chapterIndex.value = index;
     _updatePageIndex(page);
     resetChapterBuffer();
-    final imageMode = _syncImageMode();
-    if (imageMode) {
-      pageIndex.value = 0;
-    }
     await loadCurrentChapter();
-    if (imageMode) {
-      isRotating = false;
-      return;
-    }
     if (error.value.isNotEmpty) return;
     preloadPreviousChapter();
     preloadNextChapter();
@@ -325,20 +297,11 @@ class ReaderController {
     }
     await loadCurrentChapter();
     if (error.value.isNotEmpty) return;
-    if (!isImageMode.value) {
-      preloadPreviousChapter();
-      preloadNextChapter();
-    }
+    preloadPreviousChapter();
+    preloadNextChapter();
   }
 
   Future<void> loadCurrentChapter({bool reacquire = false}) async {
-    if (_syncImageMode()) {
-      await _loadCurrentImageChapter(reacquire: reacquire);
-      return;
-    }
-    currentChapterImages.value = const [];
-    imageLoading.value = false;
-    imageError.value = '';
     isRotating = true;
     error.value = '';
     try {
@@ -383,71 +346,10 @@ class ReaderController {
     return message.isEmpty ? StringConfig.loadingFailed : message;
   }
 
-  Future<void> _loadCurrentImageChapter({bool reacquire = false}) async {
-    isRotating = true;
-    imageLoading.value = true;
-    imageError.value = '';
-    error.value = '';
-    currentChapterImages.value = const [];
-    _imageFutures.clear();
-    if (reacquire) {
-      delegate.clearImageCache();
-    }
-    try {
-      final images = await delegate.fetchImages(
-        chapterIndex.value,
-        reacquire: reacquire,
-      );
-      currentChapterImages.value = images;
-      if (images.isEmpty) {
-        imageError.value = StringConfig.emptyContent;
-      }
-    } catch (e) {
-      currentChapterImages.value = const [];
-      imageError.value = e.toString();
-    } finally {
-      imageLoading.value = false;
-      isRotating = false;
-      unawaited(delegate.saveProgress(
-        chapterIndex: chapterIndex.value,
-        pageIndex: pageIndex.value,
-      ));
-    }
-  }
-
-  Future<void> reloadImages({bool reacquire = true}) async {
-    await loadCurrentChapter(reacquire: reacquire);
-  }
-
-  Future<Uint8List> loadImageBytes(
-    ReaderImage image, {
-    bool reacquire = false,
-  }) {
-    final key = '${chapterIndex.value}\u0000${image.requestUrl}';
-    if (reacquire) _imageFutures.remove(key);
-    final existing = _imageFutures[key];
-    if (existing != null) return existing;
-    final future = delegate.fetchImageBytes(
-      chapterIndex.value,
-      image,
-      reacquire: reacquire,
-    );
-    _imageFutures[key] = future;
-    return future;
-  }
-
-  void invalidateImage(ReaderImage image) {
-    _imageFutures.remove('${chapterIndex.value}\u0000${image.requestUrl}');
-  }
-
   void nextChapter() {
     if (totalChapterCount == 0) return;
     if (chapterIndex.value + 1 >= totalChapterCount) {
       DialogUtil.snackBar(StringConfig.noMoreChapter);
-      return;
-    }
-    if (_syncImageMode()) {
-      jumpToChapter(chapterIndex.value + 1);
       return;
     }
     if (nextChapterLayout.value.isNotEmpty) {
@@ -461,10 +363,6 @@ class ReaderController {
 
   Future<void> nextPage() async {
     if (totalChapterCount == 0) return;
-    if (_syncImageMode()) {
-      nextChapter();
-      return;
-    }
     await getBattery();
     if (pageTurnController.currentIndex + 1 < pageCount.value) {
       pageTurnController.animateToNext();
@@ -474,7 +372,6 @@ class ReaderController {
   }
 
   Future<void> preloadNextChapter() async {
-    if (isImageMode.value) return;
     if (chapterIndex.value + 1 >= totalChapterCount) {
       nextChapterContent.value = '';
       nextChapterLayout.value = ChapterLayoutResult.empty();
@@ -505,7 +402,6 @@ class ReaderController {
   }
 
   Future<void> preloadPreviousChapter() async {
-    if (isImageMode.value) return;
     if (chapterIndex.value - 1 < 0) {
       previousChapterContent.value = '';
       previousChapterLayout.value = ChapterLayoutResult.empty();
@@ -539,10 +435,6 @@ class ReaderController {
       DialogUtil.snackBar(StringConfig.noChapterBefore);
       return;
     }
-    if (_syncImageMode()) {
-      jumpToChapter(chapterIndex.value - 1);
-      return;
-    }
     if (previousChapterLayout.value.isNotEmpty) {
       rotateToPreviousChapter(targetPage: 0);
     } else {
@@ -552,10 +444,6 @@ class ReaderController {
 
   Future<void> previousPage() async {
     if (totalChapterCount == 0) return;
-    if (_syncImageMode()) {
-      previousChapter();
-      return;
-    }
     await getBattery();
     if (pageTurnController.currentIndex > 0) {
       pageTurnController.animateToPrevious();
@@ -572,18 +460,6 @@ class ReaderController {
     nextChapterContent.value = '';
     nextChapterLayout.value = ChapterLayoutResult.empty();
     nextChapterLoading.value = false;
-    currentChapterImages.value = const [];
-    imageLoading.value = false;
-    imageError.value = '';
-    _imageFutures.clear();
-  }
-
-  bool _syncImageMode() {
-    final imageMode = delegate.supportsImageReading;
-    if (isImageMode.value != imageMode) {
-      isImageMode.value = imageMode;
-    }
-    return imageMode;
   }
 
   void rotateToNextChapter({int? targetPage}) {

@@ -22,6 +22,12 @@ class SourceFormDebugPage extends StatefulWidget {
 
 class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
   final viewModel = GetIt.instance.get<SourceFormDebugViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    viewModel.source.value = widget.source;
+  }
   String defaultCredential = '都市';
   final keys = [
     'archive',

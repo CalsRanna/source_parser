@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/legado/source_codec.dart';
-import 'package:source_parser/model/source_engine.dart';
 import 'package:source_parser/model/source_entity.dart';
 
 void main() {
@@ -19,20 +18,15 @@ void main() {
       expect(source.enabled, isTrue);
       expect(source.exploreEnabled, isTrue);
       expect(source.comment, '备注');
-      expect(source.header, '{"User-Agent":"Mozilla"}');
-      expect(source.type, 'book');
-      expect(source.engine, SourceEngine.legado.value);
-      expect(source.isLegado, isTrue);
       expect(source.rawSource, isNotEmpty);
     });
 
     test('识别单个 Legado 书源对象', () {
       final sources = SourceCodec.decode(jsonEncode(legadoSourceJson()));
       expect(sources, hasLength(1));
-      expect(sources.single.isLegado, isTrue);
     });
 
-    test('仍然兼容自有格式书源', () {
+    test('非 Legado 书源格式导入时抛出异常', () {
       final text = jsonEncode([
         {
           'name': '自有书源',
@@ -42,41 +36,29 @@ void main() {
           'search_books': '//div[@class="item"]',
         },
       ]);
-      final sources = SourceCodec.decode(text);
-
-      expect(sources, hasLength(1));
-      final source = sources.single;
-      expect(source.isLegado, isFalse);
-      expect(source.engine, SourceEngine.native.value);
-      expect(source.name, '自有书源');
-      expect(source.searchUrl, '/s?q={{credential}}');
-      expect(source.rawSource, isEmpty);
+      expect(
+        () => SourceCodec.decode(text),
+        throwsA(isA<FormatException>()),
+      );
     });
 
-    test('支持 Legado 与自有格式混排', () {
+    test('非文本书源（bookSourceType != 0）被忽略', () {
       final text = jsonEncode([
         legadoSourceJson(),
-        {'name': '自有书源', 'url': 'https://native.example.com'},
+        legadoSourceJson(url: 'https://img.example', name: '图片源')
+          ..['bookSourceType'] = 2,
       ]);
       final sources = SourceCodec.decode(text);
-      expect(sources, hasLength(2));
-      expect(sources[0].isLegado, isTrue);
-      expect(sources[1].isLegado, isFalse);
+      expect(sources, hasLength(1));
+      expect(sources.single.url, 'https://example.com');
     });
 
-    test('从数据库行反序列化时保留 engine 与 rawSource', () {
+    test('从数据库行反序列化时保留 rawSource', () {
       final original =
           SourceCodec.decode(jsonEncode(legadoSourceJson())).single;
       final row = original.toJson()..remove('id');
       final restored = SourceEntity.fromJson(row);
-      expect(restored.isLegado, isTrue);
       expect(restored.rawSource, original.rawSource);
-    });
-
-    test('旧数据缺少 engine 字段时默认为自有引擎', () {
-      final source = SourceEntity.fromJson({'name': '旧书源', 'url': 'u'});
-      expect(source.engine, SourceEngine.native.value);
-      expect(source.rawSource, isEmpty);
     });
   });
 
@@ -97,44 +79,27 @@ void main() {
       expect(exported.containsKey('raw_source'), isFalse);
     });
 
-    test('Legado 书源导出时同步名称、启用状态等基本字段', () {
-      final source = SourceCodec.decode(jsonEncode([legadoSourceJson()]))
-          .single
-          .copyWith(name: '改名', enabled: false, exploreEnabled: false);
-      final exported = SourceCodec.encode([source]).single;
+    test('updateRawSource 以 rawSource 为准同步冗余列', () {
+      final source =
+          SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
+      final updated = SourceCodec.updateRawSource(source, {
+        'bookSourceName': '改名',
+        'enabled': false,
+        'enabledExplore': false,
+      });
+      expect(updated.name, '改名');
+      expect(updated.enabled, isFalse);
+      expect(updated.exploreEnabled, isFalse);
+      expect(updated.id, 0);
+      final exported = SourceCodec.encode([updated]).single;
       expect(exported['bookSourceName'], '改名');
       expect(exported['enabled'], isFalse);
       expect(exported['enabledExplore'], isFalse);
     });
-
-    test('自有书源导出格式保持原有结构', () {
-      final source = SourceEntity()
-        ..name = '自有'
-        ..url = 'https://native.example.com'
-        ..searchUrl = '/s?q={{credential}}';
-      final exported = SourceCodec.encode([source]).single;
-      expect(exported['name'], '自有');
-      expect(exported['url'], 'https://native.example.com');
-      expect(exported['search_url'], '/s?q={{credential}}');
-      expect(exported.containsKey('id'), isFalse);
-      expect(exported.containsKey('engine'), isFalse);
-      expect(exported.containsKey('raw_source'), isFalse);
-    });
-
-    test('rawSource 缺失时根据公共字段回退生成 Legado JSON', () {
-      final source = SourceEntity()
-        ..name = '手工书源'
-        ..url = 'https://manual.example.com'
-        ..engine = SourceEngine.legado.value;
-      final exported = SourceCodec.encode([source]).single;
-      expect(exported['bookSourceUrl'], 'https://manual.example.com');
-      expect(exported['bookSourceName'], '手工书源');
-      expect(exported['bookSourceType'], 0);
-    });
   });
 
   group('SourceCodec.isSameSource', () {
-    test('Legado 书源按 bookSourceUrl 判重，忽略名称差异', () {
+    test('按 bookSourceUrl 判重，忽略名称差异', () {
       final a = SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
       final b = SourceCodec.decode(
         jsonEncode([legadoSourceJson(name: '另一个名字')]),
@@ -142,35 +107,12 @@ void main() {
       expect(SourceCodec.isSameSource(a, b), isTrue);
     });
 
-    test('Legado 书源 URL 不同则不是同一书源', () {
+    test('URL 不同则不是同一书源', () {
       final a = SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
       final b = SourceCodec.decode(
         jsonEncode([legadoSourceJson(url: 'https://other.example.com')]),
       ).single;
       expect(SourceCodec.isSameSource(a, b), isFalse);
-    });
-
-    test('自有书源仍按名称 + 网址判重', () {
-      SourceEntity native(String name, String url) => SourceEntity()
-        ..name = name
-        ..url = url;
-      expect(
-        SourceCodec.isSameSource(native('a', 'u'), native('a', 'u')),
-        isTrue,
-      );
-      expect(
-        SourceCodec.isSameSource(native('a', 'u'), native('b', 'u')),
-        isFalse,
-      );
-    });
-
-    test('Legado 与自有书源不视为同一书源', () {
-      final legado =
-          SourceCodec.decode(jsonEncode([legadoSourceJson()])).single;
-      final native = SourceEntity()
-        ..name = '示例书源'
-        ..url = 'https://example.com';
-      expect(SourceCodec.isSameSource(legado, native), isFalse);
     });
   });
 
@@ -200,7 +142,6 @@ void main() {
       expect(source.enabled, isFalse);
       expect(source.enabledExplore, isTrue);
       expect(source.bookSourceType, 2);
-      expect(SourceCodec.fromLegado(source).type, 'image');
     });
 
     test('校验关键字优先取 ruleSearch.checkKeyWord', () {

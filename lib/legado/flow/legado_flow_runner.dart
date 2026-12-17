@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:source_parser/legado/flow/legado_flow_format.dart';
-import 'package:source_parser/legado/flow/legado_image.dart';
 import 'package:source_parser/legado/js/legado_js_crypto.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
@@ -58,9 +57,6 @@ class LegadoFlowRunner {
     required this.source,
     this.sourceId = 0,
   }) : _sourceBindings = engine.sourceBindingsFor(source);
-
-  bool get _skipHtmlFormat =>
-      source.bookSourceType == 1 || source.bookSourceType == 4;
 
   // ---------------------------------------------------------------------------
   // 发现
@@ -167,8 +163,7 @@ class LegadoFlowRunner {
     if (url.trim().isEmpty && trimmedBookUrl.isNotEmpty) {
       url = trimmedBookUrl;
     }
-    final resolvedBookUrl =
-        trimmedBookUrl.isNotEmpty ? trimmedBookUrl : url;
+    final resolvedBookUrl = trimmedBookUrl.isNotEmpty ? trimmedBookUrl : url;
     _bookBindings = _newBookMap(bookUrl: resolvedBookUrl, tocUrl: url);
     final tocRule = source.ruleToc;
     final preUpdateJs = tocRule.preUpdateJs.trim();
@@ -427,24 +422,22 @@ class LegadoFlowRunner {
         var rawContent = await engine.runWithJsReplay(
           () => firstRule.getString(subContentRule),
         );
-        if (!_skipHtmlFormat) {
-          final trimmed = rawContent.trim();
-          if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-            final subResponse = await _fetch(
-              urlRule: trimmed,
-              baseUrl: source.bookSourceUrl,
-              jsBindings: {
-                'book': _bookBindings,
-                'chapter': _chapterBindings,
-                'title': title,
-              },
-              stage: 'content',
-              trace: trace,
-            );
-            rawContent = subResponse.body;
-          }
-          if (rawContent.isNotEmpty) contentList.add(rawContent);
+        final trimmed = rawContent.trim();
+        if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+          final subResponse = await _fetch(
+            urlRule: trimmed,
+            baseUrl: source.bookSourceUrl,
+            jsBindings: {
+              'book': _bookBindings,
+              'chapter': _chapterBindings,
+              'title': title,
+            },
+            stage: 'content',
+            trace: trace,
+          );
+          rawContent = subResponse.body;
         }
+        if (rawContent.isNotEmpty) contentList.add(rawContent);
       } catch (_) {
         // 忽略副内容解析错误。
       }
@@ -458,44 +451,20 @@ class LegadoFlowRunner {
       contentStr = await engine.runWithJsReplay(
         () => firstRule.getString(replaceRegex, content: lines),
       );
-      if (!_skipHtmlFormat) {
-        contentStr = contentStr.split('\n').map((line) => '　　$line').join('\n');
-      }
+      contentStr = contentStr.split('\n').map((line) => '　　$line').join('\n');
     }
 
     contentStr = LegadoFlowFormat.applyImageStyle(
       contentStr,
       contentRule.imageStyle,
     );
-    if (!_skipHtmlFormat && contentStr.trim().isEmpty) {
+    if (contentStr.trim().isEmpty) {
       throw StateError('内容为空');
     }
     return LegadoContentResult(
       title: resolvedTitle,
       content: contentStr,
       baseUrl: firstBase,
-    );
-  }
-
-  /// 解析图片/漫画书源章节，返回图片地址列表。
-  ///
-  /// 复用正文流程（含 `nextContentUrl` 多页合并、`replaceRegex` 去重与
-  /// `content` 中的 JS 规则），再从正文 HTML / 文本中提取图片地址与请求选项。
-  Future<List<LegadoImageEntry>> getChapterImages({
-    required String url,
-    required String title,
-    String? bookUrl,
-    LegadoFlowTrace? trace,
-  }) async {
-    final result = await getContentResult(
-      url: url,
-      title: title,
-      bookUrl: bookUrl,
-      trace: trace,
-    );
-    return LegadoImageExtractor.extract(
-      result.content,
-      baseUrl: result.baseUrl.isEmpty ? url : result.baseUrl,
     );
   }
 
@@ -795,11 +764,9 @@ class LegadoFlowRunner {
       final list = rule.getStringList(contentRule.nextContentUrl, isUrl: true);
       if (list != null) nextUrls.addAll(list);
     }
-    if (!_skipHtmlFormat) {
-      content = LegadoJsCrypto.htmlFormat(content, redirectUrl: rule.baseUrl);
-      if (content.contains('&')) {
-        content = AnalyzeRule.unescapeHtml4(content);
-      }
+    content = LegadoJsCrypto.htmlFormat(content, redirectUrl: rule.baseUrl);
+    if (content.contains('&')) {
+      content = AnalyzeRule.unescapeHtml4(content);
     }
     return _ContentPageResult(content: content, nextUrls: nextUrls);
   }

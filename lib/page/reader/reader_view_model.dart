@@ -209,10 +209,8 @@ class ReaderViewModel {
     controller.isRotating = false;
     await controller.loadCurrentChapter();
     if (controller.error.value.isNotEmpty) return;
-    if (!controller.isImageMode.value) {
-      controller.preloadPreviousChapter();
-      controller.preloadNextChapter();
-    }
+    controller.preloadPreviousChapter();
+    controller.preloadNextChapter();
   }
 
   Future<void> _restorePersistedChapters(

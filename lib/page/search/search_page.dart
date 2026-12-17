@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/page/search/component/search_result_view.dart';
-import 'package:source_parser/page/search/component/search_trending_view.dart';
 import 'package:source_parser/page/search/search_view_model.dart';
 
 @RoutePage()
@@ -140,11 +138,6 @@ class _SearchPageState extends State<SearchPage> {
     super.dispose();
   }
 
-  void handlePressed(BookEntity book) {
-    viewModel.controller.text = book.name;
-    viewModel.search(context);
-  }
-
   @override
   void initState() {
     super.initState();
@@ -159,16 +152,11 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildBody(BuildContext context) {
-    var trending = SearchTrendingView(
-      books: viewModel.trendingBooks.value,
-      onPressed: handlePressed,
-    );
-    var result = SearchResultView(
+    return SearchResultView(
       results: viewModel.searchedResults.value,
       isSearching: viewModel.isSearching.value,
       onTap: (result) => viewModel.navigateInformationPage(context, result),
     );
-    return viewModel.view.value == 'trending' ? trending : result;
   }
 
   void _listenController() {

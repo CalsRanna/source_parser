@@ -61,9 +61,7 @@ class LegadoSourceEvents {
         }
         sourceCache[sourceId] = sourceEntity;
       }
-      if (sourceEntity == null ||
-          !sourceEntity.isLegado ||
-          sourceEntity.rawSource.trim().isEmpty) {
+      if (sourceEntity == null || sourceEntity.rawSource.trim().isEmpty) {
         continue;
       }
       try {
@@ -86,9 +84,7 @@ class LegadoSourceEvents {
     try {
       if (book.sourceId <= 0 && book.url.isEmpty) return false;
       final sourceEntity = await SourceService().getBookSource(book.sourceId);
-      if (!sourceEntity.isLegado || sourceEntity.rawSource.trim().isEmpty) {
-        return false;
-      }
+      if (sourceEntity.rawSource.trim().isEmpty) return false;
       final engine = LegadoSourceEngine.instance;
       final source = engine.parseEntity(sourceEntity);
       if (source.ruleContent.callBackJs.trim().isEmpty) return false;

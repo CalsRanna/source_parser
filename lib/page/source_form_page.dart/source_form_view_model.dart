@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/source_codec.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/router/router.gr.dart';
 import 'package:source_parser/util/dialog_util.dart';
 
 class SourceFormViewModel {
   final source = signal(SourceEntity());
+  final rawError = signal('');
 
   late final title = computed(() => source.value.id == 0 ? '新建书源' : '编辑书源');
 
@@ -22,28 +24,19 @@ class SourceFormViewModel {
     this.source.value = source;
   }
 
-  void navigateSourceDetailAdvancedPage(BuildContext context) {
-    SourceAdvancedConfigurationRoute().push(context);
-  }
-
-  void navigateSourceDetailCataloguePage(BuildContext context) {
-    SourceCatalogueConfigurationRoute().push(context);
-  }
-
-  void navigateSourceDetailContentPage(BuildContext context) {
-    SourceContentConfigurationRoute().push(context);
-  }
-
-  void navigateSourceDetailInformationPage(BuildContext context) {
-    SourceInformationConfigurationRoute().push(context);
-  }
-
-  void navigateSourceDetailSearchPage(BuildContext context) {
-    SourceSearchConfigurationRoute().push(context);
-  }
-
   void navigateSourceFormDebugPage(BuildContext context) {
     SourceFormDebugRoute(source: source.value).push(context);
+  }
+
+  /// 保存对原始 JSON 的修改：以 `rawSource` 为权威数据回填冗余列。
+  void updateRawSource(String raw) {
+    try {
+      final updated = SourceCodec.updateRawSource(source.value, _decode(raw));
+      rawError.value = '';
+      source.value = updated;
+    } catch (_) {
+      rawError.value = 'JSON 格式错误';
+    }
   }
 
   Future<void> storeSource() async {
@@ -61,163 +54,22 @@ class SourceFormViewModel {
   }
 
   void toggleEnabled() {
-    source.value = source.value.copyWith(enabled: !source.value.enabled);
+    source.value = SourceCodec.updateRawSource(
+      source.value,
+      {'enabled': !source.value.enabled},
+    );
   }
 
   void toggleExploreEnabled() {
-    source.value =
-        source.value.copyWith(exploreEnabled: !source.value.exploreEnabled);
+    source.value = SourceCodec.updateRawSource(
+      source.value,
+      {'enabledExplore': !source.value.exploreEnabled},
+    );
   }
 
-  void updateCatalogueChapters(String value) {
-    source.value = source.value.copyWith(catalogueChapters: value);
-  }
-
-  void updateCatalogueMethod(String value) {
-    source.value = source.value.copyWith(catalogueMethod: value);
-  }
-
-  void updateCatalogueName(String value) {
-    source.value = source.value.copyWith(catalogueName: value);
-  }
-
-  void updateCataloguePagination(String value) {
-    source.value = source.value.copyWith(cataloguePagination: value);
-  }
-
-  void updateCataloguePaginationValidation(String value) {
-    source.value = source.value.copyWith(cataloguePaginationValidation: value);
-  }
-
-  void updateCataloguePreset(String value) {
-    source.value = source.value.copyWith(cataloguePreset: value);
-  }
-
-  void updateCatalogueUpdatedAt(String value) {
-    source.value = source.value.copyWith(catalogueUpdatedAt: value);
-  }
-
-  void updateCatalogueUrl(String value) {
-    source.value = source.value.copyWith(catalogueUrl: value);
-  }
-
-  void updateCharset(String charset) {
-    source.value = source.value.copyWith(charset: charset);
-  }
-
-  void updateComment(String comment) {
-    source.value = source.value.copyWith(comment: comment);
-  }
-
-  void updateContentContent(String value) {
-    source.value = source.value.copyWith(contentContent: value);
-  }
-
-  void updateContentMethod(String value) {
-    source.value = source.value.copyWith(contentMethod: value);
-  }
-
-  void updateContentPagination(String value) {
-    source.value = source.value.copyWith(contentPagination: value);
-  }
-
-  void updateContentPaginationValidation(String value) {
-    source.value = source.value.copyWith(contentPaginationValidation: value);
-  }
-
-  void updateExploreJson(String exploreJson) {
-    source.value = source.value.copyWith(exploreJson: exploreJson);
-  }
-
-  void updateHeader(String header) {
-    source.value = source.value.copyWith(header: header);
-  }
-
-  void updateInformationAuthor(String value) {
-    source.value = source.value.copyWith(informationAuthor: value);
-  }
-
-  void updateInformationCatalogueUrl(String value) {
-    source.value = source.value.copyWith(informationCatalogueUrl: value);
-  }
-
-  void updateInformationCategory(String value) {
-    source.value = source.value.copyWith(informationCategory: value);
-  }
-
-  void updateInformationCover(String value) {
-    source.value = source.value.copyWith(informationCover: value);
-  }
-
-  void updateInformationIntroduction(String value) {
-    source.value = source.value.copyWith(informationIntroduction: value);
-  }
-
-  void updateInformationLatestChapter(String value) {
-    source.value = source.value.copyWith(informationLatestChapter: value);
-  }
-
-  void updateInformationMethod(String value) {
-    source.value = source.value.copyWith(informationMethod: value);
-  }
-
-  void updateInformationName(String value) {
-    source.value = source.value.copyWith(informationName: value);
-  }
-
-  void updateInformationWordCount(String value) {
-    source.value = source.value.copyWith(informationWordCount: value);
-  }
-
-  void updateName(String name) {
-    source.value = source.value.copyWith(name: name);
-  }
-
-  void updateSearchAuthor(String value) {
-    source.value = source.value.copyWith(searchAuthor: value);
-  }
-
-  void updateSearchBooks(String value) {
-    source.value = source.value.copyWith(searchBooks: value);
-  }
-
-  void updateSearchCategory(String value) {
-    source.value = source.value.copyWith(searchCategory: value);
-  }
-
-  void updateSearchCover(String value) {
-    source.value = source.value.copyWith(searchCover: value);
-  }
-
-  void updateSearchInformationUrl(String value) {
-    source.value = source.value.copyWith(searchInformationUrl: value);
-  }
-
-  void updateSearchIntroduction(String value) {
-    source.value = source.value.copyWith(searchIntroduction: value);
-  }
-
-  void updateSearchLatestChapter(String value) {
-    source.value = source.value.copyWith(searchLatestChapter: value);
-  }
-
-  void updateSearchMethod(String value) {
-    source.value = source.value.copyWith(searchMethod: value);
-  }
-
-  void updateSearchName(String value) {
-    source.value = source.value.copyWith(searchName: value);
-  }
-
-  void updateSearchUrl(String value) {
-    source.value = source.value.copyWith(searchUrl: value);
-  }
-
-  void updateSearchWordCount(String value) {
-    source.value = source.value.copyWith(searchWordCount: value);
-  }
-
-  void updateUrl(String url) {
-    source.value = source.value.copyWith(url: url);
+  Map<String, dynamic> _decode(String raw) {
+    final decoded = SourceCodec.tryDecodeRaw(raw);
+    if (decoded == null) throw const FormatException('JSON 格式错误');
+    return decoded;
   }
 }

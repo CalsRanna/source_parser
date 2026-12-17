@@ -81,12 +81,6 @@ class _SourceTile extends StatelessWidget {
       onTap: onTap,
       title: Text(source.name),
       subtitle: Text(source.url),
-      trailing: source.isLegado
-          ? const Chip(
-              label: Text('Legado'),
-              visualDensity: VisualDensity.compact,
-            )
-          : null,
     );
   }
 }

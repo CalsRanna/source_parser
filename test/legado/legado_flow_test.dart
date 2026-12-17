@@ -165,7 +165,6 @@ void main() {
       ..id = id
       ..name = json['bookSourceName'] as String? ?? ''
       ..url = json['bookSourceUrl'] as String? ?? ''
-      ..engine = 'legado'
       ..rawSource = jsonEncode(json);
   }
 
@@ -175,7 +174,6 @@ void main() {
       ..name = json['bookSourceName'] as String? ?? ''
       ..url = json['bookSourceUrl'] as String? ?? ''
       ..enabled = true
-      ..engine = 'legado'
       ..rawSource = jsonEncode(json);
   }
 
@@ -839,8 +837,7 @@ void main() {
       final source = SourceEntity()
         ..id = 5
         ..name = '测试源'
-        ..url = baseUrl
-        ..engine = 'legado';
+        ..url = baseUrl;
       final available = LegadoEntityMapper.toAvailableSource(book, source);
       expect(available.sourceId, 5);
       expect(available.name, '测试源');

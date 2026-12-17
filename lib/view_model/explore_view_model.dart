@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:signals/signals_flutter.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/model/explore.dart';
@@ -115,13 +113,6 @@ class ExploreViewModel {
     final source = Source.fromJson(sourceEntity.toJson());
     _source = source;
 
-    final exploreJsonString = source.exploreJson;
-    if (!source.isLegado && exploreJsonString.isEmpty) {
-      exploreBooks.value = [];
-      hasMore.value = false;
-      return;
-    }
-
     final results = await _fetchExplore(source, page: 1);
     if (token != _requestToken) return;
     currentPage = 1;
@@ -148,23 +139,6 @@ class ExploreViewModel {
       onlyPaging: onlyPaging,
     );
 
-    if (!source.isLegado) {
-      final exploreJsonString = source.exploreJson;
-      if (exploreJsonString.isNotEmpty) {
-        final exploreJson = jsonDecode(exploreJsonString);
-        results.sort((a, b) {
-          final aOrder = exploreJson
-              .indexWhere((config) => config['title'])
-              .toList()
-              .indexOf(a.title);
-          final bOrder = exploreJson
-              .indexWhere((config) => config['title'])
-              .toList()
-              .indexOf(b.title);
-          return aOrder.compareTo(bOrder);
-        });
-      }
-    }
     return results;
   }
 

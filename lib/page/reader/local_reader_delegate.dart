@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:get_it/get_it.dart';
 import 'package:source_parser/component/reader/reader_delegate.dart';
 import 'package:source_parser/component/reader/reader_exception.dart';
@@ -10,17 +8,13 @@ import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/replacement_service.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/page/home/bookshelf_view/bookshelf_view_model.dart';
 import 'package:source_parser/schema/source.dart' as schema;
-import 'package:source_parser/util/cache_network.dart';
 import 'package:source_parser/util/chapter_cache.dart';
-import 'package:source_parser/util/html_parser_plus.dart';
-import 'package:source_parser/util/shared_preference_util.dart';
 
 class LocalReaderDelegate extends ReaderDelegate {
   BookEntity book;
@@ -30,24 +24,10 @@ class LocalReaderDelegate extends ReaderDelegate {
   List<AvailableSourceEntity> availableSources = [];
   SourceEntity source = SourceEntity();
 
-  LegadoBookSource? _cachedLegadoSource;
-  String _cachedLegadoRaw = '';
-
   LocalReaderDelegate({required this.book});
 
   @override
   int get totalChapterCount => chapters.length;
-
-  @override
-  bool get supportsImageReading {
-    if (!source.isLegado || source.rawSource.trim().isEmpty) return false;
-    try {
-      final legadoSource = _legadoSource;
-      return source.type == 'image' || legadoSource.bookSourceType == 2;
-    } catch (_) {
-      return false;
-    }
-  }
 
   @override
   Future<String> fetchContent(int chapterIndex,
@@ -67,71 +47,17 @@ class LocalReaderDelegate extends ReaderDelegate {
   Future<String> _fetchRawContent(int chapterIndex,
       {bool reacquire = false}) async {
     final chapter = chapters.elementAt(chapterIndex);
-    if (source.isLegado) {
-      final result = await LegadoSourceEngine.instance.getContentResult(
-        schema.Source.fromJson(source.toJson()),
-        url: chapter.url,
-        title: chapter.name,
-        bookUrl: book.url,
-      );
-      final content = result.content;
-      if (content.trim().isEmpty) {
-        throw ReaderException(
-          '${chapter.name}\n\n${StringConfig.emptyContent}',
-        );
-      }
-      return content;
-    }
-    return fetchNativeContent(chapterIndex, reacquire: reacquire);
-  }
-
-  /// 抓取并解析原生（非 Legado）书源的章节正文，供阅读与缓存共用。
-  Future<String> fetchNativeContent(int chapterIndex,
-      {bool reacquire = false}) async {
-    var chapterName = chapters.elementAt(chapterIndex).name;
-    var url = chapters.elementAt(chapterIndex).url;
-    var seconds = await SharedPreferenceUtil.getTimeout();
-    var timeout = Duration(seconds: seconds);
-    final network = CachedNetwork(prefix: book.name, timeout: timeout);
-    final html = await network.request(
-      url,
-      charset: source.charset,
-      method: source.contentMethod.toUpperCase(),
-      reacquire: reacquire,
+    final result = await LegadoSourceEngine.instance.getContentResult(
+      schema.Source.fromJson(source.toJson()),
+      url: chapter.url,
+      title: chapter.name,
+      bookUrl: book.url,
     );
-    final parser = HtmlParser();
-    var document = parser.parse(html);
-    var content = parser.query(document, source.contentContent);
-    if (content.isEmpty) {
-      throw ReaderException('$chapterName\n\n${StringConfig.emptyContent}');
-    }
-    if (source.contentPagination.isNotEmpty) {
-      var validation = parser.query(
-        document,
-        source.contentPaginationValidation,
+    final content = result.content;
+    if (content.trim().isEmpty) {
+      throw ReaderException(
+        '${chapter.name}\n\n${StringConfig.emptyContent}',
       );
-      var visited = <String>{url};
-      while (validation.contains(StringConfig.nextPage)) {
-        var nextUrl = parser.query(document, source.contentPagination);
-        if (nextUrl.isEmpty) break;
-        if (!nextUrl.startsWith('http')) {
-          nextUrl = Uri.parse(url).resolve(nextUrl).toString();
-        }
-        if (!visited.add(nextUrl)) break;
-        var nextHtml = await network.request(
-          nextUrl,
-          charset: source.charset,
-          method: source.contentMethod.toUpperCase(),
-          reacquire: false,
-        );
-        document = parser.parse(nextHtml);
-        var nextContent = parser.query(document, source.contentContent);
-        content = '$content\n$nextContent';
-        validation = parser.query(
-          document,
-          source.contentPaginationValidation,
-        );
-      }
     }
     return content;
   }
@@ -195,119 +121,28 @@ class LocalReaderDelegate extends ReaderDelegate {
   }
 
   @override
-  Future<List<ReaderImage>> fetchImages(
-    int chapterIndex, {
-    bool reacquire = false,
-  }) async {
-    if (!supportsImageReading) return const [];
-    final chapter = chapters.elementAt(chapterIndex);
-    final entries =
-        await LegadoSourceEngine.instance.getChapterImagesFromSource(
-      _legadoSource,
-      url: chapter.url,
-      title: chapter.name,
-      bookUrl: book.url,
-    );
-    return entries
-        .map((entry) => ReaderImage(
-              url: entry.url,
-              requestUrl: entry.requestUrl,
-            ))
-        .toList();
-  }
-
-  @override
-  Future<Uint8List> fetchImageBytes(
-    int chapterIndex,
-    ReaderImage image, {
-    bool reacquire = false,
-  }) {
-    if (!supportsImageReading) {
-      throw UnsupportedError('当前阅读源不支持图片章节');
-    }
-    final chapter = chapters.elementAt(chapterIndex);
-    return LegadoSourceEngine.instance.loadContentImage(
-      _legadoSource,
-      image.requestUrl,
-      src: image.url,
-      baseUrl: chapter.url,
-      reacquire: reacquire,
-    );
-  }
-
-  @override
-  void clearImageCache() {
-    LegadoSourceEngine.instance.clearChapterImageCache();
-  }
-
-  @override
   String getChapterName(int index) => chapters.elementAt(index).name;
 
-  LegadoBookSource get _legadoSource {
-    final raw = source.rawSource;
-    final cached = _cachedLegadoSource;
-    if (cached != null && _cachedLegadoRaw == raw) return cached;
-    final parsed = LegadoSourceEngine.instance.parseEntity(source);
-    _cachedLegadoSource = parsed;
-    _cachedLegadoRaw = raw;
-    return parsed;
-  }
-
   Future<String> getRemoteCatalogueUrl(String url) async {
-    if (source.isLegado) {
-      final info = await LegadoSourceEngine.instance.getInformation(
-        schema.Source.fromJson(source.toJson()),
-        url,
-      );
-      final catalogueUrl = info.catalogueUrl.trim();
-      return catalogueUrl.isEmpty ? url : catalogueUrl;
-    }
-    var network = CachedNetwork(prefix: book.name);
-    var html = await network.request(url);
-    final parser = HtmlParser();
-    var document = parser.parse(html);
-    var result = parser.query(document, source.informationCatalogueUrl);
-    if (!result.startsWith('http')) {
-      result = '${source.url}$result';
-    }
-    return result;
+    final info = await LegadoSourceEngine.instance.getInformation(
+      schema.Source.fromJson(source.toJson()),
+      url,
+    );
+    final catalogueUrl = info.catalogueUrl.trim();
+    return catalogueUrl.isEmpty ? url : catalogueUrl;
   }
 
   Future<List<ChapterEntity>> getRemoteChapters({String? bookUrl}) async {
-    if (source.isLegado) {
-      final resolvedBookUrl = (bookUrl ?? book.url).trim();
-      final stream = LegadoSourceEngine.instance.getChapters(
-        schema.Source.fromJson(source.toJson()),
-        catalogueUrl,
-        bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
-      );
-      final chapters = await stream.toList();
-      return chapters
-          .map((chapter) => chapter.copyWith(bookId: book.id))
-          .toList();
-    }
-    var network = CachedNetwork(prefix: book.name);
-    var html = await network.request(catalogueUrl);
-    final parser = HtmlParser();
-    var document = parser.parse(html);
-    var preset = parser.query(document, source.cataloguePreset);
-    var items = parser.queryNodes(document, source.catalogueChapters);
-    List<ChapterEntity> result = [];
-    var catalogueUrlRule = source.catalogueUrl;
-    catalogueUrlRule = catalogueUrlRule.replaceAll('{{preset}}', preset);
-    for (var i = 0; i < items.length; i++) {
-      final name = parser.query(items[i], source.catalogueName);
-      var chapterUrl = parser.query(items[i], catalogueUrlRule);
-      if (!chapterUrl.startsWith('http')) {
-        chapterUrl = '${source.url}$chapterUrl';
-      }
-      final chapter = ChapterEntity();
-      chapter.name = name;
-      chapter.url = chapterUrl;
-      chapter.bookId = book.id;
-      result.add(chapter);
-    }
-    return result;
+    final resolvedBookUrl = (bookUrl ?? book.url).trim();
+    final stream = LegadoSourceEngine.instance.getChapters(
+      schema.Source.fromJson(source.toJson()),
+      catalogueUrl,
+      bookUrl: resolvedBookUrl.isEmpty ? null : resolvedBookUrl,
+    );
+    final chapters = await stream.toList();
+    return chapters
+        .map((chapter) => chapter.copyWith(bookId: book.id))
+        .toList();
   }
 
   @override

@@ -171,7 +171,6 @@ void main() {
         final source = LegadoBookSource.fromJson(raw);
         expect(source.bookSourceName, isNotEmpty, reason: name);
         final entity = SourceCodec.fromLegado(source);
-        expect(entity.isLegado, isTrue, reason: name);
         final exported = SourceCodec.toLegadoJson(entity);
         expect(exported['bookSourceName'], raw['bookSourceName'], reason: name);
         expect(exported['bookSourceUrl'], baseUrl, reason: name);
@@ -528,7 +527,6 @@ void main() {
         ..id = 31
         ..name = biqugeSource.bookSourceName
         ..url = biqugeSource.bookSourceUrl
-        ..engine = 'legado'
         ..rawSource = jsonEncode(biqugeSource.toJson());
       final search = await engine.search(biquge, '遮天');
       expect(search, hasLength(2));
@@ -549,7 +547,6 @@ void main() {
         ..id = 32
         ..name = jsonLegado.bookSourceName
         ..url = jsonLegado.bookSourceUrl
-        ..engine = 'legado'
         ..rawSource = jsonEncode(jsonLegado.toJson());
       final explore = await engine.getExplore(jsonSource);
       expect(explore.single.title, '分类A');

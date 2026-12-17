@@ -48,7 +48,6 @@ SourceEntity legadoSourceEntity({
     ..id = id
     ..name = name
     ..url = url
-    ..engine = 'legado'
     ..rawSource = jsonEncode(legadoSourceJson(url, name));
 }
 
@@ -83,7 +82,6 @@ void main() {
 
   tearDown(() async {
     engine.httpClient = null;
-    engine.clearChapterImageCache();
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
@@ -230,38 +228,6 @@ void main() {
       ]);
       final delegate = buildDelegate();
       expect(await delegate.isChapterCached(0), isFalse);
-      await delegate.precacheChapter(0);
-      expect(await delegate.isChapterCached(0), isTrue);
-    });
-
-    test('原生书源预缓存与阅读共用同一份正文缓存', () async {
-      final delegate = LocalReaderDelegate(
-        book: BookEntity()
-          ..id = 8
-          ..name = '原生缓存书'
-          ..sourceId = 2,
-      )
-        ..source = (SourceEntity()
-          ..id = 2
-          ..name = '原生源'
-          ..url = 'https://native.example'
-          ..engine = 'native'
-          ..contentContent = '//div[@id="content"]')
-        ..chapters = [
-          ChapterEntity()
-            ..id = 1
-            ..name = '第1章'
-            ..url = 'https://native.example/chapter/1'
-            ..bookId = 8,
-        ];
-
-      final cached = ChapterCache.network('原生缓存书');
-      final key = ChapterCache.contentKey('https://native.example/chapter/1');
-      await cached.cache(key, '已缓存的原生正文');
-
-      // 命中章节正文缓存时不会发起网络请求（网络不可用）。
-      final content = await delegate.fetchContent(0);
-      expect(content, contains('已缓存的原生正文'));
       await delegate.precacheChapter(0);
       expect(await delegate.isChapterCached(0), isTrue);
     });

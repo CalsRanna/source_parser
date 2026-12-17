@@ -105,7 +105,10 @@ void main() {
     test('语料全部可解析、导入并往返导出', () {
       expect(rawSources.length, baseline['sourceCount']);
       final entities = SourceCodec.decode(corpusFile.readAsStringSync());
-      expect(entities.length, rawSources.length);
+      final textSourceCount = rawSources
+          .where((item) => (item['bookSourceType'] ?? 0) == 0)
+          .length;
+      expect(entities.length, textSourceCount);
 
       var parsed = 0;
       var roundTripped = 0;

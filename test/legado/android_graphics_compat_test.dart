@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:source_parser/legado/js/legado_js_host.dart';
-import 'package:source_parser/legado/legado_source_engine.dart';
-import 'package:source_parser/legado/model/book_source.dart';
 import 'package:source_parser/legado/js/quickjs_js_runtime.dart';
 
 import 'quickjs_test_helper.dart';
@@ -264,60 +262,4 @@ void main() {
     expect(result, [255, 0, 0, 255, 0, 0, true, true]);
   });
 
-  test('引擎 ruleContent.imageDecode 使用字节数组与 src 解码正文图片', () async {
-    final sourceImage = img.Image(width: 2, height: 4, numChannels: 4);
-    for (var x = 0; x < 2; x++) {
-      sourceImage.setPixelRgba(x, 0, 255, 0, 0, 255);
-      sourceImage.setPixelRgba(x, 1, 0, 255, 0, 255);
-      sourceImage.setPixelRgba(x, 2, 0, 0, 255, 255);
-      sourceImage.setPixelRgba(x, 3, 255, 255, 0, 255);
-    }
-    final png = img.encodePng(sourceImage).toList();
-    final script = r'''
-(function(){
-  var U = String(src || '');
-  if (U.indexOf('/media/photos/') < 0) return result;
-  var BF = Packages.android.graphics.BitmapFactory;
-  var bmp = BF.decodeByteArray(result, 0, result.length);
-  if (bmp == null) return result;
-  var w = bmp.getWidth(), h = bmp.getHeight();
-  var dst = Packages.android.graphics.Bitmap.createBitmap(
-    w, h, Packages.android.graphics.Bitmap.Config.ARGB_8888);
-  var cv = new Packages.android.graphics.Canvas(dst);
-  var pt = new Packages.android.graphics.Paint();
-  var n = 2, over = h % n, move = Math.floor(h / n);
-  for (var ii = 0; ii < n; ii++) {
-    var m2 = move, ys = h - move * (ii + 1) - over, yd = move * ii;
-    if (ii === 0) { m2 += over; } else { yd += over; }
-    cv.drawBitmap(
-      bmp,
-      new Packages.android.graphics.Rect(0, ys, w, ys + m2),
-      new Packages.android.graphics.Rect(0, yd, w, yd + m2),
-      pt);
-  }
-  var bos = new Packages.java.io.ByteArrayOutputStream();
-  dst.compress(Packages.android.graphics.Bitmap.CompressFormat.PNG, 100, bos);
-  return bos.toByteArray();
-})()
-''';
-    final source = LegadoBookSource(
-      bookSourceUrl: 'https://manga.example',
-      ruleContent: LegadoContentRule({'imageDecode': script}),
-    );
-    expect(source.ruleContent.imageDecode, script);
-    final engine = LegadoSourceEngine.instance;
-    final runtime = createRuntime();
-    final decodedBytes = await engine.decodeContentImage(
-      source,
-      'https://manga.example/media/photos/220980/1.png',
-      png,
-      jsRuntime: runtime,
-    );
-    final decoded = img.decodeImage(decodedBytes);
-    expect(decoded, isNotNull);
-    expect(rgbaAt(decoded!, 0, 0), [0, 0, 255, 255]);
-    expect(rgbaAt(decoded, 0, 1), [255, 255, 0, 255]);
-    expect(rgbaAt(decoded, 0, 2), [255, 0, 0, 255]);
-    expect(rgbaAt(decoded, 0, 3), [0, 255, 0, 255]);
-  });
 }
