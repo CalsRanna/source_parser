@@ -33,7 +33,7 @@ class _HomePageState extends State<HomePage> {
       (_) => NavigationBar(
         destinations: destinations,
         height: 64,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: viewModel.index.value,
         onDestinationSelected: viewModel.selectDestination,
       ),

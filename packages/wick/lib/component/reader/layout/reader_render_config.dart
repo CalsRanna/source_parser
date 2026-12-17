@@ -6,11 +6,9 @@ class ReaderRenderConfig {
   final Theme theme;
   final ReaderLayoutConfig layout;
 
-  ReaderRenderConfig({
-    Theme? theme,
-    ReaderLayoutConfig? layout,
-  })  : theme = theme ?? Theme(),
-        layout = layout ?? const ReaderLayoutConfig();
+  ReaderRenderConfig({Theme? theme, ReaderLayoutConfig? layout})
+    : theme = theme ?? Theme(),
+      layout = layout ?? const ReaderLayoutConfig();
 
   Locale? get locale => layout.locale;
   TextDirection get textDirection => layout.textDirection;

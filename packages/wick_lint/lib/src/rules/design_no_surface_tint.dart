@@ -16,10 +16,10 @@ class DesignNoSurfaceTintRule extends AnalysisRule {
   );
 
   DesignNoSurfaceTintRule()
-      : super(
-          name: 'design_no_surface_tint',
-          description: 'Disallow surfaceTint in UI code.',
-        );
+    : super(
+        name: 'design_no_surface_tint',
+        description: 'Disallow surfaceTint in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;

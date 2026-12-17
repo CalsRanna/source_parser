@@ -8,6 +8,7 @@ import 'package:wick/page/cloud_reader/cloud_reader_search_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/service/cloud_reader_api_client.dart';
 import 'package:wick/util/dialog_util.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderSearchPage extends StatefulWidget {
@@ -26,6 +27,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         title: TextField(
           controller: searchController,
           decoration: const InputDecoration(
@@ -37,6 +39,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
         ),
         actions: [
           IconButton(
+            tooltip: '搜索',
             icon: const Icon(HugeIcons.strokeRoundedSearch01),
             onPressed: () => viewModel.search(searchController.text),
           ),
@@ -44,11 +47,10 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
       ),
       body: Watch((context) {
         if (viewModel.isSearching.value && viewModel.results.value.isEmpty) {
-          // ignore: wick_lint/design_no_raw_progress_indicator
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: LoadingIndicator());
         }
         if (viewModel.results.value.isEmpty) {
-          return const Center(child: Text('输入关键词搜索书籍'));
+          return const M3EEmptyState(title: '输入关键词搜索书籍');
         }
         return ListView.builder(
           controller: scrollController,
@@ -57,8 +59,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
               return viewModel.isSearching.value
                   ? const Padding(
                       padding: EdgeInsets.all(16),
-                      // ignore: wick_lint/design_no_raw_progress_indicator
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: LoadingIndicator()),
                     )
                   : const SizedBox();
             }
@@ -123,6 +124,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: IconButton(
+        tooltip: '加入书架',
         icon: const Icon(HugeIcons.strokeRoundedAdd01),
         onPressed: () async {
           var success = await viewModel.addToShelf(book);

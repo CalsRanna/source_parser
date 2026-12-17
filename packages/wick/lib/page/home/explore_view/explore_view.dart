@@ -17,7 +17,7 @@ import 'package:wick/schema/source.dart';
 import 'package:wick/view_model/app_setting_view_model.dart';
 import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick/widget/book_cover.dart';
-import 'package:wick/widget/loading.dart';
+import 'package:wick/design/design.dart';
 
 class ExploreView extends StatefulWidget {
   const ExploreView({super.key});
@@ -108,8 +108,7 @@ class _BannerTile extends StatelessWidget {
       child: image,
     );
     const edgeInsets = EdgeInsets.symmetric(horizontal: 16);
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
+    return M3EInkWell(
       onTap: () => handleTap(context),
       child: Padding(padding: edgeInsets, child: clip),
     );
@@ -138,6 +137,7 @@ class _ExploreViewState extends State<ExploreView>
   Widget build(BuildContext context) {
     super.build(context);
     var appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [SearchButton(), _SourceSelector()],
       centerTitle: true,
       title: Text('发现'),
@@ -153,10 +153,7 @@ class _ExploreViewState extends State<ExploreView>
       }
       return _buildData(results);
     });
-    return Scaffold(
-      appBar: appBar,
-      body: body,
-    );
+    return Scaffold(appBar: appBar, body: body);
   }
 
   Future<void> handleRefresh() async {
@@ -171,7 +168,7 @@ class _ExploreViewState extends State<ExploreView>
   }
 
   Widget _buildData(List<ExploreResult> results) {
-    if (results.isEmpty) return const Center(child: Text('空空如也'));
+    if (results.isEmpty) return const M3EEmptyState(title: '空空如也');
     final listView = ListView.separated(
       itemBuilder: (context, index) => _itemBuilder(results[index]),
       itemCount: results.length,
@@ -197,17 +194,17 @@ class _ExploreViewState extends State<ExploreView>
     return switch (layout) {
       'banner' => _Banner(key: ValueKey(title), books: books),
       'card' => _List(
-          key: ValueKey(title),
-          books: books,
-          title: title,
-          categoryKey: categoryKey,
-        ),
+        key: ValueKey(title),
+        books: books,
+        title: title,
+        categoryKey: categoryKey,
+      ),
       'grid' => _Grid(
-          key: ValueKey(title),
-          books: books,
-          title: title,
-          categoryKey: categoryKey,
-        ),
+        key: ValueKey(title),
+        books: books,
+        title: title,
+        categoryKey: categoryKey,
+      ),
       _ => const SizedBox(),
     };
   }
@@ -229,7 +226,6 @@ class _Grid extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final surface = colorScheme.surface;
-    final shadow = colorScheme.shadow;
     final textTheme = theme.textTheme;
     final titleLarge = textTheme.titleLarge;
     final itemCount = min(books.length, 4);
@@ -250,7 +246,6 @@ class _Grid extends StatelessWidget {
     const buttonStyle = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size.zero),
       padding: WidgetStatePropertyAll(edgeInsets),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     final outlinedButton = OutlinedButton(
       style: buttonStyle,
@@ -260,7 +255,7 @@ class _Grid extends StatelessWidget {
     final titleChildren = [
       Text(title, style: titleStyle),
       const Spacer(),
-      outlinedButton
+      outlinedButton,
     ];
     final delegate = SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 4,
@@ -280,18 +275,11 @@ class _Grid extends StatelessWidget {
     final children = [
       Row(children: titleChildren),
       const SizedBox(height: 8),
-      SizedBox(height: heightPerBook + 1, child: gridView)
+      SizedBox(height: heightPerBook + 1, child: gridView),
     ];
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 16,
-      // ignore: wick_lint/design_no_alpha_color
-      color: shadow.withValues(alpha: 0.05),
-      offset: const Offset(8, 8),
-    );
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(8),
-      boxShadow: [boxShadow],
+      border: Border.all(color: colorScheme.outlineVariant),
       color: surface,
     );
     return Container(
@@ -327,7 +315,6 @@ class _GridTile extends StatelessWidget {
     final bodyMedium = textTheme.bodyMedium;
     final bodySmall = textTheme.bodySmall;
     final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
     final bookCover = BookCover(
       url: book.cover,
       height: heightPerBookCover,
@@ -354,8 +341,7 @@ class _GridTile extends StatelessWidget {
       _buildSubtitle() ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_lint/design_no_alpha_color
-      style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
+      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
       strutStyle: authorStrutStyle,
     );
     final children = [
@@ -369,12 +355,7 @@ class _GridTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => handleTap(context),
-      child: column,
-    );
+    return M3EInkWell(onTap: () => handleTap(context), child: column);
   }
 
   void handleTap(BuildContext context) {
@@ -422,7 +403,6 @@ class _List extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final surface = colorScheme.surface;
-    final shadow = colorScheme.shadow;
     final textTheme = theme.textTheme;
     final titleLarge = textTheme.titleLarge;
     final itemCount = min(books.length, 3);
@@ -438,7 +418,6 @@ class _List extends StatelessWidget {
     const buttonStyle = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size.zero),
       padding: WidgetStatePropertyAll(edgeInsets),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     final outlinedButton = OutlinedButton(
       style: buttonStyle,
@@ -448,23 +427,16 @@ class _List extends StatelessWidget {
     final rowChildren = [
       Text(title, style: titleStyle),
       const Spacer(),
-      outlinedButton
+      outlinedButton,
     ];
     final columnChildren = [
       Row(children: rowChildren),
       const SizedBox(height: 8),
       ...tiles,
     ];
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 16,
-      // ignore: wick_lint/design_no_alpha_color
-      color: shadow.withValues(alpha: 0.05),
-      offset: const Offset(8, 8),
-    );
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(8),
-      boxShadow: [boxShadow],
+      border: Border.all(color: colorScheme.outlineVariant),
       color: surface,
     );
     return Container(
@@ -507,13 +479,11 @@ class _ListTile extends StatelessWidget {
       book.introduction.replaceAll(RegExp(r'\s'), ''),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_lint/design_no_alpha_color
-      style: bodyMedium?.copyWith(color: onSurface.withValues(alpha: 0.75)),
+      style: bodyMedium?.copyWith(color: onSurface),
     );
     final subtitle = Text(
       _buildSubtitle() ?? '',
-      // ignore: wick_lint/design_no_alpha_color
-      style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
+      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
     );
     final columnChildren = [
       title,
@@ -535,12 +505,7 @@ class _ListTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: rowChildren,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => handleTap(context),
-      child: tile,
-    );
+    return M3EInkWell(onTap: () => handleTap(context), child: tile);
   }
 
   void handleTap(BuildContext context) {
@@ -585,8 +550,9 @@ class _SourceSelectorState extends State<_SourceSelector> {
     final settingViewModel = GetIt.instance.get<AppSettingViewModel>();
     return Watch((context) {
       final sourceEntities = settingViewModel.sources.value;
-      final sources =
-          sourceEntities.map((e) => Source.fromJson(e.toJson())).toList();
+      final sources = sourceEntities
+          .map((e) => Source.fromJson(e.toJson()))
+          .toList();
       final id = settingViewModel.setting.value?.exploreSource ?? 0;
       return MenuAnchor(
         alignmentOffset: Offset(-132, 12),
@@ -598,9 +564,9 @@ class _SourceSelectorState extends State<_SourceSelector> {
   }
 
   void handleSelect(Source source) async {
-    await GetIt.instance
-        .get<AppSettingViewModel>()
-        .updateExploreSource(source.id);
+    await GetIt.instance.get<AppSettingViewModel>().updateExploreSource(
+      source.id,
+    );
   }
 
   void handleTap(MenuController controller) {
@@ -610,6 +576,7 @@ class _SourceSelectorState extends State<_SourceSelector> {
 
   Widget _builder(MenuController controller) {
     return IconButton(
+      tooltip: '筛选',
       onPressed: () => handleTap(controller),
       icon: const Icon(HugeIcons.strokeRoundedFilter),
     );

@@ -17,6 +17,7 @@ class _BookFormPageState extends State<BookFormPage> {
   @override
   Widget build(BuildContext context) {
     var button = IconButton(
+      tooltip: '保存',
       onPressed: handlePressed,
       icon: const Icon(HugeIcons.strokeRoundedTick02),
     );
@@ -32,7 +33,11 @@ class _BookFormPageState extends State<BookFormPage> {
     );
     const edgeInsets = EdgeInsets.symmetric(horizontal: 16);
     return Scaffold(
-      appBar: AppBar(actions: [button], title: Text('书籍地址')),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        actions: [button],
+        title: Text('书籍地址'),
+      ),
       body: SingleChildScrollView(padding: edgeInsets, child: textField),
     );
   }

@@ -6,6 +6,7 @@ import 'package:signals/signals_flutter.dart';
 import 'package:wick/model/cloud_search_book_entity.dart';
 import 'package:wick/page/cloud_reader/cloud_reader_source_view_model.dart';
 import 'package:wick/util/dialog_util.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderSourcePage extends StatefulWidget {
@@ -29,6 +30,7 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         title: const Text('换源'),
         actions: [
           Watch((context) {
@@ -39,8 +41,7 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  // ignore: wick_lint/design_no_raw_progress_indicator
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: LoadingIndicator(strokeWidth: 2),
                 ),
               );
             }
@@ -50,13 +51,13 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  // ignore: wick_lint/design_no_raw_progress_indicator
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: LoadingIndicator(strokeWidth: 2),
                 ),
               );
             }
             if (!viewModel.hasMore.value) return const SizedBox.shrink();
             return IconButton(
+              tooltip: '加载更多',
               icon: const Icon(HugeIcons.strokeRoundedArrowDown01),
               onPressed: () => viewModel.loadMore(widget.bookUrl),
             );
@@ -65,11 +66,10 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
       ),
       body: Watch((context) {
         if (viewModel.isSearching.value && viewModel.sources.value.isEmpty) {
-          // ignore: wick_lint/design_no_raw_progress_indicator
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: LoadingIndicator());
         }
         if (viewModel.sources.value.isEmpty) {
-          return const Center(child: Text('没有找到可用的书源'));
+          return const M3EEmptyState(title: '没有找到可用的书源');
         }
         return ListView.builder(
           itemBuilder: (context, index) => _buildSourceTile(context, index),
@@ -94,13 +94,21 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
         source.originName,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: isActive ? TextStyle(color: activeColor) : null,
+        style: isActive
+            ? Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: activeColor)
+            : null,
       ),
       subtitle: Text(
         source.latestChapterTitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: isActive ? TextStyle(color: activeColor) : null,
+        style: isActive
+            ? Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: activeColor)
+            : null,
       ),
       trailing: isActive
           ? Icon(HugeIcons.strokeRoundedTick02, color: activeColor)

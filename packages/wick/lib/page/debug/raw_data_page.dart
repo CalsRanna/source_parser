@@ -8,7 +8,7 @@ class RawDataPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appBar = AppBar(title: const Text('网页数据'));
+    final appBar = AppBar(scrolledUnderElevation: 0, title: const Text('网页数据'));
     final paragraphs = data.split('\n');
     final scrollView = ListView.builder(
       itemBuilder: (_, index) => Text(paragraphs[index]),

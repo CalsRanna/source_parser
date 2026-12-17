@@ -2,7 +2,8 @@ import 'package:wick/database/service.dart';
 
 class Migration202508060112 {
   static final replacementTable = 'replacements';
-  static final createReplacementTableSql = '''
+  static final createReplacementTableSql =
+      '''
 CREATE TABLE $replacementTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source TEXT NOT NULL DEFAULT '',
@@ -20,7 +21,7 @@ CREATE TABLE $replacementTable (
     if (count > 0) return;
     await laconic.statement(createReplacementTableSql);
     await laconic.table('migrations').insert([
-      {'name': 'migration_202508060112'}
+      {'name': 'migration_202508060112'},
     ]);
   }
 }

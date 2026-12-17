@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wick/design/design.dart';
 
 class InformationArchiveView extends StatelessWidget {
   final bool isArchive;
@@ -13,19 +14,14 @@ class InformationArchiveView extends StatelessWidget {
   Widget build(BuildContext context) {
     var theme = Theme.of(context);
     var colorScheme = theme.colorScheme;
-    // ignore: wick_lint/design_no_surface_tint
-    var surfaceTint = colorScheme.surfaceTint;
-    // ignore: wick_lint/design_no_raw_text_style
-    const boldTextStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
-    var switchWidget = Switch(
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      value: isArchive,
-      onChanged: (value) {},
+    final boldTextStyle = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w600,
     );
+    var switchWidget = Switch(value: isArchive, onChanged: (value) {});
     var children = [
-      const Text('归档', style: boldTextStyle),
+      Text('归档', style: boldTextStyle),
       const Spacer(),
-      switchWidget
+      switchWidget,
     ];
     var column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,14 +32,12 @@ class InformationArchiveView extends StatelessWidget {
       child: column,
     );
     var card = Card(
-      // ignore: wick_lint/design_no_alpha_color
-      color: surfaceTint.withValues(alpha: 0.05),
+      color: colorScheme.surfaceContainerLow,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(),
       child: padding,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(onTap: onTap, child: card);
+    return M3EInkWell(onTap: onTap, child: card);
   }
 }

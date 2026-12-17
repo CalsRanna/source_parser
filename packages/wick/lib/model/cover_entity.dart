@@ -12,11 +12,7 @@ class CoverEntity {
       ..bookId = json['book_id'] ?? 0;
   }
 
-  CoverEntity copyWith({
-    int? id,
-    String? url,
-    int? bookId,
-  }) {
+  CoverEntity copyWith({int? id, String? url, int? bookId}) {
     return CoverEntity()
       ..id = id ?? this.id
       ..url = url ?? this.url
@@ -24,10 +20,6 @@ class CoverEntity {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'url': url,
-      'book_id': bookId,
-    };
+    return {'id': id, 'url': url, 'book_id': bookId};
   }
 }

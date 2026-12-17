@@ -7,11 +7,7 @@ class CacheProgress {
 
   double get progress => amount == 0 ? 0 : (succeed + failed) / amount;
 
-  CacheProgress copyWith({
-    int? amount,
-    int? succeed,
-    int? failed,
-  }) {
+  CacheProgress copyWith({int? amount, int? succeed, int? failed}) {
     return CacheProgress(
       amount: amount ?? this.amount,
       succeed: succeed ?? this.succeed,

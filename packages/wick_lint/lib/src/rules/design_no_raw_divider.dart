@@ -16,10 +16,10 @@ class DesignNoRawDividerRule extends AnalysisRule {
   );
 
   DesignNoRawDividerRule()
-      : super(
-          name: 'design_no_raw_divider',
-          description: 'Disallow raw Divider in UI code.',
-        );
+    : super(
+        name: 'design_no_raw_divider',
+        description: 'Disallow raw Divider in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;

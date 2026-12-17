@@ -54,7 +54,11 @@ class BookshelfViewModel {
       onDestroyed: () => _destroyBook(book),
       onDetail: () => _navigateInformationPage(context, book),
     );
-    showModalBottomSheet(builder: (_) => bottomSheet, context: context);
+    showModalBottomSheet(
+      showDragHandle: true,
+      builder: (_) => bottomSheet,
+      context: context,
+    );
   }
 
   Future<void> refreshSignals(BuildContext context) async {

@@ -143,9 +143,7 @@ class CloudExploreSource {
             var title = trimmed.substring(0, idx).trim();
             var url = trimmed.substring(idx + catSep.length).trim();
             if (title.isNotEmpty && url.isNotEmpty) {
-              categories.add(
-                CloudExploreCategory(title: title, url: url),
-              );
+              categories.add(CloudExploreCategory(title: title, url: url));
             }
             break;
           }

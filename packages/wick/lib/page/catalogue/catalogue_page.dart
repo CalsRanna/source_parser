@@ -31,6 +31,7 @@ class _CataloguePageState extends State<CataloguePage> {
       ),
     );
     final appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [iconButton],
       title: const Text(StringConfig.catalogue),
     );

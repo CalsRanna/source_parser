@@ -18,30 +18,31 @@ class _DatabasePageState extends State<DatabasePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Watch(
-      (_) {
-        var body = switch (viewModel.level.value) {
-          1 => _buildDatabaseView(),
-          2 => _buildTableView(),
-          3 => _buildRowView(),
-          4 => _buildColumnView(),
-          _ => const SizedBox(),
-        };
-        Widget? floatingActionButton;
-        if (viewModel.level.value > 1) {
-          floatingActionButton = FloatingActionButton.extended(
-            label: Text('BACK'),
-            onPressed: viewModel.back,
-            icon: Icon(HugeIcons.strokeRoundedArrowUp03),
-          );
-        }
-        return Scaffold(
-          appBar: AppBar(title: Text('Laconic Database Previewer')),
-          body: body,
-          floatingActionButton: floatingActionButton,
+    return Watch((_) {
+      var body = switch (viewModel.level.value) {
+        1 => _buildDatabaseView(),
+        2 => _buildTableView(),
+        3 => _buildRowView(),
+        4 => _buildColumnView(),
+        _ => const SizedBox(),
+      };
+      Widget? floatingActionButton;
+      if (viewModel.level.value > 1) {
+        floatingActionButton = FloatingActionButton.extended(
+          label: Text('BACK'),
+          onPressed: viewModel.back,
+          icon: Icon(HugeIcons.strokeRoundedArrowUp03),
         );
-      },
-    );
+      }
+      return Scaffold(
+        appBar: AppBar(
+          scrolledUnderElevation: 0,
+          title: Text('Laconic Database Previewer'),
+        ),
+        body: body,
+        floatingActionButton: floatingActionButton,
+      );
+    });
   }
 
   @override

@@ -9,17 +9,15 @@ class ChapterPaginator {
   late final ReaderPageTextBuilder _textBuilder;
   late final TextPainter _painter;
 
-  ChapterPaginator({
-    required this.size,
-    required this.renderConfig,
-  })  : _textBuilder = ReaderPageTextBuilder(renderConfig: renderConfig),
-        _painter = TextPainter(
-          locale: renderConfig.locale,
-          textDirection: renderConfig.textDirection,
-          textHeightBehavior: renderConfig.textHeightBehavior,
-          textScaler: renderConfig.textScaler,
-          textWidthBasis: renderConfig.textWidthBasis,
-        );
+  ChapterPaginator({required this.size, required this.renderConfig})
+    : _textBuilder = ReaderPageTextBuilder(renderConfig: renderConfig),
+      _painter = TextPainter(
+        locale: renderConfig.locale,
+        textDirection: renderConfig.textDirection,
+        textHeightBehavior: renderConfig.textHeightBehavior,
+        textScaler: renderConfig.textScaler,
+        textWidthBasis: renderConfig.textWidthBasis,
+      );
 
   ChapterLayoutResult paginate(String content) {
     if (content.isEmpty) return ChapterLayoutResult.empty();
@@ -75,11 +73,7 @@ class ChapterPaginator {
       }
 
       pages.add(
-        ReaderPageRange(
-          start: start,
-          end: end,
-          isFirstPage: isFirstPage,
-        ),
+        ReaderPageRange(start: start, end: end, isFirstPage: isFirstPage),
       );
       previousPageLength = end - start;
       start = end;
@@ -152,8 +146,10 @@ class ChapterPaginator {
       var step = _nextStep(estimatedLength);
       var overflowEnd = content.length;
       while (bestEnd < content.length) {
-        final candidateEnd =
-            (bestEnd + step).clamp(bestEnd + 1, content.length);
+        final candidateEnd = (bestEnd + step).clamp(
+          bestEnd + 1,
+          content.length,
+        );
         final candidateMeasurement = measureTo(candidateEnd);
         if (candidateMeasurement.height <= size.height) {
           bestEnd = candidateEnd;
@@ -207,10 +203,7 @@ class ChapterPaginator {
     return (end: bestEnd, measurement: bestMeasurement);
   }
 
-  _PageMeasurement _measurePage(
-    String text, {
-    required bool isFirstPage,
-  }) {
+  _PageMeasurement _measurePage(String text, {required bool isFirstPage}) {
     _painter.text = _textBuilder.buildTextSpan(text, isFirstPage: isFirstPage);
     _painter.layout(maxWidth: size.width);
     final lines = _painter.computeLineMetrics();
@@ -238,7 +231,7 @@ class _PageMeasurement {
   });
 
   const _PageMeasurement.empty()
-      : height = 0,
-        lineCount = 0,
-        lastLineHeight = 0;
+    : height = 0,
+      lineCount = 0,
+      lastLineHeight = 0;
 }

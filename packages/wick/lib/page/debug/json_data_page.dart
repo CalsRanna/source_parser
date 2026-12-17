@@ -27,7 +27,10 @@ class JsonDataPage extends StatelessWidget {
   }
 
   Widget _buildList(BuildContext context, List<dynamic> list) {
-    final appBar = AppBar(title: Text(title ?? '解析数据'));
+    final appBar = AppBar(
+      scrolledUnderElevation: 0,
+      title: Text(title ?? '解析数据'),
+    );
     final listView = ListView.builder(
       itemBuilder: (context, i) => _listBuilder(context, list[i], i),
       itemCount: list.length,
@@ -36,7 +39,10 @@ class JsonDataPage extends StatelessWidget {
   }
 
   Widget _buildMap(BuildContext context, dynamic map) {
-    final appBar = AppBar(title: Text(title ?? '解析数据'));
+    final appBar = AppBar(
+      scrolledUnderElevation: 0,
+      title: Text(title ?? '解析数据'),
+    );
     final entries = map.entries.toList();
     final listView = ListView.builder(
       itemBuilder: (context, i) => _mapBuilder(context, entries[i]),
@@ -46,7 +52,10 @@ class JsonDataPage extends StatelessWidget {
   }
 
   Scaffold _buildText() {
-    final appBar = AppBar(title: Text(title ?? '解析数据'));
+    final appBar = AppBar(
+      scrolledUnderElevation: 0,
+      title: Text(title ?? '解析数据'),
+    );
     final scrollView = SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: 16),
       child: Text(data),

@@ -73,7 +73,6 @@ class _ButtonPositionBottomSheet extends StatelessWidget {
     return FilterChip(
       showCheckmark: false,
       label: Text(_getButtonLabel(position)),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       avatar: Icon(_getButtonIcon(position)),
       onSelected: (_) => selectButtonPosition(context, position),
     );
@@ -87,7 +86,11 @@ class _LayoutSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(onPressed: onTap, icon: Icon(_getIconData()));
+    return IconButton(
+      tooltip: '选择',
+      onPressed: onTap,
+      icon: Icon(_getIconData()),
+    );
   }
 
   IconData _getIconData() {
@@ -120,6 +123,7 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
       final layout = viewModel.layout.value;
       return Scaffold(
         appBar: AppBar(
+          scrolledUnderElevation: 0,
           actions: _buildTopSlots(context, layout),
           title: const Text('布局'),
         ),
@@ -129,11 +133,13 @@ class _ReaderLayoutPageState extends State<ReaderLayoutPage> {
           height: double.infinity,
           width: double.infinity,
         ),
-        bottomNavigationBar: BottomAppBar(
-          child: Row(children: _buildBottomSlots(context, layout)),
+        bottomNavigationBar: Material(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: SafeArea(
+            child: Row(children: _buildBottomSlots(context, layout)),
+          ),
         ),
         floatingActionButton: _buildFloatingSlot(context, layout),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
       );
     });
   }

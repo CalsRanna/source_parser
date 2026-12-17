@@ -30,12 +30,13 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
   @override
   Widget build(BuildContext context) {
     var button = IconButton(
+      tooltip: '新增',
       onPressed: () => viewModel.navigateAvailableSourceFormPage(context),
       icon: Icon(HugeIcons.strokeRoundedAdd01),
     );
     const text = Text(StringConfig.availableSource);
     return Scaffold(
-      appBar: AppBar(actions: [button], title: text),
+      appBar: AppBar(scrolledUnderElevation: 0, actions: [button], title: text),
       body: Watch(_buildBody),
     );
   }
@@ -75,7 +76,9 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
     final active = viewModel.checkIsActive(index);
     return Text(
       latestChapter,
-      style: TextStyle(color: active ? primary : null),
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: active ? primary : null),
     );
   }
 
@@ -86,7 +89,12 @@ class _AvailableSourcePageState extends State<AvailableSourcePage> {
     var name = viewModel.availableSources.value[index].name;
     if (name.isEmpty) name = '未知书源';
     final active = viewModel.checkIsActive(index);
-    return Text(name, style: TextStyle(color: active ? primary : null));
+    return Text(
+      name,
+      style: Theme.of(
+        context,
+      ).textTheme.bodyLarge?.copyWith(color: active ? primary : null),
+    );
   }
 
   Widget _itemBuilder(int index) {

@@ -3,10 +3,7 @@ import 'dart:isolate';
 import 'package:wick/database/service.dart';
 import 'package:wick/model/cloud_book_entity.dart';
 
-Future<void> _deleteBooksInIsolate(
-  String dbPath,
-  List<String> bookUrls,
-) async {
+Future<void> _deleteBooksInIsolate(String dbPath, List<String> bookUrls) async {
   var laconic = openLaconic(dbPath);
   await laconic.transaction(() async {
     for (var bookUrl in bookUrls) {
@@ -23,8 +20,10 @@ Future<void> _upsertBooksInIsolate(
   await laconic.transaction(() async {
     for (var book in books) {
       var bookUrl = book['book_url'] as String;
-      var count =
-          await laconic.table('cloud_books').where('book_url', bookUrl).count();
+      var count = await laconic
+          .table('cloud_books')
+          .where('book_url', bookUrl)
+          .count();
       if (count > 0) {
         await laconic
             .table('cloud_books')
@@ -51,8 +50,10 @@ class CloudBookService {
 
   Future<CloudBookEntity?> getBook(String bookUrl) async {
     var laconic = DatabaseService.instance.laconic;
-    var rows =
-        await laconic.table('cloud_books').where('book_url', bookUrl).get();
+    var rows = await laconic
+        .table('cloud_books')
+        .where('book_url', bookUrl)
+        .get();
     if (rows.isEmpty) return null;
     return CloudBookEntity.fromDb(rows.first.toMap());
   }

@@ -18,8 +18,10 @@ class ReplacementService {
 
   Future<List<ReplacementEntity>> getReplacementsByBookId(int bookId) async {
     var laconic = DatabaseService.instance.laconic;
-    var replacements =
-        await laconic.table(_table).where('book_id', bookId).get();
+    var replacements = await laconic
+        .table(_table)
+        .where('book_id', bookId)
+        .get();
     return replacements
         .map((replacement) => ReplacementEntity.fromJson(replacement.toMap()))
         .toList();

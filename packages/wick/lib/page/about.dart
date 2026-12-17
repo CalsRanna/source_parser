@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class AboutPage extends StatefulWidget {
@@ -25,19 +26,17 @@ class _AboutPageState extends State<AboutPage> {
     final textTheme = theme.textTheme;
     final labelSmall = textTheme.labelSmall;
     final action = IconButton(
+      tooltip: '帮助',
       icon: const Icon(HugeIcons.strokeRoundedHelpCircle),
       onPressed: navigateGithub,
     );
     final style = labelSmall?.copyWith(
-      // ignore: wick_lint/design_no_alpha_color
-      color: labelSmall.color?.withValues(alpha: 0.5),
+      color: Theme.of(context).colorScheme.outline,
     );
     final children = [
       // Image.asset('asset/image/logo.jpg', height: 160, width: 160),
       const Spacer(),
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      M3EInkWell(
         onLongPress: () {
           HapticFeedback.heavyImpact();
           context.router.maybePop(true);
@@ -55,7 +54,7 @@ class _AboutPageState extends State<AboutPage> {
       children: children,
     );
     return Scaffold(
-      appBar: AppBar(actions: [action]),
+      appBar: AppBar(scrolledUnderElevation: 0, actions: [action]),
       body: SafeArea(child: column),
     );
   }

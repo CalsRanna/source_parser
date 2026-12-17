@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/router/router.dart';
 
 class SourceParser extends StatefulWidget {

@@ -14,6 +14,7 @@ import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/theme.dart' as schema;
 import 'package:wick/util/splitter.dart';
 import 'package:wick/util/string_extension.dart';
+import 'package:wick/design/design.dart';
 
 class LoremIpsum {
   static const int startCode = 0x4E00; // 中文汉字的起始码位
@@ -185,11 +186,10 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
         ),
       ),
     );
-    var children = [
-      readerView,
-      _buildOverlay(),
-    ];
-    return PopScope(child: Scaffold(body: Stack(children: children)));
+    var children = [readerView, _buildOverlay()];
+    return PopScope(
+      child: Scaffold(body: Stack(children: children)),
+    );
   }
 
   @override
@@ -568,20 +568,26 @@ class _ReaderThemeEditorPageState extends State<ReaderThemeEditorPage> {
 
   Future<void> _initContentText() async {
     var mediaQueryData = MediaQuery.of(context);
-    var contentPaddingHorizontal = viewModel.theme.value.contentPaddingLeft +
+    var contentPaddingHorizontal =
+        viewModel.theme.value.contentPaddingLeft +
         viewModel.theme.value.contentPaddingRight;
     var width = mediaQueryData.size.width - contentPaddingHorizontal;
-    var contentPaddingVertical = viewModel.theme.value.contentPaddingTop +
+    var contentPaddingVertical =
+        viewModel.theme.value.contentPaddingTop +
         viewModel.theme.value.contentPaddingBottom;
     var height = mediaQueryData.size.height - contentPaddingVertical;
-    var headerPaddingVertical = viewModel.theme.value.headerPaddingTop +
+    var headerPaddingVertical =
+        viewModel.theme.value.headerPaddingTop +
         viewModel.theme.value.headerPaddingBottom;
-    height -= (headerPaddingVertical +
+    height -=
+        (headerPaddingVertical +
         viewModel.theme.value.headerHeight *
             viewModel.theme.value.headerFontSize);
-    var footerPaddingVertical = viewModel.theme.value.footerPaddingTop +
+    var footerPaddingVertical =
+        viewModel.theme.value.footerPaddingTop +
         viewModel.theme.value.footerPaddingBottom;
-    height -= (footerPaddingVertical +
+    height -=
+        (footerPaddingVertical +
         viewModel.theme.value.footerHeight *
             viewModel.theme.value.footerFontSize);
     setState(() {
@@ -657,16 +663,11 @@ class _SliderTileState extends State<_SliderTile> {
       min: widget.min,
     );
     var text = sliderValue.toStringAsFixed(widget.fractionDigits);
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var trailing = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: showFieldDialog,
-      child: Text(text),
-    );
+    var trailing = M3EInkWell(onTap: showFieldDialog, child: Text(text));
     var children = [
       SizedBox(width: 64, child: leading),
       Expanded(child: slider),
-      SizedBox(width: 48, child: trailing)
+      SizedBox(width: 48, child: trailing),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

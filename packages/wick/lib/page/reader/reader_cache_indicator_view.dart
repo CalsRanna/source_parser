@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wick/design/design.dart';
 
 class ReaderCacheIndicatorView extends StatelessWidget {
   final double progress;
@@ -13,7 +14,7 @@ class ReaderCacheIndicatorView extends StatelessWidget {
     final innerDecoration = BoxDecoration(color: primary);
     final innerContainer = AnimatedContainer(
       decoration: innerDecoration,
-      duration: const Duration(milliseconds: 300),
+      duration: M3EMotion.standard,
       height: 160 * progress,
       width: 8,
     );

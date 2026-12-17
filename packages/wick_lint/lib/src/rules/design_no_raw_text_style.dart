@@ -11,15 +11,15 @@ import '../ui_path.dart';
 class DesignNoRawTextStyleRule extends AnalysisRule {
   static const LintCode code = LintCode(
     'design_no_raw_text_style',
-    '禁止在业务 UI 写死 TextStyle(fontSize: ...)，请使用 Theme.of(context).textTheme 或 context.m3eText。',
+    '禁止在业务 UI 写死 TextStyle，请使用 Theme.of(context).textTheme 或 context.m3eText。',
     severity: DiagnosticSeverity.WARNING,
   );
 
   DesignNoRawTextStyleRule()
-      : super(
-          name: 'design_no_raw_text_style',
-          description: 'Disallow hard-coded TextStyle(fontSize: ...) in UI code.',
-        );
+    : super(
+        name: 'design_no_raw_text_style',
+        description: 'Disallow hard-coded TextStyle(fontSize: ...) in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;
@@ -29,7 +29,9 @@ class DesignNoRawTextStyleRule extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
-    registry.addInstanceCreationExpression(this, _Visitor(this, context));
+    final visitor = _Visitor(this, context);
+    registry.addInstanceCreationExpression(this, visitor);
+    registry.addMethodInvocation(this, visitor);
   }
 }
 
@@ -44,9 +46,39 @@ class _Visitor extends SimpleAstVisitor<void> {
     final path = context.currentUnit?.file.path ?? '';
     if (!isDesignManagedPath(path)) return;
     if (node.constructorName.type.name.lexeme != 'TextStyle') return;
-    final hasFontSize = node.argumentList.arguments.any(
-      (arg) => arg is NamedArgument && arg.name.lexeme == 'fontSize',
+    final hasVisualArg = node.argumentList.arguments.any(
+      (arg) => arg is NamedArgument && _visualArgs.contains(arg.name.lexeme),
     );
-    if (hasFontSize) rule.reportAtNode(node);
+    if (hasVisualArg) rule.reportAtNode(node);
   }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final path = context.currentUnit?.file.path ?? '';
+    if (!isDesignManagedPath(path)) return;
+    if (node.methodName.name != 'copyWith') return;
+    final hasVisualArg = node.argumentList.arguments.any(
+      (arg) => arg is NamedArgument && _copyWithArgs.contains(arg.name.lexeme),
+    );
+    if (hasVisualArg) rule.reportAtNode(node);
+  }
+
+  static const _visualArgs = {
+    'fontSize',
+    'height',
+    'fontFamily',
+    'fontFamilyFallback',
+    'fontWeight',
+    'fontStyle',
+    'color',
+    'letterSpacing',
+    'wordSpacing',
+    'decoration',
+    'backgroundColor',
+    'shadows',
+  };
+
+  // 允许基于 textTheme 做 copyWith(color/fontWeight 等) 强调调整，
+  // 仅拦截手写 fontSize 这类脱离排版标尺的写法。
+  static const _copyWithArgs = {'fontSize'};
 }

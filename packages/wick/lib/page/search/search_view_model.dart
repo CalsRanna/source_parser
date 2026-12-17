@@ -14,6 +14,7 @@ import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/logger.dart';
 import 'package:wick/util/semaphore.dart';
 import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick/design/design.dart';
 
 class SearchViewModel {
   final controller = TextEditingController();
@@ -32,7 +33,9 @@ class SearchViewModel {
   Future<void> initSignals() async {}
 
   void navigateInformationPage(
-      BuildContext context, SearchResultEntity result) {
+    BuildContext context,
+    SearchResultEntity result,
+  ) {
     removeCurrentMaterialBanner(context);
     var information = InformationEntity(
       book: result.book,
@@ -63,13 +66,17 @@ class SearchViewModel {
       cacheDuration,
       timeout,
     );
-    stream.listen(_listenStream, onDone: () {
-      isSearching.value = false;
-      if (!context.mounted) return;
-      _dismissMaterialBanner(context);
-    }, onError: (error) {
-      logger.e(error);
-    });
+    stream.listen(
+      _listenStream,
+      onDone: () {
+        isSearching.value = false;
+        if (!context.mounted) return;
+        _dismissMaterialBanner(context);
+      },
+      onError: (error) {
+        logger.e(error);
+      },
+    );
   }
 
   void _dismissMaterialBanner(BuildContext context) {
@@ -84,7 +91,8 @@ class SearchViewModel {
   }
 
   Future<SearchResultEntity?> _getFilteredResult(
-      SearchResultEntity result) async {
+    SearchResultEntity result,
+  ) async {
     // var entity = BookEntity.fromJson(result.toJson());
     var searchFilter = await SharedPreferenceUtil.getSearchFilter();
     if (!searchFilter) return result;
@@ -120,8 +128,7 @@ class SearchViewModel {
   void _openMaterialBanner(BuildContext context) {
     var messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentMaterialBanner();
-    // ignore: wick_lint/design_no_raw_progress_indicator
-    var indicator = CircularProgressIndicator(strokeWidth: 1);
+    var indicator = LoadingIndicator(strokeWidth: 1);
     var children = [
       SizedBox(height: 16, width: 16, child: indicator),
       const SizedBox(width: 8),
@@ -153,16 +160,15 @@ class SearchViewModel {
           credential,
         );
         for (final book in books) {
-          controller.add(SearchResultEntity(
-            book: LegadoEntityMapper.toBookEntity(
-              book,
-              sourceId: source.id,
+          controller.add(
+            SearchResultEntity(
+              book: LegadoEntityMapper.toBookEntity(book, sourceId: source.id),
+              availableSources: [
+                LegadoEntityMapper.toAvailableSource(book, source),
+              ],
+              covers: [LegadoEntityMapper.toCover(book)],
             ),
-            availableSources: [
-              LegadoEntityMapper.toAvailableSource(book, source),
-            ],
-            covers: [LegadoEntityMapper.toCover(book)],
-          ));
+          );
         }
       } catch (_) {
         // 单个书源失败时跳过。

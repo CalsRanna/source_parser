@@ -17,7 +17,7 @@ import 'package:wick/model/chapter_entity.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/reader/local_reader_delegate.dart';
 import 'package:wick/page/reader/reader_view_model.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/router/router.dart';
 import 'package:wick/util/cache_network.dart';
 import 'package:wick/util/chapter_cache.dart';

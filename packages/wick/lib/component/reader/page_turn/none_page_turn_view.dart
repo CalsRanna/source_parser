@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
+import 'package:wick/design/design.dart';
 
 class NonePageTurnView extends StatefulWidget {
   final PageTurnController controller;
@@ -27,9 +28,7 @@ class _NonePageTurnViewState extends State<NonePageTurnView> {
     if (!widget.gesturesEnabled) {
       return widget.pageBuilder(widget.controller.currentIndex);
     }
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onLongPress: widget.onLongPress,
       onTapUp: widget.onTapUp,
       child: widget.pageBuilder(widget.controller.currentIndex),

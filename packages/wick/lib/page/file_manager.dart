@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/view_model/file_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class FileManagerPage extends StatefulWidget {
@@ -34,7 +35,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
       title = directory!.split('/').last;
     }
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(title)),
       body: body,
       floatingActionButton: _buildFloatingActionButton(),
     );
@@ -82,7 +83,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
     HapticFeedback.heavyImpact();
     var actions = [
       TextButton(onPressed: handleCancel, child: Text('Cancel')),
-      TextButton(onPressed: () => handleConfirm(file), child: Text('Delete'))
+      TextButton(onPressed: () => handleConfirm(file), child: Text('Delete')),
     ];
     var title = 'Delete File';
     if (file is Directory) title = 'Delete Directory';
@@ -154,11 +155,12 @@ class _FileManagerPageState extends State<FileManagerPage> {
     if (file is Directory) {
       icon = HugeIcons.strokeRoundedFolder01;
     }
-    // ignore: wick_lint/design_no_alpha_color
-    var color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5);
-    var fileIcon = LayoutBuilder(builder: (_, constraints) {
-      return Icon(icon, color: color, size: constraints.maxWidth);
-    });
+    var color = Theme.of(context).colorScheme.onSurfaceVariant;
+    var fileIcon = LayoutBuilder(
+      builder: (_, constraints) {
+        return Icon(icon, color: color, size: constraints.maxWidth);
+      },
+    );
     var nameText = Text(
       file.path.split('/').last,
       maxLines: 1,
@@ -166,9 +168,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
     );
     var sizeText = Text(_formatSize(file.statSync().size));
     var children = [fileIcon, nameText, if (file is File) sizeText];
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onLongPress: () => openDialog(file),
       onTap: () => enterDirectory(file),
       child: Column(children: children),

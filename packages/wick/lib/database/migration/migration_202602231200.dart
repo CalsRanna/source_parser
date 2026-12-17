@@ -2,7 +2,8 @@ import 'package:wick/database/service.dart';
 
 class Migration202602231200 {
   static final cloudBooksTable = 'cloud_books';
-  static final createCloudBooksTableSql = '''
+  static final createCloudBooksTableSql =
+      '''
 CREATE TABLE $cloudBooksTable (
   book_url TEXT PRIMARY KEY,
   toc_url TEXT NOT NULL DEFAULT '',
@@ -34,7 +35,8 @@ CREATE TABLE $cloudBooksTable (
 ''';
 
   static final cloudChaptersTable = 'cloud_chapters';
-  static final createCloudChaptersTableSql = '''
+  static final createCloudChaptersTableSql =
+      '''
 CREATE TABLE $cloudChaptersTable (
   book_url TEXT NOT NULL DEFAULT '',
   chapter_index INTEGER NOT NULL DEFAULT 0,
@@ -57,7 +59,7 @@ CREATE TABLE $cloudChaptersTable (
     await laconic.statement(createCloudBooksTableSql);
     await laconic.statement(createCloudChaptersTableSql);
     await laconic.table('migrations').insert([
-      {'name': 'migration_202602231200'}
+      {'name': 'migration_202602231200'},
     ]);
   }
 }

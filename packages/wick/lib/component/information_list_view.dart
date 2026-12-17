@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 class InformationListView extends StatelessWidget {
   final String name;
@@ -90,15 +91,12 @@ class _InformationDescriptionState extends State<_InformationDescription> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    // ignore: wick_lint/design_no_surface_tint
-    final surfaceTint = colorScheme.surfaceTint;
     var padding = Padding(
       padding: const EdgeInsets.all(16.0),
       child: _buildStack(),
     );
     return Card(
-      // ignore: wick_lint/design_no_alpha_color
-      color: surfaceTint.withValues(alpha: 0.05),
+      color: colorScheme.surfaceContainerLow,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(),
@@ -125,9 +123,7 @@ class _InformationDescriptionState extends State<_InformationDescription> {
       maxLines: expanded ? null : 4,
       overflow: expanded ? null : TextOverflow.ellipsis,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onTap: handleTap,
       child: SizedBox(width: double.infinity, child: text),
     );
@@ -136,17 +132,14 @@ class _InformationDescriptionState extends State<_InformationDescription> {
   Widget _buildExpandIcon() {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    // ignore: wick_lint/design_no_surface_tint
-    final surfaceTint = colorScheme.surfaceTint;
     var shapeDecoration = ShapeDecoration(
-      // ignore: wick_lint/design_no_alpha_color
-      color: surfaceTint.withValues(alpha: 0.1),
+      color: colorScheme.secondaryContainer,
       shape: const StadiumBorder(),
     );
     var icon = Icon(
       HugeIcons.strokeRoundedArrowDown01,
-      color: surfaceTint,
-      size: 12,
+      color: colorScheme.onSecondaryContainer,
+      size: 14,
     );
     return Container(
       decoration: shapeDecoration,
@@ -202,9 +195,7 @@ class _InformationHeader extends StatelessWidget {
   Widget _buildColorFilter(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final primary = colorScheme.primary;
-    // ignore: wick_lint/design_no_alpha_color
-    return Container(color: primary.withValues(alpha: 0.25));
+    return Container(color: colorScheme.secondaryContainer);
   }
 
   Widget _buildImageFilter() {
@@ -220,25 +211,24 @@ class _InformationHeader extends StatelessWidget {
   }
 
   Widget _buildMetaData(BuildContext context) {
-    // ignore: wick_lint/design_no_raw_text_style
-    const nameTextStyle = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+    final theme = Theme.of(context);
+    final nameTextStyle = theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: M3EColorTokens.coverForeground,
+    );
     const icon = Icon(
       HugeIcons.strokeRoundedArrowRight01,
-      color: Colors.white,
+      color: M3EColorTokens.coverForeground,
       size: 14,
     );
-    // ignore: wick_lint/design_no_alpha_color
-    var spanTextStyle = TextStyle(color: Colors.white.withValues(alpha: 0.85));
+    final spanTextStyle = theme.textTheme.bodySmall?.copyWith(
+      color: M3EColorTokens.applyOpacity(M3EColorTokens.coverForeground, 0.85),
+    );
     var authorRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [Text(author), if (onAuthorTap != null) icon],
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var gestureDetector = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onAuthorTap,
-      child: authorRow,
-    );
+    var gestureDetector = M3EInkWell(onTap: onAuthorTap, child: authorRow);
     var columnChildren = [
       Text(name, style: nameTextStyle),
       gestureDetector,
@@ -249,11 +239,13 @@ class _InformationHeader extends StatelessWidget {
       children: columnChildren,
     );
     var defaultTextStyle = DefaultTextStyle.merge(
-      style: const TextStyle(color: Colors.white, height: 1.6),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: M3EColorTokens.coverForeground,
+        height: 1.6,
+      ),
       child: column,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var coverWidget = GestureDetector(
+    var coverWidget = M3EInkWell(
       onLongPress: onCoverLongPress,
       child: BookCover(height: 120, url: cover, width: 90),
     );

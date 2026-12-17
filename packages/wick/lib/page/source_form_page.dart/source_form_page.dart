@@ -26,6 +26,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
   @override
   Widget build(BuildContext context) {
     final appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [
         Watch((_) => _buildLoginButton()),
         _buildDebugButton(),
@@ -50,8 +51,9 @@ class _SourceFormPageState extends State<SourceFormPage> {
               maxLines: null,
               minLines: 12,
               onChanged: viewModel.updateRawSource,
-              // ignore: wick_lint/design_no_raw_text_style
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 errorText: viewModel.rawError.value.isEmpty
@@ -71,8 +73,9 @@ class _SourceFormPageState extends State<SourceFormPage> {
   void initState() {
     super.initState();
     viewModel.initSignals(widget.source);
-    _rawController =
-        TextEditingController(text: widget.source?.rawSource ?? '');
+    _rawController = TextEditingController(
+      text: widget.source?.rawSource ?? '',
+    );
   }
 
   @override
@@ -83,6 +86,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
 
   Widget _buildDebugButton() {
     return IconButton(
+      tooltip: '调试',
       onPressed: () => viewModel.navigateSourceFormDebugPage(context),
       icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
     );
@@ -97,7 +101,10 @@ class _SourceFormPageState extends State<SourceFormPage> {
       padding: const EdgeInsets.all(16.0),
       child: ElevatedButton(
         onPressed: () => viewModel.destroySource(context),
-        child: Text('删除', style: TextStyle(color: error)),
+        child: Text(
+          '删除',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: error),
+        ),
       ),
     );
   }
@@ -114,6 +121,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
     }
     if (!hasLogin) return const SizedBox.shrink();
     return IconButton(
+      tooltip: '登录',
       onPressed: () async {
         await Navigator.of(context).push(
           MaterialPageRoute<bool>(
@@ -127,6 +135,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
 
   Widget _buildStoreButton() {
     return IconButton(
+      tooltip: '保存',
       onPressed: () => viewModel.storeSource(),
       icon: const Icon(HugeIcons.strokeRoundedTick02),
     );

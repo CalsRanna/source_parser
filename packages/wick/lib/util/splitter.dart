@@ -19,16 +19,14 @@ class Splitter {
   ///
   /// [size] defines the available space for each page.
   /// [theme] provides the styling configuration for different text elements.
-  Splitter({
-    required this.size,
-    required this.renderConfig,
-  });
+  Splitter({required this.size, required this.renderConfig});
 
   ChapterLayoutResult paginate(String content) {
     try {
-      return ChapterPaginator(size: size, renderConfig: renderConfig).paginate(
-        content,
-      );
+      return ChapterPaginator(
+        size: size,
+        renderConfig: renderConfig,
+      ).paginate(content);
     } catch (error) {
       throw SplitterException('Failed to split content: ${error.toString()}');
     }

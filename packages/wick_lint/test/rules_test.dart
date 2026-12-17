@@ -44,13 +44,16 @@ class DesignImportBoundaryInPageTest extends _PageRuleTest {
     const code =
         "import 'package:material_new_shapes/material.dart';\nMaterial m = Material();\n";
     await assertDiagnostics(code, [
-      lint(0, code.indexOf(';') + 1, messageContainsAll: ['material_new_shapes']),
+      lint(
+        0,
+        code.indexOf(';') + 1,
+        messageContainsAll: ['material_new_shapes'],
+      ),
     ]);
   }
 
   void test_blocksDirectMotorImport() async {
-    const code =
-        "import 'package:motor/motor.dart';\nMotor m = Motor();\n";
+    const code = "import 'package:motor/motor.dart';\nMotor m = Motor();\n";
     await assertDiagnostics(code, [
       lint(0, code.indexOf(';') + 1, messageContainsAll: ['motor/motor.dart']),
     ]);
@@ -189,8 +192,11 @@ class LinearProgressIndicator { LinearProgressIndicator(); }
 LinearProgressIndicator build() => LinearProgressIndicator();
 ''';
     await assertDiagnostics(code, [
-      lint(code.lastIndexOf('LinearProgressIndicator();'), 25,
-          messageContainsAll: ['LinearProgressIndicator']),
+      lint(
+        code.lastIndexOf('LinearProgressIndicator();'),
+        25,
+        messageContainsAll: ['LinearProgressIndicator'],
+      ),
     ]);
   }
 }
@@ -212,11 +218,10 @@ const style = TextStyle(fontSize: 14);
     await assertDiagnostics(code, [lint(code.indexOf(expr), expr.length)]);
   }
 
-  void test_allowsTextStyleWithoutFontSize() async {
+  void test_allowsTextStyleWithoutVisualArgs() async {
     await assertNoDiagnostics('''
-class TextStyle { const TextStyle({FontWeight? fontWeight}); }
-class FontWeight { const FontWeight(); }
-const style = TextStyle(fontWeight: FontWeight());
+class TextStyle { const TextStyle({List<Object>? fontFeatures}); }
+const style = TextStyle(fontFeatures: []);
 ''');
   }
 }

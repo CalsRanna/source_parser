@@ -54,17 +54,15 @@ class SourceFormViewModel {
   }
 
   void toggleEnabled() {
-    source.value = SourceCodec.updateRawSource(
-      source.value,
-      {'enabled': !source.value.enabled},
-    );
+    source.value = SourceCodec.updateRawSource(source.value, {
+      'enabled': !source.value.enabled,
+    });
   }
 
   void toggleExploreEnabled() {
-    source.value = SourceCodec.updateRawSource(
-      source.value,
-      {'enabledExplore': !source.value.exploreEnabled},
-    );
+    source.value = SourceCodec.updateRawSource(source.value, {
+      'enabledExplore': !source.value.exploreEnabled,
+    });
   }
 
   Map<String, dynamic> _decode(String raw) {

@@ -28,7 +28,7 @@ import 'package:wick/page/setting/setting_view_model.dart';
 import 'package:wick/page/source_form_page.dart/source_form_debug_view_model.dart';
 import 'package:wick/page/source_form_page.dart/source_form_view_model.dart';
 import 'package:wick/page/source_page/source_view_model.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/view_model/app_setting_view_model.dart';
 import 'package:wick/view_model/app_sources_view_model.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
@@ -72,10 +72,11 @@ class DI {
     instance.registerFactory<CloudReaderSearchViewModel>(
       () => CloudReaderSearchViewModel(),
     );
-    instance.registerFactoryParam<CloudReaderReaderViewModel, CloudBookEntity,
-        void>(
-      (book, _) => CloudReaderReaderViewModel(book: book),
-    );
+    instance.registerFactoryParam<
+      CloudReaderReaderViewModel,
+      CloudBookEntity,
+      void
+    >((book, _) => CloudReaderReaderViewModel(book: book));
     instance.registerFactory<CloudReaderCatalogueViewModel>(
       () => CloudReaderCatalogueViewModel(),
     );
@@ -92,7 +93,9 @@ class DI {
       () => DeveloperViewModel(),
     );
     instance.registerFactory<DatabaseViewModel>(() => DatabaseViewModel());
-    instance.registerFactory<ExploreListViewModel>(() => ExploreListViewModel());
+    instance.registerFactory<ExploreListViewModel>(
+      () => ExploreListViewModel(),
+    );
     instance.registerLazySingleton<SettingViewModel>(() => SettingViewModel());
     instance.registerFactory<SourceFormViewModel>(() => SourceFormViewModel());
     instance.registerFactory<SourceFormDebugViewModel>(
@@ -111,19 +114,24 @@ class DI {
       () => ReaderThemeEditorViewModel(),
     );
     // Global ViewModels
-    instance
-        .registerLazySingleton<AppBooksViewModel>(() => AppBooksViewModel());
+    instance.registerLazySingleton<AppBooksViewModel>(
+      () => AppBooksViewModel(),
+    );
     instance.registerLazySingleton<AppSourcesViewModel>(
-        () => AppSourcesViewModel());
-    instance
-        .registerLazySingleton<AppThemeViewModel>(() => AppThemeViewModel());
+      () => AppSourcesViewModel(),
+    );
+    instance.registerLazySingleton<AppThemeViewModel>(
+      () => AppThemeViewModel(),
+    );
     instance.registerLazySingleton<AppSettingViewModel>(
-        () => AppSettingViewModel());
+      () => AppSettingViewModel(),
+    );
     instance.registerLazySingleton<LayoutViewModel>(() => LayoutViewModel());
     instance.registerLazySingleton<ExploreViewModel>(() => ExploreViewModel());
     instance.registerLazySingleton<CacheViewModel>(() => CacheViewModel());
     instance.registerLazySingleton<ReaderHelperViewModel>(
-        () => ReaderHelperViewModel());
+      () => ReaderHelperViewModel(),
+    );
     instance.registerLazySingleton<FileViewModel>(() => FileViewModel());
     instance.registerLazySingleton<BatteryViewModel>(() => BatteryViewModel());
   }

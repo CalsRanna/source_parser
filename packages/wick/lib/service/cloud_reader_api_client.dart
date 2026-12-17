@@ -168,10 +168,7 @@ class CloudReaderApiClient {
     var response = await http.post(
       uri,
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'url': bookUrl,
-        'index': chapterIndex,
-      }),
+      body: jsonEncode({'url': bookUrl, 'index': chapterIndex}),
     );
     await _parseResponse(response);
   }

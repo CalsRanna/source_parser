@@ -26,8 +26,7 @@ class InformationBottomView extends StatelessWidget {
       Expanded(child: _buildReaderButton()),
     ];
     return Container(
-      // ignore: wick_lint/design_no_alpha_color
-      color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       padding: EdgeInsets.fromLTRB(16, 8, 16, padding.bottom + 8),
       child: Row(children: children),
     );
@@ -36,10 +35,7 @@ class InformationBottomView extends StatelessWidget {
   Widget _buildReaderButton() {
     final hasProgress = book.pageIndex != 0 || book.chapterIndex != 0;
     String readerText = hasProgress ? '继续阅读' : '立即阅读';
-    return FilledButton(
-      onPressed: onReaderOpened,
-      child: Text(readerText),
-    );
+    return FilledButton(onPressed: onReaderOpened, child: Text(readerText));
   }
 
   Widget _buildShelfButton() {

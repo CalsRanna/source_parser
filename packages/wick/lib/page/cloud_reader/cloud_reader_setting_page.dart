@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/page/cloud_reader/cloud_reader_setting_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderSettingPage extends StatefulWidget {
@@ -21,7 +22,7 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('云阅读设置')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('云阅读设置')),
       body: Watch((context) {
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -45,8 +46,7 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      // ignore: wick_lint/design_no_raw_progress_indicator
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: LoadingIndicator(strokeWidth: 2),
                     )
                   : const Text('测试连接'),
             ),
@@ -84,10 +84,10 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
               const SizedBox(height: 16),
               Text(
                 viewModel.message.value,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: viewModel.message.value.contains('成功')
-                      ? Colors.green
-                      : Colors.red,
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.error,
                 ),
               ),
             ],

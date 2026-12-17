@@ -55,13 +55,10 @@ class _InformationPageState extends State<InformationPage> {
         (_) => InformationBottomView(
           book: viewModel.book.value,
           isInShelf: viewModel.isInShelf.value,
-          onIsInShelfChanged: () => viewModel.changeIsInShelf(
-            viewModel.book.value,
-          ),
-          onReaderOpened: () => viewModel.navigateReaderPage(
-            context,
-            viewModel.book.value,
-          ),
+          onIsInShelfChanged: () =>
+              viewModel.changeIsInShelf(viewModel.book.value),
+          onReaderOpened: () =>
+              viewModel.navigateReaderPage(context, viewModel.book.value),
         ),
       );
       return InformationListView(

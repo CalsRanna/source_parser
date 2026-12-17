@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:wick/component/reader/layout/reader_render_config.dart';
 import 'package:wick/schema/theme.dart';
-import 'package:wick/util/string_extension.dart';
+import 'package:wick/util/reader_text_style.dart';
 
 class ReaderViewport {
   final Size pageSize;
@@ -29,7 +29,8 @@ class ReaderViewportCalculator {
     final footerHeight = _measureFooterHeight(pageSize.width, renderConfig);
     final contentWidth =
         pageSize.width - theme.contentPaddingLeft - theme.contentPaddingRight;
-    final contentHeight = pageSize.height -
+    final contentHeight =
+        pageSize.height -
         headerHeight -
         footerHeight -
         theme.contentPaddingTop -
@@ -46,50 +47,29 @@ class ReaderViewportCalculator {
     );
   }
 
-  static TextStyle _footerStyle(Theme theme) {
-    // ignore: wick_lint/design_no_raw_text_style
-    return TextStyle(
-      color: theme.footerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.footerFontSize,
-      fontWeight: FontWeight.values[theme.footerFontWeight],
-      height: theme.footerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.footerLetterSpacing,
-      wordSpacing: theme.footerWordSpacing,
-    );
-  }
+  static TextStyle _footerStyle(Theme theme) =>
+      ReaderTextStyle.footerStyle(theme);
 
-  static TextStyle _headerStyle(Theme theme) {
-    // ignore: wick_lint/design_no_raw_text_style
-    return TextStyle(
-      color: theme.headerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.headerFontSize,
-      fontWeight: FontWeight.values[theme.headerFontWeight],
-      height: theme.headerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.headerLetterSpacing,
-      wordSpacing: theme.headerWordSpacing,
-    );
-  }
+  static TextStyle _headerStyle(Theme theme) =>
+      ReaderTextStyle.headerStyle(theme);
 
   static double _measureFooterHeight(
     double width,
     ReaderRenderConfig renderConfig,
   ) {
     final theme = renderConfig.theme;
-    final painter = TextPainter(
-      locale: renderConfig.locale,
-      text: TextSpan(text: '1/99 99.99%', style: _footerStyle(theme)),
-      textDirection: renderConfig.textDirection,
-      textHeightBehavior: renderConfig.textHeightBehavior,
-      textScaler: renderConfig.textScaler,
-      textWidthBasis: renderConfig.textWidthBasis,
-      maxLines: 1,
-    )..layout(
-        maxWidth: width - theme.footerPaddingLeft - theme.footerPaddingRight,
-      );
+    final painter =
+        TextPainter(
+          locale: renderConfig.locale,
+          text: TextSpan(text: '1/99 99.99%', style: _footerStyle(theme)),
+          textDirection: renderConfig.textDirection,
+          textHeightBehavior: renderConfig.textHeightBehavior,
+          textScaler: renderConfig.textScaler,
+          textWidthBasis: renderConfig.textWidthBasis,
+          maxLines: 1,
+        )..layout(
+          maxWidth: width - theme.footerPaddingLeft - theme.footerPaddingRight,
+        );
     return painter.height + theme.footerPaddingTop + theme.footerPaddingBottom;
   }
 
@@ -98,17 +78,18 @@ class ReaderViewportCalculator {
     ReaderRenderConfig renderConfig,
   ) {
     final theme = renderConfig.theme;
-    final painter = TextPainter(
-      locale: renderConfig.locale,
-      text: TextSpan(text: '章节标题', style: _headerStyle(theme)),
-      textDirection: renderConfig.textDirection,
-      textHeightBehavior: renderConfig.textHeightBehavior,
-      textScaler: renderConfig.textScaler,
-      textWidthBasis: renderConfig.textWidthBasis,
-      maxLines: 1,
-    )..layout(
-        maxWidth: width - theme.headerPaddingLeft - theme.headerPaddingRight,
-      );
+    final painter =
+        TextPainter(
+          locale: renderConfig.locale,
+          text: TextSpan(text: '章节标题', style: _headerStyle(theme)),
+          textDirection: renderConfig.textDirection,
+          textHeightBehavior: renderConfig.textHeightBehavior,
+          textScaler: renderConfig.textScaler,
+          textWidthBasis: renderConfig.textWidthBasis,
+          maxLines: 1,
+        )..layout(
+          maxWidth: width - theme.headerPaddingLeft - theme.headerPaddingRight,
+        );
     return painter.height + theme.headerPaddingTop + theme.headerPaddingBottom;
   }
 }

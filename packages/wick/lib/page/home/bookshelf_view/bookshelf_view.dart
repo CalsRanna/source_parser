@@ -34,7 +34,12 @@ class _BookshelfViewState extends State<BookshelfView>
       ),
     );
     var actions = [SearchButton(), modeSelector];
-    var appBar = AppBar(actions: actions, centerTitle: true, title: Text('书架'));
+    var appBar = AppBar(
+      scrolledUnderElevation: 0,
+      actions: actions,
+      centerTitle: true,
+      title: Text('书架'),
+    );
     var easyRefresh = EasyRefresh(
       onRefresh: () => viewModel.refreshSignals(context),
       child: Watch((_) => _buildView()),
@@ -89,11 +94,7 @@ class _ShelfModeSelector extends StatelessWidget {
     if (!context.mounted) return;
     var messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentMaterialBanner();
-    var sizedBox = SizedBox(
-      height: 16,
-      width: 16,
-      child: LoadingIndicator(),
-    );
+    var sizedBox = SizedBox(height: 16, width: 16, child: LoadingIndicator());
     var materialBanner = MaterialBanner(
       actions: [TextButton(onPressed: null, child: Text('取消'))],
       content: Text('正在添加书籍'),
@@ -133,6 +134,7 @@ class _ShelfModeSelector extends StatelessWidget {
 
   Widget _builder(MenuController controller) {
     return IconButton(
+      tooltip: '更多',
       onPressed: () => handleTap(controller),
       icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
     );

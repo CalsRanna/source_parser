@@ -15,7 +15,7 @@ import 'package:wick/component/reader/reader_exception.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
 import 'package:wick/component/reader/reader_viewport.dart';
 import 'package:wick/config/string_config.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/schema/theme.dart';
 import 'package:wick/util/color_extension.dart';
 import 'package:wick/util/dialog_util.dart';
@@ -24,6 +24,7 @@ import 'package:wick/util/shared_preference_util.dart';
 import 'package:wick/util/splitter.dart';
 import 'package:wick/util/volume_util.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
+import 'package:wick/design/design.dart';
 
 /// 统一的阅读器控制器，管理阅读核心状态和逻辑。
 ///
@@ -150,7 +151,8 @@ class ReaderController {
     String footer,
     bool isFirstPage,
     bool isLoading,
-  }) getPageData(int flatIndex) {
+  })
+  getPageData(int flatIndex) {
     var offset = currentChapterOffset.value;
     var currLen = currentChapterLayout.value.pageCount;
 
@@ -166,8 +168,9 @@ class ReaderController {
             lastIndex,
             previousChapterLayout.value.pageCount,
           ),
-          isFirstPage:
-              previousChapterLayout.value.pageRangeAt(lastIndex).isFirstPage,
+          isFirstPage: previousChapterLayout.value
+              .pageRangeAt(lastIndex)
+              .isFirstPage,
           isLoading: false,
         );
       }
@@ -380,8 +383,9 @@ class ReaderController {
     }
     nextChapterLoading.value = true;
     try {
-      nextChapterContent.value =
-          await delegate.fetchContent(chapterIndex.value + 1);
+      nextChapterContent.value = await delegate.fetchContent(
+        chapterIndex.value + 1,
+      );
       nextChapterLayout.value = _paginateContent(
         chapterIndex.value + 1,
         nextChapterContent.value,
@@ -410,8 +414,9 @@ class ReaderController {
     }
     previousChapterLoading.value = true;
     try {
-      previousChapterContent.value =
-          await delegate.fetchContent(chapterIndex.value - 1);
+      previousChapterContent.value = await delegate.fetchContent(
+        chapterIndex.value - 1,
+      );
       previousChapterLayout.value = _paginateContent(
         chapterIndex.value - 1,
         previousChapterContent.value,
@@ -496,7 +501,8 @@ class ReaderController {
     previousChapterContent.value = '';
     previousChapterLayout.value = ChapterLayoutResult.empty();
     previousChapterLoading.value = false;
-    var page = targetPage ??
+    var page =
+        targetPage ??
         (currentChapterLayout.value.isNotEmpty
             ? currentChapterLayout.value.pageCount - 1
             : 0);
@@ -534,8 +540,10 @@ class ReaderController {
       showUiOverlays();
       return;
     }
-    final screenSize =
-        GetIt.instance.get<SourceParserViewModel>().screenSize.value;
+    final screenSize = GetIt.instance
+        .get<SourceParserViewModel>()
+        .screenSize
+        .value;
     final horizontalTapArea = details.globalPosition.dx / screenSize.width;
     final verticalTapArea = details.globalPosition.dy / screenSize.height;
     if (horizontalTapArea < 1 / 3) {
@@ -572,16 +580,24 @@ class ReaderController {
     var contentColor = theme.contentColor;
     var footerColor = theme.footerColor;
     var headerColor = theme.headerColor;
-    var darkModel =
-        GetIt.instance.get<SourceParserViewModel>().isDarkMode.value;
+    var darkModel = GetIt.instance
+        .get<SourceParserViewModel>()
+        .isDarkMode
+        .value;
     if (darkModel) {
-      backgroundColor = Colors.black.toHex()!;
-      // ignore: wick_lint/design_no_alpha_color
-      contentColor = Colors.white.withValues(alpha: 0.75).toHex()!;
-      // ignore: wick_lint/design_no_alpha_color
-      footerColor = Colors.white.withValues(alpha: 0.5).toHex()!;
-      // ignore: wick_lint/design_no_alpha_color
-      headerColor = Colors.white.withValues(alpha: 0.5).toHex()!;
+      backgroundColor = M3EColorTokens.readerBlack.toHex()!;
+      contentColor = M3EColorTokens.applyOpacity(
+        M3EColorTokens.readerWhite,
+        0.75,
+      ).toHex()!;
+      footerColor = M3EColorTokens.applyOpacity(
+        M3EColorTokens.readerWhite,
+        0.5,
+      ).toHex()!;
+      headerColor = M3EColorTokens.applyOpacity(
+        M3EColorTokens.readerWhite,
+        0.5,
+      ).toHex()!;
     }
     return theme.copyWith(
       backgroundColor: backgroundColor,
@@ -594,8 +610,9 @@ class ReaderController {
   int _computePageCount() {
     var prev = chapterIndex.value > 0 ? 1 : 0;
     var hasChapters = totalChapterCount > 0;
-    var next =
-        hasChapters && chapterIndex.value < totalChapterCount - 1 ? 1 : 0;
+    var next = hasChapters && chapterIndex.value < totalChapterCount - 1
+        ? 1
+        : 0;
     return prev + currentChapterLayout.value.pageCount + next;
   }
 
@@ -653,8 +670,10 @@ class ReaderController {
   }
 
   Size _initSize(Theme theme) {
-    var screenSize =
-        GetIt.instance.get<SourceParserViewModel>().screenSize.value;
+    var screenSize = GetIt.instance
+        .get<SourceParserViewModel>()
+        .screenSize
+        .value;
     _pageSize = screenSize;
     return ReaderViewportCalculator.calculate(
       pageSize: screenSize,
@@ -729,8 +748,9 @@ class ReaderController {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!isRotating) {
-        pageTurnController
-            .jumpToPage(currentChapterOffset.value + pageIndex.value);
+        pageTurnController.jumpToPage(
+          currentChapterOffset.value + pageIndex.value,
+        );
       }
     });
   }

@@ -49,9 +49,12 @@ SELECT name FROM sqlite_master WHERE type='table' AND name='migrations';
       await file.create(recursive: true);
     }
     var driver = SqliteDriver(SqliteConfig(dbPath));
-    laconic = Laconic(driver, listen: (query) {
-      // logger.d(query.rawSql);
-    });
+    laconic = Laconic(
+      driver,
+      listen: (query) {
+        // logger.d(query.rawSql);
+      },
+    );
     await _migrate();
   }
 

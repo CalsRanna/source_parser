@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/page/search/component/search_result_view.dart';
 import 'package:wick/page/search/search_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class SearchPage extends StatefulWidget {
@@ -24,21 +25,17 @@ class _ClearButton extends StatelessWidget {
   Widget build(BuildContext context) {
     var theme = Theme.of(context);
     var colorScheme = theme.colorScheme;
-    var onSurface = colorScheme.onSurface;
     var icon = Icon(
       HugeIcons.strokeRoundedCancelCircle,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onSurface.withValues(alpha: 0.25),
+      color: colorScheme.outline,
       size: 20,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var detector = GestureDetector(onTap: onTap, child: icon);
+    var detector = M3EInkWell(onTap: onTap, child: icon);
     if (!isLoading) return detector;
     var indicator = SizedBox(
       height: 20,
       width: 20,
-      // ignore: wick_lint/design_no_raw_progress_indicator
-      child: CircularProgressIndicator(strokeWidth: 1),
+      child: LoadingIndicator(strokeWidth: 1),
     );
     return Stack(children: [indicator, detector]);
   }
@@ -61,16 +58,12 @@ class _Input extends StatelessWidget {
     var textField = TextField(
       controller: controller,
       decoration: InputDecoration.collapsed(hintText: '搜索'),
-      // ignore: wick_lint/design_no_raw_text_style
-      style: const TextStyle(fontSize: 14),
+      style: Theme.of(context).textTheme.bodyMedium,
       textInputAction: TextInputAction.search,
       onSubmitted: onSubmitted,
       onTapOutside: (_) => handleTapOutside(context),
     );
-    var suffix = ListenableBuilder(
-      listenable: controller,
-      builder: _builder,
-    );
+    var suffix = ListenableBuilder(listenable: controller, builder: _builder);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final surfaceContainer = colorScheme.surfaceContainer;
@@ -81,7 +74,12 @@ class _Input extends StatelessWidget {
     var container = Container(
       decoration: shapeDecoration,
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(children: [Expanded(child: textField), suffix]),
+      child: Row(
+        children: [
+          Expanded(child: textField),
+          suffix,
+        ],
+      ),
     );
     return ListenableBuilder(
       listenable: controller,
@@ -123,6 +121,7 @@ class _SearchPageState extends State<SearchPage> {
       );
     });
     var appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [cancel],
       centerTitle: false,
       leading: const SizedBox(),

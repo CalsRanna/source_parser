@@ -37,8 +37,9 @@ class CacheViewModel {
 
     var network = CachedNetwork(prefix: book.name, timeout: timeout);
     var chapters = book.chapters;
-    var count =
-        amount == 0 ? chapters.length : amount.clamp(0, chapters.length);
+    var count = amount == 0
+        ? chapters.length
+        : amount.clamp(0, chapters.length);
     count = count.clamp(0, chapters.length);
 
     final startIndex = book.index + 1;
@@ -49,11 +50,7 @@ class CacheViewModel {
       final url = chapter.url;
       final cached = await network.check(url);
       if (!cached) {
-        await network.request(
-          url,
-          charset: 'utf-8',
-          duration: cacheDuration,
-        );
+        await network.request(url, charset: 'utf-8', duration: cacheDuration);
         completed.value++;
       } else {
         completed.value++;

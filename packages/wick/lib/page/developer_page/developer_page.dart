@@ -46,7 +46,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
       color,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text('开发者页面')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text('开发者页面')),
       body: ListView(children: children),
     );
   }

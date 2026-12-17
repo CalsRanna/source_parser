@@ -15,8 +15,8 @@ class PageTurnController extends ChangeNotifier {
   /// View 层注册的跳转执行器
   void Function(int index)? onJumpRequest;
   PageTurnController({int initialIndex = 0, int pageCount = 0})
-      : _currentIndex = initialIndex,
-        _pageCount = pageCount;
+    : _currentIndex = initialIndex,
+      _pageCount = pageCount;
 
   int get currentIndex => _currentIndex;
 

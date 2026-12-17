@@ -31,8 +31,10 @@ class LocalReaderDelegate extends ReaderDelegate {
   int get totalChapterCount => chapters.length;
 
   @override
-  Future<String> fetchContent(int chapterIndex,
-      {bool reacquire = false}) async {
+  Future<String> fetchContent(
+    int chapterIndex, {
+    bool reacquire = false,
+  }) async {
     var chapter = chapters.elementAt(chapterIndex);
     var url = chapter.url;
     var content = await _readCachedContent(url, reacquire: reacquire);
@@ -45,8 +47,10 @@ class LocalReaderDelegate extends ReaderDelegate {
   }
 
   /// 抓取未经替换规则处理的原始正文（阅读与预缓存共用）。
-  Future<String> _fetchRawContent(int chapterIndex,
-      {bool reacquire = false}) async {
+  Future<String> _fetchRawContent(
+    int chapterIndex, {
+    bool reacquire = false,
+  }) async {
     final chapter = chapters.elementAt(chapterIndex);
     final result = await LegadoSourceEngine.instance.getContentResult(
       schema.Source.fromJson(source.toJson()),
@@ -56,9 +60,7 @@ class LocalReaderDelegate extends ReaderDelegate {
     );
     final content = result.content;
     if (content.trim().isEmpty) {
-      throw ReaderException(
-        '${chapter.name}\n\n${StringConfig.emptyContent}',
-      );
+      throw ReaderException('${chapter.name}\n\n${StringConfig.emptyContent}');
     }
     return content;
   }
@@ -68,8 +70,9 @@ class LocalReaderDelegate extends ReaderDelegate {
   /// 替换规则读取失败（如数据库不可用）时返回原文，不影响阅读。
   Future<String> _applyReplacements(String content) async {
     try {
-      var replacements =
-          await ReplacementService().getReplacementsByBookId(book.id);
+      var replacements = await ReplacementService().getReplacementsByBookId(
+        book.id,
+      );
       for (var replacement in replacements) {
         if (replacement.source.isEmpty) continue;
         content = content.replaceAll(replacement.source, replacement.target);
@@ -80,8 +83,10 @@ class LocalReaderDelegate extends ReaderDelegate {
     return content;
   }
 
-  Future<String?> _readCachedContent(String url,
-      {bool reacquire = false}) async {
+  Future<String?> _readCachedContent(
+    String url, {
+    bool reacquire = false,
+  }) async {
     if (reacquire) return null;
     if (url.trim().isEmpty) return null;
     try {
@@ -97,16 +102,19 @@ class LocalReaderDelegate extends ReaderDelegate {
   Future<void> _writeCachedContent(String url, String content) async {
     if (url.trim().isEmpty || content.trim().isEmpty) return;
     try {
-      await ChapterCache.network(book.name)
-          .cache(ChapterCache.contentKey(url), content);
+      await ChapterCache.network(
+        book.name,
+      ).cache(ChapterCache.contentKey(url), content);
     } catch (_) {
       // 缓存写入失败不影响正常阅读。
     }
   }
 
   /// 预缓存指定章节：与阅读共用同一份正文缓存（保存未经替换规则处理的原始正文）。
-  Future<void> precacheChapter(int chapterIndex,
-      {bool reacquire = false}) async {
+  Future<void> precacheChapter(
+    int chapterIndex, {
+    bool reacquire = false,
+  }) async {
     final url = chapters.elementAt(chapterIndex).url;
     if (!reacquire && await _readCachedContent(url) != null) return;
     final content = await _fetchRawContent(chapterIndex, reacquire: reacquire);

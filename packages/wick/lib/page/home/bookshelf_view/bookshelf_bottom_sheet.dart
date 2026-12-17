@@ -3,6 +3,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/home/bookshelf_view/bookshelf_remove_book_dialog.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 class BookshelfBottomSheet extends StatefulWidget {
   final BookEntity book;
@@ -36,28 +37,18 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final surface = colorScheme.surface;
-    final onSurface = colorScheme.onSurface;
     var title = Text(
       widget.book.name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_lint/design_no_raw_text_style
-      style: const TextStyle(fontSize: 14, height: 1.2),
+      style: theme.textTheme.bodyMedium,
     );
-    // ignore: wick_lint/design_no_raw_text_style
-    var authorStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onSurface.withValues(alpha: 0.5),
+    final authorStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
     );
     var author = Text(widget.book.author, style: authorStyle);
-    // ignore: wick_lint/design_no_raw_text_style
-    var subtitleStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onSurface.withValues(alpha: 0.5),
+    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
     );
     var subtitle = Text(_buildSpan(), style: subtitleStyle);
     var children = [
@@ -65,7 +56,7 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
       const SizedBox(height: 8),
       author,
       if (_buildSpan().isNotEmpty) SizedBox(height: 8),
-      if (_buildSpan().isNotEmpty) subtitle
+      if (_buildSpan().isNotEmpty) subtitle,
     ];
     var column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +109,7 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
     var cacheChildren = [
       cacheAction,
       clearAction,
-      const Expanded(flex: 2, child: SizedBox())
+      const Expanded(flex: 2, child: SizedBox()),
     ];
     var columnChildren = [
       Row(children: actionChildren),
@@ -135,7 +126,7 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
     var listChildren = [
       Row(children: rowChildren),
       const SizedBox(height: 16),
-      container
+      container,
     ];
     return ListView(padding: const EdgeInsets.all(16), children: listChildren);
   }
@@ -212,16 +203,8 @@ class _SheetAction extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: children,
     );
-    var padding = Padding(
-      padding: const EdgeInsets.all(16),
-      child: column,
-    );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var gestureDetector = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: padding,
-    );
+    var padding = Padding(padding: const EdgeInsets.all(16), child: column);
+    var gestureDetector = M3EInkWell(onTap: onTap, child: padding);
     return Expanded(child: gestureDetector);
   }
 }

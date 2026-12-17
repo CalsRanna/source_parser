@@ -8,6 +8,7 @@ class SearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: '搜索',
       onPressed: () => handleTap(context),
       icon: const Icon(HugeIcons.strokeRoundedSearch01),
     );

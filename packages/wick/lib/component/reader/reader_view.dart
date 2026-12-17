@@ -5,6 +5,7 @@ import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
 import 'package:wick/component/reader/page_turn/shader_page_turn_view.dart';
 import 'package:wick/component/reader/reader_content_view.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
+import 'package:wick/design/design.dart';
 
 class ReaderView extends StatelessWidget {
   final String? errorText;
@@ -26,7 +27,8 @@ class ReaderView extends StatelessWidget {
     bool isFirstPage,
     bool isLoading,
   })
-      Function(int) getPageData;
+  Function(int)
+  getPageData;
 
   const ReaderView({
     super.key,
@@ -49,9 +51,7 @@ class ReaderView extends StatelessWidget {
   Widget build(BuildContext context) {
     controller.updatePageCount(pageCount);
     if (errorText != null) {
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      return M3EInkWell(
         onTapUp: onTapUp,
         child: ReaderContentView.error(
           errorText: errorText!,
@@ -61,14 +61,10 @@ class ReaderView extends StatelessWidget {
       );
     }
     if (isLoading) {
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      return M3EInkWell(
         onTapUp: onTapUp,
         child: IgnorePointer(
-          child: ReaderContentView.loading(
-            renderConfig: renderConfig,
-          ),
+          child: ReaderContentView.loading(renderConfig: renderConfig),
         ),
       );
     }
@@ -79,9 +75,7 @@ class ReaderView extends StatelessWidget {
     Widget pageBuilder(int index) {
       var pageData = getPageData(index);
       if (pageData.isLoading) {
-        return ReaderContentView.loading(
-          renderConfig: renderConfig,
-        );
+        return ReaderContentView.loading(renderConfig: renderConfig);
       }
       return ReaderContentView(
         battery: battery,

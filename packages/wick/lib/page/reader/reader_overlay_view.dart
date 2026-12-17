@@ -14,6 +14,7 @@ import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/layout.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/view_model/layout_view_model.dart';
+import 'package:wick/design/design.dart';
 
 LayoutSlot? _resolveSlot(String slot) {
   for (final value in LayoutSlot.values) {
@@ -93,9 +94,7 @@ class ReaderOverlayView extends StatelessWidget {
     return Watch((context) {
       final layout = layoutViewModel.layout.value;
       if (layout.slot0.isEmpty) return const SizedBox();
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      var barrier = GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      var barrier = M3EInkWell(
         onTap: onBarrierTap,
         child: SizedBox(height: double.infinity, width: double.infinity),
       );
@@ -105,16 +104,11 @@ class ReaderOverlayView extends StatelessWidget {
         body: barrier,
         bottomNavigationBar: _buildBottomBar(context, layout),
         floatingActionButton: _buildFloatingButton(context, layout),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
       );
     });
   }
 
-  void handleTap(
-    BuildContext context,
-    String slot, {
-    int? count,
-  }) {
+  void handleTap(BuildContext context, String slot, {int? count}) {
     final layoutSlot = _resolveSlot(slot);
     switch (layoutSlot) {
       case LayoutSlot.audio:
@@ -158,15 +152,15 @@ class ReaderOverlayView extends StatelessWidget {
   void _showCacheSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => ReaderCacheSheet(
-        onCached: (count) => onCached?.call(count),
-      ),
+      builder: (context) =>
+          ReaderCacheSheet(onCached: (count) => onCached?.call(count)),
       showDragHandle: true,
     );
   }
 
   AppBar _buildAppBar(BuildContext context, Layout layout) {
     return AppBar(
+      scrolledUnderElevation: 0,
       actions: [
         _buildSlot(context, layout, layout.slot0),
         _buildSlot(context, layout, layout.slot1),
@@ -182,7 +176,10 @@ class ReaderOverlayView extends StatelessWidget {
       _buildSlot(context, layout, layout.slot4),
       _buildSlot(context, layout, layout.slot5),
     ];
-    return BottomAppBar(child: Row(children: children));
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: SafeArea(child: Row(children: children)),
+    );
   }
 
   Widget _buildFloatingButton(BuildContext context, Layout layout) {
@@ -211,6 +208,7 @@ class ReaderOverlayView extends StatelessWidget {
       return ReaderOverlayCacheSlot(onTap: onCached);
     }
     return IconButton(
+      tooltip: '操作',
       onPressed: () => handleTap(context, slot),
       icon: Icon(_iconForSlot(slot)),
     );
@@ -220,10 +218,7 @@ class ReaderOverlayView extends StatelessWidget {
 class _OverlayMoreSlot extends StatelessWidget {
   final Layout layout;
   final void Function(String slot) onSelected;
-  const _OverlayMoreSlot({
-    required this.layout,
-    required this.onSelected,
-  });
+  const _OverlayMoreSlot({required this.layout, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +232,7 @@ class _OverlayMoreSlot extends StatelessWidget {
 
   Widget _builder(MenuController controller) {
     return IconButton(
+      tooltip: '更多',
       onPressed: () => _toggleMenu(controller),
       icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
     );

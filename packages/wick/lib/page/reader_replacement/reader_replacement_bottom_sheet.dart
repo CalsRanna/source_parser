@@ -8,8 +8,11 @@ import 'package:wick/util/dialog_util.dart';
 class ReaderReplacementBottomSheet extends StatelessWidget {
   final ReplacementEntity replacement;
   final void Function()? onDelete;
-  const ReaderReplacementBottomSheet(
-      {super.key, required this.replacement, this.onDelete});
+  const ReaderReplacementBottomSheet({
+    super.key,
+    required this.replacement,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +41,8 @@ class ReaderReplacementBottomSheet extends StatelessWidget {
   void openDestroyDialog(BuildContext context) {
     DialogUtil.dismiss();
     DialogUtil.openDialog(
-        _DestroyDialog(replacement: replacement, onDelete: onDelete));
+      _DestroyDialog(replacement: replacement, onDelete: onDelete),
+    );
   }
 }
 
@@ -57,7 +61,7 @@ class _DestroyDialog extends StatelessWidget {
       TextButton(
         onPressed: () => confirmDelete(context),
         child: const Text(StringConfig.destroy),
-      )
+      ),
     ];
     return AlertDialog(
       title: Text(StringConfig.destroyTheme),

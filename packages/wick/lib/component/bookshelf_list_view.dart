@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 class BookshelfListView extends StatelessWidget {
   final int itemCount;
@@ -28,7 +29,7 @@ class BookshelfListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (itemCount == 0) {
-      return emptyWidget ?? const Center(child: Text('空空如也'));
+      return emptyWidget ?? const M3EEmptyState(title: '空空如也');
     }
     return switch (mode) {
       'list' => _buildListView(),
@@ -107,21 +108,15 @@ class _BookshelfGridTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
-    // ignore: wick_lint/design_no_raw_text_style
-    const textStyle = TextStyle(fontSize: 14, height: 1.2);
+    final textStyle = theme.textTheme.bodyMedium;
     var title = Text(
       name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: textStyle,
     );
-    // ignore: wick_lint/design_no_raw_text_style
-    var subtitleStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onSurface.withValues(alpha: 0.5),
+    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
     );
     var children = [
       BookCover(url: cover, height: coverHeight, width: coverWidth),
@@ -133,13 +128,7 @@ class _BookshelfGridTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: onLongPress,
-      onTap: onTap,
-      child: column,
-    );
+    return M3EInkWell(onLongPress: onLongPress, onTap: onTap, child: column);
   }
 }
 
@@ -167,22 +156,19 @@ class _BookshelfListTile extends StatelessWidget {
     final bodyMedium = textTheme.bodyMedium;
     final bodySmall = textTheme.bodySmall;
     final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
     var title = Text(
       name,
       style: bodyMedium?.copyWith(fontWeight: FontWeight.w500),
     );
     var subtitleWidget = Text(
       subtitle ?? '',
-      // ignore: wick_lint/design_no_alpha_color
-      style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
+      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
     );
     var trailingWidget = Text(
       trailing ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_lint/design_no_alpha_color
-      style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
+      style: bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
     );
     var column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,12 +185,6 @@ class _BookshelfListTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(children: children),
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: onLongPress,
-      onTap: onTap,
-      child: padding,
-    );
+    return M3EInkWell(onLongPress: onLongPress, onTap: onTap, child: padding);
   }
 }

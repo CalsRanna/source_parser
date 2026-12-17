@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/page/source_page/source_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class SourcePage extends StatefulWidget {
@@ -21,17 +22,19 @@ class _SourcePageState extends State<SourcePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         actions: [
           IconButton(
+            tooltip: '更多',
             onPressed: () => viewModel.openSourceBottomSheet(context),
             icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
-          )
+          ),
         ],
         title: const Text('书源管理'),
       ),
       body: Watch((_) {
         if (viewModel.sources.value.isEmpty) {
-          return const Center(child: Text('空空如也'));
+          return const M3EEmptyState(title: '空空如也');
         }
         return ListView.builder(
           itemCount: viewModel.sources.value.length,
@@ -39,10 +42,8 @@ class _SourcePageState extends State<SourcePage> {
             return _SourceTile(
               key: ValueKey('source-$index'),
               source: viewModel.sources.value[index],
-              onTap: () => viewModel.editSource(
-                context,
-                viewModel.sources.value[index],
-              ),
+              onTap: () =>
+                  viewModel.editSource(context, viewModel.sources.value[index]),
             );
           },
         );

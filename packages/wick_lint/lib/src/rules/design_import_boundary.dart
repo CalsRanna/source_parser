@@ -17,10 +17,11 @@ class DesignImportBoundaryRule extends AnalysisRule {
   );
 
   DesignImportBoundaryRule()
-      : super(
-          name: 'design_import_boundary',
-          description: 'Disallow direct imports of design-system primitives in UI code.',
-        );
+    : super(
+        name: 'design_import_boundary',
+        description:
+            'Disallow direct imports of design-system primitives in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;
@@ -54,6 +55,11 @@ class _Visitor extends SimpleAstVisitor<void> {
         rule.reportAtNode(node, arguments: [uri]);
         return;
       }
+    }
+    // 业务 UI 只能通过 design.dart 门面使用设计系统，不得直接引用内部文件。
+    if (uri.startsWith('package:wick/design/') &&
+        uri != 'package:wick/design/design.dart') {
+      rule.reportAtNode(node, arguments: [uri]);
     }
   }
 

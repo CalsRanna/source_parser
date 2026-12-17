@@ -10,7 +10,6 @@ import 'package:wick/model/debug.dart';
 import 'package:wick/model/explore.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:wick/schema/book.dart';
-import 'package:wick/schema/source.dart';
 import 'package:wick/util/cache_network.dart';
 import 'package:wick/util/semaphore.dart';
 
@@ -23,10 +22,7 @@ class Parser {
     SourceEntity source, {
     String? credential,
   }) async* {
-    yield* LegadoSourceEngine.instance.debug(
-      source,
-      credential: credential,
-    );
+    yield* LegadoSourceEngine.instance.debug(source, credential: credential);
   }
 
   static Future<Stream<LegadoChapter>> getChapters(
@@ -134,12 +130,11 @@ class Parser {
   }
 
   static Future<List<SourceEntity>> importNetworkSource(
-      String url, Duration timeout) async {
+    String url,
+    Duration timeout,
+  ) async {
     final directory = await getApplicationCacheDirectory();
-    final network = CachedNetwork(
-      cacheDirectory: directory,
-      timeout: timeout,
-    );
+    final network = CachedNetwork(cacheDirectory: directory, timeout: timeout);
     final html = await network.request(url, reacquire: true);
     return SourceCodec.decode(html);
   }
@@ -151,10 +146,12 @@ class Parser {
     Duration duration,
     Duration timeout,
   ) async {
-    final sourceEntities =
-        await DatabaseService.instance.laconic.table('book_sources').get();
-    final sources =
-        sourceEntities.map((e) => Source.fromJson(e.toMap())).toList();
+    final sourceEntities = await DatabaseService.instance.laconic
+        .table('book_sources')
+        .get();
+    final sources = sourceEntities
+        .map((e) => Source.fromJson(e.toMap()))
+        .toList();
 
     var closed = 0;
     final controller = StreamController<int>();

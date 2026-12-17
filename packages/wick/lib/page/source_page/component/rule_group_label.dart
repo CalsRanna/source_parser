@@ -10,8 +10,7 @@ class RuleGroupLabel extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final onSurfaceVariant = colorScheme.onSurfaceVariant;
-    // ignore: wick_lint/design_no_raw_text_style
-    final style = TextStyle(color: onSurfaceVariant, fontSize: 14);
+    final style = theme.textTheme.bodyMedium?.copyWith(color: onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Text(label, style: style),

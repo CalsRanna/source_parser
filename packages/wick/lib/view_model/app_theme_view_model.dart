@@ -59,8 +59,9 @@ class AppThemeViewModel {
 
   Future<void> _loadCurrentTheme() async {
     final themeId = await SharedPreferenceUtil.getThemeId();
-    final theme =
-        themes.value.where((theme) => theme.id == themeId).firstOrNull;
+    final theme = themes.value
+        .where((theme) => theme.id == themeId)
+        .firstOrNull;
     currentTheme.value = theme ?? Theme();
   }
 

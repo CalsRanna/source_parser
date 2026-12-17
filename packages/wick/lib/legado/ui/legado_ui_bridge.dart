@@ -34,7 +34,7 @@ class LegadoUiBridge {
 
   /// 普通刷新动作的扩展回调（如阅读页可注册 `refreshContent` 处理）。
   final void Function(String action, Map<String, Object?> params)?
-      onRefreshAction;
+  onRefreshAction;
 
   final List<Future<void> Function()> _loginRefreshHandlers = [];
 
@@ -44,9 +44,10 @@ class LegadoUiBridge {
     LegadoLoginManager? loginManager,
     this.openExternalUrl,
     this.onRefreshAction,
-  })  : engine = engine ?? LegadoSourceEngine.instance,
-        loginManager = loginManager ??
-            LegadoLoginManager(engine ?? LegadoSourceEngine.instance);
+  }) : engine = engine ?? LegadoSourceEngine.instance,
+       loginManager =
+           loginManager ??
+           LegadoLoginManager(engine ?? LegadoSourceEngine.instance);
 
   void addLoginRefreshHandler(Future<void> Function() handler) {
     _loginRefreshHandlers.add(handler);
@@ -70,10 +71,7 @@ class LegadoUiBridge {
   }
 
   /// 弹出验证码输入框（`java.getVerificationCode`）。
-  Future<String?> promptVerificationCode(
-    String url,
-    LegadoJsHost host,
-  ) async {
+  Future<String?> promptVerificationCode(String url, LegadoJsHost host) async {
     final context = _navigatorContext();
     if (context == null) return '';
     try {
@@ -102,10 +100,7 @@ class LegadoUiBridge {
         _showMessage('已复制到剪贴板');
         return;
       case 'searchBook':
-        await _openSearch(
-          params['keyword']?.toString() ?? '',
-          params,
-        );
+        await _openSearch(params['keyword']?.toString() ?? '', params);
         return;
       case 'startBrowser':
         await _openBrowser(params, html: _rawHtml(params['raw']));
@@ -186,10 +181,7 @@ class LegadoUiBridge {
     await _notifyLoginViews();
   }
 
-  Future<void> _openSearch(
-    String keyword,
-    Map<String, Object?> params,
-  ) async {
+  Future<void> _openSearch(String keyword, Map<String, Object?> params) async {
     final context = _navigatorContext();
     if (context == null) return;
     final query = keyword.trim();
@@ -211,9 +203,7 @@ class LegadoUiBridge {
     final navigator = _navigatorState();
     if (navigator == null) return;
     await navigator.push<bool>(
-      MaterialPageRoute(
-        builder: (_) => SourceLoginPage(source: entity),
-      ),
+      MaterialPageRoute(builder: (_) => SourceLoginPage(source: entity)),
     );
   }
 
@@ -246,11 +236,7 @@ class LegadoUiBridge {
         return;
       case 'explore':
         if (url.trim().isNotEmpty) {
-          await _openBrowser({
-            ...params,
-            'url': url,
-            'title': title,
-          });
+          await _openBrowser({...params, 'url': url, 'title': title});
           return;
         }
         return;
@@ -275,8 +261,9 @@ class LegadoUiBridge {
     if (url.isEmpty) return;
     try {
       final uri = Uri.parse(url);
-      final opened = await (openExternalUrl?.call(url) ??
-          launchUrl(uri, mode: LaunchMode.externalApplication));
+      final opened =
+          await (openExternalUrl?.call(url) ??
+              launchUrl(uri, mode: LaunchMode.externalApplication));
       if (!opened) {
         _showMessage('无法打开链接: $url');
       }
@@ -321,8 +308,8 @@ class LegadoUiBridge {
           url = analyzeUrl.requestUrl;
         }
         headers.addAll(analyzeUrl.headerMap);
-        method =
-            (analyzeUrl.customMethod ?? analyzeUrl.method.name).toUpperCase();
+        method = (analyzeUrl.customMethod ?? analyzeUrl.method.name)
+            .toUpperCase();
         body = analyzeUrl.body;
       } catch (_) {
         // 非法 URL 保留原始字符串。
@@ -381,9 +368,7 @@ class LegadoUiBridge {
     );
     if (request.url.trim().isEmpty && request.html.trim().isEmpty) return;
     final result = await navigator.push<LegadoWebViewResult>(
-      MaterialPageRoute(
-        builder: (_) => LegadoWebViewPage(request: request),
-      ),
+      MaterialPageRoute(builder: (_) => LegadoWebViewPage(request: request)),
     );
     if (result == null) return;
     final source = _sourceFromParams(params);

@@ -49,9 +49,7 @@ class DialogUtil {
   static void loading() {
     showDialog(
       context: globalKey.currentContext!,
-      builder: (context) => const Center(
-        child: LoadingIndicator(),
-      ),
+      builder: (context) => const Center(child: LoadingIndicator()),
     );
   }
 

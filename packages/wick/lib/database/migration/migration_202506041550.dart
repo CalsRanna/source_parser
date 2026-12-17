@@ -2,11 +2,13 @@ import 'package:wick/database/service.dart';
 
 class Migration202506041550 {
   static final availableSourceTable = 'available_sources';
-  static final alterAvailableSourceTableSql = '''
+  static final alterAvailableSourceTableSql =
+      '''
 ALTER TABLE $availableSourceTable ADD COLUMN source_id INTEGER NOT NULL DEFAULT 0;
 ''';
   static final bookTable = 'books';
-  static final alterBookTableSql = '''
+  static final alterBookTableSql =
+      '''
 ALTER TABLE $bookTable DROP COLUMN available_source_id;
 ''';
 
@@ -20,7 +22,7 @@ ALTER TABLE $bookTable DROP COLUMN available_source_id;
     await laconic.statement(alterAvailableSourceTableSql);
     await laconic.statement(alterBookTableSql);
     await laconic.table('migrations').insert([
-      {'name': 'migration_202506041550'}
+      {'name': 'migration_202506041550'},
     ]);
   }
 }

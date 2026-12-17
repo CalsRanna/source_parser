@@ -10,6 +10,7 @@ import 'package:wick/page/reader/reader_cache_indicator_view.dart';
 import 'package:wick/page/reader/reader_overlay_view.dart';
 import 'package:wick/page/reader/reader_view_model.dart';
 import 'package:wick/view_model/layout_view_model.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 @RoutePage()
 class ReaderPage extends StatefulWidget {
@@ -144,7 +145,7 @@ class _ReaderPageState extends State<ReaderPage> {
           padding: const EdgeInsets.all(12),
           child: FilledButton.tonalIcon(
             onPressed: c.enterSelectionMode,
-            icon: const Icon(Icons.select_all),
+            icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
             label: const Text(StringConfig.enterSelection),
           ),
         ),
@@ -162,7 +163,7 @@ class _ReaderPageState extends State<ReaderPage> {
           padding: const EdgeInsets.all(12),
           child: FilledButton.tonalIcon(
             onPressed: c.exitSelectionMode,
-            icon: const Icon(Icons.check),
+            icon: const Icon(HugeIcons.strokeRoundedTick02),
             label: const Text(StringConfig.exitSelection),
           ),
         ),

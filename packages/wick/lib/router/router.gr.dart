@@ -20,28 +20,18 @@ import 'package:wick/model/source_entity.dart' as _i49;
 import 'package:wick/page/about.dart' as _i1;
 import 'package:wick/page/available_source/available_source_form_page.dart'
     as _i3;
-import 'package:wick/page/available_source/available_source_page.dart'
-    as _i4;
+import 'package:wick/page/available_source/available_source_page.dart' as _i4;
 import 'package:wick/page/book/form.dart' as _i5;
 import 'package:wick/page/catalogue/catalogue_page.dart' as _i6;
-import 'package:wick/page/cloud_reader/cloud_reader_book_info_page.dart'
-    as _i7;
-import 'package:wick/page/cloud_reader/cloud_reader_bookshelf_page.dart'
-    as _i8;
-import 'package:wick/page/cloud_reader/cloud_reader_catalogue_page.dart'
-    as _i9;
-import 'package:wick/page/cloud_reader/cloud_reader_explore_page.dart'
-    as _i10;
-import 'package:wick/page/cloud_reader/cloud_reader_reader_page.dart'
-    as _i11;
-import 'package:wick/page/cloud_reader/cloud_reader_search_page.dart'
-    as _i12;
-import 'package:wick/page/cloud_reader/cloud_reader_setting_page.dart'
-    as _i13;
-import 'package:wick/page/cloud_reader/cloud_reader_source_page.dart'
-    as _i14;
-import 'package:wick/page/cover_selector/cover_selector_page.dart'
-    as _i15;
+import 'package:wick/page/cloud_reader/cloud_reader_book_info_page.dart' as _i7;
+import 'package:wick/page/cloud_reader/cloud_reader_bookshelf_page.dart' as _i8;
+import 'package:wick/page/cloud_reader/cloud_reader_catalogue_page.dart' as _i9;
+import 'package:wick/page/cloud_reader/cloud_reader_explore_page.dart' as _i10;
+import 'package:wick/page/cloud_reader/cloud_reader_reader_page.dart' as _i11;
+import 'package:wick/page/cloud_reader/cloud_reader_search_page.dart' as _i12;
+import 'package:wick/page/cloud_reader/cloud_reader_setting_page.dart' as _i13;
+import 'package:wick/page/cloud_reader/cloud_reader_source_page.dart' as _i14;
+import 'package:wick/page/cover_selector/cover_selector_page.dart' as _i15;
 import 'package:wick/page/database_page/database_page.dart' as _i16;
 import 'package:wick/page/debug/json_data_page.dart' as _i22;
 import 'package:wick/page/debug/raw_data_page.dart' as _i24;
@@ -51,8 +41,7 @@ import 'package:wick/page/file_manager.dart' as _i19;
 import 'package:wick/page/home/home_page.dart' as _i20;
 import 'package:wick/page/information/information_page.dart' as _i21;
 import 'package:wick/page/layout.dart' as _i25;
-import 'package:wick/page/local_server_page/local_server_page.dart'
-    as _i23;
+import 'package:wick/page/local_server_page/local_server_page.dart' as _i23;
 import 'package:wick/page/reader/reader_page.dart' as _i26;
 import 'package:wick/page/reader_replacement/reader_replacement_page.dart'
     as _i29;
@@ -64,16 +53,14 @@ import 'package:wick/page/reader_theme/reader_theme_editor_color_picker_page.dar
     as _i30;
 import 'package:wick/page/reader_theme/reader_theme_editor_image_selector_page.dart'
     as _i31;
-import 'package:wick/page/reader_theme/reader_theme_editor_page.dart'
-    as _i32;
+import 'package:wick/page/reader_theme/reader_theme_editor_page.dart' as _i32;
 import 'package:wick/page/reader_theme/reader_theme_page.dart' as _i33;
 import 'package:wick/page/search/search_page.dart' as _i34;
 import 'package:wick/page/setting/ai_setting_page.dart' as _i2;
 import 'package:wick/page/setting/setting_page.dart' as _i35;
 import 'package:wick/page/source_form_page.dart/source_form_debug_page.dart'
     as _i36;
-import 'package:wick/page/source_form_page.dart/source_form_page.dart'
-    as _i37;
+import 'package:wick/page/source_form_page.dart/source_form_page.dart' as _i37;
 import 'package:wick/page/source_page/source_page.dart' as _i38;
 import 'package:wick/schema/book.dart' as _i46;
 import 'package:wick/schema/theme.dart' as _i48;
@@ -82,10 +69,7 @@ import 'package:wick/schema/theme.dart' as _i48;
 /// [_i1.AboutPage]
 class AboutRoute extends _i39.PageRouteInfo<void> {
   const AboutRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          AboutRoute.name,
-          initialChildren: children,
-        );
+    : super(AboutRoute.name, initialChildren: children);
 
   static const String name = 'AboutRoute';
 
@@ -101,10 +85,7 @@ class AboutRoute extends _i39.PageRouteInfo<void> {
 /// [_i2.AiSettingPage]
 class AiSettingRoute extends _i39.PageRouteInfo<void> {
   const AiSettingRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          AiSettingRoute.name,
-          initialChildren: children,
-        );
+    : super(AiSettingRoute.name, initialChildren: children);
 
   static const String name = 'AiSettingRoute';
 
@@ -120,10 +101,7 @@ class AiSettingRoute extends _i39.PageRouteInfo<void> {
 /// [_i3.AvailableSourceFormPage]
 class AvailableSourceFormRoute extends _i39.PageRouteInfo<void> {
   const AvailableSourceFormRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          AvailableSourceFormRoute.name,
-          initialChildren: children,
-        );
+    : super(AvailableSourceFormRoute.name, initialChildren: children);
 
   static const String name = 'AvailableSourceFormRoute';
 
@@ -145,14 +123,14 @@ class AvailableSourceRoute
     required _i42.BookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          AvailableSourceRoute.name,
-          args: AvailableSourceRouteArgs(
-            key: key,
-            availableSources: availableSources,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         AvailableSourceRoute.name,
+         args: AvailableSourceRouteArgs(
+           key: key,
+           availableSources: availableSources,
+           book: book,
+         ),
+         initialChildren: children,
+       );
 
   static const String name = 'AvailableSourceRoute';
 
@@ -192,10 +170,7 @@ class AvailableSourceRouteArgs {
 /// [_i5.BookFormPage]
 class BookFormRoute extends _i39.PageRouteInfo<void> {
   const BookFormRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          BookFormRoute.name,
-          initialChildren: children,
-        );
+    : super(BookFormRoute.name, initialChildren: children);
 
   static const String name = 'BookFormRoute';
 
@@ -216,14 +191,10 @@ class CatalogueRoute extends _i39.PageRouteInfo<CatalogueRouteArgs> {
     List<_i43.ChapterEntity>? chapters,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CatalogueRoute.name,
-          args: CatalogueRouteArgs(
-            key: key,
-            book: book,
-            chapters: chapters,
-          ),
-          initialChildren: children,
-        );
+         CatalogueRoute.name,
+         args: CatalogueRouteArgs(key: key, book: book, chapters: chapters),
+         initialChildren: children,
+       );
 
   static const String name = 'CatalogueRoute';
 
@@ -241,11 +212,7 @@ class CatalogueRoute extends _i39.PageRouteInfo<CatalogueRouteArgs> {
 }
 
 class CatalogueRouteArgs {
-  const CatalogueRouteArgs({
-    this.key,
-    required this.book,
-    this.chapters,
-  });
+  const CatalogueRouteArgs({this.key, required this.book, this.chapters});
 
   final _i40.Key? key;
 
@@ -268,13 +235,10 @@ class CloudReaderBookInfoRoute
     required _i44.CloudSearchBookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CloudReaderBookInfoRoute.name,
-          args: CloudReaderBookInfoRouteArgs(
-            key: key,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         CloudReaderBookInfoRoute.name,
+         args: CloudReaderBookInfoRouteArgs(key: key, book: book),
+         initialChildren: children,
+       );
 
   static const String name = 'CloudReaderBookInfoRoute';
 
@@ -282,19 +246,13 @@ class CloudReaderBookInfoRoute
     name,
     builder: (data) {
       final args = data.argsAs<CloudReaderBookInfoRouteArgs>();
-      return _i7.CloudReaderBookInfoPage(
-        key: args.key,
-        book: args.book,
-      );
+      return _i7.CloudReaderBookInfoPage(key: args.key, book: args.book);
     },
   );
 }
 
 class CloudReaderBookInfoRouteArgs {
-  const CloudReaderBookInfoRouteArgs({
-    this.key,
-    required this.book,
-  });
+  const CloudReaderBookInfoRouteArgs({this.key, required this.book});
 
   final _i40.Key? key;
 
@@ -310,10 +268,7 @@ class CloudReaderBookInfoRouteArgs {
 /// [_i8.CloudReaderBookshelfPage]
 class CloudReaderBookshelfRoute extends _i39.PageRouteInfo<void> {
   const CloudReaderBookshelfRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          CloudReaderBookshelfRoute.name,
-          initialChildren: children,
-        );
+    : super(CloudReaderBookshelfRoute.name, initialChildren: children);
 
   static const String name = 'CloudReaderBookshelfRoute';
 
@@ -335,14 +290,14 @@ class CloudReaderCatalogueRoute
     required int currentIndex,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CloudReaderCatalogueRoute.name,
-          args: CloudReaderCatalogueRouteArgs(
-            key: key,
-            bookUrl: bookUrl,
-            currentIndex: currentIndex,
-          ),
-          initialChildren: children,
-        );
+         CloudReaderCatalogueRoute.name,
+         args: CloudReaderCatalogueRouteArgs(
+           key: key,
+           bookUrl: bookUrl,
+           currentIndex: currentIndex,
+         ),
+         initialChildren: children,
+       );
 
   static const String name = 'CloudReaderCatalogueRoute';
 
@@ -382,10 +337,7 @@ class CloudReaderCatalogueRouteArgs {
 /// [_i10.CloudReaderExplorePage]
 class CloudReaderExploreRoute extends _i39.PageRouteInfo<void> {
   const CloudReaderExploreRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          CloudReaderExploreRoute.name,
-          initialChildren: children,
-        );
+    : super(CloudReaderExploreRoute.name, initialChildren: children);
 
   static const String name = 'CloudReaderExploreRoute';
 
@@ -406,13 +358,10 @@ class CloudReaderReaderRoute
     required _i45.CloudBookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CloudReaderReaderRoute.name,
-          args: CloudReaderReaderRouteArgs(
-            key: key,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         CloudReaderReaderRoute.name,
+         args: CloudReaderReaderRouteArgs(key: key, book: book),
+         initialChildren: children,
+       );
 
   static const String name = 'CloudReaderReaderRoute';
 
@@ -420,19 +369,13 @@ class CloudReaderReaderRoute
     name,
     builder: (data) {
       final args = data.argsAs<CloudReaderReaderRouteArgs>();
-      return _i11.CloudReaderReaderPage(
-        key: args.key,
-        book: args.book,
-      );
+      return _i11.CloudReaderReaderPage(key: args.key, book: args.book);
     },
   );
 }
 
 class CloudReaderReaderRouteArgs {
-  const CloudReaderReaderRouteArgs({
-    this.key,
-    required this.book,
-  });
+  const CloudReaderReaderRouteArgs({this.key, required this.book});
 
   final _i40.Key? key;
 
@@ -448,10 +391,7 @@ class CloudReaderReaderRouteArgs {
 /// [_i12.CloudReaderSearchPage]
 class CloudReaderSearchRoute extends _i39.PageRouteInfo<void> {
   const CloudReaderSearchRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          CloudReaderSearchRoute.name,
-          initialChildren: children,
-        );
+    : super(CloudReaderSearchRoute.name, initialChildren: children);
 
   static const String name = 'CloudReaderSearchRoute';
 
@@ -467,10 +407,7 @@ class CloudReaderSearchRoute extends _i39.PageRouteInfo<void> {
 /// [_i13.CloudReaderSettingPage]
 class CloudReaderSettingRoute extends _i39.PageRouteInfo<void> {
   const CloudReaderSettingRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          CloudReaderSettingRoute.name,
-          initialChildren: children,
-        );
+    : super(CloudReaderSettingRoute.name, initialChildren: children);
 
   static const String name = 'CloudReaderSettingRoute';
 
@@ -492,14 +429,14 @@ class CloudReaderSourceRoute
     required String currentOrigin,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CloudReaderSourceRoute.name,
-          args: CloudReaderSourceRouteArgs(
-            key: key,
-            bookUrl: bookUrl,
-            currentOrigin: currentOrigin,
-          ),
-          initialChildren: children,
-        );
+         CloudReaderSourceRoute.name,
+         args: CloudReaderSourceRouteArgs(
+           key: key,
+           bookUrl: bookUrl,
+           currentOrigin: currentOrigin,
+         ),
+         initialChildren: children,
+       );
 
   static const String name = 'CloudReaderSourceRoute';
 
@@ -543,13 +480,10 @@ class CoverSelectorRoute extends _i39.PageRouteInfo<CoverSelectorRouteArgs> {
     required _i42.BookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          CoverSelectorRoute.name,
-          args: CoverSelectorRouteArgs(
-            key: key,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         CoverSelectorRoute.name,
+         args: CoverSelectorRouteArgs(key: key, book: book),
+         initialChildren: children,
+       );
 
   static const String name = 'CoverSelectorRoute';
 
@@ -557,19 +491,13 @@ class CoverSelectorRoute extends _i39.PageRouteInfo<CoverSelectorRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<CoverSelectorRouteArgs>();
-      return _i15.CoverSelectorPage(
-        key: args.key,
-        book: args.book,
-      );
+      return _i15.CoverSelectorPage(key: args.key, book: args.book);
     },
   );
 }
 
 class CoverSelectorRouteArgs {
-  const CoverSelectorRouteArgs({
-    this.key,
-    required this.book,
-  });
+  const CoverSelectorRouteArgs({this.key, required this.book});
 
   final _i40.Key? key;
 
@@ -585,10 +513,7 @@ class CoverSelectorRouteArgs {
 /// [_i16.DatabasePage]
 class DatabaseRoute extends _i39.PageRouteInfo<void> {
   const DatabaseRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          DatabaseRoute.name,
-          initialChildren: children,
-        );
+    : super(DatabaseRoute.name, initialChildren: children);
 
   static const String name = 'DatabaseRoute';
 
@@ -604,10 +529,7 @@ class DatabaseRoute extends _i39.PageRouteInfo<void> {
 /// [_i17.DeveloperPage]
 class DeveloperRoute extends _i39.PageRouteInfo<void> {
   const DeveloperRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          DeveloperRoute.name,
-          initialChildren: children,
-        );
+    : super(DeveloperRoute.name, initialChildren: children);
 
   static const String name = 'DeveloperRoute';
 
@@ -629,15 +551,15 @@ class ExploreListRoute extends _i39.PageRouteInfo<ExploreListRouteArgs> {
     String categoryKey = '',
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          ExploreListRoute.name,
-          args: ExploreListRouteArgs(
-            key: key,
-            books: books,
-            title: title,
-            categoryKey: categoryKey,
-          ),
-          initialChildren: children,
-        );
+         ExploreListRoute.name,
+         args: ExploreListRouteArgs(
+           key: key,
+           books: books,
+           title: title,
+           categoryKey: categoryKey,
+         ),
+         initialChildren: children,
+       );
 
   static const String name = 'ExploreListRoute';
 
@@ -681,10 +603,7 @@ class ExploreListRouteArgs {
 /// [_i19.FileManagerPage]
 class FileManagerRoute extends _i39.PageRouteInfo<void> {
   const FileManagerRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          FileManagerRoute.name,
-          initialChildren: children,
-        );
+    : super(FileManagerRoute.name, initialChildren: children);
 
   static const String name = 'FileManagerRoute';
 
@@ -700,10 +619,7 @@ class FileManagerRoute extends _i39.PageRouteInfo<void> {
 /// [_i20.HomePage]
 class HomeRoute extends _i39.PageRouteInfo<void> {
   const HomeRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          HomeRoute.name,
-          initialChildren: children,
-        );
+    : super(HomeRoute.name, initialChildren: children);
 
   static const String name = 'HomeRoute';
 
@@ -723,13 +639,10 @@ class InformationRoute extends _i39.PageRouteInfo<InformationRouteArgs> {
     required _i47.InformationEntity information,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          InformationRoute.name,
-          args: InformationRouteArgs(
-            key: key,
-            information: information,
-          ),
-          initialChildren: children,
-        );
+         InformationRoute.name,
+         args: InformationRouteArgs(key: key, information: information),
+         initialChildren: children,
+       );
 
   static const String name = 'InformationRoute';
 
@@ -737,19 +650,13 @@ class InformationRoute extends _i39.PageRouteInfo<InformationRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<InformationRouteArgs>();
-      return _i21.InformationPage(
-        key: args.key,
-        information: args.information,
-      );
+      return _i21.InformationPage(key: args.key, information: args.information);
     },
   );
 }
 
 class InformationRouteArgs {
-  const InformationRouteArgs({
-    this.key,
-    required this.information,
-  });
+  const InformationRouteArgs({this.key, required this.information});
 
   final _i40.Key? key;
 
@@ -770,14 +677,10 @@ class JsonDataRoute extends _i39.PageRouteInfo<JsonDataRouteArgs> {
     String? title,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          JsonDataRoute.name,
-          args: JsonDataRouteArgs(
-            key: key,
-            data: data,
-            title: title,
-          ),
-          initialChildren: children,
-        );
+         JsonDataRoute.name,
+         args: JsonDataRouteArgs(key: key, data: data, title: title),
+         initialChildren: children,
+       );
 
   static const String name = 'JsonDataRoute';
 
@@ -795,11 +698,7 @@ class JsonDataRoute extends _i39.PageRouteInfo<JsonDataRouteArgs> {
 }
 
 class JsonDataRouteArgs {
-  const JsonDataRouteArgs({
-    this.key,
-    required this.data,
-    this.title,
-  });
+  const JsonDataRouteArgs({this.key, required this.data, this.title});
 
   final _i40.Key? key;
 
@@ -817,10 +716,7 @@ class JsonDataRouteArgs {
 /// [_i23.LocalServerPage]
 class LocalServerRoute extends _i39.PageRouteInfo<void> {
   const LocalServerRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          LocalServerRoute.name,
-          initialChildren: children,
-        );
+    : super(LocalServerRoute.name, initialChildren: children);
 
   static const String name = 'LocalServerRoute';
 
@@ -840,13 +736,10 @@ class RawDataRoute extends _i39.PageRouteInfo<RawDataRouteArgs> {
     required String data,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          RawDataRoute.name,
-          args: RawDataRouteArgs(
-            key: key,
-            data: data,
-          ),
-          initialChildren: children,
-        );
+         RawDataRoute.name,
+         args: RawDataRouteArgs(key: key, data: data),
+         initialChildren: children,
+       );
 
   static const String name = 'RawDataRoute';
 
@@ -854,19 +747,13 @@ class RawDataRoute extends _i39.PageRouteInfo<RawDataRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<RawDataRouteArgs>();
-      return _i24.RawDataPage(
-        key: args.key,
-        data: args.data,
-      );
+      return _i24.RawDataPage(key: args.key, data: args.data);
     },
   );
 }
 
 class RawDataRouteArgs {
-  const RawDataRouteArgs({
-    this.key,
-    required this.data,
-  });
+  const RawDataRouteArgs({this.key, required this.data});
 
   final _i40.Key? key;
 
@@ -882,10 +769,7 @@ class RawDataRouteArgs {
 /// [_i25.ReaderLayoutPage]
 class ReaderLayoutRoute extends _i39.PageRouteInfo<void> {
   const ReaderLayoutRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          ReaderLayoutRoute.name,
-          initialChildren: children,
-        );
+    : super(ReaderLayoutRoute.name, initialChildren: children);
 
   static const String name = 'ReaderLayoutRoute';
 
@@ -905,13 +789,10 @@ class ReaderRoute extends _i39.PageRouteInfo<ReaderRouteArgs> {
     required _i42.BookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          ReaderRoute.name,
-          args: ReaderRouteArgs(
-            key: key,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         ReaderRoute.name,
+         args: ReaderRouteArgs(key: key, book: book),
+         initialChildren: children,
+       );
 
   static const String name = 'ReaderRoute';
 
@@ -919,19 +800,13 @@ class ReaderRoute extends _i39.PageRouteInfo<ReaderRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<ReaderRouteArgs>();
-      return _i26.ReaderPage(
-        key: args.key,
-        book: args.book,
-      );
+      return _i26.ReaderPage(key: args.key, book: args.book);
     },
   );
 }
 
 class ReaderRouteArgs {
-  const ReaderRouteArgs({
-    this.key,
-    required this.book,
-  });
+  const ReaderRouteArgs({this.key, required this.book});
 
   final _i40.Key? key;
 
@@ -953,14 +828,14 @@ class ReaderReplacementFormInputRoute
     required String value,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          ReaderReplacementFormInputRoute.name,
-          args: ReaderReplacementFormInputRouteArgs(
-            key: key,
-            title: title,
-            value: value,
-          ),
-          initialChildren: children,
-        );
+         ReaderReplacementFormInputRoute.name,
+         args: ReaderReplacementFormInputRouteArgs(
+           key: key,
+           title: title,
+           value: value,
+         ),
+         initialChildren: children,
+       );
 
   static const String name = 'ReaderReplacementFormInputRoute';
 
@@ -1000,10 +875,7 @@ class ReaderReplacementFormInputRouteArgs {
 /// [_i28.ReaderReplacementFormPage]
 class ReaderReplacementFormRoute extends _i39.PageRouteInfo<void> {
   const ReaderReplacementFormRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          ReaderReplacementFormRoute.name,
-          initialChildren: children,
-        );
+    : super(ReaderReplacementFormRoute.name, initialChildren: children);
 
   static const String name = 'ReaderReplacementFormRoute';
 
@@ -1024,13 +896,10 @@ class ReaderReplacementRoute
     required _i42.BookEntity book,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          ReaderReplacementRoute.name,
-          args: ReaderReplacementRouteArgs(
-            key: key,
-            book: book,
-          ),
-          initialChildren: children,
-        );
+         ReaderReplacementRoute.name,
+         args: ReaderReplacementRouteArgs(key: key, book: book),
+         initialChildren: children,
+       );
 
   static const String name = 'ReaderReplacementRoute';
 
@@ -1038,19 +907,13 @@ class ReaderReplacementRoute
     name,
     builder: (data) {
       final args = data.argsAs<ReaderReplacementRouteArgs>();
-      return _i29.ReaderReplacementPage(
-        key: args.key,
-        book: args.book,
-      );
+      return _i29.ReaderReplacementPage(key: args.key, book: args.book);
     },
   );
 }
 
 class ReaderReplacementRouteArgs {
-  const ReaderReplacementRouteArgs({
-    this.key,
-    required this.book,
-  });
+  const ReaderReplacementRouteArgs({this.key, required this.book});
 
   final _i40.Key? key;
 
@@ -1066,10 +929,7 @@ class ReaderReplacementRouteArgs {
 /// [_i30.ReaderThemeEditorColorPickerPage]
 class ReaderThemeEditorColorPickerRoute extends _i39.PageRouteInfo<void> {
   const ReaderThemeEditorColorPickerRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          ReaderThemeEditorColorPickerRoute.name,
-          initialChildren: children,
-        );
+    : super(ReaderThemeEditorColorPickerRoute.name, initialChildren: children);
 
   static const String name = 'ReaderThemeEditorColorPickerRoute';
 
@@ -1084,12 +944,12 @@ class ReaderThemeEditorColorPickerRoute extends _i39.PageRouteInfo<void> {
 /// generated route for
 /// [_i31.ReaderThemeEditorImageSelectorPage]
 class ReaderThemeEditorImageSelectorRoute extends _i39.PageRouteInfo<void> {
-  const ReaderThemeEditorImageSelectorRoute(
-      {List<_i39.PageRouteInfo>? children})
-      : super(
-          ReaderThemeEditorImageSelectorRoute.name,
-          initialChildren: children,
-        );
+  const ReaderThemeEditorImageSelectorRoute({
+    List<_i39.PageRouteInfo>? children,
+  }) : super(
+         ReaderThemeEditorImageSelectorRoute.name,
+         initialChildren: children,
+       );
 
   static const String name = 'ReaderThemeEditorImageSelectorRoute';
 
@@ -1110,13 +970,10 @@ class ReaderThemeEditorRoute
     required _i48.Theme theme,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          ReaderThemeEditorRoute.name,
-          args: ReaderThemeEditorRouteArgs(
-            key: key,
-            theme: theme,
-          ),
-          initialChildren: children,
-        );
+         ReaderThemeEditorRoute.name,
+         args: ReaderThemeEditorRouteArgs(key: key, theme: theme),
+         initialChildren: children,
+       );
 
   static const String name = 'ReaderThemeEditorRoute';
 
@@ -1124,19 +981,13 @@ class ReaderThemeEditorRoute
     name,
     builder: (data) {
       final args = data.argsAs<ReaderThemeEditorRouteArgs>();
-      return _i32.ReaderThemeEditorPage(
-        key: args.key,
-        theme: args.theme,
-      );
+      return _i32.ReaderThemeEditorPage(key: args.key, theme: args.theme);
     },
   );
 }
 
 class ReaderThemeEditorRouteArgs {
-  const ReaderThemeEditorRouteArgs({
-    this.key,
-    required this.theme,
-  });
+  const ReaderThemeEditorRouteArgs({this.key, required this.theme});
 
   final _i40.Key? key;
 
@@ -1152,10 +1003,7 @@ class ReaderThemeEditorRouteArgs {
 /// [_i33.ReaderThemePage]
 class ReaderThemeRoute extends _i39.PageRouteInfo<void> {
   const ReaderThemeRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          ReaderThemeRoute.name,
-          initialChildren: children,
-        );
+    : super(ReaderThemeRoute.name, initialChildren: children);
 
   static const String name = 'ReaderThemeRoute';
 
@@ -1175,34 +1023,26 @@ class SearchRoute extends _i39.PageRouteInfo<SearchRouteArgs> {
     String? credential,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          SearchRoute.name,
-          args: SearchRouteArgs(
-            key: key,
-            credential: credential,
-          ),
-          initialChildren: children,
-        );
+         SearchRoute.name,
+         args: SearchRouteArgs(key: key, credential: credential),
+         initialChildren: children,
+       );
 
   static const String name = 'SearchRoute';
 
   static _i39.PageInfo page = _i39.PageInfo(
     name,
     builder: (data) {
-      final args =
-          data.argsAs<SearchRouteArgs>(orElse: () => const SearchRouteArgs());
-      return _i34.SearchPage(
-        key: args.key,
-        credential: args.credential,
+      final args = data.argsAs<SearchRouteArgs>(
+        orElse: () => const SearchRouteArgs(),
       );
+      return _i34.SearchPage(key: args.key, credential: args.credential);
     },
   );
 }
 
 class SearchRouteArgs {
-  const SearchRouteArgs({
-    this.key,
-    this.credential,
-  });
+  const SearchRouteArgs({this.key, this.credential});
 
   final _i40.Key? key;
 
@@ -1218,10 +1058,7 @@ class SearchRouteArgs {
 /// [_i35.SettingPage]
 class SettingRoute extends _i39.PageRouteInfo<void> {
   const SettingRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          SettingRoute.name,
-          initialChildren: children,
-        );
+    : super(SettingRoute.name, initialChildren: children);
 
   static const String name = 'SettingRoute';
 
@@ -1242,13 +1079,10 @@ class SourceFormDebugRoute
     required _i49.SourceEntity source,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          SourceFormDebugRoute.name,
-          args: SourceFormDebugRouteArgs(
-            key: key,
-            source: source,
-          ),
-          initialChildren: children,
-        );
+         SourceFormDebugRoute.name,
+         args: SourceFormDebugRouteArgs(key: key, source: source),
+         initialChildren: children,
+       );
 
   static const String name = 'SourceFormDebugRoute';
 
@@ -1256,19 +1090,13 @@ class SourceFormDebugRoute
     name,
     builder: (data) {
       final args = data.argsAs<SourceFormDebugRouteArgs>();
-      return _i36.SourceFormDebugPage(
-        key: args.key,
-        source: args.source,
-      );
+      return _i36.SourceFormDebugPage(key: args.key, source: args.source);
     },
   );
 }
 
 class SourceFormDebugRouteArgs {
-  const SourceFormDebugRouteArgs({
-    this.key,
-    required this.source,
-  });
+  const SourceFormDebugRouteArgs({this.key, required this.source});
 
   final _i40.Key? key;
 
@@ -1288,13 +1116,10 @@ class SourceFormRoute extends _i39.PageRouteInfo<SourceFormRouteArgs> {
     _i49.SourceEntity? source,
     List<_i39.PageRouteInfo>? children,
   }) : super(
-          SourceFormRoute.name,
-          args: SourceFormRouteArgs(
-            key: key,
-            source: source,
-          ),
-          initialChildren: children,
-        );
+         SourceFormRoute.name,
+         args: SourceFormRouteArgs(key: key, source: source),
+         initialChildren: children,
+       );
 
   static const String name = 'SourceFormRoute';
 
@@ -1302,20 +1127,15 @@ class SourceFormRoute extends _i39.PageRouteInfo<SourceFormRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<SourceFormRouteArgs>(
-          orElse: () => const SourceFormRouteArgs());
-      return _i37.SourceFormPage(
-        key: args.key,
-        source: args.source,
+        orElse: () => const SourceFormRouteArgs(),
       );
+      return _i37.SourceFormPage(key: args.key, source: args.source);
     },
   );
 }
 
 class SourceFormRouteArgs {
-  const SourceFormRouteArgs({
-    this.key,
-    this.source,
-  });
+  const SourceFormRouteArgs({this.key, this.source});
 
   final _i40.Key? key;
 
@@ -1331,10 +1151,7 @@ class SourceFormRouteArgs {
 /// [_i38.SourcePage]
 class SourceRoute extends _i39.PageRouteInfo<void> {
   const SourceRoute({List<_i39.PageRouteInfo>? children})
-      : super(
-          SourceRoute.name,
-          initialChildren: children,
-        );
+    : super(SourceRoute.name, initialChildren: children);
 
   static const String name = 'SourceRoute';
 

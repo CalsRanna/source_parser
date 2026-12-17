@@ -7,6 +7,7 @@ import 'package:wick/model/book_entity.dart';
 import 'package:wick/page/cover_selector/cover_selector_view_model.dart';
 import 'package:wick/widget/book_cover.dart';
 import 'package:wick/widget/loading.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CoverSelectorPage extends StatefulWidget {
@@ -27,7 +28,7 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
       child: Watch(_buildBody),
     );
     return Scaffold(
-      appBar: AppBar(title: Text('更改封面')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text('更改封面')),
       body: easyRefresh,
     );
   }
@@ -44,9 +45,8 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
     }
     if (viewModel.covers.value.isEmpty) {
       return Center(
-          // ignore: wick_lint/design_no_raw_gesture_detector
-          child: GestureDetector(
-              onTap: viewModel.refreshCovers, child: Text('空空如也')));
+        child: M3EInkWell(onTap: viewModel.refreshCovers, child: Text('空空如也')),
+      );
     }
     return GridView.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

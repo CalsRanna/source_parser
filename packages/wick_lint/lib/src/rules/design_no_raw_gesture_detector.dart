@@ -16,10 +16,10 @@ class DesignNoRawGestureDetectorRule extends AnalysisRule {
   );
 
   DesignNoRawGestureDetectorRule()
-      : super(
-          name: 'design_no_raw_gesture_detector',
-          description: 'Disallow raw GestureDetector in UI code.',
-        );
+    : super(
+        name: 'design_no_raw_gesture_detector',
+        description: 'Disallow raw GestureDetector in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;
@@ -43,7 +43,8 @@ class _Visitor extends SimpleAstVisitor<void> {
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     final path = context.currentUnit?.file.path ?? '';
     if (!isDesignManagedPath(path)) return;
-    if (node.constructorName.type.name.lexeme == 'GestureDetector') {
+    final name = node.constructorName.type.name.lexeme;
+    if (name == 'GestureDetector' || name == 'RawGestureDetector') {
       rule.reportAtNode(node);
     }
   }

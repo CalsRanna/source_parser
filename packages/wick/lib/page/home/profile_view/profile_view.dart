@@ -6,7 +6,7 @@ import 'package:signals/signals_flutter.dart';
 import 'package:wick/page/home/profile_view/profile_dark_mode_switch.dart';
 import 'package:wick/page/home/profile_view/profile_setting_list_tile.dart';
 import 'package:wick/page/home/profile_view/profile_view_model.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 
 class ProfileView extends StatefulWidget {
@@ -29,6 +29,7 @@ class _ProfileViewState extends State<ProfileView> {
       ),
     );
     var appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [darkModeSwitch],
       centerTitle: true,
       title: Text('我的'),

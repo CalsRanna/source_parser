@@ -9,6 +9,7 @@ import 'package:wick/page/cloud_reader/cloud_reader_bookshelf_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/service/cloud_reader_api_client.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderBookshelfPage extends StatefulWidget {
@@ -37,20 +38,14 @@ class _CloudBookBottomSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final surface = colorScheme.surface;
-    final onSurface = colorScheme.onSurface;
     var title = Text(
       name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_lint/design_no_raw_text_style
-      style: const TextStyle(fontSize: 14, height: 1.2),
+      style: theme.textTheme.bodyMedium,
     );
-    // ignore: wick_lint/design_no_raw_text_style
-    var authorStyle = TextStyle(
-      fontSize: 12,
-      height: 1.2,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onSurface.withValues(alpha: 0.5),
+    final authorStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
     );
     var authorWidget = Text(author, style: authorStyle);
     var column = Column(
@@ -97,13 +92,16 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
       canPop: false,
       child: Scaffold(
         appBar: AppBar(
+          scrolledUnderElevation: 0,
           title: const Text('云阅读'),
           actions: [
             IconButton(
+              tooltip: '搜索',
               icon: const Icon(HugeIcons.strokeRoundedSearch01),
               onPressed: () => viewModel.openSearch(context),
             ),
             IconButton(
+              tooltip: '发现',
               icon: const Icon(HugeIcons.strokeRoundedCompass),
               onPressed: () => _openExplore(context),
             ),
@@ -115,16 +113,17 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
             ),
           ],
           leading: IconButton(
-              onPressed: () {
-                context.router.popForced();
-              },
-              icon: const Icon(HugeIcons.strokeRoundedCancel01)),
+            tooltip: '返回',
+            onPressed: () {
+              context.router.popForced();
+            },
+            icon: const Icon(HugeIcons.strokeRoundedCancel01),
+          ),
         ),
         body: Watch((context) {
           var isSyncing = viewModel.isSyncing.value;
           if (viewModel.isLoading.value && viewModel.books.value.isEmpty) {
-            // ignore: wick_lint/design_no_raw_progress_indicator
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: LoadingIndicator());
           }
           if (viewModel.error.value.isNotEmpty &&
               viewModel.books.value.isEmpty) {
@@ -144,8 +143,7 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
           }
           return Column(
             children: [
-              // ignore: wick_lint/design_no_raw_progress_indicator
-              if (isSyncing) const LinearProgressIndicator(),
+              if (isSyncing) const LinearLoadingIndicator(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: viewModel.refreshBooks,
@@ -153,8 +151,9 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
                     itemCount: viewModel.books.value.length,
                     mode: viewModel.shelfMode.value,
                     getName: (i) => viewModel.books.value[i].name,
-                    getCover: (i) => CloudReaderApiClient()
-                        .getCoverUrl(viewModel.books.value[i].coverUrl),
+                    getCover: (i) => CloudReaderApiClient().getCoverUrl(
+                      viewModel.books.value[i].coverUrl,
+                    ),
                     getSubtitle: (i) {
                       var book = viewModel.books.value[i];
                       var chapters =
@@ -205,7 +204,11 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
         _showDeleteDialog(context, index);
       },
     );
-    showModalBottomSheet(builder: (_) => bottomSheet, context: context);
+    showModalBottomSheet(
+      showDragHandle: true,
+      builder: (_) => bottomSheet,
+      context: context,
+    );
   }
 
   void _showDeleteDialog(BuildContext context, int index) {
@@ -250,16 +253,8 @@ class _SheetAction extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: children,
     );
-    var padding = Padding(
-      padding: const EdgeInsets.all(16),
-      child: column,
-    );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    var gestureDetector = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: padding,
-    );
+    var padding = Padding(padding: const EdgeInsets.all(16), child: column);
+    var gestureDetector = M3EInkWell(onTap: onTap, child: padding);
     return Expanded(child: gestureDetector);
   }
 }
@@ -268,10 +263,7 @@ class _ShelfModeSelector extends StatelessWidget {
   final String mode;
   final void Function(String)? onModeChanged;
 
-  const _ShelfModeSelector({
-    required this.mode,
-    this.onModeChanged,
-  });
+  const _ShelfModeSelector({required this.mode, this.onModeChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +277,7 @@ class _ShelfModeSelector extends StatelessWidget {
 
   Widget _builder(MenuController controller) {
     return IconButton(
+      tooltip: '更多',
       onPressed: () => _handleTap(controller),
       icon: const Icon(HugeIcons.strokeRoundedMoreVertical),
     );

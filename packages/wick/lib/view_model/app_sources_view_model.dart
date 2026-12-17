@@ -127,8 +127,9 @@ class AppSourcesViewModel {
         if (valid.contains(id)) return;
         valid.add(id);
         controller.add(id);
-        final source =
-            currentSources.where((element) => element.id == id).firstOrNull;
+        final source = currentSources
+            .where((element) => element.id == id)
+            .firstOrNull;
         if (source != null) {
           final updatedSource = source.copyWith(enabled: true);
           // Note: This is async but we're not awaiting in the original

@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/component/catalogue_list_view.dart';
 import 'package:wick/page/cloud_reader/cloud_reader_catalogue_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderCataloguePage extends StatefulWidget {
@@ -27,11 +28,10 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('目录')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('目录')),
       body: Watch((context) {
         if (viewModel.isLoading.value) {
-          // ignore: wick_lint/design_no_raw_progress_indicator
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: LoadingIndicator());
         }
         return CatalogueListView(
           itemCount: viewModel.chapters.value.length,

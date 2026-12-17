@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:wick/component/reader/page_turn/page_turn_controller.dart';
 import 'package:wick/component/reader/page_turn/page_turn_gesture_mixin.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
+import 'package:wick/design/design.dart';
 
 class ShaderPageTurnView extends StatefulWidget {
   final String shaderAsset;
@@ -110,7 +111,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: M3EMotion.standard,
     );
     _animationController.addListener(_onAnimationTick);
     _animationController.addStatusListener(_onAnimationStatus);
@@ -234,9 +235,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerDown: _handlePointerDown,
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: M3EGestureRegion(
         onLongPress: widget.onLongPress,
         onHorizontalDragStart: handleDragStart,
         onHorizontalDragUpdate: handleDragUpdate,
@@ -255,8 +254,9 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
               painter: _ShaderPainter(
                 shader: _shader,
                 progress: effectiveProgress,
-                currentImage:
-                    _animatingForward ? _currentImage! : _targetImage!,
+                currentImage: _animatingForward
+                    ? _currentImage!
+                    : _targetImage!,
                 nextImage: _animatingForward ? _targetImage! : _currentImage!,
                 size: MediaQuery.of(context).size,
                 mode: widget.mode,
@@ -297,9 +297,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerDown: _handlePointerDown,
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: M3EGestureRegion(
         onLongPress: widget.onLongPress,
         onHorizontalDragStart: handleDragStart,
         onHorizontalDragUpdate: handleDragUpdate,
@@ -375,11 +373,13 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
 
   void _handlePointerUp(PointerUpEvent event) {
     if (_pointerDownPosition != null && _maxPointerDisplacement < kTouchSlop) {
-      widget.onTapUp(TapUpDetails(
-        globalPosition: event.position,
-        localPosition: event.localPosition,
-        kind: PointerDeviceKind.touch,
-      ));
+      widget.onTapUp(
+        TapUpDetails(
+          globalPosition: event.position,
+          localPosition: event.localPosition,
+          kind: PointerDeviceKind.touch,
+        ),
+      );
     }
     _pointerDownPosition = null;
   }

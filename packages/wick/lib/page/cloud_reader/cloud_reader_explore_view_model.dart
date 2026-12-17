@@ -37,11 +37,13 @@ class CloudReaderExploreViewModel {
         } else {
           layout = 'grid';
         }
-        list.add(CloudExploreResult(
-          layout: layout,
-          title: categories[i].title,
-          books: books,
-        ));
+        list.add(
+          CloudExploreResult(
+            layout: layout,
+            title: categories[i].title,
+            books: books,
+          ),
+        );
       }
       results.value = list;
     } catch (e) {

@@ -28,11 +28,6 @@ class ReplacementEntity {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'source': source,
-      'target': target,
-      'book_id': bookId,
-    };
+    return {'id': id, 'source': source, 'target': target, 'book_id': bookId};
   }
 }

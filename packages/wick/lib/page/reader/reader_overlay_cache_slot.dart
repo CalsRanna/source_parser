@@ -10,6 +10,7 @@ class ReaderOverlayCacheSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: '缓存',
       onPressed: () => _showCacheSheet(context),
       icon: Icon(HugeIcons.strokeRoundedDownload04),
     );

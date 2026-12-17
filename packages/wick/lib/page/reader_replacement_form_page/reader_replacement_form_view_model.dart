@@ -28,9 +28,10 @@ class ReaderReplacementFormViewModel {
       'to' => to.value,
       _ => '',
     };
-    var result =
-        await ReaderReplacementFormInputRoute(title: title, value: value)
-            .push(context);
+    var result = await ReaderReplacementFormInputRoute(
+      title: title,
+      value: value,
+    ).push(context);
     if (result == null) return;
     if (field == 'from') from.value = result;
     if (field == 'to') to.value = result;

@@ -18,7 +18,7 @@ class _AiSettingPageState extends State<AiSettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 设置')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('AI 设置')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -49,10 +49,7 @@ class _AiSettingPageState extends State<AiSettingPage> {
             ),
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _save,
-            child: const Text('保存'),
-          ),
+          FilledButton(onPressed: _save, child: const Text('保存')),
         ],
       ),
     );

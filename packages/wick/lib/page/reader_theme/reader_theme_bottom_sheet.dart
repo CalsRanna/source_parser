@@ -56,7 +56,7 @@ class _DestroyDialog extends StatelessWidget {
       TextButton(
         onPressed: () => confirmDelete(context),
         child: const Text(StringConfig.destroy),
-      )
+      ),
     ];
     return AlertDialog(
       title: Text(StringConfig.destroyTheme),

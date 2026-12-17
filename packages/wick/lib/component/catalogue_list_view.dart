@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:wick/design/design.dart';
 
 class CatalogueListView extends StatefulWidget {
   final int itemCount;
@@ -58,8 +59,9 @@ class CatalogueListViewState extends State<CatalogueListView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollToInitialIndex());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToInitialIndex(),
+    );
   }
 
   void scrollToPosition(CatalogueScrollPosition position) {
@@ -71,8 +73,8 @@ class CatalogueListViewState extends State<CatalogueListView> {
         : maxScrollExtent;
     controller.animateTo(
       offset,
-      curve: Curves.linear,
-      duration: const Duration(milliseconds: 200),
+      curve: M3EMotion.linear,
+      duration: M3EMotion.fast,
     );
   }
 
@@ -134,7 +136,9 @@ class _CatalogueTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _getColor(context);
     final weight = _getFontWeight();
-    final textStyle = TextStyle(color: color, fontWeight: weight);
+    final textStyle = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(color: color, fontWeight: weight);
     final text = Text(
       title,
       maxLines: 1,
@@ -149,8 +153,7 @@ class _CatalogueTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     if (isActive) return colorScheme.primary;
     if (isCached) return colorScheme.onSurface;
-    // ignore: wick_lint/design_no_alpha_color
-    return colorScheme.onSurface.withValues(alpha: 0.5);
+    return colorScheme.onSurfaceVariant;
   }
 
   FontWeight _getFontWeight() {

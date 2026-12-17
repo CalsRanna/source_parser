@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:wick/util/color_extension.dart';
 import 'package:wick/util/string_extension.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class ReaderThemeEditorColorPickerPage extends StatefulWidget {
@@ -19,17 +20,11 @@ class _AlphaSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 8,
-      // ignore: wick_lint/design_no_alpha_color
-      color: Colors.black.withValues(alpha: 0.4),
-    );
     final boxDecoration = BoxDecoration(
       // borderRadius: BorderRadius.circular(4),
-      boxShadow: [boxShadow],
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: BoxShape.circle,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     );
     final indicator = Container(
       width: 28,
@@ -40,16 +35,15 @@ class _AlphaSlider extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),
         color: color,
-        gradient: LinearGradient(
-          // ignore: wick_lint/design_no_alpha_color
-          colors: [color.withValues(alpha: 0), color.withValues(alpha: 1)],
-        ),
+        gradient: LinearGradient(colors: [M3EColorTokens.transparent, color]),
       ),
       height: 32,
-      child: Stack(children: [
-        _buildCells(),
-        Positioned(left: 2, top: 2, child: indicator)
-      ]),
+      child: Stack(
+        children: [
+          _buildCells(),
+          Positioned(left: 2, top: 2, child: indicator),
+        ],
+      ),
     );
   }
 
@@ -57,8 +51,7 @@ class _AlphaSlider extends StatelessWidget {
     var cell = Container(
       width: 8,
       height: 8,
-      // ignore: wick_lint/design_no_alpha_color
-      color: color.withValues(alpha: 0.5),
+      color: M3EColorTokens.applyOpacity(color, 0.5),
     );
     var sizedBox = SizedBox(width: 8, height: 8);
     var listView = ListView.builder(
@@ -154,16 +147,9 @@ class _HueSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 8,
-      // ignore: wick_lint/design_no_alpha_color
-      color: Colors.black.withValues(alpha: 0.4),
-    );
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(4),
-      boxShadow: [boxShadow],
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
     );
     final indicator = Container(
       width: 8,
@@ -178,8 +164,7 @@ class _HueSlider extends StatelessWidget {
       painter: _HueSliderPainter(),
       child: Stack(children: [positioned]),
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    final gestureDetector = GestureDetector(
+    final gestureDetector = M3EGestureRegion(
       onPanUpdate: (details) => handlePanUpdate(context, details),
       onTapDown: (details) => handleTapDown(context, details),
       child: customPaint,
@@ -284,7 +269,7 @@ class _ReaderThemeEditorColorPickerPageState
       ],
     );
     return Scaffold(
-      appBar: AppBar(title: Text('Color Picker')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text('Color Picker')),
       body: Padding(padding: EdgeInsets.all(16), child: child),
     );
   }
@@ -395,7 +380,7 @@ class _RgbColor extends StatelessWidget {
     final red = int.tryParse(redController.text) ?? 0;
     final green = int.tryParse(greenController.text) ?? 0;
     final blue = int.tryParse(blueController.text) ?? 0;
-    final color = Color.fromARGB(255, red, green, blue);
+    final color = M3EColorTokens.fromRgb(red, green, blue);
     onColorChanged?.call(color);
   }
 
@@ -442,14 +427,14 @@ class _SaturationValuePainter extends CustomPainter {
     final saturationGradient = LinearGradient(
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
-      colors: [Colors.white, fullSaturationColor],
+      colors: [M3EColorTokens.coverForeground, fullSaturationColor],
     );
     final saturationShader = saturationGradient.createShader(rect);
     canvas.drawRect(rect, Paint()..shader = saturationShader);
     final valueGradient = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [Colors.transparent, Colors.black],
+      colors: [M3EColorTokens.transparent, M3EColorTokens.coverScrim],
     );
     final valueShader = valueGradient.createShader(rect);
     canvas.drawRect(rect, Paint()..shader = valueShader);
@@ -479,7 +464,7 @@ class _SaturationValuePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final boxDecoration = BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 2),
+      border: Border.all(color: M3EColorTokens.coverForeground, width: 2),
     );
     final indicator = Container(
       width: 16,
@@ -495,8 +480,7 @@ class _SaturationValuePicker extends StatelessWidget {
       painter: _SaturationValuePainter(hue: hue),
       child: Stack(children: [positioned]),
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    final gestureDetector = GestureDetector(
+    final gestureDetector = M3EGestureRegion(
       onPanUpdate: (details) => handlePanUpdate(context, details),
       onTapDown: (details) => handleTapDown(context, details),
       child: customPaint,

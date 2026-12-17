@@ -7,7 +7,7 @@ class ReaderPageTextBuilder {
   final ReaderTextStyle _styles;
 
   ReaderPageTextBuilder({required ReaderRenderConfig renderConfig})
-      : _styles = ReaderTextStyle(theme: renderConfig.theme);
+    : _styles = ReaderTextStyle(theme: renderConfig.theme);
 
   TextSpan buildPageSpan(ChapterLayoutResult layout, int pageIndex) {
     final range = layout.pageRangeAt(pageIndex);

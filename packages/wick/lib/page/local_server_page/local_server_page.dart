@@ -24,6 +24,7 @@ class _SourceServerPageState extends State<LocalServerPage> {
   @override
   Widget build(BuildContext context) {
     var appBar = AppBar(
+      scrolledUnderElevation: 0,
       actions: [Switch(value: running, onChanged: toggleServer)],
       title: const Text(StringConfig.localServer),
     );
@@ -31,7 +32,10 @@ class _SourceServerPageState extends State<LocalServerPage> {
       padding: const EdgeInsets.all(16.0),
       child: _buildServingStatus(),
     );
-    var scaffold = Scaffold(appBar: appBar, body: Center(child: padding));
+    var scaffold = Scaffold(
+      appBar: appBar,
+      body: Center(child: padding),
+    );
     return PopScope(
       canPop: !running,
       onPopInvokedWithResult: (_, __) => handlePop(),
@@ -77,10 +81,7 @@ class _SourceServerPageState extends State<LocalServerPage> {
     var theme = Theme.of(context);
     var colorScheme = theme.colorScheme;
     var textTheme = theme.textTheme;
-    var style = textTheme.headlineSmall?.copyWith(
-      // ignore: wick_lint/design_no_alpha_color
-      color: colorScheme.onSurface.withValues(alpha: 0.2),
-    );
+    var style = textTheme.headlineSmall?.copyWith(color: colorScheme.outline);
     var address = Text(
       'Serving at http://${server?.address.host}:${server?.port}',
       style: style,

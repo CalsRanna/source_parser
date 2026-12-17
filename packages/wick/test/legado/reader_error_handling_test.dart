@@ -9,7 +9,7 @@ import 'package:wick/component/reader/reader_delegate.dart';
 import 'package:wick/component/reader/reader_exception.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
 import 'package:wick/component/reader/reader_view.dart';
-import 'package:wick/page/source_parser/source_parser_view_model.dart';
+import 'package:wick/view_model/source_parser_view_model.dart';
 import 'package:wick/view_model/app_theme_view_model.dart';
 
 class _FakeThemeViewModel extends AppThemeViewModel {

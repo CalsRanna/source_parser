@@ -10,8 +10,8 @@ class ReaderReplacementViewModel {
   final replacements = signal<List<ReplacementEntity>>([]);
 
   Future<void> addReplacement(BuildContext context, int bookId) async {
-    var replacement =
-        await ReaderReplacementFormRoute().push<ReplacementEntity>(context);
+    var replacement = await ReaderReplacementFormRoute()
+        .push<ReplacementEntity>(context);
     if (replacement == null) return;
     var copiedReplacement = replacement.copyWith(bookId: bookId);
     await ReplacementService().addReplacement(copiedReplacement);
@@ -28,8 +28,9 @@ class ReaderReplacementViewModel {
   }
 
   Future<void> initSignals(int bookId) async {
-    replacements.value =
-        await ReplacementService().getReplacementsByBookId(bookId);
+    replacements.value = await ReplacementService().getReplacementsByBookId(
+      bookId,
+    );
   }
 
   void openBottomSheet(BuildContext context, int index) {

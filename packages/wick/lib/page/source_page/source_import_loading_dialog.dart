@@ -14,11 +14,7 @@ class SourceImportLoadingDialog extends StatelessWidget {
           insetPadding: EdgeInsets.zero,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              LoadingIndicator(),
-              SizedBox(height: 16),
-              Text('正在加载'),
-            ],
+            children: [LoadingIndicator(), SizedBox(height: 16), Text('正在加载')],
           ),
         ),
       ),

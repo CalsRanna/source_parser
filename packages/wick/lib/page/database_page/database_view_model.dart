@@ -29,8 +29,10 @@ class DatabaseViewModel {
       column = 'name';
       value = row[column];
     }
-    var result =
-        await laconic.table(currentTable.value).where(column, value).sole();
+    var result = await laconic
+        .table(currentTable.value)
+        .where(column, value)
+        .sole();
     rowData.value = result.toMap();
     level.value = 3;
   }
@@ -49,7 +51,8 @@ class DatabaseViewModel {
     var results = await laconic
         .table('sqlite_master')
         .where('type', 'table')
-        .select(['name']).get();
+        .select(['name'])
+        .get();
     tables.value = results.map((e) => e['name'] as String).toList();
   }
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:wick/design/design.dart';
 
 class CacheView extends StatefulWidget {
   const CacheView({super.key});
@@ -32,6 +33,7 @@ class _CacheViewState extends State<CacheView> {
     final ratio = width / (width + 52);
     List<Widget>? actions = [];
     final iconButton = IconButton(
+      tooltip: '返回上级',
       onPressed: backward,
       icon: const Icon(HugeIcons.strokeRoundedArrowUp01),
     );
@@ -44,12 +46,17 @@ class _CacheViewState extends State<CacheView> {
     );
     final gridView = GridView.builder(
       gridDelegate: delegate,
-      itemBuilder: (context, index) => _itemBuilder(files[index], width),
+      itemBuilder: (context, index) =>
+          _itemBuilder(context, files[index], width),
       itemCount: files.length,
       padding: const EdgeInsets.all(16),
     );
     return Scaffold(
-      appBar: AppBar(actions: actions, title: const Text('Cached View')),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        actions: actions,
+        title: const Text('Cached View'),
+      ),
       body: gridView,
     );
   }
@@ -85,7 +92,7 @@ class _CacheViewState extends State<CacheView> {
     return switch (size) {
       < 1024 => '$size Bytes',
       < 1024 * 1024 => '${(size / 1024).toStringAsFixed(2)} KB',
-      _ => '${(size / 1024 / 1024).toStringAsFixed(2)} MB'
+      _ => '${(size / 1024 / 1024).toStringAsFixed(2)} MB',
     };
   }
 
@@ -100,29 +107,32 @@ class _CacheViewState extends State<CacheView> {
     return stat.type == FileSystemEntityType.directory;
   }
 
-  Widget _itemBuilder(FileSystemEntity entity, double width) {
+  Widget _itemBuilder(
+    BuildContext context,
+    FileSystemEntity entity,
+    double width,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     IconData icon = HugeIcons.strokeRoundedFile01;
     String name = getName(entity);
     String date = getDate(entity);
     String size = getSize(entity);
     if (isDirectory(entity)) icon = HugeIcons.strokeRoundedFolder01;
-    final style =
-        // ignore: wick_lint/design_no_alpha_color, wick_lint/design_no_raw_text_style
-        TextStyle(color: Colors.black.withValues(alpha: 0.4), fontSize: 12);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
     final children = [
-      // ignore: wick_lint/design_no_alpha_color
-      Icon(icon, color: Colors.black.withValues(alpha: 0.4), size: width),
+      Icon(icon, color: colorScheme.onSurfaceVariant, size: width),
       Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
       if (!isDirectory(entity)) Text(date, maxLines: 1, style: style),
       if (!isDirectory(entity)) Text(size, maxLines: 1, style: style),
     ];
     final child = DefaultTextStyle.merge(
-      // ignore: wick_lint/design_no_raw_text_style
-      style: const TextStyle(fontSize: 14, height: 1),
+      style: theme.textTheme.bodyMedium?.copyWith(height: 1),
       textAlign: TextAlign.center,
       child: Column(children: children),
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(onTap: () => forward(entity), child: child);
+    return M3EInkWell(onTap: () => forward(entity), child: child);
   }
 }

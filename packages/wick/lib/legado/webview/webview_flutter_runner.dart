@@ -13,8 +13,9 @@ Future<Map<String, String>> readWebViewCookies(
   WebViewController controller,
 ) async {
   try {
-    final raw =
-        await controller.runJavaScriptReturningResult('document.cookie');
+    final raw = await controller.runJavaScriptReturningResult(
+      'document.cookie',
+    );
     final text = WebViewFlutterLegadoRunner.normalizeJsResult(raw);
     if (text.trim().isEmpty) return const {};
     return _parseCookieHeader(text);
@@ -48,10 +49,7 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
   /// 交互式请求（`startBrowserAwait`）的页面展示实现。
   final LegadoInteractiveWebViewHandler? interactiveHandler;
 
-  WebViewFlutterLegadoRunner({
-    this.userAgent,
-    this.interactiveHandler,
-  });
+  WebViewFlutterLegadoRunner({this.userAgent, this.interactiveHandler});
 
   @override
   Future<LegadoWebViewResult> load(LegadoWebViewRequest request) async {
@@ -192,8 +190,8 @@ class WebViewFlutterLegadoRunner implements LegadoWebViewRunner {
 
       final script =
           request.javaScript != null && request.javaScript!.isNotEmpty
-              ? request.javaScript!
-              : 'document.documentElement.outerHTML';
+          ? request.javaScript!
+          : 'document.documentElement.outerHTML';
       final raw = await controller.runJavaScriptReturningResult(script);
       return LegadoWebViewResult(
         url: page.url,

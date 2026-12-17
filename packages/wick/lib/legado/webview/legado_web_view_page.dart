@@ -16,15 +16,9 @@ Future<LegadoWebViewResult> presentLegadoWebViewPage(
     throw const LegadoWebViewException('无法打开 WebView 页面：导航器尚未就绪');
   }
   final result = await navigator.push<LegadoWebViewResult>(
-    MaterialPageRoute(
-      builder: (_) => LegadoWebViewPage(request: request),
-    ),
+    MaterialPageRoute(builder: (_) => LegadoWebViewPage(request: request)),
   );
-  return result ??
-      LegadoWebViewResult(
-        url: request.url,
-        body: '',
-      );
+  return result ?? LegadoWebViewResult(url: request.url, body: '');
 }
 
 /// 交互式 WebView 页面。
@@ -103,8 +97,8 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
         final request = widget.request;
         final script =
             request.javaScript != null && request.javaScript!.isNotEmpty
-                ? request.javaScript!
-                : 'document.documentElement.outerHTML';
+            ? request.javaScript!
+            : 'document.documentElement.outerHTML';
         try {
           final raw = await controller.runJavaScriptReturningResult(script);
           body = WebViewFlutterLegadoRunner.normalizeJsResult(raw);
@@ -211,12 +205,7 @@ class _LegadoWebViewPageState extends State<LegadoWebViewPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(title.isEmpty ? '浏览器' : title),
-          actions: [
-            TextButton(
-              onPressed: _finish,
-              child: const Text('完成'),
-            ),
-          ],
+          actions: [TextButton(onPressed: _finish, child: const Text('完成'))],
         ),
         body: _buildBody(),
       ),

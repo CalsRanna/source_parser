@@ -22,7 +22,7 @@ class _SettingPageState extends State<SettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: AppBar(scrolledUnderElevation: 0, title: const Text('设置')),
       body: Watch((_) => _buildBody()),
     );
   }
@@ -50,8 +50,7 @@ class _SettingPageState extends State<SettingPage> {
       _buildCacheDuration(),
       _buildEInkMode(),
       _buildClearCache(),
-      // ignore: wick_lint/design_no_raw_divider
-      const Divider(),
+      const SizedBox(height: 8),
       _buildCloudReaderSetting(),
       _buildAiSetting(),
     ];

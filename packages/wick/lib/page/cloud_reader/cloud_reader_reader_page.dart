@@ -1,5 +1,5 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:signals/signals_flutter.dart';
@@ -12,6 +12,7 @@ import 'package:wick/page/cloud_reader/cloud_reader_reader_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/layout.dart';
 import 'package:wick/view_model/layout_view_model.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderReaderPage extends StatefulWidget {
@@ -51,9 +52,7 @@ class _CloudReaderOverlayView extends StatelessWidget {
     return Watch((context) {
       final layout = layoutViewModel.layout.value;
       if (layout.slot0.isEmpty) return const SizedBox();
-      // ignore: wick_lint/design_no_raw_gesture_detector
-      var barrier = GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      var barrier = M3EInkWell(
         onTap: onBarrierTap,
         child: SizedBox(height: double.infinity, width: double.infinity),
       );
@@ -61,9 +60,8 @@ class _CloudReaderOverlayView extends StatelessWidget {
         appBar: _buildAppBar(layout),
         backgroundColor: Colors.transparent,
         body: barrier,
-        bottomNavigationBar: _buildBottomBar(layout),
+        bottomNavigationBar: _buildBottomBar(context, layout),
         floatingActionButton: _buildFloatingButton(layout),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
       );
     });
   }
@@ -79,19 +77,23 @@ class _CloudReaderOverlayView extends StatelessWidget {
 
   AppBar _buildAppBar(Layout layout) {
     return AppBar(
+      scrolledUnderElevation: 0,
       actions: [_buildSlot(layout.slot0), _buildSlot(layout.slot1)],
       title: Text(book.name),
     );
   }
 
-  Widget _buildBottomBar(Layout layout) {
+  Widget _buildBottomBar(BuildContext context, Layout layout) {
     var children = [
       _buildSlot(layout.slot2),
       _buildSlot(layout.slot3),
       _buildSlot(layout.slot4),
       _buildSlot(layout.slot5),
     ];
-    return BottomAppBar(child: Row(children: children));
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: SafeArea(child: Row(children: children)),
+    );
   }
 
   Widget _buildFloatingButton(Layout layout) {
@@ -110,12 +112,15 @@ class _CloudReaderOverlayView extends StatelessWidget {
       );
     }
     if (slot == LayoutSlot.theme.name) {
-      return Builder(builder: (context) {
-        return IconButton(
-          onPressed: () => ReaderThemeRoute().push(context),
-          icon: Icon(_getIconData(slot)),
-        );
-      });
+      return Builder(
+        builder: (context) {
+          return IconButton(
+            tooltip: '主题',
+            onPressed: () => ReaderThemeRoute().push(context),
+            icon: Icon(_getIconData(slot)),
+          );
+        },
+      );
     }
     if (slot == LayoutSlot.source.name) {
       return IconButton(
@@ -125,6 +130,7 @@ class _CloudReaderOverlayView extends StatelessWidget {
       );
     }
     return IconButton(
+      tooltip: '操作',
       onPressed: () => handleTap(slot),
       icon: Icon(_getIconData(slot)),
     );
@@ -263,7 +269,7 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
           padding: const EdgeInsets.all(12),
           child: FilledButton.tonalIcon(
             onPressed: c.enterSelectionMode,
-            icon: const Icon(Icons.select_all),
+            icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
             label: const Text(StringConfig.enterSelection),
           ),
         ),
@@ -281,7 +287,7 @@ class _CloudReaderReaderPageState extends State<CloudReaderReaderPage> {
           padding: const EdgeInsets.all(12),
           child: FilledButton.tonalIcon(
             onPressed: c.exitSelectionMode,
-            icon: const Icon(Icons.check),
+            icon: const Icon(HugeIcons.strokeRoundedTick02),
             label: const Text(StringConfig.exitSelection),
           ),
         ),

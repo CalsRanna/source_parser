@@ -16,10 +16,10 @@ class DesignNoRawProgressIndicatorRule extends AnalysisRule {
   );
 
   DesignNoRawProgressIndicatorRule()
-      : super(
-          name: 'design_no_raw_progress_indicator',
-          description: 'Disallow raw progress indicators in UI code.',
-        );
+    : super(
+        name: 'design_no_raw_progress_indicator',
+        description: 'Disallow raw progress indicators in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;

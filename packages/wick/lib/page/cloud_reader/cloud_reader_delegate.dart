@@ -22,10 +22,13 @@ class CloudReaderDelegate extends ReaderDelegate {
   int get totalChapterCount => chapters.length;
 
   @override
-  Future<String> fetchContent(int chapterIndex,
-      {bool reacquire = false}) async {
-    var chapterTitle =
-        chapterIndex < chapters.length ? chapters[chapterIndex].title : '';
+  Future<String> fetchContent(
+    int chapterIndex, {
+    bool reacquire = false,
+  }) async {
+    var chapterTitle = chapterIndex < chapters.length
+        ? chapters[chapterIndex].title
+        : '';
     var network = CachedNetwork(prefix: book.name);
     var url = chapters[chapterIndex].url;
     if (!reacquire) {
@@ -92,10 +95,7 @@ class CloudReaderDelegate extends ReaderDelegate {
       pageIndex,
     );
     try {
-      await CloudReaderApiClient().saveBookProgress(
-        book.bookUrl,
-        chapterIndex,
-      );
+      await CloudReaderApiClient().saveBookProgress(book.bookUrl, chapterIndex);
     } catch (e) {
       logger.e('同步进度失败: $e');
     }
@@ -117,8 +117,9 @@ class CloudReaderDelegate extends ReaderDelegate {
 
   Future<void> _loadAvailableSources() async {
     try {
-      availableSources =
-          await CloudAvailableSourceService().getSources(book.bookUrl);
+      availableSources = await CloudAvailableSourceService().getSources(
+        book.bookUrl,
+      );
     } catch (_) {}
   }
 

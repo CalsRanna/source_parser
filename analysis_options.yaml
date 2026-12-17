@@ -52,3 +52,17 @@ plugins:
       design_no_raw_progress_indicator: true
       design_no_raw_text_style: true
       design_no_surface_tint: true
+      design_appbar_no_scrolled_under_elevation: true
+      design_icon_button_needs_label: true
+      design_icon_source_and_size: true
+      design_motion_token_only: true
+      design_nav_labels_visible: true
+      design_no_hardcoded_color: true
+      design_no_inline_eink_branch: true
+      design_no_legacy_bottom_bar: true
+      design_no_raw_empty_state: true
+      design_no_shrink_tap_target: true
+      design_radius_scale_only: true
+      design_sheet_drag_handle: true
+      design_snackbar_floating: true
+      design_spacing_scale_only: true

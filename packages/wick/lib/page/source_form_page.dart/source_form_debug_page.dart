@@ -10,6 +10,7 @@ import 'package:wick/page/source_form_page.dart/source_form_debug_view_model.dar
 import 'package:wick/page/source_page/component/rule_group_label.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/string_extension.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class SourceFormDebugPage extends StatefulWidget {
@@ -28,6 +29,7 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
     super.initState();
     viewModel.source.value = widget.source;
   }
+
   String defaultCredential = '都市';
   final keys = [
     'archive',
@@ -45,12 +47,15 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(actions: [_buildDebugButton()], title: const Text('书源调试')),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        actions: [_buildDebugButton()],
+        title: const Text('书源调试'),
+      ),
       body: StreamBuilder(
         stream: viewModel.debug(),
         builder: (context, snapshot) {
-          // ignore: wick_lint/design_no_raw_progress_indicator
-          Widget indicator = const LinearProgressIndicator();
+          Widget indicator = const LinearLoadingIndicator();
           if (snapshot.connectionState == ConnectionState.done) {
             indicator = const SizedBox();
           }
@@ -75,7 +80,12 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
               list = const SizedBox();
             }
           }
-          return Column(children: [indicator, Expanded(child: list)]);
+          return Column(
+            children: [
+              indicator,
+              Expanded(child: list),
+            ],
+          );
         },
       ),
     );
@@ -83,6 +93,7 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
 
   Widget _buildDebugButton() {
     return IconButton(
+      tooltip: '调试',
       icon: const Icon(HugeIcons.strokeRoundedCursorMagicSelection02),
       onPressed: viewModel.debug,
     );
@@ -94,11 +105,7 @@ class _Tile extends StatelessWidget {
 
   final dynamic result;
   final String title;
-  const _Tile({
-    this.response,
-    this.result,
-    required this.title,
-  });
+  const _Tile({this.response, this.result, required this.title});
 
   @override
   Widget build(BuildContext context) {

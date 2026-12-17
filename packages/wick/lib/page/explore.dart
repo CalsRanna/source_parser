@@ -10,6 +10,7 @@ import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/book.dart';
 import 'package:wick/view_model/explore_view_model.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class ExploreListPage extends StatefulWidget {
@@ -68,10 +69,9 @@ class _ExploreListPageState extends State<ExploreListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final surfaceContainerHighest =
-        Theme.of(context).colorScheme.surfaceContainerHighest;
+    Theme.of(context).colorScheme.surfaceContainerHighest;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(scrolledUnderElevation: 0, title: Text(widget.title)),
       body: Watch((context) {
         final books = viewModel.books.value;
         return EasyRefresh(
@@ -90,18 +90,7 @@ class _ExploreListPageState extends State<ExploreListPage> {
             },
             itemCount: books.length,
             separatorBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                // ignore: wick_lint/design_no_raw_divider
-                child: Divider(
-                  // ignore: wick_lint/design_no_alpha_color
-                  color: surfaceContainerHighest.withValues(alpha: 0.25),
-                  height: 1,
-                ),
-              );
+              return const SizedBox(height: 16);
             },
           ),
         );
@@ -121,9 +110,7 @@ class _ExploreTile extends StatelessWidget {
     final textTheme = theme.textTheme;
     final bodyMedium = textTheme.bodyMedium;
     final bodySmall = textTheme.bodySmall;
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onTap: () => handleTap(context),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

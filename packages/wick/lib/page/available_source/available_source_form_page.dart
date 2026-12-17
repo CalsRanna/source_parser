@@ -18,6 +18,7 @@ class _AvailableSourceFormPageState extends State<AvailableSourceFormPage> {
   @override
   Widget build(BuildContext context) {
     var button = IconButton(
+      tooltip: '保存',
       onPressed: handlePressed,
       icon: const Icon(HugeIcons.strokeRoundedTick02),
     );
@@ -33,7 +34,11 @@ class _AvailableSourceFormPageState extends State<AvailableSourceFormPage> {
     );
     const edgeInsets = EdgeInsets.symmetric(horizontal: 16);
     return Scaffold(
-      appBar: AppBar(actions: [button], title: Text('书源地址')),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        actions: [button],
+        title: Text('书源地址'),
+      ),
       body: SingleChildScrollView(padding: edgeInsets, child: textField),
     );
   }

@@ -77,8 +77,8 @@ class InformationViewModel {
         chapterCount: chapters.value.isNotEmpty
             ? chapters.value.length
             : (book.chapterCount > 0
-                ? book.chapterCount
-                : storedBook.chapterCount),
+                  ? book.chapterCount
+                  : storedBook.chapterCount),
         cover: book.cover.isEmpty ? storedBook.cover : book.cover,
         introduction: book.introduction.isEmpty
             ? storedBook.introduction
@@ -101,8 +101,9 @@ class InformationViewModel {
       availableSources.value = availableSources.value
           .map((item) => item.copyWith(bookId: bookId))
           .toList();
-      await AvailableSourceService()
-          .addAvailableSources(availableSources.value);
+      await AvailableSourceService().addAvailableSources(
+        availableSources.value,
+      );
     }
     if (covers.value.isNotEmpty) {
       covers.value = covers.value
@@ -131,8 +132,8 @@ class InformationViewModel {
     }
     if (isInShelf.value) {
       book.value = await BookService().getBook(bookId);
-      availableSources.value =
-          await AvailableSourceService().getAvailableSources(bookId);
+      availableSources.value = await AvailableSourceService()
+          .getAvailableSources(bookId);
       chapters.value = await ChapterService().getChapters(bookId);
       covers.value = await CoverService().getCovers(bookId);
       var sourceId = book.value.sourceId;
@@ -192,9 +193,7 @@ class InformationViewModel {
       sourceId: sourceId,
     );
     chapters.value = await _getRemoteChapters(updatedBook, source.value);
-    book.value = updatedBook.copyWith(
-      chapterCount: chapters.value.length,
-    );
+    book.value = updatedBook.copyWith(chapterCount: chapters.value.length);
     if (isInShelf.value) {
       await BookService().updateBook(book.value);
       await ChapterService().destroyChapters(book.value.id);
@@ -205,10 +204,7 @@ class InformationViewModel {
   }
 
   void navigateCataloguePage(BuildContext context) {
-    CatalogueRoute(
-      book: book.value,
-      chapters: chapters.value,
-    ).push(context);
+    CatalogueRoute(book: book.value, chapters: chapters.value).push(context);
   }
 
   Future<void> navigateReaderPage(BuildContext context, BookEntity book) async {
@@ -231,8 +227,9 @@ class InformationViewModel {
   }
 
   Future<void> refreshAvailableSources() async {
-    availableSources.value =
-        await AvailableSourceService().getAvailableSources(book.value.id);
+    availableSources.value = await AvailableSourceService().getAvailableSources(
+      book.value.id,
+    );
     if (availableSources.value.isNotEmpty) return;
     var stream = ParserUtil.instance.getAvailableSources(book.value);
     await for (var availableSource in stream) {
@@ -266,7 +263,9 @@ class InformationViewModel {
   }
 
   Future<List<ChapterEntity>> _getRemoteChapters(
-      BookEntity book, SourceEntity source) async {
+    BookEntity book,
+    SourceEntity source,
+  ) async {
     var catalogueUrl = book.catalogueUrl.trim();
     if (catalogueUrl.isEmpty) catalogueUrl = book.url.trim();
     final stream = await Parser.getChapters(

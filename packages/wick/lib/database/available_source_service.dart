@@ -28,25 +28,33 @@ class AvailableSourceService {
 
   Future<bool> exist(String url) async {
     var laconic = DatabaseService.instance.laconic;
-    var count =
-        await laconic.table('available_sources').where('url', url).count();
+    var count = await laconic
+        .table('available_sources')
+        .where('url', url)
+        .count();
     return count > 0;
   }
 
   Future<AvailableSourceEntity> getAvailableSource(int id) async {
     var laconic = DatabaseService.instance.laconic;
-    var availableSource =
-        await laconic.table('available_sources').where('id', id).first();
+    var availableSource = await laconic
+        .table('available_sources')
+        .where('id', id)
+        .first();
     return AvailableSourceEntity.fromJson(availableSource.toMap());
   }
 
   Future<List<AvailableSourceEntity>> getAvailableSources(int bookId) async {
     var laconic = DatabaseService.instance.laconic;
-    var availableSources =
-        await laconic.table('available_sources').where('book_id', bookId).get();
+    var availableSources = await laconic
+        .table('available_sources')
+        .where('book_id', bookId)
+        .get();
     return availableSources
-        .map((availableSource) =>
-            AvailableSourceEntity.fromJson(availableSource.toMap()))
+        .map(
+          (availableSource) =>
+              AvailableSourceEntity.fromJson(availableSource.toMap()),
+        )
         .toList();
   }
 

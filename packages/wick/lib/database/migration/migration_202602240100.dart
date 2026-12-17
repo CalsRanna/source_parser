@@ -2,7 +2,8 @@ import 'package:wick/database/service.dart';
 
 class Migration202602240100 {
   static final cloudAvailableSourcesTable = 'cloud_available_sources';
-  static final createCloudAvailableSourcesTableSql = '''
+  static final createCloudAvailableSourcesTableSql =
+      '''
 CREATE TABLE $cloudAvailableSourcesTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   book_url TEXT NOT NULL DEFAULT '',
@@ -13,7 +14,8 @@ CREATE TABLE $cloudAvailableSourcesTable (
 );
 ''';
 
-  static final createIndexSql = '''
+  static final createIndexSql =
+      '''
 CREATE INDEX idx_cloud_available_sources_book_url ON $cloudAvailableSourcesTable (book_url);
 ''';
 
@@ -27,7 +29,7 @@ CREATE INDEX idx_cloud_available_sources_book_url ON $cloudAvailableSourcesTable
     await laconic.statement(createCloudAvailableSourcesTableSql);
     await laconic.statement(createIndexSql);
     await laconic.table('migrations').insert([
-      {'name': 'migration_202602240100'}
+      {'name': 'migration_202602240100'},
     ]);
   }
 }

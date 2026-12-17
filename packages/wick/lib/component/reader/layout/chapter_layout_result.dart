@@ -12,9 +12,9 @@ class ChapterLayoutResult {
   });
 
   ChapterLayoutResult.empty()
-      : fullText = '',
-        pages = const [],
-        renderConfig = ReaderRenderConfig();
+    : fullText = '',
+      pages = const [],
+      renderConfig = ReaderRenderConfig();
 
   bool get isEmpty => pages.isEmpty;
   bool get isNotEmpty => pages.isNotEmpty;

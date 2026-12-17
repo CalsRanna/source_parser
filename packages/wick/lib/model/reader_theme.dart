@@ -35,9 +35,7 @@ class ReaderTheme {
     letterSpacing: 0.618,
     wordSpacing: 0.618,
   );
-  EdgeInsets pagePadding = const EdgeInsets.symmetric(
-    horizontal: 16,
-  );
+  EdgeInsets pagePadding = const EdgeInsets.symmetric(horizontal: 16);
   TextStyle pageStyle = const TextStyle(
     decoration: TextDecoration.none,
     fontSize: 18,

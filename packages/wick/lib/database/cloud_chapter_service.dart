@@ -46,10 +46,13 @@ class CloudChapterService {
 
   Future<List<CloudChapterEntity>> getChapters(String bookUrl) async {
     var laconic = DatabaseService.instance.laconic;
-    var rows =
-        await laconic.table('cloud_chapters').where('book_url', bookUrl).get();
-    var chapters =
-        rows.map((row) => CloudChapterEntity.fromDb(row.toMap())).toList();
+    var rows = await laconic
+        .table('cloud_chapters')
+        .where('book_url', bookUrl)
+        .get();
+    var chapters = rows
+        .map((row) => CloudChapterEntity.fromDb(row.toMap()))
+        .toList();
     chapters.sort((a, b) => a.index.compareTo(b.index));
     return chapters;
   }
@@ -60,9 +63,7 @@ class CloudChapterService {
   ) async {
     var dbPath = DatabaseService.instance.dbPath;
     var data = chapters.map((c) => c.toDb()).toList();
-    await Isolate.run(
-      () => _replaceChaptersInIsolate(dbPath, {bookUrl: data}),
-    );
+    await Isolate.run(() => _replaceChaptersInIsolate(dbPath, {bookUrl: data}));
   }
 
   Future<void> replaceMultipleChapters(

@@ -107,9 +107,7 @@ class SourceViewModel {
           return SourceCodec.isSameSource(element, source);
         });
         if (index != -1) {
-          oldSources.add(
-            source.copyWith(id: this.sources.value[index].id),
-          );
+          oldSources.add(source.copyWith(id: this.sources.value[index].id));
         } else {
           newSources.add(source);
         }
@@ -128,10 +126,7 @@ class SourceViewModel {
           },
         );
         if (!context.mounted) return;
-        showDialog(
-          builder: (_) => sourceImportAlertDialog,
-          context: context,
-        );
+        showDialog(builder: (_) => sourceImportAlertDialog, context: context);
       } else {
         await _importSources(false);
       }
@@ -158,8 +153,9 @@ class SourceViewModel {
         if (oldSources.value.isNotEmpty) {
           DialogUtil.openDialog(
             SourceImportAlertDialog(
-              message: StringConfig.foundSameSource
-                  .format([oldSources.value.length]),
+              message: StringConfig.foundSameSource.format([
+                oldSources.value.length,
+              ]),
               onConfirm: (override) async {
                 DialogUtil.dismiss();
                 await _importSources(override);

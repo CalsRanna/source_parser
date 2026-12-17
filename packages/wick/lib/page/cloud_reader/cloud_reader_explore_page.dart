@@ -11,6 +11,7 @@ import 'package:wick/page/cloud_reader/cloud_reader_explore_view_model.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/service/cloud_reader_api_client.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 @RoutePage()
 class CloudReaderExplorePage extends StatefulWidget {
@@ -57,11 +58,7 @@ class _BannerState extends State<_Banner> {
     final itemCount = min(widget.books.length, 3);
     if (itemCount == 0) return;
     final limitedBooks = widget.books.sublist(0, itemCount);
-    books = [
-      widget.books[itemCount - 1],
-      ...limitedBooks,
-      widget.books[0],
-    ];
+    books = [widget.books[itemCount - 1], ...limitedBooks, widget.books[0]];
     controller.addListener(() {
       if (controller.page == 0) {
         controller.jumpToPage(books.length - 2);
@@ -97,12 +94,8 @@ class _BannerTile extends StatelessWidget {
               errorBuilder: (_, __, ___) => placeholder,
             ),
           )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: placeholder,
-          );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
+        : ClipRRect(borderRadius: BorderRadius.circular(8), child: placeholder);
+    return M3EInkWell(
       onTap: () => _openBookInfo(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -124,15 +117,13 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         title: const Text('书海'),
-        actions: [
-          _buildSourceSelector(),
-        ],
+        actions: [_buildSourceSelector()],
       ),
       body: Watch((context) {
         if (viewModel.isLoading.value && viewModel.results.value.isEmpty) {
-          // ignore: wick_lint/design_no_raw_progress_indicator
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: LoadingIndicator());
         }
         if (viewModel.error.value.isNotEmpty &&
             viewModel.results.value.isEmpty) {
@@ -163,7 +154,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
 
   Widget _buildBody() {
     final results = viewModel.results.value;
-    if (results.isEmpty) return const Center(child: Text('暂无书籍'));
+    if (results.isEmpty) return const M3EEmptyState(title: '暂无书籍');
     final listView = ListView.separated(
       itemBuilder: (context, index) => _itemBuilder(results[index]),
       itemCount: results.length,
@@ -180,6 +171,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
       final sources = viewModel.sources.value;
       if (sources.isEmpty) return const SizedBox();
       return IconButton(
+        tooltip: '筛选',
         onPressed: () => _showSourceBottomSheet(context, sources),
         icon: const Icon(HugeIcons.strokeRoundedFilter),
       );
@@ -188,20 +180,17 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
 
   Widget _itemBuilder(CloudExploreResult result) {
     return switch (result.layout) {
-      'banner' => _Banner(
-          key: ValueKey(result.title),
-          books: result.books,
-        ),
+      'banner' => _Banner(key: ValueKey(result.title), books: result.books),
       'card' => _List(
-          key: ValueKey(result.title),
-          books: result.books,
-          title: result.title,
-        ),
+        key: ValueKey(result.title),
+        books: result.books,
+        title: result.title,
+      ),
       'grid' => _Grid(
-          key: ValueKey(result.title),
-          books: result.books,
-          title: result.title,
-        ),
+        key: ValueKey(result.title),
+        books: result.books,
+        title: result.title,
+      ),
       _ => const SizedBox(),
     };
   }
@@ -211,6 +200,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
     List<CloudExploreSource> sources,
   ) {
     showModalBottomSheet(
+      showDragHandle: true,
       context: context,
       builder: (context) {
         return SafeArea(
@@ -224,8 +214,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              // ignore: wick_lint/design_no_raw_divider
-              const Divider(height: 1),
+              const SizedBox(height: 8),
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -234,7 +223,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
                     final source = sources[index];
                     final isSelected =
                         viewModel.selectedSource.value?.bookSourceUrl ==
-                            source.bookSourceUrl;
+                        source.bookSourceUrl;
                     return ListTile(
                       title: Text(source.bookSourceName),
                       trailing: isSelected
@@ -297,16 +286,9 @@ class _Grid extends StatelessWidget {
       ),
       physics: const NeverScrollableScrollPhysics(),
     );
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 16,
-      // ignore: wick_lint/design_no_alpha_color
-      color: colorScheme.shadow.withValues(alpha: 0.05),
-      offset: const Offset(8, 8),
-    );
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(8),
-      boxShadow: [boxShadow],
+      border: Border.all(color: colorScheme.outlineVariant),
       color: colorScheme.surface,
     );
     return Container(
@@ -315,10 +297,12 @@ class _Grid extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Row(children: [
-            Text(title, style: titleStyle),
-            const Spacer(),
-          ]),
+          Row(
+            children: [
+              Text(title, style: titleStyle),
+              const Spacer(),
+            ],
+          ),
           const SizedBox(height: 8),
           SizedBox(height: heightPerBook + 1, child: gridView),
         ],
@@ -342,7 +326,6 @@ class _GridTile extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
     final bookCover = BookCover(
       url: coverUrl,
       height: heightPerBookCover,
@@ -369,15 +352,10 @@ class _GridTile extends StatelessWidget {
       _buildSubtitle() ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: textTheme.bodySmall?.copyWith(
-        // ignore: wick_lint/design_no_alpha_color
-        color: onSurface.withValues(alpha: 0.5),
-      ),
+      style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
       strutStyle: authorStrutStyle,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onTap: () => _openBookInfo(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,16 +406,9 @@ class _List extends StatelessWidget {
     final titleStyle = textTheme.titleLarge?.copyWith(
       fontWeight: FontWeight.bold,
     );
-    // ignore: wick_lint/design_no_box_shadow
-    final boxShadow = BoxShadow(
-      blurRadius: 16,
-      // ignore: wick_lint/design_no_alpha_color
-      color: colorScheme.shadow.withValues(alpha: 0.05),
-      offset: const Offset(8, 8),
-    );
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(8),
-      boxShadow: [boxShadow],
+      border: Border.all(color: colorScheme.outlineVariant),
       color: colorScheme.surface,
     );
     return Container(
@@ -446,10 +417,12 @@ class _List extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Row(children: [
-            Text(title, style: titleStyle),
-            const Spacer(),
-          ]),
+          Row(
+            children: [
+              Text(title, style: titleStyle),
+              const Spacer(),
+            ],
+          ),
           const SizedBox(height: 8),
           ...tiles,
         ],
@@ -480,21 +453,13 @@ class _ListTile extends StatelessWidget {
       book.intro.replaceAll(RegExp(r'\s'), ''),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: textTheme.bodyMedium?.copyWith(
-        // ignore: wick_lint/design_no_alpha_color
-        color: onSurface.withValues(alpha: 0.75),
-      ),
+      style: textTheme.bodyMedium?.copyWith(color: onSurface),
     );
     final subtitle = Text(
       _buildSubtitle() ?? '',
-      style: textTheme.bodySmall?.copyWith(
-        // ignore: wick_lint/design_no_alpha_color
-        color: onSurface.withValues(alpha: 0.5),
-      ),
+      style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return M3EInkWell(
       onTap: () => _openBookInfo(context),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

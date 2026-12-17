@@ -18,29 +18,35 @@ class CloudReaderBookInfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     var children = <Widget>[];
     if (book.latestChapterTitle.isNotEmpty) {
-      children.add(ListTile(
-        leading: const Icon(HugeIcons.strokeRoundedBook02),
-        title: const Text('最新章节'),
-        subtitle: Text(
-          book.latestChapterTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+      children.add(
+        ListTile(
+          leading: const Icon(HugeIcons.strokeRoundedBook02),
+          title: const Text('最新章节'),
+          subtitle: Text(
+            book.latestChapterTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-      ));
+      );
     }
     if (book.wordCount.isNotEmpty) {
-      children.add(ListTile(
-        leading: const Icon(HugeIcons.strokeRoundedTextFont),
-        title: const Text('字数'),
-        subtitle: Text(book.wordCount),
-      ));
+      children.add(
+        ListTile(
+          leading: const Icon(HugeIcons.strokeRoundedTextFont),
+          title: const Text('字数'),
+          subtitle: Text(book.wordCount),
+        ),
+      );
     }
     if (book.originName.isNotEmpty) {
-      children.add(ListTile(
-        leading: const Icon(HugeIcons.strokeRoundedLink01),
-        title: const Text('来源'),
-        subtitle: Text(book.originName),
-      ));
+      children.add(
+        ListTile(
+          leading: const Icon(HugeIcons.strokeRoundedLink01),
+          title: const Text('来源'),
+          subtitle: Text(book.originName),
+        ),
+      );
     }
     return InformationListView(
       name: book.name,

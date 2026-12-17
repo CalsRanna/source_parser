@@ -72,10 +72,12 @@ class ReaderViewModel {
     }
     await Future.wait(futures);
     if (!context.mounted) return;
-    DialogUtil.snackBar(StringConfig.cacheCompleted.format([
-      downloadSucceed.value,
-      downloadFailed.value,
-    ]));
+    DialogUtil.snackBar(
+      StringConfig.cacheCompleted.format([
+        downloadSucceed.value,
+        downloadFailed.value,
+      ]),
+    );
     await Future.delayed(const Duration(seconds: 1));
     showCacheIndicator.value = false;
     downloadAmount.value = 0;
@@ -139,8 +141,10 @@ class ReaderViewModel {
       delegate.catalogueUrl = previousCatalogueUrl;
       delegate.chapters = previousChapters;
       controller.isRotating = false;
-      controller.chapterIndex.value =
-          previousChapterIndex.clamp(0, max(previousChapters.length - 1, 0));
+      controller.chapterIndex.value = previousChapterIndex.clamp(
+        0,
+        max(previousChapters.length - 1, 0),
+      );
       controller.pageIndex.value = previousPageIndex;
       controller.resetChapterBuffer();
       controller.currentChapterContent.value = '';
@@ -148,8 +152,9 @@ class ReaderViewModel {
     }
 
     try {
-      final newSource =
-          await (sourceLoader ?? SourceService().getBookSource)(sourceId);
+      final newSource = await (sourceLoader ?? SourceService().getBookSource)(
+        sourceId,
+      );
       delegate.source = newSource;
       final loadCatalogueUrl =
           catalogueUrlLoader ?? delegate.getRemoteCatalogueUrl;
@@ -164,8 +169,10 @@ class ReaderViewModel {
         return StringConfig.chapterNotFound;
       }
       delegate.chapters = updatedChapters;
-      final targetIndex =
-          min(controller.chapterIndex.value, updatedChapters.length - 1);
+      final targetIndex = min(
+        controller.chapterIndex.value,
+        updatedChapters.length - 1,
+      );
       final updatedBook = book.copyWith(
         catalogueUrl: updatedCatalogueUrl,
         chapterCount: updatedChapters.length,
@@ -226,8 +233,9 @@ class ReaderViewModel {
   }
 
   Future<void> navigateCataloguePage(BuildContext context) async {
-    var currentState =
-        book.copyWith(chapterIndex: controller.chapterIndex.value);
+    var currentState = book.copyWith(
+      chapterIndex: controller.chapterIndex.value,
+    );
     var index = await CatalogueRoute(
       book: currentState,
       chapters: delegate.chapters,

@@ -4,7 +4,9 @@ import 'package:wick/component/reader/layout/reader_render_config.dart';
 import 'package:wick/config/string_config.dart';
 import 'package:wick/schema/theme.dart' as schema;
 import 'package:wick/util/string_extension.dart';
-import 'package:wick/widget/loading.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:wick/util/reader_text_style.dart';
+import 'package:wick/design/design.dart';
 
 class ReaderContentView extends StatelessWidget {
   final int? battery;
@@ -27,35 +29,33 @@ class ReaderContentView extends StatelessWidget {
     required this.isFirstPage,
     required this.renderConfig,
     this.selectionEnabled = false,
-  })  : isLoading = false,
-        errorText = null,
-        onRetry = null;
+  }) : isLoading = false,
+       errorText = null,
+       onRetry = null;
 
   const ReaderContentView.error({
     super.key,
     required this.renderConfig,
     required this.errorText,
     this.onRetry,
-  })  : battery = null,
-        contentText = '',
-        headerText = StringConfig.loadingFailed,
-        pageProgressText = '',
-        isLoading = false,
-        isFirstPage = false,
-        selectionEnabled = false;
+  }) : battery = null,
+       contentText = '',
+       headerText = StringConfig.loadingFailed,
+       pageProgressText = '',
+       isLoading = false,
+       isFirstPage = false,
+       selectionEnabled = false;
 
-  const ReaderContentView.loading({
-    super.key,
-    required this.renderConfig,
-  })  : battery = null,
-        contentText = '',
-        headerText = StringConfig.loading,
-        pageProgressText = '',
-        isLoading = true,
-        isFirstPage = false,
-        selectionEnabled = false,
-        errorText = null,
-        onRetry = null;
+  const ReaderContentView.loading({super.key, required this.renderConfig})
+    : battery = null,
+      contentText = '',
+      headerText = StringConfig.loading,
+      pageProgressText = '',
+      isLoading = true,
+      isFirstPage = false,
+      selectionEnabled = false,
+      errorText = null,
+      onRetry = null;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +116,11 @@ class ReaderContentView extends StatelessWidget {
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [header, Expanded(child: contentWidget), footer],
+      children: [
+        header,
+        Expanded(child: contentWidget),
+        footer,
+      ],
     );
   }
 }
@@ -135,15 +139,13 @@ class _Battery extends StatelessWidget {
     var height = size.height;
     var width = size.width;
     var innerContainer = Container(
-      // ignore: wick_lint/design_no_alpha_color
-      color: primary.withValues(alpha: 0.5),
+      color: M3EColorTokens.applyOpacity(primary, 0.5),
       height: height,
       width: width * (battery / 100),
     );
     var outerContainer = Container(
       alignment: Alignment.centerLeft,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onBackground.withValues(alpha: 0.25),
+      color: M3EColorTokens.applyOpacity(onBackground, 0.25),
       height: height,
       width: width,
       child: innerContainer,
@@ -158,8 +160,7 @@ class _Battery extends StatelessWidget {
     );
     var capDecoration = BoxDecoration(
       borderRadius: borderRadius,
-      // ignore: wick_lint/design_no_alpha_color
-      color: onBackground.withValues(alpha: 0.25),
+      color: M3EColorTokens.applyOpacity(onBackground, 0.25),
     );
     var cap = Container(
       decoration: capDecoration,
@@ -201,12 +202,7 @@ class _Content extends StatelessWidget {
     }
 
     if (errorMessage != null) {
-      // ignore: wick_lint/design_no_raw_text_style
-      var textStyle = TextStyle(
-        color: theme.contentColor.toColor(),
-        fontSize: theme.contentFontSize,
-        leadingDistribution: TextLeadingDistribution.even,
-      );
+      var textStyle = ReaderTextStyle.errorStyle(theme);
       var text = Text(
         errorMessage!.isEmpty ? StringConfig.loadingFailed : errorMessage!,
         style: textStyle,
@@ -225,7 +221,7 @@ class _Content extends StatelessWidget {
             const SizedBox(height: 16),
             TextButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(HugeIcons.strokeRoundedRefresh),
               label: const Text(StringConfig.retry),
             ),
           ],
@@ -248,19 +244,19 @@ class _Content extends StatelessWidget {
           textScaler: renderConfig.textScaler,
           textWidthBasis: renderConfig.textWidthBasis,
           textHeightBehavior: renderConfig.textHeightBehavior,
-          selectionColor: Theme.of(context).textSelectionTheme.selectionColor ??
-              const Color(0x666694E8),
-          selectionRegistrar:
-              selectionEnabled ? SelectionContainer.maybeOf(context) : null,
-          text: textBuilder.buildTextSpan(
-            content,
-            isFirstPage: isFirstPage,
-          ),
+          selectionColor:
+              Theme.of(context).textSelectionTheme.selectionColor ??
+              Theme.of(context).colorScheme.primaryContainer,
+          selectionRegistrar: selectionEnabled
+              ? SelectionContainer.maybeOf(context)
+              : null,
+          text: textBuilder.buildTextSpan(content, isFirstPage: isFirstPage),
         );
       },
     );
-    final contentView =
-        selectionEnabled ? SelectionArea(child: richText) : richText;
+    final contentView = selectionEnabled
+        ? SelectionArea(child: richText)
+        : richText;
     return Padding(
       padding: _getPadding(),
       child: SizedBox.expand(child: contentView),
@@ -347,19 +343,7 @@ class _Footer extends StatelessWidget {
     );
   }
 
-  TextStyle _getStyle() {
-    // ignore: wick_lint/design_no_raw_text_style
-    return TextStyle(
-      color: theme.footerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.footerFontSize,
-      fontWeight: FontWeight.values[theme.footerFontWeight],
-      height: theme.footerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.footerLetterSpacing,
-      wordSpacing: theme.footerWordSpacing,
-    );
-  }
+  TextStyle _getStyle() => ReaderTextStyle.footerStyle(theme);
 }
 
 class _Header extends StatelessWidget {
@@ -402,17 +386,5 @@ class _Header extends StatelessWidget {
     );
   }
 
-  TextStyle _getStyle() {
-    // ignore: wick_lint/design_no_raw_text_style
-    return TextStyle(
-      color: theme.headerColor.toColor(),
-      decoration: TextDecoration.none,
-      fontSize: theme.headerFontSize,
-      fontWeight: FontWeight.values[theme.headerFontWeight],
-      height: theme.headerHeight,
-      leadingDistribution: TextLeadingDistribution.even,
-      letterSpacing: theme.headerLetterSpacing,
-      wordSpacing: theme.headerWordSpacing,
-    );
-  }
+  TextStyle _getStyle() => ReaderTextStyle.headerStyle(theme);
 }

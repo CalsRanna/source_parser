@@ -44,15 +44,17 @@ class ParserUtil {
     var closed = 0;
     for (final source in bookSources) {
       await semaphore.acquire();
-      _searchSource(source, credential).then((results) {
-        for (final result in results) {
-          controller.add(result);
-        }
-      }).whenComplete(() {
-        semaphore.release();
-        closed++;
-        if (closed == bookSources.length) controller.close();
-      });
+      _searchSource(source, credential)
+          .then((results) {
+            for (final result in results) {
+              controller.add(result);
+            }
+          })
+          .whenComplete(() {
+            semaphore.release();
+            closed++;
+            if (closed == bookSources.length) controller.close();
+          });
     }
     if (bookSources.isEmpty) controller.close();
     yield* controller.stream;
@@ -78,16 +80,18 @@ class ParserUtil {
           ..name = book.name
           ..url = book.url
           ..sourceId = bookSource.id;
-        results.add(ParserSearchResultEntity(
-          availableSource: AvailableSourceEntity()
-            ..name = bookSource.name
-            ..url = book.url
-            ..latestChapter = book.latestChapter
-            ..sourceId = bookSource.id,
-          book: bookEntity,
-          chapters: const [],
-          cover: CoverEntity()..url = book.cover,
-        ));
+        results.add(
+          ParserSearchResultEntity(
+            availableSource: AvailableSourceEntity()
+              ..name = bookSource.name
+              ..url = book.url
+              ..latestChapter = book.latestChapter
+              ..sourceId = bookSource.id,
+            book: bookEntity,
+            chapters: const [],
+            cover: CoverEntity()..url = book.cover,
+          ),
+        );
       }
     } catch (_) {
       // 单个书源失败时跳过。

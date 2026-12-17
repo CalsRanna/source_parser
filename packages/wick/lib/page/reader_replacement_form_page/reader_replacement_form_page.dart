@@ -20,18 +20,24 @@ class _ReaderReplacementFormPageState extends State<ReaderReplacementFormPage> {
   @override
   Widget build(BuildContext context) {
     var iconButton = IconButton(
+      tooltip: '完成',
       onPressed: () => viewModel.complete(context),
       icon: Icon(HugeIcons.strokeRoundedTick02),
     );
     return Scaffold(
-      appBar: AppBar(actions: [iconButton], title: const Text('新增替换')),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        actions: [iconButton],
+        title: const Text('新增替换'),
+      ),
       body: ListView(
         children: [
           Watch(
             (_) => ListTile(
               onTap: () => viewModel.navigateReaderReplacementFormInputPage(
-                  context,
-                  field: 'from'),
+                context,
+                field: 'from',
+              ),
               title: const Text('原文'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -44,8 +50,10 @@ class _ReaderReplacementFormPageState extends State<ReaderReplacementFormPage> {
           ),
           Watch(
             (_) => ListTile(
-              onTap: () => viewModel
-                  .navigateReaderReplacementFormInputPage(context, field: 'to'),
+              onTap: () => viewModel.navigateReaderReplacementFormInputPage(
+                context,
+                field: 'to',
+              ),
               title: const Text('替换后'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,

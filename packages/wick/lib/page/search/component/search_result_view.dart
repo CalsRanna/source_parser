@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wick/model/search_result_entity.dart';
 import 'package:wick/widget/book_cover.dart';
+import 'package:wick/design/design.dart';
 
 class SearchResultView extends StatelessWidget {
   final List<SearchResultEntity> results;
@@ -16,7 +17,7 @@ class SearchResultView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (results.isEmpty && !isSearching) {
-      return const Center(child: Text('没有找到相关书籍'));
+      return const M3EEmptyState(title: '没有找到相关书籍');
     }
     return ListView.separated(
       itemBuilder: _buildItem,
@@ -86,12 +87,7 @@ class _Tile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: row,
     );
-    // ignore: wick_lint/design_no_raw_gesture_detector
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: padding,
-    );
+    return M3EInkWell(onTap: onTap, child: padding);
   }
 
   String? _buildSubtitle() {

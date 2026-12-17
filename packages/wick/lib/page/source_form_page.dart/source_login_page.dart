@@ -6,6 +6,8 @@ import 'package:wick/legado/ui/legado_ui_bridge.dart';
 import 'package:wick/legado/webview/webview_flutter_runner.dart';
 import 'package:wick/model/source_entity.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:wick/design/design.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 /// Legado 书源登录页面。
 ///
@@ -37,10 +39,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
   Widget build(BuildContext context) {
     final actions = <Widget>[
       if (_mode == LegadoLoginMode.webView)
-        TextButton(
-          onPressed: _finishWebViewLogin,
-          child: const Text('完成'),
-        )
+        TextButton(onPressed: _finishWebViewLogin, child: const Text('完成'))
       else if (_mode == LegadoLoginMode.form || _mode == LegadoLoginMode.js)
         TextButton(
           onPressed: _submitting || _loading ? null : _submitLogin,
@@ -57,6 +56,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     ];
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         title: Text('登录 · ${_source.bookSourceName}'),
         actions: actions,
       ),
@@ -83,8 +83,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
 
   Widget _buildBody() {
     if (_loading) {
-      // ignore: wick_lint/design_no_raw_progress_indicator
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: LoadingIndicator());
     }
     if (_mode == LegadoLoginMode.webView) {
       final controller = _webViewController;
@@ -95,13 +94,14 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
               padding: const EdgeInsets.all(8),
               child: Text(
                 _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ),
           Expanded(
             child: controller == null
-                // ignore: wick_lint/design_no_raw_progress_indicator
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: LoadingIndicator())
                 : WebViewWidget(controller: controller),
           ),
         ],
@@ -116,7 +116,9 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ),
         if (_mode == LegadoLoginMode.none) const Text('该书源未配置登录地址或登录表单。'),
@@ -130,8 +132,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    // ignore: wick_lint/design_no_raw_progress_indicator
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: LoadingIndicator(strokeWidth: 2),
                   )
                 : const Text('登录'),
           ),
@@ -143,29 +144,33 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     final widgets = <Widget>[];
     for (final field in _fields) {
       if (field.isLabel) {
-        widgets.add(Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(field.name),
-        ));
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(field.name),
+          ),
+        );
         continue;
       }
       if (field.isButton) {
-        widgets.add(Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: OutlinedButton(
-            onPressed: _submitting
-                ? null
-                : () {
-                    final action = field.action.trim();
-                    if (action.isEmpty) {
-                      _submitLogin();
-                    } else {
-                      _runFieldAction(field);
-                    }
-                  },
-            child: Text(field.name),
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton(
+              onPressed: _submitting
+                  ? null
+                  : () {
+                      final action = field.action.trim();
+                      if (action.isEmpty) {
+                        _submitLogin();
+                      } else {
+                        _runFieldAction(field);
+                      }
+                    },
+              child: Text(field.name),
+            ),
           ),
-        ));
+        );
         continue;
       }
       final controller = _controllers[field.name];
@@ -174,75 +179,85 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         final value = field.options.contains(controller.text)
             ? controller.text
             : field.options.first;
-        widgets.add(Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: field.name,
-              border: const OutlineInputBorder(),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: value,
-                isExpanded: true,
-                items: field.options
-                    .map((item) => DropdownMenuItem(
-                          value: item,
-                          child: Text(item),
-                        ))
-                    .toList(),
-                onChanged: _submitting
-                    ? null
-                    : (selected) {
-                        if (selected == null) return;
-                        controller.text = selected;
-                        setState(() {});
-                      },
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: field.name,
+                border: const OutlineInputBorder(),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: value,
+                  isExpanded: true,
+                  items: field.options
+                      .map(
+                        (item) =>
+                            DropdownMenuItem(value: item, child: Text(item)),
+                      )
+                      .toList(),
+                  onChanged: _submitting
+                      ? null
+                      : (selected) {
+                          if (selected == null) return;
+                          controller.text = selected;
+                          setState(() {});
+                        },
+                ),
               ),
             ),
           ),
-        ));
+        );
         continue;
       }
       if (field.isToggle) {
-        final options =
-            field.options.isNotEmpty ? field.options : const ['❎', '☑️'];
-        final current =
-            options.contains(controller.text) ? controller.text : options.first;
-        widgets.add(Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: OutlinedButton(
-            onPressed: _submitting
-                ? null
-                : () {
-                    final index = options.indexOf(current);
-                    controller.text = options[(index + 1) % options.length];
-                    setState(() {});
-                  },
-            child: Text('${field.name}：$current'),
+        final options = field.options.isNotEmpty
+            ? field.options
+            : const ['❎', '☑️'];
+        final current = options.contains(controller.text)
+            ? controller.text
+            : options.first;
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton(
+              onPressed: _submitting
+                  ? null
+                  : () {
+                      final index = options.indexOf(current);
+                      controller.text = options[(index + 1) % options.length];
+                      setState(() {});
+                    },
+              child: Text('${field.name}：$current'),
+            ),
           ),
-        ));
+        );
         continue;
       }
       final hasAction = field.action.trim().isNotEmpty;
-      widgets.add(Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: controller,
-          obscureText: field.isPassword,
-          decoration: InputDecoration(
-            labelText: field.name,
-            border: const OutlineInputBorder(),
-            suffixIcon: hasAction
-                ? IconButton(
-                    onPressed:
-                        _submitting ? null : () => _runFieldAction(field),
-                    icon: const Icon(Icons.check),
-                  )
-                : null,
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            controller: controller,
+            obscureText: field.isPassword,
+            decoration: InputDecoration(
+              labelText: field.name,
+              border: const OutlineInputBorder(),
+              suffixIcon: hasAction
+                  ? IconButton(
+                      tooltip: '执行',
+                      onPressed: _submitting
+                          ? null
+                          : () => _runFieldAction(field),
+                      icon: const Icon(HugeIcons.strokeRoundedTick02),
+                    )
+                  : null,
+            ),
           ),
         ),
-      ));
+      );
     }
     return widgets;
   }
@@ -267,8 +282,9 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
         );
       }
     }
-    final removed =
-        _controllers.keys.where((name) => !activeNames.contains(name)).toList();
+    final removed = _controllers.keys
+        .where((name) => !activeNames.contains(name))
+        .toList();
     for (final name in removed) {
       _controllers.remove(name)?.dispose();
     }
@@ -302,7 +318,10 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已保存登录 Cookie')),
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('已保存登录 Cookie'),
+      ),
     );
     Navigator.of(context).pop(true);
   }
@@ -355,7 +374,10 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
   void _logout() {
     _manager.logout(_source);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已清除登录信息')),
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('已清除登录信息'),
+      ),
     );
   }
 
@@ -413,7 +435,10 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('登录信息已保存')),
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('登录信息已保存'),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {

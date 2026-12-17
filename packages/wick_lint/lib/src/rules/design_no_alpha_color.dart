@@ -16,10 +16,11 @@ class DesignNoAlphaColorRule extends AnalysisRule {
   );
 
   DesignNoAlphaColorRule()
-      : super(
-          name: 'design_no_alpha_color',
-          description: 'Disallow withValues(alpha: ...) for semantic colors in UI code.',
-        );
+    : super(
+        name: 'design_no_alpha_color',
+        description:
+            'Disallow withValues(alpha: ...) for semantic colors in UI code.',
+      );
 
   @override
   LintCode get diagnosticCode => code;

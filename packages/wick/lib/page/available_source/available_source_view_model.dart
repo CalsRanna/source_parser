@@ -80,8 +80,9 @@ class AvailableSourceViewModel {
   ) async {
     var isInShelf = await BookService().checkIsInShelf(book.value.id);
     if (!isInShelf) {
-      availableSources.value
-          .removeWhere((source) => source.id == availableSource.id);
+      availableSources.value.removeWhere(
+        (source) => source.id == availableSource.id,
+      );
       return;
     }
     var service = AvailableSourceService();

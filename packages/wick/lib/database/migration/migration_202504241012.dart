@@ -1,7 +1,8 @@
 import 'package:wick/database/service.dart';
 
 class Migration202504241012 {
-  static final createBookSourceTableSql = '''
+  static final createBookSourceTableSql =
+      '''
 CREATE TABLE $bookSourceTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL DEFAULT '',
@@ -48,7 +49,8 @@ CREATE TABLE $bookSourceTable (
 );
 ''';
   static final bookSourceTable = 'book_sources';
-  static final createAvailableSourceTableSql = '''
+  static final createAvailableSourceTableSql =
+      '''
 CREATE TABLE $availableSourceTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   latest_chapter TEXT NOT NULL DEFAULT '',
@@ -59,7 +61,8 @@ CREATE TABLE $availableSourceTable (
 ''';
   static final availableSourceTable = 'available_sources';
   static final bookTable = 'books';
-  static final createBookTableSql = '''
+  static final createBookTableSql =
+      '''
 CREATE TABLE $bookTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   author TEXT NOT NULL DEFAULT '',
@@ -81,7 +84,8 @@ CREATE TABLE $bookTable (
 );
 ''';
   static final chapterTable = 'chapters';
-  static final createChapterTableSql = '''
+  static final createChapterTableSql =
+      '''
 CREATE TABLE $chapterTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL DEFAULT '',
@@ -90,7 +94,8 @@ CREATE TABLE $chapterTable (
 );
 ''';
   static final coverTable = 'covers';
-  static final createCoverTableSql = '''
+  static final createCoverTableSql =
+      '''
 CREATE TABLE $coverTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   url TEXT NOT NULL DEFAULT '',
@@ -98,7 +103,8 @@ CREATE TABLE $coverTable (
 );
 ''';
   static final layoutTable = 'layouts';
-  static final createLayoutTableSql = '''
+  static final createLayoutTableSql =
+      '''
 CREATE TABLE $layoutTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slot_0 TEXT NOT NULL DEFAULT '',
@@ -111,7 +117,8 @@ CREATE TABLE $layoutTable (
 );
 ''';
   static final themeTable = 'themes';
-  static final createThemeTableSql = '''
+  static final createThemeTableSql =
+      '''
 CREATE TABLE $themeTable (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   background_color TEXT NOT NULL DEFAULT '',
@@ -154,25 +161,32 @@ CREATE TABLE $themeTable (
   name TEXT NOT NULL DEFAULT 'Default Theme'
 );
 ''';
-  static final dropBookTableSql = '''
+  static final dropBookTableSql =
+      '''
 DROP TABLE IF EXISTS $bookTable;
 ''';
-  static final dropAvailableSourceTableSql = '''
+  static final dropAvailableSourceTableSql =
+      '''
 DROP TABLE IF EXISTS $availableSourceTable;
 ''';
-  static final dropBookSourceTableSql = '''
+  static final dropBookSourceTableSql =
+      '''
 DROP TABLE IF EXISTS $bookSourceTable;
 ''';
-  static final dropChapterTableSql = '''
+  static final dropChapterTableSql =
+      '''
 DROP TABLE IF EXISTS $chapterTable;
 ''';
-  static final dropCoverTableSql = '''
+  static final dropCoverTableSql =
+      '''
 DROP TABLE IF EXISTS $coverTable;
 ''';
-  static final dropLayoutTableSql = '''
+  static final dropLayoutTableSql =
+      '''
 DROP TABLE IF EXISTS $layoutTable;
 ''';
-  static final dropThemeTableSql = '''
+  static final dropThemeTableSql =
+      '''
 DROP TABLE IF EXISTS $themeTable;
 ''';
 
@@ -204,7 +218,7 @@ DROP TABLE IF EXISTS $themeTable;
     // already completed the migration through the previous version.
 
     await laconic.table('migrations').insert([
-      {'name': 'migration_202504241012'}
+      {'name': 'migration_202504241012'},
     ]);
   }
 }

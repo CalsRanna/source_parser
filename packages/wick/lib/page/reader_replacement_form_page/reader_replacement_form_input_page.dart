@@ -25,8 +25,10 @@ class _ReaderReplacementFormInputPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         actions: [
           IconButton(
+            tooltip: '确认',
             icon: const Icon(HugeIcons.strokeRoundedTick02),
             onPressed: () => Navigator.of(context).pop(controller.text),
           ),
