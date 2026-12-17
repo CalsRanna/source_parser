@@ -769,7 +769,7 @@ packages:
     source: hosted
     version: "2.1.0"
   openai_dart:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: openai_dart
       sha256: "995d2b74679e8129b4fc013efcb0ae2cacc46f6058b8b07d279a654be05d6d7a"
@@ -1065,7 +1065,7 @@ packages:
     source: hosted
     version: "1.4.2"
   shelf_router:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: shelf_router
       sha256: f5e5d492440a7fb165fe1e2e1a623f31f734d3370900070b2b1e0d0428d59864
@@ -1073,7 +1073,7 @@ packages:
     source: hosted
     version: "1.1.4"
   shelf_static:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: shelf_static
       sha256: c87c3875f91262785dade62d135760c2c69cb217ac759485334c5857ad89f6e3

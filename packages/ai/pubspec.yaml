@@ -1,0 +1,17 @@
+name: wick_ai
+description: OpenAI-compatible AI helpers for wick.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+resolution: workspace
+
+dependencies:
+  openai_dart: ^0.5.2
+
+dev_dependencies:
+  # workspace 根由 flutter_test 锁定 matcher/analyzer，测试沿用 Flutter 测试 SDK。
+  flutter_test:
+    sdk: flutter

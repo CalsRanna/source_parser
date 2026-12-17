@@ -9,6 +9,7 @@ environment:
 workspace:
   - packages/engine
   - packages/local_server
+  - packages/ai
 
 dependencies:
   flutter:
@@ -42,7 +43,6 @@ dependencies:
   lottie: ^3.3.1
   lpinyin: ^2.0.3
   network_info_plus: ^6.1.1
-  openai_dart: ^0.5.2
   package_info_plus: ^8.0.2
   path: ^1.8.3
   path_provider: ^2.0.14
@@ -60,6 +60,8 @@ dependencies:
     path: packages/engine
   wick_local_server:
     path: packages/local_server
+  wick_ai:
+    path: packages/ai
   xpath_selector: ^3.0.1
   xpath_selector_html_parser: ^3.0.0
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:openai_dart/openai_dart.dart';
 import 'package:signals/signals.dart';
 import 'package:signals/signals_flutter.dart' hide signal;
 import 'package:wick/config/config.dart';
@@ -8,6 +7,7 @@ import 'package:wick/database/book_service.dart';
 import 'package:wick/page/developer_page/analysis_bottom_sheet.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick_ai/wick_ai.dart';
 
 class ProfileViewModel {
   final enableDeveloperMode = signal(false);
@@ -32,20 +32,21 @@ class ProfileViewModel {
     var books = await BookService().getBooks();
     var content = books.map((book) => book.toJson()).toList();
     try {
-      var prompt = StringConfig.aiAnalyzePrompt;
-      var client = OpenAIClient(apiKey: Config.apiKey, baseUrl: Config.baseUrl);
-      var message = ChatCompletionMessage.user(
-        content: ChatCompletionUserMessageContent.string(
-          prompt.replaceAll('{content}', content.toString()),
+      final apiKey = await SharedPreferenceUtil.getAiApiKey();
+      final baseUrl = await SharedPreferenceUtil.getAiBaseUrl();
+      final model = await SharedPreferenceUtil.getAiModel();
+      final ai = WickAi(
+        AiConfig(
+          apiKey: apiKey.isEmpty ? Config.apiKey : apiKey,
+          baseUrl: baseUrl.isEmpty ? Config.baseUrl : baseUrl,
+          model: model.isEmpty ? Config.model : model,
         ),
       );
-      var request = CreateChatCompletionRequest(
-        model: ChatCompletionModel.modelId(Config.model),
-        messages: [message],
+      analysis.value = await ai.analyzeBooks(
+        promptTemplate: StringConfig.aiAnalyzePrompt,
+        content: content.toString(),
       );
-      var response = await client.createChatCompletion(request: request);
       analyzing.value = false;
-      analysis.value = response.choices.first.message.content ?? '';
       analyzed.value = true;
     } catch (e) {
       analyzing.value = false;

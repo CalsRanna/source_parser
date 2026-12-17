@@ -1,6 +1,5 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:wick/config/config.dart';
 import 'package:wick/util/shared_preference_util.dart';
 
 @RoutePage()
