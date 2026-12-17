@@ -1,4 +1,4 @@
-name: wick_local_server
+name: wick_source
 description: Shelf-based local HTTP server exposing wick book sources and the bundled reader site.
 publish_to: none
 version: 0.1.0

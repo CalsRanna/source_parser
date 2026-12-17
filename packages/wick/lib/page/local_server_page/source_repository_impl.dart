@@ -1,6 +1,6 @@
 import 'package:wick/database/source_service.dart';
 import 'package:wick/model/source_entity.dart';
-import 'package:wick_local_server/wick_local_server.dart';
+import 'package:wick_source/wick_source.dart';
 
 /// 基于应用 SQLite 书源表的 [SourceRepository] 实现。
 class DatabaseSourceRepository implements SourceRepository {

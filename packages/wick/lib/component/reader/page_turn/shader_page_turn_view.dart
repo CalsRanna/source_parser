@@ -234,7 +234,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerDown: _handlePointerDown,
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
-      // ignore: wick_design_lint/design_no_raw_gesture_detector
+      // ignore: wick_lint/design_no_raw_gesture_detector
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: widget.onLongPress,
@@ -297,7 +297,7 @@ class _ShaderPageTurnViewState extends State<ShaderPageTurnView>
       onPointerDown: _handlePointerDown,
       onPointerMove: _handlePointerMove,
       onPointerUp: _handlePointerUp,
-      // ignore: wick_design_lint/design_no_raw_gesture_detector
+      // ignore: wick_lint/design_no_raw_gesture_detector
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: widget.onLongPress,

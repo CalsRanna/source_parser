@@ -108,7 +108,7 @@ class _BookshelfGridTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final onSurface = colorScheme.onSurface;
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     const textStyle = TextStyle(fontSize: 14, height: 1.2);
     var title = Text(
       name,
@@ -116,11 +116,11 @@ class _BookshelfGridTile extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: textStyle,
     );
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     var subtitleStyle = TextStyle(
       fontSize: 12,
       height: 1.2,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: onSurface.withValues(alpha: 0.5),
     );
     var children = [
@@ -133,7 +133,7 @@ class _BookshelfGridTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: onLongPress,
@@ -174,14 +174,14 @@ class _BookshelfListTile extends StatelessWidget {
     );
     var subtitleWidget = Text(
       subtitle ?? '',
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
     );
     var trailingWidget = Text(
       trailing ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
     );
     var column = Column(
@@ -199,7 +199,7 @@ class _BookshelfListTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(children: children),
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: onLongPress,

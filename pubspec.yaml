@@ -1,12 +1,12 @@
 name: _
-description: wick workspace root (Flutter app lives in packages/app).
+description: wick workspace root (Flutter app lives in packages/wick).
 publish_to: none
 
 environment:
   sdk: ^3.9.0
 
 workspace:
-  - packages/app
-  - packages/engine
-  - packages/local_server
-  - packages/ai
+  - packages/wick
+  - packages/wick_engine
+  - packages/wick_source
+  - packages/wick_ai

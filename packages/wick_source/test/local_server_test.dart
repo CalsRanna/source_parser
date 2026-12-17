@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shelf/shelf.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wick_local_server/wick_local_server.dart';
+import 'package:wick_source/wick_source.dart';
 
 class _MemorySourceRepository implements SourceRepository {
   final Map<int, Map<String, dynamic>> _store = {};

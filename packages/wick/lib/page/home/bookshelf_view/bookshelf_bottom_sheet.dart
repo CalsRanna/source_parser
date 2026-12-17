@@ -41,22 +41,22 @@ class _BookBottomSheet extends State<BookshelfBottomSheet> {
       widget.book.name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      // ignore: wick_design_lint/design_no_raw_text_style
+      // ignore: wick_lint/design_no_raw_text_style
       style: const TextStyle(fontSize: 14, height: 1.2),
     );
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     var authorStyle = TextStyle(
       fontSize: 12,
       height: 1.2,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: onSurface.withValues(alpha: 0.5),
     );
     var author = Text(widget.book.author, style: authorStyle);
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     var subtitleStyle = TextStyle(
       fontSize: 12,
       height: 1.2,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: onSurface.withValues(alpha: 0.5),
     );
     var subtitle = Text(_buildSpan(), style: subtitleStyle);
@@ -216,7 +216,7 @@ class _SheetAction extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: column,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     var gestureDetector = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

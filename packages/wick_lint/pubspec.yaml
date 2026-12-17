@@ -1,4 +1,4 @@
-name: wick_design_lint
+name: wick_lint
 description: Analyzer plugin enforcing wick's DESIGN.md rules on UI code.
 publish_to: none
 version: 0.1.0

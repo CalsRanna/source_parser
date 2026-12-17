@@ -101,7 +101,7 @@ class _BannerTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: placeholder,
           );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       onTap: () => _openBookInfo(context),
       child: Padding(
@@ -131,7 +131,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
       ),
       body: Watch((context) {
         if (viewModel.isLoading.value && viewModel.results.value.isEmpty) {
-          // ignore: wick_design_lint/design_no_raw_progress_indicator
+          // ignore: wick_lint/design_no_raw_progress_indicator
           return const Center(child: CircularProgressIndicator());
         }
         if (viewModel.error.value.isNotEmpty &&
@@ -224,7 +224,7 @@ class _CloudReaderExplorePageState extends State<CloudReaderExplorePage> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              // ignore: wick_design_lint/design_no_raw_divider
+              // ignore: wick_lint/design_no_raw_divider
               const Divider(height: 1),
               Flexible(
                 child: ListView.builder(
@@ -297,10 +297,10 @@ class _Grid extends StatelessWidget {
       ),
       physics: const NeverScrollableScrollPhysics(),
     );
-    // ignore: wick_design_lint/design_no_box_shadow
+    // ignore: wick_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 16,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: colorScheme.shadow.withValues(alpha: 0.05),
       offset: const Offset(8, 8),
     );
@@ -370,12 +370,12 @@ class _GridTile extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodySmall?.copyWith(
-        // ignore: wick_design_lint/design_no_alpha_color
+        // ignore: wick_lint/design_no_alpha_color
         color: onSurface.withValues(alpha: 0.5),
       ),
       strutStyle: authorStrutStyle,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openBookInfo(context),
@@ -428,10 +428,10 @@ class _List extends StatelessWidget {
     final titleStyle = textTheme.titleLarge?.copyWith(
       fontWeight: FontWeight.bold,
     );
-    // ignore: wick_design_lint/design_no_box_shadow
+    // ignore: wick_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 16,
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: colorScheme.shadow.withValues(alpha: 0.05),
       offset: const Offset(8, 8),
     );
@@ -481,18 +481,18 @@ class _ListTile extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: textTheme.bodyMedium?.copyWith(
-        // ignore: wick_design_lint/design_no_alpha_color
+        // ignore: wick_lint/design_no_alpha_color
         color: onSurface.withValues(alpha: 0.75),
       ),
     );
     final subtitle = Text(
       _buildSubtitle() ?? '',
       style: textTheme.bodySmall?.copyWith(
-        // ignore: wick_design_lint/design_no_alpha_color
+        // ignore: wick_lint/design_no_alpha_color
         color: onSurface.withValues(alpha: 0.5),
       ),
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openBookInfo(context),

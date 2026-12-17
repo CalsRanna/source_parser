@@ -39,7 +39,7 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  // ignore: wick_design_lint/design_no_raw_progress_indicator
+                  // ignore: wick_lint/design_no_raw_progress_indicator
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               );
@@ -50,7 +50,7 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  // ignore: wick_design_lint/design_no_raw_progress_indicator
+                  // ignore: wick_lint/design_no_raw_progress_indicator
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               );
@@ -65,7 +65,7 @@ class _CloudReaderSourcePageState extends State<CloudReaderSourcePage> {
       ),
       body: Watch((context) {
         if (viewModel.isSearching.value && viewModel.sources.value.isEmpty) {
-          // ignore: wick_design_lint/design_no_raw_progress_indicator
+          // ignore: wick_lint/design_no_raw_progress_indicator
           return const Center(child: CircularProgressIndicator());
         }
         if (viewModel.sources.value.isEmpty) {

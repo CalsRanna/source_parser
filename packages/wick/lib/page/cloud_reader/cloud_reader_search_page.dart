@@ -44,7 +44,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
       ),
       body: Watch((context) {
         if (viewModel.isSearching.value && viewModel.results.value.isEmpty) {
-          // ignore: wick_design_lint/design_no_raw_progress_indicator
+          // ignore: wick_lint/design_no_raw_progress_indicator
           return const Center(child: CircularProgressIndicator());
         }
         if (viewModel.results.value.isEmpty) {
@@ -57,7 +57,7 @@ class _CloudReaderSearchPageState extends State<CloudReaderSearchPage> {
               return viewModel.isSearching.value
                   ? const Padding(
                       padding: EdgeInsets.all(16),
-                      // ignore: wick_design_lint/design_no_raw_progress_indicator
+                      // ignore: wick_lint/design_no_raw_progress_indicator
                       child: Center(child: CircularProgressIndicator()),
                     )
                   : const SizedBox();

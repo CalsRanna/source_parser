@@ -13,9 +13,9 @@ class InformationArchiveView extends StatelessWidget {
   Widget build(BuildContext context) {
     var theme = Theme.of(context);
     var colorScheme = theme.colorScheme;
-    // ignore: wick_design_lint/design_no_surface_tint
+    // ignore: wick_lint/design_no_surface_tint
     var surfaceTint = colorScheme.surfaceTint;
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     const boldTextStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     var switchWidget = Switch(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -36,14 +36,14 @@ class InformationArchiveView extends StatelessWidget {
       child: column,
     );
     var card = Card(
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: surfaceTint.withValues(alpha: 0.05),
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(),
       child: padding,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(onTap: onTap, child: card);
   }
 }

@@ -49,7 +49,7 @@ class _SourceFormDebugPageState extends State<SourceFormDebugPage> {
       body: StreamBuilder(
         stream: viewModel.debug(),
         builder: (context, snapshot) {
-          // ignore: wick_design_lint/design_no_raw_progress_indicator
+          // ignore: wick_lint/design_no_raw_progress_indicator
           Widget indicator = const LinearProgressIndicator();
           if (snapshot.connectionState == ConnectionState.done) {
             indicator = const SizedBox();

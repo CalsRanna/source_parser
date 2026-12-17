@@ -7,7 +7,7 @@ import 'package:wick/page/local_server_page/helper/decompressor.dart';
 import 'package:wick/page/local_server_page/source_repository_impl.dart';
 import 'package:wick/util/dialog_util.dart';
 import 'package:wick/util/logger.dart';
-import 'package:wick_local_server/wick_local_server.dart';
+import 'package:wick_source/wick_source.dart';
 
 class LocalSourceViewModel {
   static const int _port = 8080;

@@ -86,7 +86,7 @@ class _Tile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: row,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

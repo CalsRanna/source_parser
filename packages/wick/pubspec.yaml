@@ -54,7 +54,7 @@ dependencies:
   url_launcher: ^6.1.14
   webview_flutter: ^4.10.0
   wick_engine: any
-  wick_local_server: any
+  wick_source: any
   wick_ai: any
   xpath_selector: ^3.0.1
   xpath_selector_html_parser: ^3.0.0

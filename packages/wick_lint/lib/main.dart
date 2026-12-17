@@ -14,7 +14,7 @@ final plugin = WickDesignPlugin();
 
 class WickDesignPlugin extends Plugin {
   @override
-  String get name => 'wick_design_lint';
+  String get name => 'wick_lint';
 
   @override
   void register(PluginRegistry registry) {

@@ -8,20 +8,20 @@
             "name": "wick",
             "request": "launch",
             "type": "dart",
-            "cwd": "${workspaceFolder}/packages/app"
+            "cwd": "${workspaceFolder}/packages/wick"
         },
         {
             "name": "wick (profile mode)",
             "request": "launch",
             "type": "dart",
-            "cwd": "${workspaceFolder}/packages/app",
+            "cwd": "${workspaceFolder}/packages/wick",
             "flutterMode": "profile"
         },
         {
             "name": "wick (release mode)",
             "request": "launch",
             "type": "dart",
-            "cwd": "${workspaceFolder}/packages/app",
+            "cwd": "${workspaceFolder}/packages/wick",
             "flutterMode": "release"
         }
     ]

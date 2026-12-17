@@ -16,7 +16,7 @@ analyzer:
     - '**/windows/**'
     - '**/macos/**'
     - '**/linux/**'
-    - packages/design_lint/**
+    - packages/wick_lint/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
@@ -39,10 +39,10 @@ linter:
 # https://dart.dev/guides/language/analysis-options
 
 # 项目自定义设计规范 lint（DESIGN.md §10.2 红线）。
-# 插件包独立于 pub workspace 解析，见 packages/design_lint/pubspec.yaml。
+# 插件包独立于 pub workspace 解析，见 packages/wick_lint/pubspec.yaml。
 plugins:
-  wick_design_lint:
-    path: packages/design_lint
+  wick_lint:
+    path: packages/wick_lint
     diagnostics:
       design_import_boundary: true
       design_no_alpha_color: true

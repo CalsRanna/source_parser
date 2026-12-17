@@ -149,7 +149,7 @@ class _CatalogueTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     if (isActive) return colorScheme.primary;
     if (isCached) return colorScheme.onSurface;
-    // ignore: wick_design_lint/design_no_alpha_color
+    // ignore: wick_lint/design_no_alpha_color
     return colorScheme.onSurface.withValues(alpha: 0.5);
   }
 

@@ -49,7 +49,7 @@ class ReaderView extends StatelessWidget {
   Widget build(BuildContext context) {
     controller.updatePageCount(pageCount);
     if (errorText != null) {
-      // ignore: wick_design_lint/design_no_raw_gesture_detector
+      // ignore: wick_lint/design_no_raw_gesture_detector
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: onTapUp,
@@ -61,7 +61,7 @@ class ReaderView extends StatelessWidget {
       );
     }
     if (isLoading) {
-      // ignore: wick_design_lint/design_no_raw_gesture_detector
+      // ignore: wick_lint/design_no_raw_gesture_detector
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: onTapUp,

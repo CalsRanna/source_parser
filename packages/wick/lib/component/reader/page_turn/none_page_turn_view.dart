@@ -27,7 +27,7 @@ class _NonePageTurnViewState extends State<NonePageTurnView> {
     if (!widget.gesturesEnabled) {
       return widget.pageBuilder(widget.controller.currentIndex);
     }
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: widget.onLongPress,

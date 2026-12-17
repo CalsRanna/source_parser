@@ -576,11 +576,11 @@ class ReaderController {
         GetIt.instance.get<SourceParserViewModel>().isDarkMode.value;
     if (darkModel) {
       backgroundColor = Colors.black.toHex()!;
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       contentColor = Colors.white.withValues(alpha: 0.75).toHex()!;
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       footerColor = Colors.white.withValues(alpha: 0.5).toHex()!;
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       headerColor = Colors.white.withValues(alpha: 0.5).toHex()!;
     }
     return theme.copyWith(

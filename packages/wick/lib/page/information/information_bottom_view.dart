@@ -26,7 +26,7 @@ class InformationBottomView extends StatelessWidget {
       Expanded(child: _buildReaderButton()),
     ];
     return Container(
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
       padding: EdgeInsets.fromLTRB(16, 8, 16, padding.bottom + 8),
       child: Row(children: children),

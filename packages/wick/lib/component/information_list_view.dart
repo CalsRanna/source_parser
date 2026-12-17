@@ -90,14 +90,14 @@ class _InformationDescriptionState extends State<_InformationDescription> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    // ignore: wick_design_lint/design_no_surface_tint
+    // ignore: wick_lint/design_no_surface_tint
     final surfaceTint = colorScheme.surfaceTint;
     var padding = Padding(
       padding: const EdgeInsets.all(16.0),
       child: _buildStack(),
     );
     return Card(
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: surfaceTint.withValues(alpha: 0.05),
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -125,7 +125,7 @@ class _InformationDescriptionState extends State<_InformationDescription> {
       maxLines: expanded ? null : 4,
       overflow: expanded ? null : TextOverflow.ellipsis,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: handleTap,
@@ -136,10 +136,10 @@ class _InformationDescriptionState extends State<_InformationDescription> {
   Widget _buildExpandIcon() {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    // ignore: wick_design_lint/design_no_surface_tint
+    // ignore: wick_lint/design_no_surface_tint
     final surfaceTint = colorScheme.surfaceTint;
     var shapeDecoration = ShapeDecoration(
-      // ignore: wick_design_lint/design_no_alpha_color
+      // ignore: wick_lint/design_no_alpha_color
       color: surfaceTint.withValues(alpha: 0.1),
       shape: const StadiumBorder(),
     );
@@ -203,7 +203,7 @@ class _InformationHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final primary = colorScheme.primary;
-    // ignore: wick_design_lint/design_no_alpha_color
+    // ignore: wick_lint/design_no_alpha_color
     return Container(color: primary.withValues(alpha: 0.25));
   }
 
@@ -220,20 +220,20 @@ class _InformationHeader extends StatelessWidget {
   }
 
   Widget _buildMetaData(BuildContext context) {
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     const nameTextStyle = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
     const icon = Icon(
       HugeIcons.strokeRoundedArrowRight01,
       color: Colors.white,
       size: 14,
     );
-    // ignore: wick_design_lint/design_no_alpha_color
+    // ignore: wick_lint/design_no_alpha_color
     var spanTextStyle = TextStyle(color: Colors.white.withValues(alpha: 0.85));
     var authorRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [Text(author), if (onAuthorTap != null) icon],
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     var gestureDetector = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onAuthorTap,
@@ -252,7 +252,7 @@ class _InformationHeader extends StatelessWidget {
       style: const TextStyle(color: Colors.white, height: 1.6),
       child: column,
     );
-    // ignore: wick_design_lint/design_no_raw_gesture_detector
+    // ignore: wick_lint/design_no_raw_gesture_detector
     var coverWidget = GestureDetector(
       onLongPress: onCoverLongPress,
       child: BookCover(height: 120, url: cover, width: 90),

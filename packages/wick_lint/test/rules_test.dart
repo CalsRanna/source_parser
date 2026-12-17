@@ -1,13 +1,13 @@
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
-import 'package:wick_design_lint/src/rules/design_import_boundary.dart';
-import 'package:wick_design_lint/src/rules/design_no_alpha_color.dart';
-import 'package:wick_design_lint/src/rules/design_no_box_shadow.dart';
-import 'package:wick_design_lint/src/rules/design_no_raw_divider.dart';
-import 'package:wick_design_lint/src/rules/design_no_raw_gesture_detector.dart';
-import 'package:wick_design_lint/src/rules/design_no_raw_progress_indicator.dart';
-import 'package:wick_design_lint/src/rules/design_no_raw_text_style.dart';
-import 'package:wick_design_lint/src/rules/design_no_surface_tint.dart';
+import 'package:wick_lint/src/rules/design_import_boundary.dart';
+import 'package:wick_lint/src/rules/design_no_alpha_color.dart';
+import 'package:wick_lint/src/rules/design_no_box_shadow.dart';
+import 'package:wick_lint/src/rules/design_no_raw_divider.dart';
+import 'package:wick_lint/src/rules/design_no_raw_gesture_detector.dart';
+import 'package:wick_lint/src/rules/design_no_raw_progress_indicator.dart';
+import 'package:wick_lint/src/rules/design_no_raw_text_style.dart';
+import 'package:wick_lint/src/rules/design_no_surface_tint.dart';
 
 void main() {
   defineReflectiveSuite(() {

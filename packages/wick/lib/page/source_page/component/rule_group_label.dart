@@ -10,7 +10,7 @@ class RuleGroupLabel extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final onSurfaceVariant = colorScheme.onSurfaceVariant;
-    // ignore: wick_design_lint/design_no_raw_text_style
+    // ignore: wick_lint/design_no_raw_text_style
     final style = TextStyle(color: onSurfaceVariant, fontSize: 14);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
