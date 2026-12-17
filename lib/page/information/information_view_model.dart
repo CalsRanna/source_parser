@@ -95,6 +95,7 @@ class InformationViewModel {
         isLoading.value = false;
       }
     }
+    await LegadoSourceEvents.registerCoverDecoders([book.value]);
   }
 
   Future<void> navigateAvailableSourcePage(BuildContext context) async {

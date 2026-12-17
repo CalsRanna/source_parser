@@ -6,6 +6,7 @@ import 'package:source_parser/component/reader/layout/reader_layout_config.dart'
 import 'package:source_parser/component/reader/reader_view.dart';
 import 'package:source_parser/config/string_config.dart';
 import 'package:source_parser/model/book_entity.dart';
+import 'package:source_parser/page/reader/image_reader_view.dart';
 import 'package:source_parser/page/reader/reader_cache_indicator_view.dart';
 import 'package:source_parser/page/reader/reader_overlay_view.dart';
 import 'package:source_parser/page/reader/reader_view_model.dart';
@@ -91,43 +92,49 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   Widget _buildReaderView() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final c = viewModel.controller;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          c.updateLayoutConfig(
-            ReaderLayoutConfig(
-              locale: Localizations.maybeLocaleOf(context),
-              textDirection: Directionality.of(context),
-              textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
-              textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-            ),
-          );
-          c.updateViewportSize(constraints.biggest);
-        });
-        return Watch((context) {
-          var error = c.error.value;
-          return ReaderView(
-            errorText: error.isNotEmpty ? error : null,
-            isLoading: c.currentChapterLayout.value.isEmpty,
-            battery: c.battery.value,
-            eInkMode: c.eInkMode.value,
-            renderConfig: c.renderConfig,
-            selectionEnabled: c.isSelectionMode.value,
-            pageTurnMode: c.pageTurnMode.value,
-            pageCount: c.pageCount.value,
-            controller: c.pageTurnController,
-            onLongPress: c.enterSelectionMode,
-            onTapUp: c.turnPage,
-            getPageData: c.getPageData,
-          );
-        });
-      },
-    );
+    final c = viewModel.controller;
+    return Watch((context) {
+      if (c.isImageMode.value) {
+        return ImageReaderView(controller: c);
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            c.updateLayoutConfig(
+              ReaderLayoutConfig(
+                locale: Localizations.maybeLocaleOf(context),
+                textDirection: Directionality.of(context),
+                textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+                textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+              ),
+            );
+            c.updateViewportSize(constraints.biggest);
+          });
+          return Watch((context) {
+            var error = c.error.value;
+            return ReaderView(
+              errorText: error.isNotEmpty ? error : null,
+              isLoading: c.currentChapterLayout.value.isEmpty,
+              battery: c.battery.value,
+              eInkMode: c.eInkMode.value,
+              renderConfig: c.renderConfig,
+              selectionEnabled: c.isSelectionMode.value,
+              pageTurnMode: c.pageTurnMode.value,
+              pageCount: c.pageCount.value,
+              controller: c.pageTurnController,
+              onLongPress: c.enterSelectionMode,
+              onTapUp: c.turnPage,
+              getPageData: c.getPageData,
+            );
+          });
+        },
+      );
+    });
   }
 
   Widget _buildSelectionEntryOverlay() {
     final c = viewModel.controller;
+    if (c.isImageMode.value) return const SizedBox();
     if (c.isSelectionMode.value || !c.showOverlay.value) {
       return const SizedBox();
     }

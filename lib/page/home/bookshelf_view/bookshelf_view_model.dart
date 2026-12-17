@@ -27,7 +27,9 @@ class BookshelfViewModel {
 
   Future<void> initSignals() async {
     shelfMode.value = await SharedPreferenceUtil.getShelfMode();
-    books.value = await BookService().getBooks();
+    final loadedBooks = await BookService().getBooks();
+    await LegadoSourceEvents.registerCoverDecoders(loadedBooks);
+    books.value = loadedBooks;
     books.value.sort((a, b) {
       final pinyinA = PinyinHelper.getPinyin(a.name);
       final pinyinB = PinyinHelper.getPinyin(b.name);

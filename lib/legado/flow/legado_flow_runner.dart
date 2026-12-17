@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:source_parser/legado/flow/legado_flow_format.dart';
+import 'package:source_parser/legado/flow/legado_image.dart';
 import 'package:source_parser/legado/js/legado_js_crypto.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
@@ -28,9 +29,13 @@ class LegadoContentResult {
   final String title;
   final String content;
 
+  /// 正文页最终响应地址（用于补全图片等相对地址）。
+  final String baseUrl;
+
   const LegadoContentResult({
     required this.title,
     required this.content,
+    this.baseUrl = '',
   });
 }
 
@@ -432,7 +437,33 @@ class LegadoFlowRunner {
     if (!_skipHtmlFormat && contentStr.trim().isEmpty) {
       throw StateError('内容为空');
     }
-    return LegadoContentResult(title: resolvedTitle, content: contentStr);
+    return LegadoContentResult(
+      title: resolvedTitle,
+      content: contentStr,
+      baseUrl: firstBase,
+    );
+  }
+
+  /// 解析图片/漫画书源章节，返回图片地址列表。
+  ///
+  /// 复用正文流程（含 `nextContentUrl` 多页合并、`replaceRegex` 去重与
+  /// `content` 中的 JS 规则），再从正文 HTML / 文本中提取图片地址与请求选项。
+  Future<List<LegadoImageEntry>> getChapterImages({
+    required String url,
+    required String title,
+    String? bookUrl,
+    LegadoFlowTrace? trace,
+  }) async {
+    final result = await getContentResult(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+      trace: trace,
+    );
+    return LegadoImageExtractor.extract(
+      result.content,
+      baseUrl: result.baseUrl.isEmpty ? url : result.baseUrl,
+    );
   }
 
   /// 执行当前书源的 `ruleContent.payAction`，返回脚本原始结果。

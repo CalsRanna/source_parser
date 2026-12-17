@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
+import 'package:source_parser/legado/flow/legado_image.dart';
 import 'package:source_parser/legado/js/legado_js_cache.dart';
 import 'package:source_parser/legado/js/legado_js_host.dart';
 import 'package:source_parser/legado/js/legado_js_runner.dart';
@@ -56,9 +57,15 @@ class LegadoSourceEngine {
 
   final Map<String, Uint8List> _coverBytesCache = {};
 
+  final Map<String, Uint8List> _chapterImageCache = {};
+
+  final Map<String, Future<Uint8List>> _chapterImageInflight = {};
+
   static const int _maxCoverDecoders = 512;
 
   static const int _maxCoverBytesCache = 64;
+
+  static const int _maxChapterImageCache = 32;
 
   LegadoQuickJsRuntime? _defaultJsRuntime;
 
@@ -177,6 +184,7 @@ class LegadoSourceEngine {
     _defaultJsRuntime = null;
     _jsHost = null;
     resetCoverState();
+    clearChapterImageCache();
   }
 
   /// 创建规则解析器，供后续阶段的流程编排（搜索/详情/目录/正文）使用。
@@ -452,9 +460,14 @@ class LegadoSourceEngine {
     Source source, {
     required String url,
     required String title,
+    String? bookUrl,
     bool reacquire = false,
   }) {
-    return _flowRunner(source).getContent(url: url, title: title);
+    return _flowRunner(source).getContent(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+    );
   }
 
   /// 获取正文及正文页解析出的标题（`ruleContent.title`）。
@@ -462,8 +475,40 @@ class LegadoSourceEngine {
     Source source, {
     required String url,
     required String title,
+    String? bookUrl,
   }) {
-    return _flowRunner(source).getContentResult(url: url, title: title);
+    return _flowRunner(source).getContentResult(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+    );
+  }
+
+  /// 解析图片/漫画书源的章节图片列表。
+  Future<List<LegadoImageEntry>> getChapterImages(
+    Source source, {
+    required String url,
+    required String title,
+    String? bookUrl,
+  }) {
+    return _flowRunner(source).getChapterImages(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+    );
+  }
+
+  /// 使用已解析的书源解析图片章节，避免重复 JSON 解析。
+  Future<List<LegadoImageEntry>> getChapterImagesFromSource(
+    LegadoBookSource source, {
+    required String url,
+    required String title,
+    String? bookUrl,
+  }) {
+    return LegadoFlowRunner(
+      engine: this,
+      source: source,
+    ).getChapterImages(url: url, title: title, bookUrl: bookUrl);
   }
 
   Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
@@ -697,6 +742,133 @@ class LegadoSourceEngine {
       // 脚本失败时退回原图，避免中断正文加载。
     }
     return original;
+  }
+
+  /// 清空漫画/图片章节的内存字节缓存。
+  void clearChapterImageCache() {
+    _chapterImageCache.clear();
+    _chapterImageInflight.clear();
+  }
+
+  /// 下载章节图片并执行 `ruleContent.imageDecode` 解码。
+  ///
+  /// [url] 为图片完整请求地址（可携带 `,{...}` JSON 请求选项，例如
+  /// Referer/headers）；[src] 为解码脚本中使用的原始图片地址，缺省时从
+  /// [url] 中剥离请求选项。相同书源与地址的成功结果会做有界内存缓存。
+  Future<Uint8List> loadContentImage(
+    LegadoBookSource source,
+    String url, {
+    String? src,
+    String baseUrl = '',
+    bool reacquire = false,
+    LegadoHttpClient? client,
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final trimmedUrl = url.trim();
+    if (trimmedUrl.isEmpty) {
+      throw StateError('图片地址为空');
+    }
+    final srcUrl = (src == null || src.trim().isEmpty)
+        ? _stripImageUrlOptions(trimmedUrl)
+        : src.trim();
+    final cacheKey = '${source.bookSourceUrl}\n$trimmedUrl';
+    if (!reacquire) {
+      final cached = _chapterImageCache[cacheKey];
+      if (cached != null) return cached;
+      final pending = _chapterImageInflight[cacheKey];
+      if (pending != null) return pending;
+    }
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    final future = _fetchContentImageBytes(
+      source,
+      trimmedUrl,
+      srcUrl: srcUrl,
+      baseUrl: baseUrl,
+      reacquire: reacquire,
+      client: client,
+      runtime: runtime,
+    );
+    _chapterImageInflight[cacheKey] = future;
+    try {
+      final bytes = await future;
+      if (bytes.isNotEmpty) {
+        _chapterImageCache.remove(cacheKey);
+        _chapterImageCache[cacheKey] = bytes;
+        while (_chapterImageCache.length > _maxChapterImageCache) {
+          _chapterImageCache.remove(_chapterImageCache.keys.first);
+        }
+      }
+      return bytes;
+    } finally {
+      if (identical(_chapterImageInflight[cacheKey], future)) {
+        _chapterImageInflight.remove(cacheKey);
+      }
+    }
+  }
+
+  Future<Uint8List> _fetchContentImageBytes(
+    LegadoBookSource source,
+    String requestUrl, {
+    required String srcUrl,
+    required String baseUrl,
+    required bool reacquire,
+    required LegadoHttpClient? client,
+    required LegadoJsRuntime runtime,
+  }) async {
+    final dataUriBytes =
+        _decodeDataUriImage(srcUrl) ?? _decodeDataUriImage(requestUrl);
+    if (dataUriBytes != null) {
+      return decodeContentImage(
+        source,
+        srcUrl,
+        dataUriBytes,
+        jsRuntime: runtime,
+      );
+    }
+    final analyzeUrl = buildRequest(
+      source,
+      requestUrl,
+      baseUrl: baseUrl.isEmpty ? source.bookSourceUrl : baseUrl,
+      jsRuntime: runtime,
+      jsBindings: {'src': srcUrl},
+    );
+    final response = await (client ?? httpClient).request(
+      analyzeUrl,
+      reacquire: reacquire,
+    );
+    final rawBytes = response.bytes != null
+        ? Uint8List.fromList(response.bytes!)
+        : Uint8List.fromList(utf8.encode(response.body));
+    if (!response.isSuccessful || rawBytes.isEmpty) {
+      throw StateError(
+        '图片加载失败(${response.statusCode}): $srcUrl',
+      );
+    }
+    return decodeContentImage(
+      source,
+      srcUrl,
+      rawBytes,
+      jsRuntime: runtime,
+    );
+  }
+
+  static String _stripImageUrlOptions(String url) {
+    final match = RegExp(r'\s*,\s*(?=\{)').firstMatch(url);
+    return match == null ? url : url.substring(0, match.start);
+  }
+
+  static Uint8List? _decodeDataUriImage(String value) {
+    final text = value.trim();
+    if (!text.toLowerCase().startsWith('data:')) return null;
+    final comma = text.indexOf(',');
+    if (comma < 0) return null;
+    final header = text.substring(0, comma).toLowerCase();
+    if (!header.contains('base64')) return null;
+    try {
+      return base64Decode(base64.normalize(text.substring(comma + 1)));
+    } catch (_) {
+      return null;
+    }
   }
 
   /// 触发书源 `ruleContent.callBackJs` 事件回调，返回脚本原始结果。

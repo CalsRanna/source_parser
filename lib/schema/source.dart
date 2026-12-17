@@ -53,8 +53,8 @@ class Source {
       ..id = json['id'] ?? 0
       ..name = json['name'] ?? ''
       ..url = json['url'] ?? ''
-      ..enabled = json['enabled'] ?? true
-      ..exploreEnabled = json['explore_enabled'] ?? false
+      ..enabled = _asBool(json['enabled'], true)
+      ..exploreEnabled = _asBool(json['explore_enabled'], false)
       ..type = json['type'] ?? 'book'
       ..comment = json['comment'] ?? ''
       ..header = json['header'] ?? ''
@@ -99,6 +99,17 @@ class Source {
   }
 
   bool get isLegado => engine == SourceEngine.legado.value;
+
+  static bool _asBool(Object? value, bool fallback) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') return true;
+      if (normalized == 'false' || normalized == '0') return false;
+    }
+    return fallback;
+  }
 
   Source copyWith({
     int? id,

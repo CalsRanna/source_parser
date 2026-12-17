@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:signals/signals.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/legado/flow/legado_source_events.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
@@ -118,6 +119,7 @@ class SearchViewModel {
     if (filteredResult == null) return;
     var existingBook = _getExistingBook(filteredResult);
     if (existingBook == null) {
+      await LegadoSourceEvents.registerCoverDecoders([filteredResult.book]);
       searchedResults.value = [...searchedResults.value, filteredResult];
       return;
     }
@@ -128,6 +130,7 @@ class SearchViewModel {
     }
     if (filteredResult.book.cover.length > existingBook.book.cover.length) {
       existingBook.book.cover = filteredResult.book.cover;
+      await LegadoSourceEvents.registerCoverDecoders([existingBook.book]);
     }
     existingBook.covers.addAll(filteredResult.covers);
     existingBook.availableSources.addAll(filteredResult.availableSources);
