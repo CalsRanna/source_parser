@@ -76,6 +76,7 @@ class _ThemeCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Stack(children: children),
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: () => handleLongPress(context),

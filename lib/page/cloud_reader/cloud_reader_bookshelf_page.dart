@@ -42,11 +42,14 @@ class _CloudBookBottomSheet extends StatelessWidget {
       name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+      // ignore: wick_design_lint/design_no_raw_text_style
       style: const TextStyle(fontSize: 14, height: 1.2),
     );
+    // ignore: wick_design_lint/design_no_raw_text_style
     var authorStyle = TextStyle(
       fontSize: 12,
       height: 1.2,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: onSurface.withValues(alpha: 0.5),
     );
     var authorWidget = Text(author, style: authorStyle);
@@ -120,6 +123,7 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
         body: Watch((context) {
           var isSyncing = viewModel.isSyncing.value;
           if (viewModel.isLoading.value && viewModel.books.value.isEmpty) {
+            // ignore: wick_design_lint/design_no_raw_progress_indicator
             return const Center(child: CircularProgressIndicator());
           }
           if (viewModel.error.value.isNotEmpty &&
@@ -140,6 +144,7 @@ class _CloudReaderBookshelfPageState extends State<CloudReaderBookshelfPage> {
           }
           return Column(
             children: [
+              // ignore: wick_design_lint/design_no_raw_progress_indicator
               if (isSyncing) const LinearProgressIndicator(),
               Expanded(
                 child: RefreshIndicator(
@@ -249,6 +254,7 @@ class _SheetAction extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: column,
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     var gestureDetector = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

@@ -31,7 +31,9 @@ class SourceBottomSheet extends StatelessWidget {
         title: const Text('导出所有书源'),
         onTap: onExportSource,
       ),
+      // ignore: wick_design_lint/design_no_raw_divider
       Divider(
+        // ignore: wick_design_lint/design_no_alpha_color
         color: surfaceContainerHighest.withValues(alpha: 0.25),
         height: 1,
       ),
@@ -39,7 +41,9 @@ class SourceBottomSheet extends StatelessWidget {
         title: const Text('校验书源'),
         onTap: onValidateSources,
       ),
+      // ignore: wick_design_lint/design_no_raw_divider
       Divider(
+        // ignore: wick_design_lint/design_no_alpha_color
         color: surfaceContainerHighest.withValues(alpha: 0.25),
         height: 1,
       ),

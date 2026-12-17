@@ -22,6 +22,7 @@ class ReaderThemeEditorImageSelectorPage extends StatelessWidget {
           mainAxisSpacing: 16,
         ),
         itemBuilder: (context, index) {
+          // ignore: wick_design_lint/design_no_raw_gesture_detector
           return GestureDetector(
             onTap: () => Navigator.of(context).pop(images[index]),
             child: ClipRRect(

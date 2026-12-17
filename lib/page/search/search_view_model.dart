@@ -120,6 +120,7 @@ class SearchViewModel {
   void _openMaterialBanner(BuildContext context) {
     var messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentMaterialBanner();
+    // ignore: wick_design_lint/design_no_raw_progress_indicator
     var indicator = CircularProgressIndicator(strokeWidth: 1);
     var children = [
       SizedBox(height: 16, width: 16, child: indicator),

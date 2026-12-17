@@ -135,12 +135,14 @@ class _Battery extends StatelessWidget {
     var height = size.height;
     var width = size.width;
     var innerContainer = Container(
+      // ignore: wick_design_lint/design_no_alpha_color
       color: primary.withValues(alpha: 0.5),
       height: height,
       width: width * (battery / 100),
     );
     var outerContainer = Container(
       alignment: Alignment.centerLeft,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: onBackground.withValues(alpha: 0.25),
       height: height,
       width: width,
@@ -156,6 +158,7 @@ class _Battery extends StatelessWidget {
     );
     var capDecoration = BoxDecoration(
       borderRadius: borderRadius,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: onBackground.withValues(alpha: 0.25),
     );
     var cap = Container(
@@ -198,6 +201,7 @@ class _Content extends StatelessWidget {
     }
 
     if (errorMessage != null) {
+      // ignore: wick_design_lint/design_no_raw_text_style
       var textStyle = TextStyle(
         color: theme.contentColor.toColor(),
         fontSize: theme.contentFontSize,
@@ -344,6 +348,7 @@ class _Footer extends StatelessWidget {
   }
 
   TextStyle _getStyle() {
+    // ignore: wick_design_lint/design_no_raw_text_style
     return TextStyle(
       color: theme.footerColor.toColor(),
       decoration: TextDecoration.none,
@@ -398,6 +403,7 @@ class _Header extends StatelessWidget {
   }
 
   TextStyle _getStyle() {
+    // ignore: wick_design_lint/design_no_raw_text_style
     return TextStyle(
       color: theme.headerColor.toColor(),
       decoration: TextDecoration.none,

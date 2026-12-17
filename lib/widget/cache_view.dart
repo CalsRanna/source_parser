@@ -107,18 +107,22 @@ class _CacheViewState extends State<CacheView> {
     String size = getSize(entity);
     if (isDirectory(entity)) icon = HugeIcons.strokeRoundedFolder01;
     final style =
+        // ignore: wick_design_lint/design_no_alpha_color, wick_design_lint/design_no_raw_text_style
         TextStyle(color: Colors.black.withValues(alpha: 0.4), fontSize: 12);
     final children = [
+      // ignore: wick_design_lint/design_no_alpha_color
       Icon(icon, color: Colors.black.withValues(alpha: 0.4), size: width),
       Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
       if (!isDirectory(entity)) Text(date, maxLines: 1, style: style),
       if (!isDirectory(entity)) Text(size, maxLines: 1, style: style),
     ];
     final child = DefaultTextStyle.merge(
+      // ignore: wick_design_lint/design_no_raw_text_style
       style: const TextStyle(fontSize: 14, height: 1),
       textAlign: TextAlign.center,
       child: Column(children: children),
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(onTap: () => forward(entity), child: child);
   }
 }

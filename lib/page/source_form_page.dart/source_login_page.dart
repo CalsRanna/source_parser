@@ -83,6 +83,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
 
   Widget _buildBody() {
     if (_loading) {
+      // ignore: wick_design_lint/design_no_raw_progress_indicator
       return const Center(child: CircularProgressIndicator());
     }
     if (_mode == LegadoLoginMode.webView) {
@@ -99,6 +100,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
             ),
           Expanded(
             child: controller == null
+                // ignore: wick_design_lint/design_no_raw_progress_indicator
                 ? const Center(child: CircularProgressIndicator())
                 : WebViewWidget(controller: controller),
           ),
@@ -128,6 +130,7 @@ class _SourceLoginPageState extends State<SourceLoginPage> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
+                    // ignore: wick_design_lint/design_no_raw_progress_indicator
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('登录'),

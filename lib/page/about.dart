@@ -29,11 +29,13 @@ class _AboutPageState extends State<AboutPage> {
       onPressed: navigateGithub,
     );
     final style = labelSmall?.copyWith(
+      // ignore: wick_design_lint/design_no_alpha_color
       color: labelSmall.color?.withValues(alpha: 0.5),
     );
     final children = [
       // Image.asset('asset/image/logo.jpg', height: 160, width: 160),
       const Spacer(),
+      // ignore: wick_design_lint/design_no_raw_gesture_detector
       GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: () {

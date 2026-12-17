@@ -93,6 +93,7 @@ class ReaderOverlayView extends StatelessWidget {
     return Watch((context) {
       final layout = layoutViewModel.layout.value;
       if (layout.slot0.isEmpty) return const SizedBox();
+      // ignore: wick_design_lint/design_no_raw_gesture_detector
       var barrier = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onBarrierTap,

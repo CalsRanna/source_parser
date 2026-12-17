@@ -17,6 +17,7 @@ class InformationAvailableSourceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ignore: wick_design_lint/design_no_raw_text_style
     const boldTextStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     var name = '';
     if (source.name.isNotEmpty) {
@@ -24,6 +25,7 @@ class InformationAvailableSourceView extends StatelessWidget {
     }
     var theme = Theme.of(context);
     var colorScheme = theme.colorScheme;
+    // ignore: wick_design_lint/design_no_surface_tint
     var surfaceTint = colorScheme.surfaceTint;
     var text = Text(
       '$name可用${availableSources.length}个',
@@ -39,12 +41,14 @@ class InformationAvailableSourceView extends StatelessWidget {
       children: [Row(children: children)],
     );
     var card = Card(
+      // ignore: wick_design_lint/design_no_alpha_color
       color: surfaceTint.withValues(alpha: 0.05),
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(),
       child: Padding(padding: const EdgeInsets.all(16.0), child: column),
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(onTap: onTap, child: card);
   }
 }

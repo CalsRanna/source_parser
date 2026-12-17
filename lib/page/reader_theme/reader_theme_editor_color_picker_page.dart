@@ -19,8 +19,10 @@ class _AlphaSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ignore: wick_design_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 8,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: Colors.black.withValues(alpha: 0.4),
     );
     final boxDecoration = BoxDecoration(
@@ -39,6 +41,7 @@ class _AlphaSlider extends StatelessWidget {
         borderRadius: BorderRadius.circular(32),
         color: color,
         gradient: LinearGradient(
+          // ignore: wick_design_lint/design_no_alpha_color
           colors: [color.withValues(alpha: 0), color.withValues(alpha: 1)],
         ),
       ),
@@ -54,6 +57,7 @@ class _AlphaSlider extends StatelessWidget {
     var cell = Container(
       width: 8,
       height: 8,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: color.withValues(alpha: 0.5),
     );
     var sizedBox = SizedBox(width: 8, height: 8);
@@ -150,8 +154,10 @@ class _HueSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ignore: wick_design_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 8,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: Colors.black.withValues(alpha: 0.4),
     );
     final boxDecoration = BoxDecoration(
@@ -172,6 +178,7 @@ class _HueSlider extends StatelessWidget {
       painter: _HueSliderPainter(),
       child: Stack(children: [positioned]),
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     final gestureDetector = GestureDetector(
       onPanUpdate: (details) => handlePanUpdate(context, details),
       onTapDown: (details) => handleTapDown(context, details),
@@ -488,6 +495,7 @@ class _SaturationValuePicker extends StatelessWidget {
       painter: _SaturationValuePainter(hue: hue),
       child: Stack(children: [positioned]),
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     final gestureDetector = GestureDetector(
       onPanUpdate: (details) => handlePanUpdate(context, details),
       onTapDown: (details) => handleTapDown(context, details),

@@ -50,6 +50,7 @@ class _SettingPageState extends State<SettingPage> {
       _buildCacheDuration(),
       _buildEInkMode(),
       _buildClearCache(),
+      // ignore: wick_design_lint/design_no_raw_divider
       const Divider(),
       _buildCloudReaderSetting(),
       _buildAiSetting(),

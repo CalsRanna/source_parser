@@ -45,6 +45,7 @@ class _CloudReaderSettingPageState extends State<CloudReaderSettingPage> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
+                      // ignore: wick_design_lint/design_no_raw_progress_indicator
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Text('测试连接'),

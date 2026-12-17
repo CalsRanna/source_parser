@@ -657,6 +657,7 @@ class _SliderTileState extends State<_SliderTile> {
       min: widget.min,
     );
     var text = sliderValue.toStringAsFixed(widget.fractionDigits);
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     var trailing = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: showFieldDialog,

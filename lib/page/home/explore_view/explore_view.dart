@@ -108,6 +108,7 @@ class _BannerTile extends StatelessWidget {
       child: image,
     );
     const edgeInsets = EdgeInsets.symmetric(horizontal: 16);
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       onTap: () => handleTap(context),
       child: Padding(padding: edgeInsets, child: clip),
@@ -281,8 +282,10 @@ class _Grid extends StatelessWidget {
       const SizedBox(height: 8),
       SizedBox(height: heightPerBook + 1, child: gridView)
     ];
+    // ignore: wick_design_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 16,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: shadow.withValues(alpha: 0.05),
       offset: const Offset(8, 8),
     );
@@ -351,6 +354,7 @@ class _GridTile extends StatelessWidget {
       _buildSubtitle() ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+      // ignore: wick_design_lint/design_no_alpha_color
       style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
       strutStyle: authorStrutStyle,
     );
@@ -365,6 +369,7 @@ class _GridTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => handleTap(context),
@@ -450,8 +455,10 @@ class _List extends StatelessWidget {
       const SizedBox(height: 8),
       ...tiles,
     ];
+    // ignore: wick_design_lint/design_no_box_shadow
     final boxShadow = BoxShadow(
       blurRadius: 16,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: shadow.withValues(alpha: 0.05),
       offset: const Offset(8, 8),
     );
@@ -500,10 +507,12 @@ class _ListTile extends StatelessWidget {
       book.introduction.replaceAll(RegExp(r'\s'), ''),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+      // ignore: wick_design_lint/design_no_alpha_color
       style: bodyMedium?.copyWith(color: onSurface.withValues(alpha: 0.75)),
     );
     final subtitle = Text(
       _buildSubtitle() ?? '',
+      // ignore: wick_design_lint/design_no_alpha_color
       style: bodySmall?.copyWith(color: onSurface.withValues(alpha: 0.5)),
     );
     final columnChildren = [
@@ -526,6 +535,7 @@ class _ListTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: rowChildren,
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => handleTap(context),

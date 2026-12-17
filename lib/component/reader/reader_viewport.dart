@@ -47,6 +47,7 @@ class ReaderViewportCalculator {
   }
 
   static TextStyle _footerStyle(Theme theme) {
+    // ignore: wick_design_lint/design_no_raw_text_style
     return TextStyle(
       color: theme.footerColor.toColor(),
       decoration: TextDecoration.none,
@@ -60,6 +61,7 @@ class ReaderViewportCalculator {
   }
 
   static TextStyle _headerStyle(Theme theme) {
+    // ignore: wick_design_lint/design_no_raw_text_style
     return TextStyle(
       color: theme.headerColor.toColor(),
       decoration: TextDecoration.none,

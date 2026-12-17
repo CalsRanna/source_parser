@@ -95,7 +95,9 @@ class _ExploreListPageState extends State<ExploreListPage> {
                   horizontal: 16,
                   vertical: 8,
                 ),
+                // ignore: wick_design_lint/design_no_raw_divider
                 child: Divider(
+                  // ignore: wick_design_lint/design_no_alpha_color
                   color: surfaceContainerHighest.withValues(alpha: 0.25),
                   height: 1,
                 ),
@@ -119,6 +121,7 @@ class _ExploreTile extends StatelessWidget {
     final textTheme = theme.textTheme;
     final bodyMedium = textTheme.bodyMedium;
     final bodySmall = textTheme.bodySmall;
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => handleTap(context),

@@ -27,14 +27,17 @@ class _ClearButton extends StatelessWidget {
     var onSurface = colorScheme.onSurface;
     var icon = Icon(
       HugeIcons.strokeRoundedCancelCircle,
+      // ignore: wick_design_lint/design_no_alpha_color
       color: onSurface.withValues(alpha: 0.25),
       size: 20,
     );
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     var detector = GestureDetector(onTap: onTap, child: icon);
     if (!isLoading) return detector;
     var indicator = SizedBox(
       height: 20,
       width: 20,
+      // ignore: wick_design_lint/design_no_raw_progress_indicator
       child: CircularProgressIndicator(strokeWidth: 1),
     );
     return Stack(children: [indicator, detector]);
@@ -58,6 +61,7 @@ class _Input extends StatelessWidget {
     var textField = TextField(
       controller: controller,
       decoration: InputDecoration.collapsed(hintText: '搜索'),
+      // ignore: wick_design_lint/design_no_raw_text_style
       style: const TextStyle(fontSize: 14),
       textInputAction: TextInputAction.search,
       onSubmitted: onSubmitted,

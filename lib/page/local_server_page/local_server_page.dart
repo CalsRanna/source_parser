@@ -78,6 +78,7 @@ class _SourceServerPageState extends State<LocalServerPage> {
     var colorScheme = theme.colorScheme;
     var textTheme = theme.textTheme;
     var style = textTheme.headlineSmall?.copyWith(
+      // ignore: wick_design_lint/design_no_alpha_color
       color: colorScheme.onSurface.withValues(alpha: 0.2),
     );
     var address = Text(

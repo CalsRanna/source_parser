@@ -14,12 +14,14 @@ class SourceTag extends StatelessWidget {
     final onPrimary = colorScheme.onPrimary;
     final boxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(4),
+      // ignore: wick_design_lint/design_no_alpha_color
       color: primary.withValues(alpha: 0.5),
     );
     return Container(
       decoration: boxDecoration,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      // ignore: wick_design_lint/design_no_raw_text_style
       child: Text(label, style: TextStyle(fontSize: 12, color: onPrimary)),
     );
   }

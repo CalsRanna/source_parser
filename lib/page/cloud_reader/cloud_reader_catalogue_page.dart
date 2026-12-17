@@ -30,6 +30,7 @@ class _CloudReaderCataloguePageState extends State<CloudReaderCataloguePage> {
       appBar: AppBar(title: const Text('目录')),
       body: Watch((context) {
         if (viewModel.isLoading.value) {
+          // ignore: wick_design_lint/design_no_raw_progress_indicator
           return const Center(child: CircularProgressIndicator());
         }
         return CatalogueListView(

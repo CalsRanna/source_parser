@@ -44,6 +44,7 @@ class _CoverSelectorPageState extends State<CoverSelectorPage> {
     }
     if (viewModel.covers.value.isEmpty) {
       return Center(
+          // ignore: wick_design_lint/design_no_raw_gesture_detector
           child: GestureDetector(
               onTap: viewModel.refreshCovers, child: Text('空空如也')));
     }

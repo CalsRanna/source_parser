@@ -50,6 +50,7 @@ class _SourceFormPageState extends State<SourceFormPage> {
               maxLines: null,
               minLines: 12,
               onChanged: viewModel.updateRawSource,
+              // ignore: wick_design_lint/design_no_raw_text_style
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),

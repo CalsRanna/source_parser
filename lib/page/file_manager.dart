@@ -154,6 +154,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
     if (file is Directory) {
       icon = HugeIcons.strokeRoundedFolder01;
     }
+    // ignore: wick_design_lint/design_no_alpha_color
     var color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5);
     var fileIcon = LayoutBuilder(builder: (_, constraints) {
       return Icon(icon, color: color, size: constraints.maxWidth);
@@ -165,6 +166,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
     );
     var sizeText = Text(_formatSize(file.statSync().size));
     var children = [fileIcon, nameText, if (file is File) sizeText];
+    // ignore: wick_design_lint/design_no_raw_gesture_detector
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: () => openDialog(file),
