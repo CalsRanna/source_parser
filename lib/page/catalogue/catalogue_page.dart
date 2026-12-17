@@ -48,7 +48,12 @@ class _CataloguePageState extends State<CataloguePage> {
       globalKey: viewModel.listKey,
       itemCount: viewModel.chapters.value.length,
       initialIndex: viewModel.book.value.chapterIndex,
-      getTitle: (index) => viewModel.chapters.value[index].name,
+      getTitle: (index) {
+        final chapter = viewModel.chapters.value[index];
+        if (chapter.isPay) return '[付费] ${chapter.name}';
+        if (chapter.isVip) return '[VIP] ${chapter.name}';
+        return chapter.name;
+      },
       isCached: (index) => viewModel.checkChapter(index),
       onTap: (index) => viewModel.navigateReaderPage(context, index),
       onRefresh: viewModel.refreshChapters,

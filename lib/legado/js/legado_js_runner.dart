@@ -193,6 +193,7 @@ class LegadoJsNetworkResolver {
       header: header,
       enabledCookieJar: enabledCookieJar,
       sourceKey: sourceKey,
+      concurrentRate: sourceData?['concurrentRate']?.toString() ?? '',
       jsRuntime: jsRuntime,
       jsBindings: {
         if (sourceData != null) 'source': sourceData,
@@ -301,6 +302,7 @@ class LegadoJsNetworkResolver {
       header: header,
       enabledCookieJar: enabledCookieJar,
       sourceKey: sourceKey,
+      concurrentRate: sourceData?['concurrentRate']?.toString() ?? '',
       jsRuntime: jsRuntime,
       jsBindings: {
         if (sourceData != null) 'source': sourceData,

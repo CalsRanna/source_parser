@@ -30,6 +30,9 @@ class AnalyzeUrl {
   final int? page;
   final bool enabledCookieJar;
   final String sourceKey;
+
+  /// 书源级请求限流配置（`concurrentRate`）。
+  final String concurrentRate;
   final LegadoJsRuntime jsRuntime;
   final Map<String, Object?> jsBindings;
   final Map<String, String> extraParams;
@@ -73,6 +76,7 @@ class AnalyzeUrl {
     String header = '',
     this.enabledCookieJar = true,
     this.sourceKey = '',
+    this.concurrentRate = '',
     LegadoJsRuntime? jsRuntime,
     Map<String, Object?> jsBindings = const {},
     Map<String, String> extraParams = const {},

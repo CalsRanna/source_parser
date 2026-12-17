@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:source_parser/legado/net/analyze_url.dart';
 import 'package:source_parser/legado/net/charset_detector.dart';
 import 'package:source_parser/legado/net/cookie_store.dart';
+import 'package:source_parser/legado/net/legado_rate_limiter.dart';
 import 'package:source_parser/legado/webview/legado_web_view_runner.dart';
 
 /// 可注入的 WebView 抓取器（P5 阶段实现）。
@@ -27,6 +28,7 @@ class LegadoHttpClient {
   final Duration? cacheDuration;
   final LegadoWebViewFetcher? webViewFetcher;
   final LegadoWebViewRunner? webViewRunner;
+  final LegadoRequestRateLimiter rateLimiter;
   final Map<String, _CacheEntry> _memoryCache = {};
 
   LegadoHttpClient({
@@ -36,7 +38,9 @@ class LegadoHttpClient {
     this.cacheDuration = const Duration(hours: 4),
     this.webViewFetcher,
     this.webViewRunner,
-  }) : _dio = dio ??
+    LegadoRequestRateLimiter? rateLimiter,
+  })  : rateLimiter = rateLimiter ?? LegadoRequestRateLimiter(),
+        _dio = dio ??
             Dio(
               BaseOptions(
                 responseType: ResponseType.bytes,
@@ -258,6 +262,7 @@ class LegadoHttpClient {
     final attempts = 1 + (analyzeUrl.retry > 0 ? analyzeUrl.retry : 0);
     Object? lastError;
     for (var attempt = 0; attempt < attempts; attempt++) {
+      await _acquireRateLimit(analyzeUrl);
       final stopwatch = Stopwatch()..start();
       try {
         final response = await _dio.request<Object?>(
@@ -339,6 +344,8 @@ class LegadoHttpClient {
       );
       html = postResponse.body;
       url = postResponse.url;
+    } else {
+      await _acquireRateLimit(analyzeUrl);
     }
     final result = await runner.load(
       LegadoWebViewRequest(
@@ -363,6 +370,14 @@ class LegadoHttpClient {
     );
     _saveResponseCookies(analyzeUrl, response);
     return response;
+  }
+
+  Future<void> _acquireRateLimit(AnalyzeUrl analyzeUrl) {
+    if (analyzeUrl.concurrentRate.trim().isEmpty) return Future<void>.value();
+    final key = analyzeUrl.sourceKey.isNotEmpty
+        ? analyzeUrl.sourceKey
+        : analyzeUrl.cookieKey;
+    return rateLimiter.acquire(key, analyzeUrl.concurrentRate);
   }
 
   void _saveResponseCookies(AnalyzeUrl analyzeUrl, LegadoResponse response) {

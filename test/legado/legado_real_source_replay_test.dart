@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/net/legado_http_client.dart';
+import 'package:source_parser/legado/net/legado_rate_limiter.dart';
 
 import 'corpus/replay_harness.dart';
 import 'quickjs_test_helper.dart';
@@ -39,10 +40,19 @@ void main() {
           ),
         );
         dio.httpClientAdapter = adapter;
+        // 离线回放使用虚拟时钟模拟 concurrentRate，避免真实等待拖慢测试。
+        var virtualNow = DateTime(2026, 1, 1);
+        final rateLimiter = LegadoRequestRateLimiter(
+          now: () => virtualNow,
+          delay: (duration) async {
+            virtualNow = virtualNow.add(duration);
+          },
+        );
         engine.httpClient = LegadoHttpClient(
           dio: dio,
           cookieStore: engine.cookieStore,
           cacheDuration: Duration.zero,
+          rateLimiter: rateLimiter,
         );
         final source = bundle.toBookSource();
         final runner = LegadoFlowRunner(

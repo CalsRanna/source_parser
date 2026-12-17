@@ -11,6 +11,7 @@ import 'package:source_parser/database/migration/migration_202508060112.dart';
 import 'package:source_parser/database/migration/migration_202602231200.dart';
 import 'package:source_parser/database/migration/migration_202602240100.dart';
 import 'package:source_parser/database/migration/migration_202612170000.dart';
+import 'package:source_parser/database/migration/migration_202612180000.dart';
 import 'package:source_parser/util/logger.dart';
 
 /// Open a short-lived Laconic connection for use inside an isolate.
@@ -66,5 +67,6 @@ SELECT name FROM sqlite_master WHERE type='table' AND name='migrations';
     await Migration202602231200().migrate();
     await Migration202602240100().migrate();
     await Migration202612170000().migrate();
+    await Migration202612180000().migrate();
   }
 }

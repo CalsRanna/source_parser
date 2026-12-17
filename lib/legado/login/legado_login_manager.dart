@@ -337,6 +337,7 @@ class LegadoLoginManager {
       header: engine.headerFor(source),
       enabledCookieJar: source.enabledCookieJar,
       sourceKey: source.bookSourceUrl,
+      concurrentRate: source.concurrentRate,
       jsRuntime: engine.defaultJsRuntime,
       jsBindings: {'source': engine.sourceBindingsFor(source)},
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals.dart';
@@ -7,6 +9,7 @@ import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/cover_service.dart';
 import 'package:source_parser/database/source_service.dart';
 import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/legado/flow/legado_source_events.dart';
 import 'package:source_parser/model/available_source_entity.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
@@ -52,9 +55,11 @@ class InformationViewModel {
           .map((item) => item.copyWith(bookId: newBook.id))
           .toList();
       await ChapterService().addChapters(chapters.value);
+      unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'addBookShelf'));
     } else {
       bookshelfViewModel.books.value.removeWhere((item) => item.id == book.id);
       await BookService().destroyBook(book.id);
+      unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'delBookShelf'));
     }
   }
 
@@ -139,6 +144,7 @@ class InformationViewModel {
           .toList();
       await ChapterService().addChapters(chapters.value);
       isInShelf.value = true;
+      unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'addBookShelf'));
     }
     var storedBook = await BookService().getBookByName(book.name);
     if (!context.mounted) return;

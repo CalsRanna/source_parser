@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -6,6 +8,7 @@ import 'package:signals/signals.dart';
 import 'package:source_parser/database/book_service.dart';
 import 'package:source_parser/database/chapter_service.dart';
 import 'package:source_parser/database/source_service.dart';
+import 'package:source_parser/legado/flow/legado_source_events.dart';
 import 'package:source_parser/model/book_entity.dart';
 import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/information_entity.dart';
@@ -101,6 +104,7 @@ class BookshelfViewModel {
   Future<void> _destroyBook(BookEntity book) async {
     await CacheManager(prefix: book.name).clearCache();
     await BookService().destroyBook(book.id);
+    unawaited(LegadoSourceEvents.dispatchBookEvent(book, 'delBookShelf'));
     books.value = await BookService().getBooks();
     books.value.sort((a, b) {
       final pinyinA = PinyinHelper.getPinyin(a.name);

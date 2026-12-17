@@ -229,6 +229,7 @@ class LegadoContentRule extends LegadoRule {
     return LegadoContentRule(json is Map ? json.cast<String, dynamic>() : null);
   }
 
+  String get callBackJs => this['callBackJs'];
   String get content => this['content'];
   String get imageDecode => this['imageDecode'];
   String get imageStyle => this['imageStyle'];

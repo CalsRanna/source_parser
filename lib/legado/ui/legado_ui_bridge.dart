@@ -311,6 +311,7 @@ class LegadoUiBridge {
           header: source == null ? '' : engine.headerFor(source),
           enabledCookieJar: source?.enabledCookieJar ?? true,
           sourceKey: source?.bookSourceUrl ?? '',
+          concurrentRate: source?.concurrentRate ?? '',
           jsRuntime: engine.defaultJsRuntime,
           jsBindings: {
             if (source != null) 'source': engine.sourceBindingsFor(source),

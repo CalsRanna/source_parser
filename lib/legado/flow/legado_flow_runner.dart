@@ -23,6 +23,17 @@ class LegadoExploreCategory {
   });
 }
 
+/// 正文解析结果：包含正文内容与通过 `ruleContent.title` 解析出的章节标题。
+class LegadoContentResult {
+  final String title;
+  final String content;
+
+  const LegadoContentResult({
+    required this.title,
+    required this.content,
+  });
+}
+
 /// Legado 书源流程编排（搜索、发现、详情、目录、正文）。
 ///
 /// 负责组合请求层（[AnalyzeUrl] + [LegadoHttpClient]）、规则引擎
@@ -201,7 +212,9 @@ class LegadoFlowRunner {
           bookUrl: url,
           baseUrl: draft.baseUrl,
           index: i,
-        );
+        )
+          ..['isVip'] = draft.isVip
+          ..['isPay'] = draft.isPay;
         try {
           final formatted = await engine.evaluateJs(
             formatJs,
@@ -222,7 +235,9 @@ class LegadoFlowRunner {
       }
       result.add(ChapterEntity()
         ..name = title
-        ..url = draft.url);
+        ..url = draft.url
+        ..isVip = draft.isVip
+        ..isPay = draft.isPay);
     }
     return result;
   }
@@ -237,11 +252,27 @@ class LegadoFlowRunner {
     String? bookUrl,
     LegadoFlowTrace? trace,
   }) async {
+    final result = await getContentResult(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+      trace: trace,
+    );
+    return result.content;
+  }
+
+  /// 解析正文并返回正文页标题（`ruleContent.title`）。
+  Future<LegadoContentResult> getContentResult({
+    required String url,
+    required String title,
+    String? bookUrl,
+    LegadoFlowTrace? trace,
+  }) async {
     await engine.prepareJsLib(source);
     final contentRule = source.ruleContent;
     final contentRuleStr = contentRule.content.trim();
     if (contentRuleStr.isEmpty) {
-      return url;
+      return LegadoContentResult(title: title, content: url);
     }
     _bookBindings = _newBookMap(bookUrl: bookUrl ?? url, tocUrl: url);
     _chapterBindings = _newChapterMap(
@@ -266,6 +297,19 @@ class LegadoFlowRunner {
     );
     final firstBase = response.url.isNotEmpty ? response.url : url;
     final firstRule = _contentRule(response.body, firstBase, title);
+    var resolvedTitle = title;
+    final titleRule = contentRule.title.trim();
+    if (titleRule.isNotEmpty) {
+      try {
+        final parsedTitle = await engine.runWithJsReplay(
+          () => firstRule.getString(titleRule),
+        );
+        final trimmedTitle = parsedTitle.trim();
+        if (trimmedTitle.isNotEmpty) resolvedTitle = trimmedTitle;
+      } catch (_) {
+        // 标题规则失败时保留章节原标题。
+      }
+    }
     final firstData = await engine.runWithJsReplay(
       () => _extractContent(firstRule, contentRule, getNextPageUrl: true),
     );
@@ -381,10 +425,61 @@ class LegadoFlowRunner {
       }
     }
 
+    contentStr = LegadoFlowFormat.applyImageStyle(
+      contentStr,
+      contentRule.imageStyle,
+    );
     if (!_skipHtmlFormat && contentStr.trim().isEmpty) {
       throw StateError('内容为空');
     }
-    return contentStr;
+    return LegadoContentResult(title: resolvedTitle, content: contentStr);
+  }
+
+  /// 执行当前书源的 `ruleContent.payAction`，返回脚本原始结果。
+  Future<Object?> payAction({
+    required String url,
+    String title = '',
+    String? bookUrl,
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+  }) async {
+    await engine.prepareJsLib(source);
+    final bookMap = book ??
+        (_bookBindings.isNotEmpty
+            ? _bookBindings
+            : _newBookMap(bookUrl: bookUrl ?? url, tocUrl: url));
+    final chapterMap = chapter ??
+        _newChapterMap(
+          title: title,
+          url: url,
+          bookUrl: bookUrl ?? url,
+          baseUrl: url,
+        );
+    return engine.runPayAction(
+      source,
+      baseUrl: url,
+      book: bookMap,
+      chapter: chapterMap,
+      extraBindings: {'title': title},
+    );
+  }
+
+  /// 执行 `payAction` 并返回是否支付/购买成功。
+  Future<bool> payChapter({
+    required String url,
+    String title = '',
+    String? bookUrl,
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+  }) async {
+    final value = await payAction(
+      url: url,
+      title: title,
+      bookUrl: bookUrl,
+      book: book,
+      chapter: chapter,
+    );
+    return LegadoFlowFormat.isTrue(value?.toString());
   }
 
   Future<List<LegadoExploreCategory>> parseExploreCategories({
@@ -1019,6 +1114,24 @@ class LegadoFlowRunner {
       final isVolume = LegadoFlowFormat.isTrue(
         rule.getString(tocRule.isVolume),
       );
+      var isVip = false;
+      if (tocRule.isVip.trim().isNotEmpty) {
+        try {
+          isVip = LegadoFlowFormat.isTrue(rule.getString(tocRule.isVip));
+        } catch (_) {
+          isVip = false;
+        }
+      }
+      var isPay = false;
+      if (tocRule.isPay.trim().isNotEmpty) {
+        try {
+          isPay = LegadoFlowFormat.isTrue(rule.getString(tocRule.isPay));
+        } catch (_) {
+          isPay = false;
+        }
+      }
+      chapterMap['isVip'] = isVip;
+      chapterMap['isPay'] = isPay;
       if (chapterUrl.isEmpty) {
         if (isVolume) {
           chapterUrl = '$title$index';
@@ -1038,6 +1151,8 @@ class LegadoFlowRunner {
         title: title,
         url: resolvedUrl,
         baseUrl: baseUrl,
+        isVip: isVip,
+        isPay: isPay,
       ));
     }
     return _TocPageResult(chapters: chapters, nextUrls: nextUrls);
@@ -1144,10 +1259,14 @@ class _ChapterDraft {
 
   final String url;
   final String baseUrl;
+  final bool isVip;
+  final bool isPay;
   _ChapterDraft({
     required this.title,
     required this.url,
     required this.baseUrl,
+    this.isVip = false,
+    this.isPay = false,
   });
 }
 

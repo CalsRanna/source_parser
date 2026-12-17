@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:source_parser/legado/flow/legado_entity_mapper.dart';
+import 'package:source_parser/legado/flow/legado_flow_format.dart';
 import 'package:source_parser/legado/flow/legado_flow_runner.dart';
 import 'package:source_parser/legado/legado_source_engine.dart';
 import 'package:source_parser/legado/model/book_source.dart';
+import 'package:source_parser/model/chapter_entity.dart';
 import 'package:source_parser/model/source_entity.dart';
 import 'package:source_parser/schema/book.dart';
 import 'package:source_parser/schema/source.dart';
@@ -63,6 +65,21 @@ void main() {
           await writeHtml(response, _chapter1Page2);
         case '/chapter/2':
           await writeHtml(response, _chapterSubHtml);
+        case '/chapter/advanced':
+          await writeHtml(response, _advancedChapterHtml);
+        case '/toc/vip':
+          await writeHtml(response, _tocVipHtml);
+        case '/api/event':
+          response.write('event-ok');
+          await response.close();
+        case '/api/pay':
+          response.headers.contentType = ContentType.json;
+          response.write(jsonEncode({
+            'ok': true,
+            'chapter': request.uri.queryParameters['c'] ?? '',
+            'book': request.uri.queryParameters['b'] ?? '',
+          }));
+          await response.close();
         case '/api/tag':
           response.headers.contentType = ContentType.json;
           response.write(jsonEncode({'tag': '接口'}));
@@ -714,7 +731,166 @@ void main() {
       expect(cover.url, '$baseUrl/cover.jpg');
     });
   });
+
+  group('高级规则补全', () {
+    test('ruleContent.title 与 imageStyle 解析', () async {
+      final json = searchSourceJson();
+      json['ruleContent'] = <String, dynamic>{
+        'content': 'id.content@html',
+        'title': 'id.title@text',
+        'imageStyle': 'FULL',
+      };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final result = await runner.getContentResult(
+        url: '$baseUrl/chapter/advanced',
+        title: '原标题',
+      );
+      expect(result.title, '正文真实标题');
+      expect(
+        result.content,
+        contains('<img src="$baseUrl/a.png" style="width:100%;height:auto;">'),
+      );
+      expect(
+        result.content,
+        contains('<img src="$baseUrl/b.png" style="width:100%;height:auto;">'),
+      );
+
+      expect(
+        LegadoFlowFormat.applyImageStyle('<img src="a.png">', 'TEXT'),
+        '<img src="a.png" style="max-width:100%;height:auto;">',
+      );
+      expect(
+        LegadoFlowFormat.applyImageStyle(
+          '<img src="a.png" style="width:10px">',
+          'display:block;margin:auto;',
+        ),
+        '<img src="a.png" style="display:block;margin:auto;">',
+      );
+      expect(
+        LegadoFlowFormat.applyImageStyle('<img src="a.png">', 'DEFAULT'),
+        '<img src="a.png">',
+      );
+      expect(
+        LegadoFlowFormat.applyImageStyle('<img src="a.png">', '0'),
+        '<img src="a.png">',
+      );
+    });
+
+    test('callBackJs 事件回调支持变量、jsLib 与网络重放', () async {
+      final json = searchSourceJson();
+      json['ruleContent'] = <String, dynamic>{
+        'content': 'id.content@html',
+        'callBackJs': r'''
+(function(){
+  if (event == 'addBookShelf') {
+    source.put('lastEvent', event + ':' + result + ':' + book.bookUrl + ':' + book.name);
+    return result == 'ok';
+  }
+  if (event == 'clickAuthor') {
+    return java.ajax(source.bookSourceUrl + '/api/event') == 'event-ok';
+  }
+  return false;
+})()
+''',
+      };
+      final source = sourceFrom(json);
+      final engine = LegadoSourceEngine.instance;
+
+      final handled = await engine.dispatchCallbackEvent(
+        source,
+        'addBookShelf',
+        book: {'bookUrl': '$baseUrl/book/1', 'name': '测试书'},
+        result: 'ok',
+      );
+      expect(handled, isTrue);
+      final variable = engine.sourceBindingsFor(source)['variable']?.toString();
+      expect(variable, isNotNull);
+      expect(variable, contains('addBookShelf:ok:$baseUrl/book/1:测试书'));
+
+      final clicked = await engine.dispatchCallbackEvent(
+        source,
+        'clickAuthor',
+      );
+      expect(clicked, isTrue);
+
+      final unknown = await engine.dispatchCallbackEvent(source, 'unknown');
+      expect(unknown, isFalse);
+    });
+
+    test('payAction 使用章节与书籍信息完成购买', () async {
+      final json = searchSourceJson();
+      json['ruleContent'] = <String, dynamic>{
+        'content': 'id.content@html',
+        'payAction': r'''
+(function(){
+  var data = JSON.parse(java.ajax(
+    source.bookSourceUrl + '/api/pay?c=' + encodeURIComponent(chapter.url) +
+    '&b=' + encodeURIComponent(book.bookUrl)));
+  return data.ok === true &&
+    data.chapter === chapter.url &&
+    data.book === book.bookUrl;
+})()
+''',
+      };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final paid = await runner.payChapter(
+        url: '$baseUrl/chapter/advanced',
+        title: '正文真实标题',
+        bookUrl: '$baseUrl/book/1',
+      );
+      expect(paid, isTrue);
+    });
+
+    test('目录规则 isVip 与 isPay 透传到章节模型', () async {
+      final json = searchSourceJson();
+      json['ruleToc'] = <String, dynamic>{
+        'chapterList': 'class.chapter',
+        'chapterName': 'class.name@text',
+        'chapterUrl': 'tag.a@href',
+        'isVip': 'class.vip@text',
+        'isPay': 'class.pay@text',
+      };
+      final runner = LegadoFlowRunner(
+        engine: LegadoSourceEngine.instance,
+        source: sourceFrom(json),
+      );
+      final chapters = await runner.getChapters('$baseUrl/toc/vip');
+      expect(chapters, hasLength(2));
+      expect(chapters[0].name, 'VIP 第一章');
+      expect(chapters[0].isVip, isTrue);
+      expect(chapters[0].isPay, isFalse);
+      expect(chapters[1].name, '付费第二章');
+      expect(chapters[1].isVip, isFalse);
+      expect(chapters[1].isPay, isTrue);
+
+      final bound = LegadoEntityMapper.bindChapters(chapters, 5);
+      expect(bound[0].bookId, 5);
+      expect(bound[0].isVip, isTrue);
+      expect(bound[1].isPay, isTrue);
+      final restored = ChapterEntity.fromJson(bound[0].toJson());
+      expect(restored.isVip, isTrue);
+      expect(restored.copyWith(isPay: true).isPay, isTrue);
+    });
+  });
 }
+
+const _advancedChapterHtml = '''
+<div id="title">正文真实标题</div>
+<div id="content"><p>第一段正文</p><img src="/a.png"><img src="/b.png"></div>
+''';
+
+const _tocVipHtml = '''
+<ul class="chapters">
+  <div class="chapter"><span class="name">VIP 第一章</span><span class="vip">true</span><span class="pay">false</span><a href="/chapter/1"></a></div>
+  <div class="chapter"><span class="name">付费第二章</span><span class="vip">0</span><span class="pay">1</span><a href="/chapter/2"></a></div>
+</ul>
+''';
 
 const _chapter1Html = '''
 <div id="content">第一段&nbsp;文字<br>第二段 &lt;tag&gt;</div>

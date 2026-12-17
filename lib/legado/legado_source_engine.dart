@@ -123,6 +123,7 @@ class LegadoSourceEngine {
       header: headerFor(source),
       enabledCookieJar: source.enabledCookieJar,
       sourceKey: source.bookSourceUrl,
+      concurrentRate: source.concurrentRate,
       jsRuntime: jsRuntime ?? defaultJsRuntime,
       jsBindings: {
         'source': sourceBindingsFor(source),
@@ -456,6 +457,15 @@ class LegadoSourceEngine {
     return _flowRunner(source).getContent(url: url, title: title);
   }
 
+  /// 获取正文及正文页解析出的标题（`ruleContent.title`）。
+  Future<LegadoContentResult> getContentResult(
+    Source source, {
+    required String url,
+    required String title,
+  }) {
+    return _flowRunner(source).getContentResult(url: url, title: title);
+  }
+
   Future<List<ExploreResult>> getExplore(Source source, {int page = 1}) {
     return _flowRunner(source).explore(page: page);
   }
@@ -537,6 +547,7 @@ class LegadoSourceEngine {
       sourceKey: source.bookSourceUrl,
       header: headerFor(source),
       enabledCookieJar: source.enabledCookieJar,
+      concurrentRate: source.concurrentRate,
     );
   }
 
@@ -686,6 +697,227 @@ class LegadoSourceEngine {
       // 脚本失败时退回原图，避免中断正文加载。
     }
     return original;
+  }
+
+  /// 触发书源 `ruleContent.callBackJs` 事件回调，返回脚本原始结果。
+  ///
+  /// 事件例如 `addBookShelf`、`delBookShelf`、`clickCustomButton`、
+  /// `clickBookName`、`clickAuthor`、`clickBookLabel` 等；脚本可使用
+  /// `event`、`book`、`chapter`、`source`、`result` 与 `jsLib`。
+  Future<Object?> runCallbackEvent(
+    LegadoBookSource source,
+    String event, {
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+    Object? result,
+    String baseUrl = '',
+    Map<String, Object?> extraBindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final script = source.ruleContent.callBackJs.trim();
+    if (script.isEmpty) return null;
+    await prepareJsLib(source);
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    final bookMap = _normalizeCallbackBook(source, book);
+    final chapterMap = _normalizeCallbackChapter(
+      chapter,
+      baseUrl: baseUrl.isEmpty
+          ? (bookMap['bookUrl']?.toString() ?? source.bookSourceUrl)
+          : baseUrl,
+      bookUrl: bookMap['bookUrl']?.toString() ?? '',
+    );
+    return evaluateJs(
+      script,
+      jsRuntime: runtime,
+      bindings: <String, Object?>{
+        ...extraBindings,
+        'source': sourceBindingsFor(source),
+        'book': bookMap,
+        'chapter': chapterMap,
+        'event': event,
+        'result': result ?? '',
+        'baseUrl': baseUrl,
+      },
+    );
+  }
+
+  /// 触发事件回调并将返回值转换为布尔值（脚本返回 `true` 或非假值时为 true）。
+  Future<bool> dispatchCallbackEvent(
+    LegadoBookSource source,
+    String event, {
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+    Object? result,
+    String baseUrl = '',
+    Map<String, Object?> extraBindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final value = await runCallbackEvent(
+      source,
+      event,
+      book: book,
+      chapter: chapter,
+      result: result,
+      baseUrl: baseUrl,
+      extraBindings: extraBindings,
+      jsRuntime: jsRuntime,
+    );
+    return _scriptResultIsTrue(value);
+  }
+
+  /// 执行书源 `ruleContent.payAction`，返回脚本原始结果。
+  ///
+  /// 脚本可使用 `baseUrl`、`book`、`chapter`、`source` 与 `result` 变量，
+  /// 通常通过 `java.ajax` 等接口完成购买并返回布尔值。
+  Future<Object?> runPayAction(
+    LegadoBookSource source, {
+    String baseUrl = '',
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+    Object? result,
+    Map<String, Object?> extraBindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final script = source.ruleContent.payAction.trim();
+    if (script.isEmpty) return null;
+    await prepareJsLib(source);
+    final runtime = jsRuntime ?? defaultJsRuntime;
+    final bookMap = _normalizeCallbackBook(source, book);
+    final chapterMap = _normalizeCallbackChapter(
+      chapter,
+      baseUrl: baseUrl.isEmpty
+          ? (bookMap['bookUrl']?.toString() ?? source.bookSourceUrl)
+          : baseUrl,
+      bookUrl: bookMap['bookUrl']?.toString() ?? '',
+    );
+    return evaluateJs(
+      script,
+      jsRuntime: runtime,
+      bindings: <String, Object?>{
+        ...extraBindings,
+        'source': sourceBindingsFor(source),
+        'book': bookMap,
+        'chapter': chapterMap,
+        'baseUrl': baseUrl,
+        'result': result ?? '',
+      },
+    );
+  }
+
+  /// 执行 `payAction` 并返回是否购买成功。
+  Future<bool> payChapter(
+    LegadoBookSource source, {
+    String baseUrl = '',
+    Map<String, Object?>? book,
+    Map<String, Object?>? chapter,
+    Object? result,
+    Map<String, Object?> extraBindings = const {},
+    LegadoJsRuntime? jsRuntime,
+  }) async {
+    final value = await runPayAction(
+      source,
+      baseUrl: baseUrl,
+      book: book,
+      chapter: chapter,
+      result: result,
+      extraBindings: extraBindings,
+      jsRuntime: jsRuntime,
+    );
+    return _scriptResultIsTrue(value);
+  }
+
+  static Map<String, Object?> _normalizeCallbackBook(
+    LegadoBookSource source,
+    Map<String, Object?>? input,
+  ) {
+    final map = <String, Object?>{
+      'bookUrl': '',
+      'url': '',
+      'tocUrl': '',
+      'origin': source.bookSourceUrl,
+      'originName': source.bookSourceName,
+      'originOrder': source.customOrder,
+      'type': source.bookSourceType,
+      'name': '',
+      'author': '',
+      'kind': '',
+      'customTag': '',
+      'coverUrl': '',
+      'customCoverUrl': '',
+      'persistedCoverUrl': '',
+      'intro': '',
+      'customIntro': '',
+      'charset': '',
+      'group': 0,
+      'latestChapterTitle': '',
+      'latestChapterTime': 0,
+      'lastCheckTime': 0,
+      'lastCheckCount': 0,
+      'totalChapterNum': 0,
+      'durChapterTitle': '',
+      'durChapterIndex': 0,
+      'durChapterPos': 0,
+      'durChapterTime': 0,
+      'canUpdate': true,
+      'order': 0,
+      'wordCount': '',
+      'variable': '',
+      'readConfig': <String, Object?>{
+        'useReplaceRule': false,
+        'reverseToc': false,
+      },
+    };
+    if (input != null) map.addAll(input);
+    if ((map['bookUrl']?.toString() ?? '').isEmpty) {
+      map['bookUrl'] = map['url']?.toString() ?? '';
+    }
+    if ((map['url']?.toString() ?? '').isEmpty) {
+      map['url'] = map['bookUrl']?.toString() ?? '';
+    }
+    map.putIfAbsent('variable', () => '');
+    return map;
+  }
+
+  static Map<String, Object?> _normalizeCallbackChapter(
+    Map<String, Object?>? input, {
+    required String baseUrl,
+    required String bookUrl,
+  }) {
+    final map = <String, Object?>{
+      'url': baseUrl,
+      'title': '',
+      'baseUrl': baseUrl,
+      'bookUrl': bookUrl,
+      'index': 0,
+      'resourceUrl': baseUrl,
+      'tag': '',
+      'start': 0,
+      'end': 0,
+      'variable': '',
+      'isVolume': false,
+      'isVip': false,
+      'isPay': false,
+    };
+    if (input != null) map.addAll(input);
+    if ((map['url']?.toString() ?? '').isEmpty) map['url'] = baseUrl;
+    if ((map['baseUrl']?.toString() ?? '').isEmpty) {
+      map['baseUrl'] = map['url']?.toString() ?? baseUrl;
+    }
+    map.putIfAbsent('variable', () => '');
+    return map;
+  }
+
+  static bool _scriptResultIsTrue(Object? value) {
+    if (value == null) return false;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final text = value.toString().trim().toLowerCase();
+    if (text.isEmpty) return false;
+    return text != 'false' &&
+        text != '0' &&
+        text != 'null' &&
+        text != 'undefined' &&
+        text != 'no';
   }
 
   static Uint8List? _bytesFromCoverResult(Object? value) {
@@ -868,6 +1100,7 @@ class LegadoSourceEngine {
       enabledCookieJar: sourceData['enabledCookieJar'] is bool
           ? sourceData['enabledCookieJar'] as bool
           : true,
+      concurrentRate: sourceData['concurrentRate']?.toString() ?? '',
     );
     if (script.trim().isNotEmpty) {
       (runtime as LegadoJsLibraryBindable).ensureJsLibrary(script, {
@@ -902,6 +1135,7 @@ class LegadoSourceEngine {
     required String sourceKey,
     required String header,
     required bool enabledCookieJar,
+    String concurrentRate = '',
   }) async {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
@@ -939,6 +1173,7 @@ class LegadoSourceEngine {
             header: header,
             enabledCookieJar: enabledCookieJar,
             sourceKey: sourceKey,
+            concurrentRate: concurrentRate,
             jsRuntime: defaultJsRuntime,
           );
           final response = await httpClient.request(analyzeUrl);

@@ -56,6 +56,35 @@ class LegadoFlowFormat {
     return text;
   }
 
+  /// 按书源 `ruleContent.imageStyle` 统一正文图片样式。
+  ///
+  /// 支持 `FULL`（占满宽度）、`TEXT`（限制在正文宽度内）、`DEFAULT`/`0`
+  /// （不修改）以及直接填写 CSS 样式文本。
+  static String applyImageStyle(String content, String imageStyle) {
+    final style = imageStyle.trim();
+    if (style.isEmpty || style == '0') return content;
+    final normalized = style.toUpperCase();
+    if (normalized == 'DEFAULT') return content;
+    final css = switch (normalized) {
+      'FULL' => 'width:100%;height:auto;',
+      'TEXT' => 'max-width:100%;height:auto;',
+      _ => style,
+    };
+    final imagePattern = RegExp(r'<img\b[^>]*>', caseSensitive: false);
+    final stylePattern = RegExp(
+      r'''\sstyle\s*=\s*(?:"[^"]*"|'[^']*')''',
+      caseSensitive: false,
+    );
+    return content.replaceAllMapped(imagePattern, (match) {
+      var tag = match.group(0)!;
+      tag = tag.replaceAll(stylePattern, '');
+      if (tag.endsWith('/>')) {
+        return '${tag.substring(0, tag.length - 2)} style="$css"/>';
+      }
+      return '${tag.substring(0, tag.length - 1)} style="$css">';
+    });
+  }
+
   /// 对应 Legado `String?.isTrue()`。
   static bool isTrue(String? value) {
     if (value == null) return false;
