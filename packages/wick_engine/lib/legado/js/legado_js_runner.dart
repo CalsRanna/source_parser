@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:wick_engine/legado/interaction/legado_interaction_scope.dart';
 import 'package:wick_engine/legado/js/legado_js_host.dart';
 import 'package:wick_engine/legado/net/analyze_url.dart';
 import 'package:wick_engine/legado/net/legado_http_client.dart';
@@ -86,6 +87,19 @@ class LegadoJsNetworkResolver {
           );
         case 'webView':
         case 'browser':
+          final scope = LegadoInteractionScope.current;
+          if (request.kind == 'browser' && !scope.isInteractive) {
+            scope.report(
+              kind: LegadoInteractionKind.browser,
+              sourceKey: effectiveSourceKey,
+              sourceName: sourceData['bookSourceName']?.toString() ?? '',
+              url: request.params['url']?.toString() ?? '',
+            );
+            return _errorData(
+              request.params['url']?.toString() ?? '',
+              '该书源需要登录或网页验证，已跳过交互式页面',
+            );
+          }
           return await _webView(request, sourceData);
         case 'downloadFile':
           return await _downloadFile(
@@ -119,6 +133,16 @@ class LegadoJsNetworkResolver {
             sourceData: sourceData,
           );
         case 'verificationCode':
+          final checkScope = LegadoInteractionScope.current;
+          if (!checkScope.isInteractive) {
+            checkScope.report(
+              kind: LegadoInteractionKind.captcha,
+              sourceKey: effectiveSourceKey,
+              sourceName: sourceData['bookSourceName']?.toString() ?? '',
+              url: request.params['url']?.toString() ?? '',
+            );
+            return <String, Object?>{'code': ''};
+          }
           final handler = verificationCodeHandler;
           if (handler == null) {
             return <String, Object?>{'code': ''};

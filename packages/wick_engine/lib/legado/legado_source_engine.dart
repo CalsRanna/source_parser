@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:wick_engine/legado/flow/legado_flow_runner.dart';
+import 'package:wick_engine/legado/interaction/legado_interaction_scope.dart';
 import 'package:wick_engine/legado/js/legado_js_cache.dart';
 import 'package:wick_engine/legado/js/legado_js_host.dart';
 import 'package:wick_engine/legado/js/legado_js_runner.dart';
@@ -273,7 +274,15 @@ class LegadoSourceEngine {
   /// 搜索词：[credential] 显式传入时优先使用；未传入时取书源
   /// `ruleSearch.checkKeyWord`（见 [LegadoBookSource.getCheckKeyword]），
   /// 未配置或无效时回退到 [defaultDebugCredential]。
-  Stream<DebugResultEntity> debug(Source source, {String? credential}) async* {
+  ///
+  /// [interactive] 为 false 时禁止书源弹出 WebView、登录页、验证码与 Toast
+  /// （用于批量校验），被拦截的交互通过 [onInteractionBlocked] 上报。
+  Stream<DebugResultEntity> debug(
+    Source source, {
+    String? credential,
+    bool interactive = true,
+    LegadoInteractionBlockedHandler? onInteractionBlocked,
+  }) async* {
     final legadoSource = parse(source);
     final keyword =
         credential ?? legadoSource.getCheckKeyword(defaultDebugCredential);
@@ -283,10 +292,17 @@ class LegadoSourceEngine {
       sourceId: source.id,
     );
     final trace = LegadoFlowTrace();
+    Future<T> guarded<T>(Future<T> Function() action) {
+      return LegadoInteractionScope.run(
+        action,
+        interactive: interactive,
+        onBlocked: onInteractionBlocked,
+      );
+    }
 
     List<Book> books;
     try {
-      books = await runner.search(keyword, trace: trace);
+      books = await guarded(() => runner.search(keyword, trace: trace));
       yield DebugResultEntity(
         title: '搜索',
         html: trace.searchHtml,
@@ -311,7 +327,9 @@ class LegadoSourceEngine {
 
     Book book;
     try {
-      book = await runner.getBookInfo(books.first.url, trace: trace);
+      book = await guarded(
+        () => runner.getBookInfo(books.first.url, trace: trace),
+      );
       yield DebugResultEntity(
         title: '详情',
         html: trace.informationHtml,
@@ -337,10 +355,12 @@ class LegadoSourceEngine {
 
     List<LegadoChapter> chapters;
     try {
-      chapters = await runner.getChapters(
-        book.catalogueUrl,
-        bookUrl: book.url,
-        trace: trace,
+      chapters = await guarded(
+        () => runner.getChapters(
+          book.catalogueUrl,
+          bookUrl: book.url,
+          trace: trace,
+        ),
       );
       yield DebugResultEntity(
         title: '目录',
@@ -365,11 +385,13 @@ class LegadoSourceEngine {
     if (chapters.isEmpty) return;
 
     try {
-      final content = await runner.getContent(
-        url: chapters.first.url,
-        title: chapters.first.name,
-        bookUrl: book.url,
-        trace: trace,
+      final content = await guarded(
+        () => runner.getContent(
+          url: chapters.first.url,
+          title: chapters.first.name,
+          bookUrl: book.url,
+          trace: trace,
+        ),
       );
       yield DebugResultEntity(
         title: '正文',
@@ -825,8 +847,23 @@ class LegadoSourceEngine {
     return Future.value(action());
   }
 
-  Future<List<Book>> search(Source source, String credential, {int page = 1}) {
-    return _flowRunner(source).search(credential, page: page);
+  /// 搜索单个书源。
+  ///
+  /// [interactive] 为 false 时禁止书源在搜索过程中弹出 WebView、登录页、
+  /// 验证码或 Toast，被拦截的交互通过 [onInteractionBlocked] 上报，
+  /// 由调用方汇总给用户处理（全书源并发搜索时避免连续打断用户）。
+  Future<List<Book>> search(
+    Source source,
+    String credential, {
+    int page = 1,
+    bool interactive = true,
+    LegadoInteractionBlockedHandler? onInteractionBlocked,
+  }) {
+    return LegadoInteractionScope.run(
+      () => _flowRunner(source).search(credential, page: page),
+      interactive: interactive,
+      onBlocked: onInteractionBlocked,
+    );
   }
 
   /// 获取书源在 JS 中的 `source` 绑定对象（按书源 URL 复用，保留书源变量与登录信息）。

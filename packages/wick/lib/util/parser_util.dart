@@ -69,6 +69,8 @@ class ParserUtil {
       final books = await LegadoSourceEngine.instance.search(
         schema.Source.fromJson(bookSource.toJson()),
         credential,
+        // 换源/封面后台搜索同样禁止书源弹窗打断。
+        interactive: false,
       );
       for (final book in books) {
         final bookEntity = BookEntity()

@@ -177,6 +177,8 @@ class Parser {
       await for (final result in LegadoSourceEngine.instance.debug(
         entity,
         credential: keyword,
+        // 批量校验时禁止书源拉起登录页 / WebView / 验证码 / Toast。
+        interactive: false,
       )) {
         if (result.title != '正文') continue;
         try {

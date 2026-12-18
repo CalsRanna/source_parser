@@ -8,11 +8,13 @@ import 'package:wick/legado/flow/legado_source_events.dart';
 import 'package:wick/model/information_entity.dart';
 import 'package:wick/model/search_result_entity.dart';
 import 'package:wick/model/source_entity.dart';
+import 'package:wick/page/search/search_blocked_source.dart';
 import 'package:wick/router/router.gr.dart';
 import 'package:wick/schema/source.dart' as schema;
 import 'package:wick/util/logger.dart';
 import 'package:wick/util/semaphore.dart';
 import 'package:wick/util/shared_preference_util.dart';
+import 'package:wick_engine/legado/interaction/legado_interaction_scope.dart';
 import 'package:wick_engine/legado/legado_source_engine.dart';
 
 class SearchViewModel {
@@ -20,10 +22,15 @@ class SearchViewModel {
   final isSearching = signal(false);
   final searchedResults = signal(<SearchResultEntity>[]);
 
+  /// 搜索时被拦截的「需要登录或验证」书源，待用户处理后重新搜索。
+  final blockedSources = signal(<SearchBlockedSource>[]);
+
+  /// 已标记为需要交互的书源 key；后续搜索直接跳过，避免重复触发。
+  final Set<String> _suppressedSourceKeys = {};
+
   int _searchToken = 0;
 
-  void clearController(BuildContext context) {
-    _dismissMaterialBanner(context);
+  void clearController() {
     controller.clear();
   }
 
@@ -37,7 +44,6 @@ class SearchViewModel {
     BuildContext context,
     SearchResultEntity result,
   ) {
-    removeCurrentMaterialBanner(context);
     var information = InformationEntity(
       book: result.book,
       chapters: [],
@@ -47,11 +53,7 @@ class SearchViewModel {
     InformationRoute(information: information).push(context);
   }
 
-  void removeCurrentMaterialBanner(BuildContext context) {
-    ScaffoldMessenger.of(context).removeCurrentMaterialBanner();
-  }
-
-  Future<void> search(BuildContext context) async {
+  Future<void> search() async {
     final token = ++_searchToken;
     searchedResults.value.clear();
     isSearching.value = true;
@@ -67,6 +69,10 @@ class SearchViewModel {
       cacheDuration,
       timeout,
     );
+    _listen(stream, token);
+  }
+
+  void _listen(Stream<SearchResultEntity> stream, int token) {
     stream.listen(
       (result) {
         if (token != _searchToken) return;
@@ -88,8 +94,36 @@ class SearchViewModel {
     isSearching.value = false;
   }
 
-  void _dismissMaterialBanner(BuildContext context) {
-    ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+  /// 用户处理完某个被拦截书源后：解除跳过标记并从待处理列表移除，
+  /// 仅重新搜索该书源并把结果合并到当前列表。
+  ///
+  /// [interactive] 为 true 时允许该书源在本次重试中拉起验证码弹窗或 WebView
+  /// （单源顺序执行，不会出现多个弹窗排队轰炸）。
+  Future<void> retryBlockedSource(
+    SearchBlockedSource item, {
+    bool interactive = false,
+  }) async {
+    _suppressedSourceKeys.remove(item.key);
+    blockedSources.value = blockedSources.value
+        .where((entry) => entry.key != item.key)
+        .toList();
+    final token = ++_searchToken;
+    isSearching.value = true;
+    var credential = controller.text;
+    var storedCacheDuration = await SharedPreferenceUtil.getCacheDuration();
+    var cacheDuration = Duration(hours: storedCacheDuration);
+    var storedTimeout = await SharedPreferenceUtil.getTimeout();
+    var timeout = Duration(seconds: storedTimeout);
+    var maxConcurrent = await SharedPreferenceUtil.getMaxConcurrent();
+    final stream = _searchBooks(
+      credential,
+      maxConcurrent,
+      cacheDuration,
+      timeout,
+      onlySourceKey: item.key,
+      interactive: interactive,
+    );
+    _listen(stream, token);
   }
 
   SearchResultEntity? _getExistingBook(SearchResultEntity result) {
@@ -138,9 +172,22 @@ class SearchViewModel {
     String credential,
     int maxConcurrent,
     Duration duration,
-    Duration timeout,
-  ) async* {
-    final sources = await SourceService().getEnabledBookSources();
+    Duration timeout, {
+    String? onlySourceKey,
+    bool interactive = false,
+  }) async* {
+    var sources = await SourceService().getEnabledBookSources();
+    if (onlySourceKey != null) {
+      sources = sources
+          .where((source) => _sourceKey(source) == onlySourceKey)
+          .toList();
+    } else {
+      sources = sources
+          .where(
+            (source) => !_suppressedSourceKeys.contains(_sourceKey(source)),
+          )
+          .toList();
+    }
     final controller = StreamController<SearchResultEntity>();
     final semaphore = Semaphore(maxConcurrent);
     var closed = 0;
@@ -150,6 +197,12 @@ class SearchViewModel {
         final books = await LegadoSourceEngine.instance.search(
           schema.Source.fromJson(source.toJson()),
           credential,
+          // 全书源并发搜索时禁止书源拉起登录页、WebView、验证码与 Toast，
+          // 被拦截的请求记账为待处理书源，避免连续弹窗打断用户。
+          interactive: interactive,
+          onInteractionBlocked: (request) {
+            _registerBlockedSource(source, request);
+          },
         );
         for (final book in books) {
           controller.add(
@@ -177,5 +230,39 @@ class SearchViewModel {
     }
     if (sources.isEmpty) controller.close();
     yield* controller.stream;
+  }
+
+  String _sourceKey(SourceEntity source) {
+    return source.url.isNotEmpty ? source.url : '${source.id}';
+  }
+
+  void _registerBlockedSource(
+    SourceEntity source,
+    LegadoInteractionRequest request,
+  ) {
+    final kind = request.kind;
+    final key = _sourceKey(source);
+    _suppressedSourceKeys.add(key);
+    final current = blockedSources.value;
+    final existing = current.where((entry) => entry.key == key).firstOrNull;
+    if (existing != null) {
+      if (existing.kind == kind) return;
+      blockedSources.value = [
+        for (final entry in current)
+          if (entry.key == key)
+            SearchBlockedSource(
+              source: source,
+              kind: kind,
+              url: request.url,
+            )
+          else
+            entry,
+      ];
+      return;
+    }
+    blockedSources.value = [
+      ...current,
+      SearchBlockedSource(source: source, kind: kind, url: request.url),
+    ];
   }
 }

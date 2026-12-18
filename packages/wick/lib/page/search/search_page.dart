@@ -3,8 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/page/search/component/search_blocked_sources_sheet.dart';
+import 'package:wick/page/search/component/search_blocked_status_row.dart';
 import 'package:wick/page/search/component/search_result_view.dart';
+import 'package:wick/page/search/search_blocked_source.dart';
 import 'package:wick/page/search/search_view_model.dart';
+import 'package:wick/page/source_form_page.dart/source_login_page.dart';
+import 'package:wick_engine/legado/interaction/legado_interaction_scope.dart';
+import 'package:wick_engine/legado/legado_source_engine.dart';
+import 'package:wick_engine/legado/login/legado_login_manager.dart';
 
 @RoutePage()
 class SearchPage extends StatefulWidget {
@@ -24,7 +31,7 @@ class _SearchPageState extends State<SearchPage> {
       (context) => M3ESearchHeader(
         controller: viewModel.controller,
         isSearching: viewModel.isSearching.value,
-        onSearch: () => viewModel.search(context),
+        onSearch: viewModel.search,
         onStop: viewModel.stopSearch,
         onBack: () => pop(context),
         hintText: '搜索书名、作者或分类',
@@ -38,6 +45,12 @@ class _SearchPageState extends State<SearchPage> {
               child: M3EWavyProgressIndicator(height: 4),
             )
           : const SizedBox.shrink(),
+    );
+    final blockedRow = Watch(
+      (_) => SearchBlockedStatusRow(
+        items: viewModel.blockedSources.value,
+        onTap: () => _openBlockedSheet(context),
+      ),
     );
     final body = Watch(
       (_) => SearchResultView(
@@ -53,6 +66,7 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               header,
               progress,
+              blockedRow,
               Expanded(child: body),
             ],
           ),
@@ -79,12 +93,52 @@ class _SearchPageState extends State<SearchPage> {
 
   void pop(BuildContext context) {
     viewModel.stopSearch();
-    viewModel.removeCurrentMaterialBanner(context);
     context.router.maybePop();
   }
 
   void _listenController() {
     if (viewModel.controller.text.isNotEmpty) return;
-    viewModel.clearController(context);
+    viewModel.clearController();
+  }
+
+  void _openBlockedSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => Watch(
+        (_) => SearchBlockedSourcesSheet(
+          items: viewModel.blockedSources.value,
+          onResolve: (item) => _resolveBlockedSource(context, item),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _resolveBlockedSource(
+    BuildContext context,
+    SearchBlockedSource item,
+  ) async {
+    final engine = LegadoSourceEngine.instance;
+    final legadoSource = engine.parse(item.source);
+    final loginManager = LegadoLoginManager(engine);
+    switch (item.kind) {
+      case LegadoInteractionKind.login:
+        if (loginManager.modeFor(legadoSource) == LegadoLoginMode.none) {
+          return;
+        }
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => SourceLoginPage(source: item.source),
+          ),
+        );
+        if (!mounted || ok != true) return;
+        await viewModel.retryBlockedSource(item);
+      case LegadoInteractionKind.captcha:
+      case LegadoInteractionKind.browser:
+        // 单源交互式重试：由引擎按书源脚本的实际时机调起验证码弹窗或
+        // 交互式 WebView，用户完成后继续本次搜索。
+        await viewModel.retryBlockedSource(item, interactive: true);
+    }
   }
 }

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+import 'package:wick_engine/legado/interaction/legado_interaction_scope.dart';
 import 'package:wick_engine/legado/js/legado_android_graphics.dart';
 import 'package:wick_engine/legado/js/legado_js_cache.dart';
 import 'package:wick_engine/legado/js/legado_js_crypto.dart';
@@ -1206,6 +1207,11 @@ class LegadoJsHost {
   }
 
   void _notifyUi(String action, Map<String, Object?> params) {
+    final scope = LegadoInteractionScope.current;
+    if (!scope.isInteractive) {
+      _reportSuppressedUi(action, params, scope);
+      return;
+    }
     final handler = uiHandler;
     if (handler == null) return;
     final enriched = <String, Object?>{
@@ -1219,6 +1225,33 @@ class LegadoJsHost {
     } catch (error) {
       logger?.call('UI 动作 $action 执行失败: $error');
     }
+  }
+
+  /// 非交互模式下丢弃 Toast 与页面跳转；需要用户处理的交互上报给调用方。
+  void _reportSuppressedUi(
+    String action,
+    Map<String, Object?> params,
+    LegadoInteractionScope scope,
+  ) {
+    final LegadoInteractionKind? kind = switch (action) {
+      'startBrowser' ||
+      'showBrowser' ||
+      'showReadingBrowser' => LegadoInteractionKind.browser,
+      'reLoginView' || 'reUiView' => LegadoInteractionKind.login,
+      'open' =>
+        params['route']?.toString().trim().toLowerCase() == 'login'
+            ? LegadoInteractionKind.login
+            : null,
+      _ => null,
+    };
+    if (kind == null) return;
+    final source = sourceData;
+    scope.report(
+      kind: kind,
+      sourceKey: source['bookSourceUrl']?.toString() ?? '',
+      sourceName: source['bookSourceName']?.toString() ?? '',
+      url: params['url']?.toString() ?? '',
+    );
   }
 
   LegadoJsRuleBridge _requireBridge(String method) {

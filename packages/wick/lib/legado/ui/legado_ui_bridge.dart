@@ -40,6 +40,9 @@ class LegadoUiBridge {
 
   Future<void> _uiQueue = Future<void>.value();
 
+  String? _lastMessage;
+  DateTime? _lastMessageAt;
+
   /// 串行执行需要用户交互的 UI 动作（WebView、登录页、验证码弹窗），
   /// 保证同一时间只展示一个页面或弹窗，其余排队等待。
   Future<T> runExclusive<T>(Future<T> Function() action) {
@@ -399,15 +402,25 @@ class LegadoUiBridge {
   }
 
   void _showMessage(String message, {bool long = false}) {
-    if (message.trim().isEmpty) return;
+    final text = message.trim();
+    if (text.isEmpty) return;
     final context = _navigatorContext();
     if (context == null) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
-    // 不打断当前提示，交给 ScaffoldMessenger 按队列逐条展示。
+    // 相同提示短时间内去重，并以新提示替换旧提示，避免连续排队轰炸。
+    final now = DateTime.now();
+    if (text == _lastMessage &&
+        _lastMessageAt != null &&
+        now.difference(_lastMessageAt!) < const Duration(milliseconds: 1500)) {
+      return;
+    }
+    _lastMessage = text;
+    _lastMessageAt = now;
+    messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(text),
         duration: Duration(seconds: long ? 4 : 2),
       ),
     );
