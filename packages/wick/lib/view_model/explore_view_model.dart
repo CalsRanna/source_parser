@@ -1,3 +1,4 @@
+import 'package:get_it/get_it.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:wick/database/source_service.dart';
 import 'package:wick/model/explore.dart';
@@ -11,7 +12,7 @@ class ExploreViewModel {
   final loading = signal(false);
   final loadingMore = signal(false);
   final hasMore = signal(false);
-  final settingViewModel = AppSettingViewModel();
+  final settingViewModel = GetIt.instance.get<AppSettingViewModel>();
   final _sourceService = SourceService();
 
   /// 当前已加载到的页码。
@@ -70,6 +71,7 @@ class ExploreViewModel {
       );
       if (token != _requestToken) return hasMore.value;
       final merged = _mergeResults(exploreBooks.value, results);
+      assignExploreLayouts(merged);
       final added = _countBooks(merged) > _countBooks(exploreBooks.value);
       if (added) {
         currentPage = nextPage;
@@ -152,6 +154,7 @@ class ExploreViewModel {
     final results = await _fetchExplore(source, page: 1);
     if (token != _requestToken) return;
     currentPage = 1;
+    assignExploreLayouts(results);
     exploreBooks.value = results;
     hasMore.value = results.any((result) => result.hasMore);
   }

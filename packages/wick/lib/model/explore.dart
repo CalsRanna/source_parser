@@ -1,3 +1,6 @@
+import 'package:wick_engine/legado/model/explore.dart'
+    show ExploreResult;
+
 export 'package:wick_engine/legado/model/explore.dart'
     show ExploreResult, exploreUrlSupportsPaging;
 
@@ -26,4 +29,15 @@ String applyExplorePage(String url, int page) {
     return pages[index].trim();
   });
   return result;
+}
+
+/// 按非空分类数量分配发现页布局，与云书海一致：
+/// 首个分类为横幅轮播，其后 card / grid 交替。
+void assignExploreLayouts(List<ExploreResult> results) {
+  var count = 0;
+  for (final result in results) {
+    if (result.books.isEmpty) continue;
+    result.layout = count == 0 ? 'banner' : (count.isOdd ? 'card' : 'grid');
+    count++;
+  }
 }

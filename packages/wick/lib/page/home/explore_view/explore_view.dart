@@ -389,7 +389,12 @@ class _ExploreViewState extends State<ExploreView>
       final loadingMore = exploreViewModel.loadingMore.value;
       final selectedId =
           exploreViewModel.settingViewModel.setting.value?.exploreSource ?? 0;
-      final sources = exploreViewModel.settingViewModel.sources.value;
+      final sources = exploreViewModel
+          .settingViewModel
+          .sources
+          .value
+          .where((source) => source.exploreEnabled)
+          .toList();
       return Scaffold(
         appBar: AppBar(
           scrolledUnderElevation: 0,
@@ -430,8 +435,8 @@ class _ExploreViewState extends State<ExploreView>
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: M3EEmptyState(
-                      title: '还没有书源',
-                      subtitle: '导入 Legado 书源并选择发现地址，即可在这里探索书海。',
+                      title: '还没有发现源',
+                      subtitle: '在书源管理中开启「发现」并配置发现地址，即可在这里探索书海。',
                       icon: HugeIcons.strokeRoundedCompass,
                       action: M3EExpressiveButton(
                         label: '前往书源管理',

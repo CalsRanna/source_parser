@@ -44,6 +44,26 @@ void main() {
     });
   });
 
+  group('assignExploreLayouts', () {
+    test('首个非空分类为 banner，其后 card / grid 交替', () {
+      final results = [
+        _result('空分类', const []),
+        _result('榜单', [_book('书一', 'https://example.com/1')]),
+        _result('推荐', [_book('书二', 'https://example.com/2')]),
+        _result('分类三', [_book('书三', 'https://example.com/3')]),
+        _result('分类四', [_book('书四', 'https://example.com/4')]),
+      ];
+      assignExploreLayouts(results);
+      expect(results.map((r) => r.layout).toList(), [
+        'grid', // 空分类保持原布局
+        'banner',
+        'card',
+        'grid',
+        'card',
+      ]);
+    });
+  });
+
   group('ExploreListViewModel', () {
     test('可翻页分类按页追加并去重', () async {
       final requests = <int>[];
@@ -142,4 +162,8 @@ Book _book(String name, String url) {
   return Book()
     ..name = name
     ..url = url;
+}
+
+ExploreResult _result(String title, List<Book> books) {
+  return ExploreResult(title: title, books: books, layout: 'grid');
 }
