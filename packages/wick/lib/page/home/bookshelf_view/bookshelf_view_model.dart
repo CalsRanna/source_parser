@@ -40,16 +40,6 @@ class BookshelfViewModel {
     FlutterNativeSplash.remove();
   }
 
-  void navigateInformationPage(BuildContext context, BookEntity book) {
-    var information = InformationEntity(
-      book: book,
-      chapters: [],
-      availableSources: [],
-      covers: [],
-    );
-    InformationRoute(information: information).push(context);
-  }
-
   void navigateReaderPage(BuildContext context, BookEntity book) {
     ReaderRoute(book: book).push(context);
   }

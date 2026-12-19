@@ -47,7 +47,7 @@ class _BookshelfViewState extends State<BookshelfView>
             getTrailing: (i) => books[i].updatedAt,
             getProgress: (i) => _progress(books[i]),
             getUnreadBadge: (i) => _unread(books[i]),
-            onTap: (i) => viewModel.navigateInformationPage(context, books[i]),
+            onTap: (i) => viewModel.navigateReaderPage(context, books[i]),
             onLongPress: (i) =>
                 viewModel.openBookBottomSheet(context, books[i]),
             onRefresh: () => viewModel.refreshSignals(context),
