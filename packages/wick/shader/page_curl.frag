@@ -1,88 +1,120 @@
 #include <flutter/runtime_effect.glsl>
 
-uniform vec2   uResolution;       // (width, height)
-uniform vec4   iMouse;            // (curX, curY, downX, downY)
-uniform sampler2D uCurrentPage;   // current page texture
-uniform sampler2D uNextPage;      // next page texture (revealed behind curl)
+// 仿真翻页（折叠卷曲模型）。
+//
+// 坐标以屏幕高度为单位归一化：y 向下，x ∈ [0, aspect]。
+// uCorner 是翻起的页角，uFinger 是卷曲推进到的位置（像素）：
+//   e = normalize(uFinger - uCorner)      卷曲推进方向（从页角指向书页内侧）
+//   D = |uFinger - uCorner|               折痕到页角起点的距离
+//   r = min(R_MAX, D / π)                 卷边半径，随拉动增长并饱和
+//   qEdge = 2D - πr                       翻起页角的落点
+// 任意点 p 到页角起点沿 e 的投影 q = dot(p - corner, e) 划分四个区域：
+//   q < D - r          已露出的下一页，卷边在其上投下软阴影
+//   q ∈ [D - r, D]     卷边（半圆柱外表面，显示页背），法线随弧面变化
+//   q ∈ [D, qEdge]     翻起的页背（平躺，带折痕处的接触阴影）
+//   q > qEdge          尚未翻起的当前页，页背自由边在其上投下阴影
+// 页背与卷边通过材料坐标 m 反查原书页内容，形成轻微的透印（BLEED）。
 
-#define pi     3.14159265359
-#define radius 0.05
+uniform vec2 uResolution;      // 视口像素尺寸
+uniform vec2 uCorner;          // 翻起的页角（像素）
+uniform vec2 uFinger;          // 卷曲推进点（像素）
+uniform vec3 uBackColor;       // 页背纸色（sRGB 0..1）
+uniform sampler2D uCurrentPage; // 被翻起的书页
+uniform sampler2D uNextPage;    // 露出的下一页
 
 out vec4 fragColor;
 
+const float PI = 3.14159265359;
+const float R_MAX = 0.075;
+const float BLEED = 0.07;
+const float SH_UNDER = 0.42;
+const float SH_FLAP = 0.24;
+const float W_UNDER_MIN = 0.055;
+const float W_FLAP = 0.030;
+const float AMBIENT = 0.60;
+const float DIFFUSE = 0.50;
+const float SHEEN = 0.16;
+const float FOLD_AO = 0.10;
+// 光源方向（屏幕坐标：x 向右、y 向下、z 指向读者），来自左上方。
+const vec3 LIGHT = vec3(-0.4511, -0.5514, 0.7018);
+// 半程向量 H = normalize(LIGHT + V)，V = (0, 0, 1)。
+const vec3 HALF = vec3(-0.2445, -0.2989, 0.9224);
+
 void main() {
-    vec2 fragCoord = FlutterFragCoord().xy;
-    float aspect = uResolution.x / uResolution.y;
+  vec2 res = uResolution;
+  float aspect = res.x / res.y;
+  float invH = 1.0 / res.y;
+  vec2 uv = FlutterFragCoord().xy / res;
 
-    // Normalize coordinates to [0, aspect] × [0, 1] for correct geometry
-    vec2 uv    = fragCoord * vec2(aspect, 1.0) / uResolution.xy;
-    vec2 mouse = iMouse.xy  * vec2(aspect, 1.0) / uResolution.xy;
+  vec4 cur = texture(uCurrentPage, uv);
 
-    // Determine which corner the curl originates from.
-    // iMouse.z (downX) > resolution.x/2 → right-side curl (forward)
-    // iMouse.z (downX) < resolution.x/2 → left-side curl (backward)
-    float cornerX = (iMouse.z > uResolution.x / 2.0) ? uResolution.x : 0.0;
-    vec2 cornerFrom = (iMouse.w < uResolution.y / 2.0)
-        ? vec2(cornerX, 0.0)
-        : vec2(cornerX, uResolution.y);
+  vec2 corner = uCorner * invH;
+  vec2 finger = uFinger * invH;
+  vec2 delta = finger - corner;
+  float D = length(delta);
+  if (D < 1e-4) {
+    fragColor = cur;
+    return;
+  }
+  vec2 e = delta / D;
 
-    vec2 mouseDir = normalize(cornerFrom - iMouse.xy);
+  float r = min(R_MAX, D / PI);
+  float qEdge = 2.0 * D - PI * r;
+  float aa = 0.6 * invH;
 
-    // origin: where the curl axis meets the x-axis.
-    float ratio = abs(mouse.x / mouseDir.x);
-    vec2 origin = mouse - mouseDir * ratio;
-    origin.y = clamp(origin.y, 0.0, 1.0);
-    origin.x = clamp(origin.x, 0.0, aspect);
+  vec2 p = FlutterFragCoord().xy * invH;
+  float q = dot(p - corner, e);
 
-    // Prevent division by zero / extreme values near vertical drag
-    if (abs(mouseDir.x) < 0.001) {
-        origin = mouse;
-    }
+  // --- 1. 已露出的下一页 / 尚未翻起的当前页 ---
+  vec4 nxt = texture(uNextPage, uv);
+  vec3 col;
+  if (q < D - r) {
+    float dist = (D - r) - q;
+    float wu = max(W_UNDER_MIN, 1.6 * r);
+    float sh = SH_UNDER * pow(1.0 - smoothstep(0.0, wu, dist), 1.6);
+    col = nxt.rgb * (1.0 - sh);
+  } else if (q > qEdge) {
+    float dist = q - qEdge;
+    float sh = SH_FLAP * pow(1.0 - smoothstep(0.0, W_FLAP, dist), 1.6);
+    col = cur.rgb * (1.0 - sh);
+  } else {
+    col = cur.rgb;
+  }
+  vec3 baseCol = col;
 
-    float mouseDist = abs(mouse.x - origin.x);
-    float proj = dot(uv - origin, mouseDir);
-    float dist = proj - mouseDist;
-    vec2 curlAxisLinePoint = uv - dist * mouseDir;
+  // --- 2. 卷边：半圆柱外表面，显示页背 ---
+  if (q >= D - r - aa && q <= D + aa) {
+    float u = clamp((D - q) / r, 0.0, 1.0);
+    float phi = PI - asin(u);
+    float m = D - r * phi;
+    vec2 src = p + (m - q) * e;
+    float inside = step(0.0, src.x) * step(src.x, aspect) * step(0.0, src.y) * step(src.y, 1.0);
+    vec3 printCol = texture(uCurrentPage, clamp(vec2(src.x / aspect, src.y), 0.0, 1.0)).rgb;
+    vec3 base = mix(uBackColor, printCol, BLEED * inside);
 
-    // Corner attachment: push curl axis back toward the corner
-    // so the page appears to curl naturally from the corner
-    if (!(distance(mouse, cornerFrom * vec2(aspect, 1.0) / uResolution.xy) < pi * radius)) {
-        float extra = (distance(mouse, cornerFrom * vec2(aspect, 1.0) / uResolution.xy) - pi * radius) / 2.0;
-        curlAxisLinePoint = uv - dist * mouseDir + extra * mouseDir;
-        dist -= extra;
-    }
+    float nz = sqrt(max(1.0 - u * u, 0.0));
+    vec3 N = vec3(-u * e.x, -u * e.y, nz);
+    float ndl = max(dot(N, LIGHT), 0.0);
+    float shade = (AMBIENT + DIFFUSE * ndl) / (AMBIENT + DIFFUSE * LIGHT.z);
+    float ndh = max(dot(N, HALF), 0.0);
+    float spec = SHEEN * pow(ndh, 32.0);
 
-    // Sample UVs for both textures (revert aspect ratio for sampling)
-    vec2 sampleUV = uv * vec2(1.0 / aspect, 1.0);
+    vec3 rollCol = base * shade + vec3(spec);
+    float mRoll = smoothstep(D - r - aa, D - r + aa, q) * (1.0 - smoothstep(D - aa, D + aa, q));
+    col = mix(col, rollCol, mRoll);
+  }
 
-    if (dist > radius) {
-        // Zone 1: Outside curl range → reveal next page
-        fragColor = texture(uNextPage, sampleUV);
-        // Subtle shadow near the curl edge
-        float edgeDist = clamp(dist - radius, 0.0, 1.0);
-        float shadow = pow(1.0 - edgeDist, 2.0) * 0.3;
-        fragColor.rgb *= (1.0 - shadow);
-    } else if (dist >= 0.0) {
-        // Zone 2: On the cylinder surface (curling region)
-        float theta = asin(dist / radius);
-        vec2 p2 = curlAxisLinePoint + mouseDir * (pi - theta) * radius;
-        vec2 p1 = curlAxisLinePoint + mouseDir * theta * radius;
+  // --- 3. 翻起的页背：q ∈ [D, qEdge] ---
+  float mFlap = smoothstep(D - aa, D + aa, q) * (1.0 - smoothstep(qEdge - aa, qEdge + aa, q));
+  if (mFlap > 0.0) {
+    float m = qEdge - q;
+    vec2 src = p + (m - q) * e;
+    float inside = step(0.0, src.x) * step(src.x, aspect) * step(0.0, src.y) * step(src.y, 1.0);
+    vec3 printCol = texture(uCurrentPage, clamp(vec2(src.x / aspect, src.y), 0.0, 1.0)).rgb;
+    vec3 base = mix(uBackColor, printCol, BLEED * inside);
+    float ao = 1.0 - FOLD_AO * exp(-max(q - D, 0.0) / max(0.5 * r, 1e-4));
+    col = mix(col, base * ao, mFlap);
+  }
 
-        if (p2.x <= aspect && p2.y <= 1.0 && p2.x > 0.0 && p2.y > 0.0) {
-            uv = p2;   // Show back of the page if within bounds
-        } else {
-            uv = p1;   // Otherwise show front
-        }
-
-        fragColor = texture(uCurrentPage, uv * vec2(1.0 / aspect, 1.0));
-        // Pseudo-shadow: darker near the cylinder peak
-        fragColor.rgb *= pow(clamp((radius - dist) / radius, 0.0, 1.0), 0.2);
-    } else {
-        // Zone 3: Behind the curl axis (already flipped region)
-        vec2 p = curlAxisLinePoint + mouseDir * (abs(dist) + pi * radius);
-        if (p.x <= aspect && p.y <= 1.0 && p.x > 0.0 && p.y > 0.0) {
-            uv = p;
-        }
-        fragColor = texture(uCurrentPage, uv * vec2(1.0 / aspect, 1.0));
-    }
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

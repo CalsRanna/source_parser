@@ -6,6 +6,7 @@ import 'package:wick/component/reader/page_turn/shader_page_turn_view.dart';
 import 'package:wick/component/reader/reader_content_view.dart';
 import 'package:wick/component/reader/reader_turning_mode.dart';
 import 'package:wick/design/design.dart';
+import 'package:wick/util/string_extension.dart';
 
 class ReaderView extends StatelessWidget {
   final String? errorText;
@@ -104,6 +105,22 @@ class ReaderView extends StatelessWidget {
       pageBuilder: pageBuilder,
       onTapUp: onTapUp,
       mode: mode,
+      curlBackColor: _paperBackColor(renderConfig.theme.backgroundColor),
+    );
+  }
+
+  /// 由阅读主题背景色推导书页背面颜色：浅色纸略微压暗，深色主题略微提亮，
+  /// 使翻页时页背与正面有可辨识的层次。
+  Color _paperBackColor(String backgroundColorHex) {
+    final base = backgroundColorHex.toColor() ?? M3EColorTokens.readerWhite;
+    final luminance = 0.299 * base.r + 0.587 * base.g + 0.114 * base.b;
+    final factor = luminance > 0.5 ? 0.93 : 1.08;
+    int channel(double value) =>
+        (value * factor * 255).round().clamp(0, 255).toInt();
+    return M3EColorTokens.fromRgb(
+      channel(base.r),
+      channel(base.g),
+      channel(base.b),
     );
   }
 }

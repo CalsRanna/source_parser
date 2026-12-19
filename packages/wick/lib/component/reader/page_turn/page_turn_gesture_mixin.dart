@@ -4,6 +4,7 @@ mixin PageTurnGestureMixin {
   double _dragDistance = 0.0;
   bool _isDragging = false;
   bool _isForward = false;
+  double _horizontalVelocity = 0.0;
 
   /// Position tracking for curl (finger-following) mode.
   Offset? _touchDownPosition;
@@ -14,6 +15,9 @@ mixin PageTurnGestureMixin {
   Offset? get dragPosition => _dragPosition;
   bool get isDragging => _isDragging;
   bool get isForward => _isForward;
+
+  /// 松手时的水平速度（像素/秒，向右为正）。
+  double get horizontalVelocity => _horizontalVelocity;
 
   /// 子类提供屏幕宽度
   double get screenWidth;
@@ -27,15 +31,18 @@ mixin PageTurnGestureMixin {
     if (!_isDragging) return;
     _isDragging = false;
 
-    final dragPercentage = _dragDistance.abs() / screenWidth;
-    final velocity = (details.primaryVelocity ?? 0).abs();
-    final shouldCommit = dragPercentage > 1 / 3 || velocity > 800;
-
-    if (shouldCommit) {
+    _horizontalVelocity = details.primaryVelocity ?? 0;
+    if (shouldCommitDrag(_horizontalVelocity)) {
       onDragCommit(_isForward);
     } else {
       onDragCancel(_isForward);
     }
+  }
+
+  /// 默认按拖拽比例与速度判定是否翻页；仿真翻页可覆盖为按卷起进度判定。
+  bool shouldCommitDrag(double horizontalVelocity) {
+    final dragPercentage = _dragDistance.abs() / screenWidth;
+    return dragPercentage > 1 / 3 || horizontalVelocity.abs() > 800;
   }
 
   void handleDragStart(DragStartDetails details) {
@@ -49,6 +56,10 @@ mixin PageTurnGestureMixin {
     final delta = details.primaryDelta ?? 0;
     _dragDistance += delta;
     _dragPosition = details.localPosition;
+
+    // 拖拽起手可能先收到零位移的 update，此时方向尚未确定，忽略以免
+    // 用默认的 isForward=false 提前锁定错误的翻页方向。
+    if (_dragDistance == 0) return;
 
     _isForward = _dragDistance < 0;
 
