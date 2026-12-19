@@ -167,13 +167,6 @@ class _ProfileViewState extends State<ProfileView> {
                 child: M3ESegmentedListSection(
                   children: [
                     _profileTile(
-                      icon: HugeIcons.strokeRoundedLibrary,
-                      title: '云阅读',
-                      subtitle: '同步云端书架与阅读进度',
-                      onTap: () =>
-                          const CloudReaderBookshelfRoute().push(context),
-                    ),
-                    _profileTile(
                       icon: HugeIcons.strokeRoundedCloudServer,
                       title: '本地服务器',
                       subtitle: '在局域网共享与同步书源',

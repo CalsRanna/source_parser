@@ -8,12 +8,11 @@ import 'package:wick/database/migration/migration_202504241012.dart';
 import 'package:wick/database/migration/migration_202506041550.dart';
 import 'package:wick/database/migration/migration_202506111919.dart';
 import 'package:wick/database/migration/migration_202508060112.dart';
-import 'package:wick/database/migration/migration_202602231200.dart';
-import 'package:wick/database/migration/migration_202602240100.dart';
 import 'package:wick/database/migration/migration_202612170000.dart';
 import 'package:wick/database/migration/migration_202612180000.dart';
 import 'package:wick/database/migration/migration_202612190000.dart';
 import 'package:wick/database/migration/migration_202612190100.dart';
+import 'package:wick/database/migration/migration_202612190200.dart';
 import 'package:wick/util/logger.dart';
 
 /// Open a short-lived Laconic connection for use inside an isolate.
@@ -69,11 +68,10 @@ SELECT name FROM sqlite_master WHERE type='table' AND name='migrations';
     await Migration202506041550().migrate();
     await Migration202506111919().migrate();
     await Migration202508060112().migrate();
-    await Migration202602231200().migrate();
-    await Migration202602240100().migrate();
     await Migration202612170000().migrate();
     await Migration202612180000().migrate();
     await Migration202612190000().migrate();
     await Migration202612190100().migrate();
+    await Migration202612190200().migrate();
   }
 }

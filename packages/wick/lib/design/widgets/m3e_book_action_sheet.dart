@@ -18,7 +18,7 @@ class M3EBookAction {
   });
 }
 
-/// 统一的书籍操作 ModalBottomSheet（本地书架与云阅读复用）。
+/// 统一的书籍操作 ModalBottomSheet。
 class M3EBookActionSheet extends StatelessWidget {
   final String title;
   final String? author;

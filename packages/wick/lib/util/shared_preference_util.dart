@@ -26,32 +26,6 @@ class SharedPreferenceUtil {
     return instance.getInt('cache_duration') ?? 8;
   }
 
-  static Future<String> getCloudReaderAccessToken() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('cloud_reader_access_token') ?? '';
-  }
-
-  static Future<String> getCloudReaderPassword() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('cloud_reader_password') ?? '';
-  }
-
-  static Future<String> getCloudReaderServerUrl() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('cloud_reader_server_url') ??
-        'http://43.139.61.244:4396';
-  }
-
-  static Future<String> getCloudReaderShelfMode() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('cloud_reader_shelf_mode') ?? 'list';
-  }
-
-  static Future<String> getCloudReaderUsername() async {
-    var instance = await SharedPreferences.getInstance();
-    return instance.getString('cloud_reader_username') ?? '';
-  }
-
   static Future<String> getColorSeed() async {
     var instance = await SharedPreferences.getInstance();
     return instance.getString('color_seed') ?? '#FF63BBD0';
@@ -158,31 +132,6 @@ class SharedPreferenceUtil {
   static Future<void> setCacheDuration(int duration) async {
     var instance = await SharedPreferences.getInstance();
     await instance.setInt('cache_duration', duration);
-  }
-
-  static Future<void> setCloudReaderAccessToken(String token) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('cloud_reader_access_token', token);
-  }
-
-  static Future<void> setCloudReaderPassword(String password) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('cloud_reader_password', password);
-  }
-
-  static Future<void> setCloudReaderServerUrl(String url) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('cloud_reader_server_url', url);
-  }
-
-  static Future<void> setCloudReaderShelfMode(String shelfMode) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('cloud_reader_shelf_mode', shelfMode);
-  }
-
-  static Future<void> setCloudReaderUsername(String username) async {
-    var instance = await SharedPreferences.getInstance();
-    await instance.setString('cloud_reader_username', username);
   }
 
   static Future<void> setColorSeed(String colorSeed) async {

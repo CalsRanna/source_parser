@@ -156,15 +156,6 @@ class _SettingPageState extends State<SettingPage> {
             children: [
               M3ESegmentedListTile(
                 leading: const M3ESegmentedLead(
-                  icon: HugeIcons.strokeRoundedCloudServer,
-                ),
-                titleText: '云阅读',
-                subtitleText: '服务器地址、账号管理',
-                trailing: trailingIcon,
-                onTap: () => const CloudReaderSettingRoute().push(context),
-              ),
-              M3ESegmentedListTile(
-                leading: const M3ESegmentedLead(
                   icon: HugeIcons.strokeRoundedAiMagic,
                 ),
                 titleText: 'AI 设置',
